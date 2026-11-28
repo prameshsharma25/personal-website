@@ -256,3 +256,83 @@ test('search handles empty and unavailable results, retries, fits mobile, and re
   await field(page, 1).press('Enter');
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
 });
+
+test('descriptive searches wait 150 ms after the last edit while complete accessions start without advancing the clock', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === '/api/protein-annotations' &&
+      url.searchParams.get('kind') === 'search'
+    )
+      queries.push(url.searchParams.get('q')!);
+  });
+  await page.goto('/tools/protein-annotations');
+  await chooseSource(page, 1);
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await field(page, 1).fill('lyso');
+  await page.clock.runFor(149);
+  expect(queries).toEqual([]);
+  await field(page, 1).fill('lysozyme');
+  await page.clock.runFor(149);
+  expect(queries).toEqual([]);
+  await page.clock.runFor(1);
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
+  expect(queries).toEqual(['lysozyme']);
+  await field(page, 1).fill('q96ae4');
+  await expect.poll(() => queries).toEqual(['lysozyme', 'q96ae4']);
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
+});
+
+test('fresh cached searches reopen and transfer between protein inputs without a timer or another request', async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === '/api/protein-annotations' &&
+      url.searchParams.get('kind') === 'search'
+    )
+      queries.push(url.searchParams.get('q')!);
+  });
+  await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
+  await chooseSource(page, 1);
+  await field(page, 1).fill('lysozyme human');
+  await expect(
+    card(page, 1).getByRole('listbox').getByRole('option')
+  ).toHaveCount(2);
+  await field(page, 1).press('Escape');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await field(page, 1).press('ArrowDown');
+  await expect(
+    card(page, 1).getByRole('listbox').getByRole('option')
+  ).toHaveCount(2);
+  await chooseSource(page, 2);
+  await field(page, 2).fill('LYSOZYME   HUMAN');
+  await expect(
+    card(page, 2).getByRole('listbox').getByRole('option')
+  ).toHaveCount(2);
+  expect(queries).toEqual(['lysozyme human']);
+  await card(page, 2).getByRole('listbox').getByRole('option').last().click();
+  await expect(field(page, 2)).toHaveValue('P00698');
+  await expect(field(page, 1)).toHaveValue('lysozyme human');
+  // The local cache expires without keeping outdated suggestions indefinitely.
+  await page.clock.runFor(300001);
+  await field(page, 1).click();
+  await expect(
+    card(page, 1).getByRole('listbox').getByRole('option')
+  ).toHaveCount(0);
+  await page.clock.runFor(150);
+  await expect(
+    card(page, 1).getByRole('listbox').getByRole('option')
+  ).toHaveCount(2);
+  expect(queries).toEqual(['lysozyme human', 'lysozyme human']);
+});

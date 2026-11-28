@@ -5,6 +5,10 @@ import {
   type ProteinSearchMatch,
   type ProteinSearchResults,
 } from '../lib/protein-search';
+import {
+  proteinSearchClient,
+  proteinSearchDelay,
+} from '../lib/protein-search-client';
 import styles from '../styles/ProteinAccessionSearch.module.css';
 
 export default function ProteinAccessionSearch({
@@ -82,50 +86,58 @@ export default function ProteinAccessionSearch({
     setError('');
     setLoading(false);
     if (!expanded) return;
+    // Source controls stay mounted when hidden. Never search for a hidden input.
+    if (!input.current?.getClientRects().length) return;
     let disposed = false;
-    const controller = new AbortController();
-    setLoading(true);
-    const timer = setTimeout(async () => {
-      // Inputs remain mounted to retain drafts while their source is hidden.
+    let lease: ReturnType<typeof proteinSearchClient.acquire> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const showError = (error: unknown) => {
+      if (disposed) return;
+      setLoading(false);
+      setError(
+        error instanceof Error && error.name === 'TimeoutError'
+          ? 'UniProt search took too long. Please try again.'
+          : error instanceof Error
+            ? error.message
+            : 'Search could not be completed.'
+      );
+    };
+    const search = () => {
       if (!input.current?.getClientRects().length) {
         setLoading(false);
         return;
       }
       try {
-        const response = await fetch(
-          `/api/protein-annotations?kind=search&q=${encodeURIComponent(query)}`,
-          {
-            signal: AbortSignal.any([
-              controller.signal,
-              AbortSignal.timeout(12000),
-            ]),
+        lease = proteinSearchClient.acquire(query);
+        lease.promise.then((body) => {
+          if (!disposed) {
+            setData(body);
+            setLoading(false);
           }
-        );
-        const body = await response.json();
-        if (!response.ok)
-          throw new Error(
-            body?.error || 'UniProt search is temporarily unavailable.'
-          );
-        if (!Array.isArray(body?.results))
-          throw new Error('The search response could not be read.');
-        if (!disposed) setData({ query, results: body.results });
+        }, showError);
       } catch (error) {
-        if (!disposed)
-          setError(
-            error instanceof Error && error.name === 'TimeoutError'
-              ? 'UniProt search took too long. Please try again.'
-              : error instanceof Error
-                ? error.message
-                : 'Search could not be completed.'
-          );
-      } finally {
-        if (!disposed) setLoading(false);
+        showError(error);
       }
-    }, 300);
+    };
+    try {
+      const cached = proteinSearchClient.peek(query);
+      if (cached) {
+        setData(cached);
+      } else {
+        setLoading(true);
+        const delay = proteinSearchClient.hasPending(query)
+          ? 0
+          : proteinSearchDelay(query);
+        if (delay) timer = setTimeout(search, delay);
+        else search();
+      }
+    } catch (error) {
+      showError(error);
+    }
     return () => {
       disposed = true;
       clearTimeout(timer);
-      controller.abort();
+      lease?.release();
     };
   }, [query, expanded, retry]);
   useEffect(() => {

@@ -117,9 +117,14 @@ appropriate; this field is not an advanced UniProt query editor. Full accessions
 The server only contacts the fixed UniProt search endpoint, selects metadata fields, caps responses at 256 KiB,
 and uses its existing ten second provider timeout. Successful searches have a bounded five minute memory cache
 and five minute HTTP/CDN caching. No API key or additional environment variable is needed.
-Searches are debounced by 300 ms, cancelled on change or dismissal, and isolated by protein input. Arrow keys,
+Descriptor searches wait 150 ms after typing; complete canonical accessions start immediately.
+A shared browser memory cache returns recent searches without a request or typing delay. It keeps up to 100
+queries for five minutes, matching equivalent queries across letter case and spacing. Concurrent identical
+requests share one fetch. Releasing an input only cancels the request when no other input still needs it.
+Failed, malformed, and aborted responses are not cached. Changed or dismissed inputs ignore older responses.
+The browser cache lasts only for the page session and adds no persistent storage. Arrow keys,
 Enter, Escape, pointer selection, empty results, retry, and direct accession entry are supported. Coordinate files
 remain local; search terms are sent to the site API and UniProt.
 Reference: https://github.com/ebi-uniprot/uniprot-manual/blob/main/help/api_queries.md
 Query syntax: https://github.com/ebi-uniprot/uniprot-manual/blob/main/help/text-search.md
-Tests: tests/protein-search.test.ts and tests/browser/protein-search.spec.ts.
+Tests: tests/protein-search.test.ts, tests/protein-search-client.test.ts, and tests/browser/protein-search.spec.ts.
