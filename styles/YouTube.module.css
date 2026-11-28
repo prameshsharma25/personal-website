@@ -63,10 +63,14 @@
 }
 .poster {
   object-fit: cover;
+  transform: scale(var(--poster-scale, 1));
   transition:
     transform 0.6s,
     filter 0.6s;
   filter: brightness(0.72);
+}
+.trimmedPoster {
+  --poster-scale: 1.02;
 }
 .play:hover .poster {
   transform: scale(1.04);
@@ -627,7 +631,9 @@
   .researchCard {
     transition: none;
   }
-  .play:hover .poster,
+  .play:hover .poster {
+    transform: scale(var(--poster-scale, 1));
+  }
   .researchCard:hover {
     transform: none;
   }

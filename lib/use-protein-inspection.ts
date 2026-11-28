@@ -1,146 +1,212 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { ACCESSION, type ReferenceProtein } from './protein-annotations';
 
 type Region = { name: string; notes: string; chain: string; keys: string[] };
+const initial = () => ({
+  reference: null as ReferenceProtein | null,
+  accession: '',
+  referenceLoading: false,
+  referenceError: '',
+  selectedKeys: [] as string[],
+  activeAnnotationId: null as string | null,
+  category: 'All',
+  radius: 6,
+  regions: [] as Region[],
+  regionName: '',
+  notes: '',
+});
+type State = ReturnType<typeof initial>;
 
-/** Inspection state belongs to an input slot, never to a shared residue key. */
-export function useProteinInspection() {
-  const [reference, setReference] = useState<ReferenceProtein | null>(null);
-  const [accession, updateAccession] = useState('');
-  const [referenceLoading, setReferenceLoading] = useState(false);
-  const [referenceError, setReferenceError] = useState('');
-  const request = useRef({
-    generation: 0,
-    controller: null as AbortController | null,
-  });
-  const cancelReference = useCallback(() => {
-    request.current.generation++;
-    request.current.controller?.abort();
-    request.current.controller = null;
-    setReferenceLoading(false);
-    setReferenceError('');
-  }, []);
+/** Stable identities keep annotations, requests, and selections attached to a protein. */
+export function useProteinInspectionBank() {
+  const [states, setStates] = useState<Record<string, State>>({});
+  const sessions = useRef(new Map<string, ReturnType<typeof createSession>>());
+  function createSession(id: string) {
+    const session = {
+      generation: 0,
+      controller: null as AbortController | null,
+      initial: initial(),
+      actions: null as ReturnType<typeof actions>,
+    };
+    function update(change: (previous: State) => State) {
+      setStates((previous) => {
+        if (sessions.current.get(id) !== session) return previous;
+        return { ...previous, [id]: change(previous[id] || session.initial) };
+      });
+    }
+    function field<K extends keyof State>(
+      key: K,
+      value: SetStateAction<State[K]>
+    ) {
+      update((old) => ({
+        ...old,
+        [key]:
+          typeof value === 'function'
+            ? (value as (previous: State[K]) => State[K])(old[key])
+            : value,
+      }));
+    }
+    function cancelReference() {
+      session.generation++;
+      session.controller?.abort();
+      session.controller = null;
+      update((old) => ({
+        ...old,
+        referenceLoading: false,
+        referenceError: '',
+      }));
+    }
+    function actions() {
+      return {
+        cancelReference,
+        setAccession(value: string) {
+          cancelReference();
+          field('accession', value);
+        },
+        setSelectedKeys(keys: SetStateAction<string[]>) {
+          update((old) => ({
+            ...old,
+            selectedKeys:
+              typeof keys === 'function' ? keys(old.selectedKeys) : keys,
+            activeAnnotationId: null,
+          }));
+        },
+        selectAnnotation(id: string, keys: string[]) {
+          update((old) => ({
+            ...old,
+            selectedKeys: keys,
+            activeAnnotationId: id,
+          }));
+        },
+        setCategory: (v: SetStateAction<string>) => field('category', v),
+        setRadius: (v: SetStateAction<number>) => field('radius', v),
+        setRegions: (v: SetStateAction<Region[]>) => field('regions', v),
+        setRegionName: (v: SetStateAction<string>) => field('regionName', v),
+        setNotes: (v: SetStateAction<string>) => field('notes', v),
+        reset(ref: ReferenceProtein | null = null, accession = '') {
+          cancelReference();
+          update(() => ({ ...initial(), reference: ref, accession }));
+        },
+        clearReference(accession = '') {
+          cancelReference();
+          update((old) => ({
+            ...old,
+            reference: null,
+            activeAnnotationId: null,
+            accession,
+            category: 'All',
+          }));
+        },
+        async retrieveReference(
+          accession: string
+        ): Promise<ReferenceProtein | null> {
+          cancelReference();
+          const accessionId = accession.trim().toUpperCase();
+          field('accession', accessionId);
+          if (!ACCESSION.test(accessionId)) {
+            field(
+              'referenceError',
+              'Enter a canonical UniProt accession, such as P00698. Isoform identifiers are not supported yet.'
+            );
+            return null;
+          }
+          const generation = session.generation;
+          const controller = new AbortController();
+          session.controller = controller;
+          const current = () =>
+            sessions.current.get(id) === session &&
+            session.generation === generation &&
+            !controller.signal.aborted;
+          field('referenceLoading', true);
+          try {
+            const response = await fetch(
+              `/api/protein-annotations?kind=reference&id=${encodeURIComponent(accessionId)}`,
+              {
+                signal: AbortSignal.any([
+                  controller.signal,
+                  AbortSignal.timeout(25000),
+                ]),
+              }
+            );
+            const data = await response.json();
+            if (!response.ok)
+              throw new Error(
+                data?.error ||
+                  'Annotations could not be retrieved. Try again shortly.'
+              );
+            if (
+              !data ||
+              typeof data.accession !== 'string' ||
+              !ACCESSION.test(data.accession) ||
+              typeof data.sequence !== 'string' ||
+              !data.sequence ||
+              !Array.isArray(data.annotations) ||
+              !Array.isArray(data.sources)
+            )
+              throw new Error(
+                'The annotation response could not be read. Try again shortly.'
+              );
+            if (!current()) return null;
+            update((old) => ({
+              ...old,
+              reference: data,
+              activeAnnotationId: null,
+              accession: data.accession,
+              category: 'All',
+            }));
+            return data;
+          } catch (error) {
+            if (current())
+              field(
+                'referenceError',
+                error instanceof Error
+                  ? error.message
+                  : 'Annotations could not be retrieved. Try again shortly.'
+              );
+            return null;
+          } finally {
+            if (current()) {
+              session.controller = null;
+              field('referenceLoading', false);
+            }
+          }
+        },
+      };
+    }
+    session.actions = actions();
+    return session;
+  }
   useEffect(() => {
-    const pending = request.current;
+    const active = sessions.current;
     return () => {
-      pending.generation++;
-      pending.controller?.abort();
+      for (const session of active.values()) {
+        session.generation++;
+        session.controller?.abort();
+      }
     };
   }, []);
-  const setAccession = (value: string) => {
-    cancelReference();
-    updateAccession(value);
-  };
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [category, setCategory] = useState('All');
-  const [radius, setRadius] = useState(6);
-  const [regions, setRegions] = useState<Region[]>([]);
-  const [regionName, setRegionName] = useState('');
-  const [notes, setNotes] = useState('');
-  const reset = (ref: ReferenceProtein | null = null, id = '') => {
-    cancelReference();
-    setReference(ref);
-    updateAccession(id);
-    setSelectedKeys([]);
-    setCategory('All');
-    setRadius(6);
-    setRegions([]);
-    setRegionName('');
-    setNotes('');
-  };
-  const clearReference = (id = '') => {
-    cancelReference();
-    setReference(null);
-    updateAccession(id);
-    setCategory('All');
-  };
-  const retrieveReference = async (
-    accession: string
-  ): Promise<ReferenceProtein | null> => {
-    cancelReference();
-    const id = accession.trim().toUpperCase();
-    updateAccession(id);
-    if (!ACCESSION.test(id)) {
-      setReferenceError(
-        'Enter a canonical UniProt accession, such as P00698. Isoform identifiers are not supported yet.'
-      );
-      return null;
-    }
-    const generation = request.current.generation;
-    const controller = new AbortController();
-    request.current.controller = controller;
-    const current = () =>
-      request.current.generation === generation && !controller.signal.aborted;
-    setReferenceLoading(true);
-    try {
-      const response = await fetch(
-        `/api/protein-annotations?kind=reference&id=${encodeURIComponent(id)}`,
-        {
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(25000),
-          ]),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok)
-        throw new Error(
-          data?.error ||
-            'Annotations could not be retrieved. Try again shortly.'
-        );
-      if (
-        !data ||
-        typeof data.accession !== 'string' ||
-        !ACCESSION.test(data.accession) ||
-        typeof data.sequence !== 'string' ||
-        !data.sequence ||
-        !Array.isArray(data.annotations) ||
-        !Array.isArray(data.sources)
-      )
-        throw new Error(
-          'The annotation response could not be read. Try again shortly.'
-        );
-      if (!current()) return null;
-      setReference(data);
-      updateAccession(data.accession);
-      setCategory('All');
-      return data;
-    } catch (error) {
-      if (current())
-        setReferenceError(
-          error instanceof Error
-            ? error.message
-            : 'Annotations could not be retrieved. Try again shortly.'
-        );
-      return null;
-    } finally {
-      if (current()) {
-        request.current.controller = null;
-        setReferenceLoading(false);
-      }
-    }
-  };
   return {
-    reference,
-    referenceLoading,
-    referenceError,
-    retrieveReference,
-    cancelReference,
-    clearReference,
-    accession,
-    setAccession,
-    selectedKeys,
-    setSelectedKeys,
-    category,
-    setCategory,
-    radius,
-    setRadius,
-    regions,
-    setRegions,
-    regionName,
-    setRegionName,
-    notes,
-    setNotes,
-    reset,
+    get(id: string) {
+      if (!sessions.current.has(id))
+        sessions.current.set(id, createSession(id));
+      const session = sessions.current.get(id)!;
+      return { ...(states[id] || session.initial), ...session.actions };
+    },
+    remove(id: string) {
+      const session = sessions.current.get(id);
+      if (session) {
+        session.generation++;
+        session.controller?.abort();
+        sessions.current.delete(id);
+      }
+      setStates((old) => {
+        const next = { ...old };
+        delete next[id];
+        return next;
+      });
+    },
   };
+}
+export function useProteinInspection() {
+  return useProteinInspectionBank().get('protein');
 }

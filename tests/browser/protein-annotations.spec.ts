@@ -13,6 +13,16 @@ const fubp1 = JSON.parse(
   fs.readFileSync('tests/fixtures/protein-annotations/Q96AE4.json', 'utf8')
 );
 
+async function openReference(page: Page) {
+  if (
+    !(await page.getByLabel('UniProt Accession', { exact: true }).isVisible())
+  )
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Reference Annotations$/ })
+      .click();
+}
+
 async function hoverStructure(page: Page) {
   const canvas = page.locator('[data-annotation-viewer] canvas').first();
   await canvas.scrollIntoViewIfNeeded();
@@ -77,6 +87,11 @@ test('one sequence row scrolls horizontally and annotation cards select the corr
   await page.goto('/tools/protein-annotations');
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  const viewer = page.getByRole('img', {
+    name: 'Interactive protein structure: 1LYZ.pdb',
+    exact: true,
+  });
+  await expect(viewer).toBeInViewport({ ratio: 1 });
   const sequence = page.getByLabel('Protein Sequence', { exact: true });
   const row = await sequence.evaluate((element) => ({
     rows: new Set(
@@ -100,6 +115,8 @@ test('one sequence row scrolls horizontally and annotation cards select the corr
     exact: true,
   });
   await bond.click();
+  // Desktop annotation clicks return to the molecule, just like mobile clicks.
+  await expect(viewer).toBeInViewport({ ratio: 1 });
   await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(2);
   await expect(
     sequence.getByRole('button', {
@@ -279,7 +296,9 @@ test('hover previews withhold mismatched reference annotations and stay within a
   );
   await page.goto('/tools/protein-annotations');
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -331,10 +350,12 @@ test('lysozyme and FUBP1 are clearly distinguished until the user opens the new 
   const context = page.getByLabel('Loaded Protein And Reference', {
     exact: true,
   });
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
   await expect(context).toContainText('1LYZ.pdb');
   await expect(context).toContainText('P00698');
   expect(requests).toHaveLength(0);
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -423,6 +444,7 @@ test('opening a new accession preserves the current protein on failure and repla
     .getByRole('button')
     .first()
     .click();
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
   await page
     .getByRole('button', { name: 'Open As New Protein', exact: true })
@@ -568,7 +590,9 @@ test('uploaded files stay local and mismatched references cannot annotate them',
     page.getByRole('heading', { name: 'private-structure.pdb', exact: true })
   ).toBeVisible();
   expect(requests).toHaveLength(0);
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -583,7 +607,9 @@ test('uploaded files stay local and mismatched references cannot annotate them',
     mimeType: 'text/plain',
     buffer: Buffer.from('>Unrelated\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'),
   });
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -678,6 +704,7 @@ test('API outages and unavailable WebGL preserve the sequence and evidence', asy
     .getByLabel('Protein Sequence', { exact: true })
     .getByRole('button', { name: 'GLU 35, A, Reference 53', exact: true })
     .click();
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -707,7 +734,9 @@ test('existing AlphaFold retrieval verifies sequence identity and never substitu
     })
   );
   await page.goto('/tools/protein-annotations');
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -758,4 +787,67 @@ test('route has discoverable metadata and server API validates requests', async 
     'https://prameshsharma.com/tools/protein-annotations'
   );
   await context.close();
+});
+
+test('only the clicked annotation is active when several records map to the same residues', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tools/protein-annotations');
+  await page.getByRole('button', { name: 'Try Lysozyme' }).click();
+  const annotations = page.getByRole('complementary', {
+    name: 'Region Annotations',
+  });
+  const card = (name: string) =>
+    annotations
+      .locator('article')
+      .filter({ has: page.getByRole('button', { name, exact: true }) });
+  // These real bundled annotations cover the same 129 observed residues.
+  const chain = card('Highlight Chain At Reference 19 to 147');
+  const domain = card('Highlight Domain At Reference 19 to 147');
+  const active = annotations.locator('article[data-selected="true"]');
+  const sequence = page.getByLabel('Protein Sequence', { exact: true });
+  await chain
+    .getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+    .click();
+  await expect(active).toHaveCount(1);
+  await expect(chain).toHaveAttribute('data-selected', 'true');
+  await expect(domain).toHaveAttribute('data-selected', 'false');
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  await domain
+    .getByRole('button', { name: 'Highlight Region', exact: true })
+    .click();
+  await expect(active).toHaveCount(1);
+  await expect(domain).toHaveAttribute('data-selected', 'true');
+  await expect(chain).toHaveAttribute('data-selected', 'false');
+  await expect(domain.getByRole('button', { pressed: true })).toHaveCount(2);
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  await domain
+    .getByText('Evidence And Residue Mapping', { exact: true })
+    .click();
+  await expect(domain).toHaveAttribute('data-selected', 'true');
+  await sequence.getByRole('button').first().click();
+  await sequence
+    .getByRole('button')
+    .last()
+    .click({ modifiers: ['Shift'] });
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  // Selecting the same range manually must not activate any annotation card.
+  await expect(active).toHaveCount(0);
+  await chain
+    .getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(active).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Clear Selection', exact: true })
+    .click();
+  await expect(active).toHaveCount(0);
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(0);
 });

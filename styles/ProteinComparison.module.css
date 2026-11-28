@@ -42,7 +42,8 @@
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
 }
 .metrics > div {
   padding: 0.9rem 0.7rem;
@@ -169,7 +170,7 @@
 }
 @media (max-width: 500px) {
   .metrics {
-    gap: 0.35rem;
+    gap: 0.5rem;
   }
   .metrics > div {
     padding: 0.7rem 0.45rem;
@@ -240,5 +241,94 @@
   .viewSwitcher button {
     padding: 0.65rem 0.3rem;
     font-size: 0.74rem;
+  }
+}
+
+.multiSettings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.multiSettings label,
+.detailSelect {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.multiSettings select,
+.detailSelect select {
+  width: 100%;
+  min-width: 0;
+}
+.multiControls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+.comparison .multiControls label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid;
+  border-radius: 10px;
+  padding: 0.8rem;
+  min-width: 0;
+}
+.comparison .multiControls input[type='checkbox'] {
+  padding: 0;
+  min-height: 18px;
+  margin: 0;
+  accent-color: #8acfff;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.multiControls span {
+  flex: 1;
+  min-width: 0;
+}
+.multiControls small,
+.multiTable small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #b5c9df;
+  font-size: 0.72rem;
+  margin-top: 0.35rem;
+}
+.multiTable {
+  overflow-x: auto;
+  margin-top: 1.5rem;
+}
+.multiTable table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.75rem;
+}
+.multiTable th,
+.multiTable td {
+  text-align: left;
+  border-bottom: 1px solid #315575;
+  padding: 0.65rem 0.45rem;
+}
+.multiTable th:first-child {
+  min-width: 140px;
+  max-width: 230px;
+}
+.multiTable caption {
+  text-align: left;
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+.multiTable button {
+  white-space: nowrap;
+}
+.detailSelect {
+  margin: 1.5rem 0 1rem;
+}
+@media (max-width: 650px) {
+  .multiSettings {
+    grid-template-columns: 1fr;
   }
 }

@@ -50,18 +50,6 @@ export function goalProgress(total: number) {
   };
 }
 
-// Contribution arithmetic only: no forecast of prices, returns, fees or taxes.
-export function contributionMonths(
-  total: number,
-  monthly: number
-): number | null {
-  if (!Number.isFinite(total) || !Number.isFinite(monthly) || monthly < 0)
-    return null;
-  const remaining = goalProgress(total).remaining;
-  if (!remaining) return 0;
-  return monthly > 0 ? Math.ceil(remaining / monthly) : null;
-}
-
 export function publicHttpsLink(
   raw: string | undefined,
   domains: string[]

@@ -79,7 +79,7 @@ export default function YouTubeVideoFeature({
               alt=""
               fill
               sizes="(max-width: 760px) 90vw, (max-width: 1100px) 62vw, 650px"
-              className={styles.poster}
+              className={`${styles.poster} ${companion?.trimPosterEdge ? styles.trimmedPoster : ''}`}
             />
             <span className={styles.playIcon} aria-hidden="true">
               ▶

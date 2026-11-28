@@ -259,7 +259,7 @@ test('changing holdings cannot mix history responses and unpublished data clears
   await expect(panel).toHaveCount(0);
 });
 
-test('synced holdings show weights, keyboard selection, sorting, and contribution math', async ({
+test('synced holdings show weights, keyboard selection, and sorting', async ({
   page,
 }) => {
   await page.route('**/api/portfolio', (route) =>
@@ -287,23 +287,6 @@ test('synced holdings show weights, keyboard selection, sorting, and contributio
   expect(
     await page.getByRole('button', { name: /%/ }).first().textContent()
   ).toContain('ABC');
-  await page
-    .getByLabel('Monthly Contribution ($)', { exact: true })
-    .fill('250');
-  await expect(page.locator('output')).toContainText('30 Months');
-  await page.getByLabel('Starting Balance ($)', { exact: true }).fill('10000');
-  await expect(page.locator('output')).toContainText('Already At The Goal');
-  await page
-    .getByRole('button', { name: 'Use Current Portfolio Balance' })
-    .click();
-  await expect(
-    page.getByLabel('Starting Balance ($)', { exact: true })
-  ).toHaveValue('2500');
-  await expect(page.locator('[data-portfolio-value]')).toHaveText('$2,500.00');
-  await page.getByLabel('Monthly Contribution ($)', { exact: true }).fill('0');
-  await expect(page.locator('output')).toContainText(
-    'Enter A Monthly Contribution'
-  );
 });
 
 test('manual and stale updates stay labeled, API failure does not erase the last visible balance', async ({
@@ -364,7 +347,7 @@ test('manual and stale updates stay labeled, API failure does not erase the last
   );
 });
 
-test('mobile layout fits, empty and over-goal portfolios render, and calculator inputs stay usable', async ({
+test('mobile layout fits and empty and over-goal portfolios render', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -382,9 +365,6 @@ test('mobile layout fits, empty and over-goal portfolios render, and calculator 
   await expect(
     page.getByRole('heading', { name: 'No Stocks Or Funds To Display' })
   ).toBeVisible();
-  await page.getByLabel('Starting Balance ($)', { exact: true }).fill('500');
-  await page.getByRole('button', { name: '$500/Month', exact: true }).click();
-  await expect(page.locator('output')).toContainText('19 Months');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -432,13 +412,35 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
     .getByRole('link', { name: 'Road To $10,000', exact: true })
     .filter({ has: page.locator('svg') });
   await expect(shortcut).toBeVisible();
+  const motion = () =>
+    shortcut.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSAnimation)
+        .map((animation) => ({
+          name: (animation as CSSAnimation).animationName,
+          duration: animation.effect.getTiming().duration,
+          delay: animation.effect.getTiming().delay,
+        }))
+    );
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toMatch(/badgeJitter/);
+  await expect.poll(async () => (await motion()).length).toBe(3);
+  const timing = await motion();
+  expect(timing.some((animation) => animation.name.includes('coinFlip'))).toBe(
+    true
+  );
+  expect(
+    timing.every(
+      (animation) => animation.duration === 2000 && animation.delay === 1500
+    )
+  ).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(
     page
@@ -457,6 +459,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   expect(dimensions).toMatchObject({ position: 'fixed', radius: '50%' });
   expect(dimensions.width).toBe(dimensions.height);
   await shortcut.focus();
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/road-to-10000$/);
   await expect(shortcut).toHaveAttribute('aria-current', 'page');
@@ -465,6 +468,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   expect(
     await page.evaluate(() =>
       localStorage.getItem('portfolio-shortcut-visited')
@@ -475,6 +479,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page
     .getByRole('navigation', { name: 'Main Navigation' })
     .getByRole('link', { name: 'Tools', exact: true })
@@ -495,6 +500,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('footer').scrollIntoViewIfNeeded();
   const box = await shortcut.boundingBox();

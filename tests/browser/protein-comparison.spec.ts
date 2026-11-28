@@ -33,7 +33,26 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
       uploads.push(r.url());
   });
   await page.goto('/tools/protein-annotations');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(
+    page.getByRole('button', { name: 'Try Lysozyme' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Compare RfaH States' })
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
+  await expect(page.getByRole('button', { name: 'Try Lysozyme' })).toHaveCount(
+    0
+  );
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
+  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  // The example waits for the alignment layout and reveals the canvas itself,
+  // which is below the comparison setup controls.
+  await expect(
+    page.getByRole('img', { name: 'Aligned Protein Structures', exact: true })
+  ).toBeInViewport({ ratio: 1 });
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
     .selectOption('sequence');
@@ -91,6 +110,12 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
     .getByRole('button', { name: 'Annotation View', exact: true })
     .click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Try Lysozyme' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Compare RfaH States' })
+  ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Compare Structures', exact: true })
     .click();
@@ -181,6 +206,9 @@ test('weak structural matches are displayed and mobile layout remains contained'
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   expect(
@@ -225,6 +253,9 @@ test('switching chains recalculates the fit and a rapid replacement cannot resto
   page,
 }) => {
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   // A second unrelated chain forces an explicit choice; it cannot inherit the prior fit.
@@ -259,6 +290,9 @@ test('switching chains recalculates the fit and a rapid replacement cannot resto
   expect(changed.comparison.chain).toBe('C');
   expect(changed.metrics.comparisonCount).toBe(129);
   await page.getByLabel('Comparison Chain').selectOption('B');
+  await page
+    .getByRole('button', { name: 'Annotation View', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
   await expect(page.getByLabel('Comparison Metrics')).toHaveCount(0);
@@ -272,6 +306,9 @@ test('real 3D picking on the comparison model selects the paired primary residue
   page,
 }) => {
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   await page
@@ -324,6 +361,9 @@ test('comparison reports remain available when molecular rendering cannot load',
 }) => {
   await page.route('**/vendor/3dmol/**', (route) => route.abort());
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
@@ -422,6 +462,9 @@ test('an unavailable structural engine can be bypassed by choosing sequence corr
 }) => {
   await page.route('**/mmalign.wasm', (route) => route.abort());
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(
     page
@@ -456,6 +499,9 @@ test('comparison inputs are visible before loading and accept either order witho
     page.getByRole('button', { name: 'View Comparison' })
   ).toBeDisabled();
   await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
+  await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles('tests/fixtures/protein-comparison/5JYT-chain-A.pdb');
   await expect(second).toContainText('5JYT-chain-A.pdb');
@@ -480,6 +526,9 @@ test('comparison inputs are visible before loading and accept either order witho
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   // A failed replacement must remove the obsolete comparison, without losing Protein 1.
   await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
+  await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles({
       name: 'invalid.pdb',
@@ -489,6 +538,9 @@ test('comparison inputs are visible before loading and accept either order witho
   await expect(second.getByRole('alert')).toBeVisible();
   await expect(first).toContainText('2OUG-chain-A.pdb');
   await expect(page.getByLabel('Comparison Metrics')).toHaveCount(0);
+  await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
   await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles('tests/fixtures/protein-comparison/5JYT-chain-A.pdb');
@@ -536,6 +588,9 @@ test('view buttons change actual rendered proteins while preserving the camera, 
       },
     };
   });
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   const viewer = page.locator('[data-comparison-viewer]');
@@ -705,9 +760,15 @@ test('two accessions load independently and their source identities survive alig
       .click();
     const first = page.getByRole('group', { name: 'Protein 1 Input' }),
       second = page.getByRole('group', { name: 'Protein 2 Input' });
+    await first
+      .getByRole('button', { name: 'UniProt Accession', exact: true })
+      .click();
     await first.getByLabel('UniProt Accession For Protein 1').fill(' p00698 ');
     await first
       .getByRole('button', { name: 'Load Protein 1', exact: true })
+      .click();
+    await second
+      .getByRole('button', { name: 'UniProt Accession', exact: true })
       .click();
     await second.getByLabel('UniProt Accession For Protein 2').fill('q96ae4');
     await second
@@ -786,11 +847,17 @@ test('mixed upload and accession inputs retain current structures on unavailable
     mimeType: 'text/plain',
     buffer: lysozyme,
   });
+  await second
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await second.getByLabel('UniProt Accession For Protein 2').fill('P00698');
   await second
     .getByRole('button', { name: 'Load Protein 2', exact: true })
     .click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  await second
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await second.getByLabel('UniProt Accession For Protein 2').fill('P12345');
   await second
     .getByRole('button', { name: 'Load Protein 2', exact: true })
@@ -800,6 +867,9 @@ test('mixed upload and accession inputs retain current structures on unavailable
   );
   await expect(second).toContainText('AF-P00698.pdb');
   await expect(first).toContainText('my-protein.pdb');
+  await first
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await first.getByLabel('UniProt Accession For Protein 1').fill('Q96AE4');
   await first
     .getByRole('button', { name: 'Load Protein 1', exact: true })
@@ -809,6 +879,9 @@ test('mixed upload and accession inputs retain current structures on unavailable
   );
   await expect(first).toContainText('my-protein.pdb');
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
   await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles({
@@ -845,11 +918,17 @@ for (const slot of [1, 2])
     );
     try {
       await page.goto('/tools/protein-annotations');
+      await page
+        .getByRole('button', { name: 'Compare Structures', exact: true })
+        .click();
       await page.getByRole('button', { name: 'Compare RfaH States' }).click();
       await expect(
         page.locator('[data-comparison-viewer="ready"]')
       ).toBeVisible();
       const card = page.getByRole('group', { name: `Protein ${slot} Input` });
+      await card
+        .getByRole('button', { name: 'UniProt Accession', exact: true })
+        .click();
       await card
         .getByLabel(`UniProt Accession For Protein ${slot}`)
         .fill('Q96AE4');
@@ -862,6 +941,9 @@ for (const slot of [1, 2])
       await started;
       await card
         .getByRole('button', { name: `Cancel Loading Protein ${slot}` })
+        .click();
+      await card
+        .getByRole('button', { name: 'Upload File', exact: true })
         .click();
       await card
         .getByLabel(slot === 1 ? 'Upload Protein' : 'Comparison Structure', {
@@ -906,6 +988,9 @@ test('invalid accession validation stays within its card and does not request a 
     .getByRole('button', { name: 'Compare Structures', exact: true })
     .click();
   const first = page.getByRole('group', { name: 'Protein 1 Input' });
+  await first
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await first.getByLabel('UniProt Accession For Protein 1').fill('Q96AE4-2');
   await first
     .getByRole('button', { name: 'Load Protein 1', exact: true })
