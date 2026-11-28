@@ -9,7 +9,7 @@ export default function ProteinAccessionLoader({
   onLoad,
   onCancel,
 }: {
-  slot: 1 | 2;
+  slot: number;
   disabled: boolean;
   loading: boolean;
   onLoad: (accession: string) => void;

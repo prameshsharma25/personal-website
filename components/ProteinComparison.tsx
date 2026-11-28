@@ -39,6 +39,10 @@ export default function ProteinComparison({
   focus,
   onReport,
   children,
+  providedResult,
+  detailsOnly = false,
+  primaryLabel = 'Protein 1',
+  comparisonLabel = 'Protein 2',
 }: {
   input: ProteinInput;
   chain: string;
@@ -55,6 +59,10 @@ export default function ProteinComparison({
   focus: number;
   onReport: (report: ComparisonReport | null) => void;
   children: ReactNode;
+  providedResult?: ProteinComparisonResult | null;
+  detailsOnly?: boolean;
+  primaryLabel?: string;
+  comparisonLabel?: string;
 }) {
   const [mode, setMode] = useState<ComparisonMode>('structure');
   const [ready, setReady] = useState<Ready | null>(null),
@@ -68,19 +76,21 @@ export default function ProteinComparison({
   const [chartWidth, setChartWidth] = useState(640);
   // Ignore a stale worker result immediately, even before effect cleanup runs.
   const result =
-    ready?.primary === input &&
-    ready?.comparison === other &&
-    ready?.chain === chain &&
-    ready?.otherChain === otherChain &&
-    ready?.mode === mode
-      ? ready.result
-      : null;
+    providedResult !== undefined
+      ? providedResult
+      : ready?.primary === input &&
+          ready?.comparison === other &&
+          ready?.chain === chain &&
+          ready?.otherChain === otherChain &&
+          ready?.mode === mode
+        ? ready.result
+        : null;
   useEffect(() => {
     setReady(null);
     setActive(null);
     setCursor(0);
     setError('');
-    if (!other || !input?.pdb) {
+    if (providedResult !== undefined || !other || !input?.pdb) {
       setLoading('');
       return;
     }
@@ -142,7 +152,7 @@ export default function ProteinComparison({
       disposed = true;
       worker?.terminate();
     };
-  }, [input, chain, other, otherChain, mode]);
+  }, [input, chain, other, otherChain, mode, providedResult]);
   const hasResult = Boolean(result);
   useEffect(() => {
     const element = chartHost.current;
@@ -210,7 +220,7 @@ export default function ProteinComparison({
       className={styles.comparison}
       aria-label="Protein Structure Comparison"
     >
-      {enabled && (
+      {enabled && !detailsOnly && (
         <div className={styles.setup}>
           <h3>Align And Compare Structures</h3>
           <p>
@@ -250,33 +260,35 @@ export default function ProteinComparison({
       )}
       {enabled && result && other ? (
         <>
-          <ProteinComparisonViewer
-            primary={input}
-            comparison={other}
-            result={result}
-            selected={selected}
-            active={active}
-            onActive={setActive}
-            onPick={(key, add) => {
-              const index = result.pairs.findIndex(
-                (pair) => pair[inspectionProtein].key === key
-              );
-              if (index >= 0) setCursor(index);
-              onPick(key, add);
-            }}
-            inspectionProtein={inspectionProtein}
-            reference={
-              inspectionProtein === 'primary'
-                ? primaryReference
-                : comparisonReference
-            }
-            mapping={
-              inspectionProtein === 'primary'
-                ? primaryMapping
-                : comparisonMapping
-            }
-            focus={focus}
-          />
+          {!detailsOnly && (
+            <ProteinComparisonViewer
+              primary={input}
+              comparison={other}
+              result={result}
+              selected={selected}
+              active={active}
+              onActive={setActive}
+              onPick={(key, add) => {
+                const index = result.pairs.findIndex(
+                  (pair) => pair[inspectionProtein].key === key
+                );
+                if (index >= 0) setCursor(index);
+                onPick(key, add);
+              }}
+              inspectionProtein={inspectionProtein}
+              reference={
+                inspectionProtein === 'primary'
+                  ? primaryReference
+                  : comparisonReference
+              }
+              mapping={
+                inspectionProtein === 'primary'
+                  ? primaryMapping
+                  : comparisonMapping
+              }
+              focus={focus}
+            />
+          )}
           <div className={styles.metrics} aria-label="Comparison Metrics">
             <div>
               <strong>
@@ -342,9 +354,12 @@ export default function ProteinComparison({
           <div ref={chartHost} className={styles.chartPanel}>
             <h3>Residue Differences</h3>
             <p className={styles.note}>
-              Hover to highlight both structures. Click to select a residue in
-              Protein {inspectionProtein === 'primary' ? '1' : '2'} and see its
-              annotations. The slider also supports keyboard selection.
+              {detailsOnly
+                ? 'Click to select a residue in '
+                : 'Hover to highlight both structures. Click to select a residue in '}
+              {inspectionProtein === 'primary' ? primaryLabel : comparisonLabel}{' '}
+              and see its annotations. The slider also supports keyboard
+              selection.
             </p>
             <svg
               viewBox={`0 0 ${w} ${h}`}
@@ -444,8 +459,10 @@ export default function ProteinComparison({
                 {result.pairs[count - 1][inspectionProtein].number}
               </text>
               <text x={w / 2} y={h - 2} textAnchor="middle">
-                Protein {inspectionProtein === 'primary' ? '1' : '2'} Residues
-                In Aligned Order
+                {inspectionProtein === 'primary'
+                  ? primaryLabel
+                  : comparisonLabel}{' '}
+                Residues In Aligned Order
               </text>
             </svg>
             <label>
@@ -563,8 +580,11 @@ export default function ProteinComparison({
               </p>
             )}
             <p>
-              Unpaired residues are gray in Structure and Difference modes and
-              are excluded from RMSD. Distance colors describe coordinate
+              Unpaired residues are gray in{' '}
+              {detailsOnly
+                ? 'Difference mode'
+                : 'Structure and Difference modes'}{' '}
+              and are excluded from RMSD. Distance colors describe coordinate
               differences, not confidence or functional significance. Reference
               annotations remain attached to the protein for which they were
               loaded. Structural alignment does not transfer annotations.

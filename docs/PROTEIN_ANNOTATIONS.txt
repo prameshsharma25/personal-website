@@ -78,3 +78,28 @@ Validation
 Unit tests: tests/protein-annotations.test.ts
 Browser tests: tests/browser/protein-annotations.spec.ts
 Production build, lint, TypeScript, live provider checks, and actual WebGL selection are tested.
+
+Multiple structure comparison
+Compare Structures starts with two input slots. Add Protein adds independently identified slots
+for PDB/mmCIF uploads or canonical UniProt accessions. The existing per-file and per-chain limits apply.
+There is no fixed structure-count cap; practical capacity depends on browser/device memory.
+With additional slots, select any loaded structure as Alignment Reference. Each selected chain is fitted
+directly to that reference with the existing MM-align or sequence-correspondence engine. These are N minus
+one independent pairwise fits, not a joint multiple structural alignment. Transforms are never chained.
+Only one alignment worker runs at a time. Completed fits are reused when adding structures or switching
+inspection. Changing either input, either chain, the reference, or the alignment method invalidates the
+affected fit. Removed/replaced inputs cancel in-flight work. A failed fit can be retried independently.
+
+Visibility controls keep structures in the same coordinate frame. Protein numbers and colors are stable
+when another protein is removed. Chainbow, secondary structure, residue chemistry, and difference coloring
+are available. Difference colors use each target's own distance from its paired reference residue.
+Clicking an atom in the multiple overlay inspects that protein's actual residue and own annotations.
+Selections, active annotation cards, saved regions, and notes remain independent for every protein.
+The comparison table shows RMSD, paired residues, and TM score normalized by reference length. Pair Details
+retains coverage, both TM normalizations, residue charts, JSON, and CSV exports for a selected pair.
+Download All Comparisons writes a JSON report containing the chosen reference, every successful pair's
+transform and numerical report, pending/failed structure statuses, and errors. It is not a restorable
+workspace and does not include raw input structure files. Export Review includes additional proteins'
+annotation references, selections, saved regions, and notes. Nothing uploads the coordinate files.
+No new dependencies or environment variables are required.
+Tests: tests/protein-multiple.test.ts and tests/browser/protein-multiple.spec.ts, plus the existing protein suites.

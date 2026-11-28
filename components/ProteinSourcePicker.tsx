@@ -7,7 +7,7 @@ export default function ProteinSourcePicker({
   accession,
   onChange,
 }: {
-  slot: 1 | 2;
+  slot: number;
   upload: ReactNode;
   accession: ReactNode;
   onChange: () => void;

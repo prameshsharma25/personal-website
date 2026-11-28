@@ -884,3 +884,25 @@
   color: #071521;
   border-color: #b4e0ff;
 }
+
+.additionalProtein {
+  border-top: 2px solid;
+  padding-top: 1.25rem;
+}
+.addProtein {
+  grid-column: 1 / -1;
+  border-top: 1px solid #315575;
+  padding-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.addProtein button {
+  flex-shrink: 0;
+}
+@media (max-width: 650px) {
+  .addProtein {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

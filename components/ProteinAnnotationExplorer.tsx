@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useProteinInspection } from '../lib/use-protein-inspection';
-import type { InspectionProtein } from '../lib/protein-comparison';
+import { useProteinInspectionBank } from '../lib/use-protein-inspection';
+import AdditionalProteinInput from './AdditionalProteinInput';
+import MultipleProteinComparison from './MultipleProteinComparison';
+import type {
+  ComparisonEntry,
+  ComparisonEvidence,
+} from '../lib/protein-multiple';
 import AnnotationStructureViewer from './AnnotationStructureViewer';
 import ProteinComparison from './ProteinComparison';
 import ProteinAccessionLoader from './ProteinAccessionLoader';
@@ -27,6 +32,11 @@ import styles from '../styles/ProteinAnnotations.module.css';
 const title = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 export default function ProteinAnnotationExplorer() {
   const [ready, setReady] = useState(false);
+  const [additionalProteins, setAdditionalProteins] = useState<
+    { id: string; number: number; input: ProteinInput | null; chain: string }[]
+  >([]);
+  const nextProtein = useRef(3);
+  const inspectionBank = useProteinInspectionBank();
   const [inputRevision, setInputRevision] = useState(0);
   const [comparisonInput, setComparisonInput] = useState<ProteinInput | null>(
     null
@@ -40,16 +50,50 @@ export default function ProteinAnnotationExplorer() {
   const [comparison, setComparison] = useState<ComparisonReport | null>(null);
   const [primaryInput, setInput] = useState<ProteinInput | null>(null);
   const [primaryChain, setPrimaryChain] = useState('');
-  const [inspectionProtein, setInspectionProtein] =
-    useState<InspectionProtein>('primary');
-  const primaryInspection = useProteinInspection();
-  const comparisonInspection = useProteinInspection();
-  const inspectionSide =
-    comparisonEnabled && comparisonInput ? inspectionProtein : 'primary';
-  const inspection =
-    inspectionSide === 'primary' ? primaryInspection : comparisonInspection;
-  const input = inspectionSide === 'primary' ? primaryInput : comparisonInput;
-  const chain = inspectionSide === 'primary' ? primaryChain : comparisonChain;
+  const [inspectionProtein, setInspectionProtein] = useState<string>('primary');
+  const primaryInspection = inspectionBank.get('primary');
+  const comparisonInspection = inspectionBank.get('comparison');
+  const allSlots = [
+    { id: 'primary', number: 1, input: primaryInput, chain: primaryChain },
+    {
+      id: 'comparison',
+      number: 2,
+      input: comparisonInput,
+      chain: comparisonChain,
+    },
+    ...additionalProteins,
+  ];
+  const inspectedSlot =
+    (comparisonEnabled
+      ? allSlots.find((slot) => slot.id === inspectionProtein && slot.input) ||
+        allSlots.find((slot) => slot.input)
+      : allSlots[0]) || allSlots[0];
+  const inspectionSide = inspectedSlot.id;
+  const inspection = inspectionBank.get(inspectionSide);
+  const input = inspectedSlot.input;
+  const chain = inspectedSlot.chain;
+  const multiEntries = useMemo<ComparisonEntry[]>(
+    () =>
+      [
+        { id: 'primary', number: 1, input: primaryInput, chain: primaryChain },
+        {
+          id: 'comparison',
+          number: 2,
+          input: comparisonInput,
+          chain: comparisonChain,
+        },
+        ...additionalProteins,
+      ]
+        .filter((slot) => Boolean(slot.input?.pdb))
+        .map((slot) => ({ ...slot, label: `Protein ${slot.number}` })),
+    [
+      primaryInput,
+      primaryChain,
+      comparisonInput,
+      comparisonChain,
+      additionalProteins,
+    ]
+  );
   const {
     reference,
     accession,
@@ -69,14 +113,16 @@ export default function ProteinAnnotationExplorer() {
     notes,
     setNotes,
   } = inspection;
-  const inputVersions = useRef({ primary: 0, comparison: 0 });
+  const inputVersions = useRef<Record<string, number>>({
+    primary: 0,
+    comparison: 0,
+  });
   const [hover, setHover] = useState<Residue | null>(null);
   const [busy, setBusy] = useState(''),
     [error, setError] = useState(''),
     [paste, setPaste] = useState('');
   const [focus, setFocus] = useState(0);
-  const inspectingLabel =
-    inspectionSide === 'primary' ? 'Protein 1' : 'Protein 2';
+  const inspectingLabel = `Protein ${inspectedSlot.number}`;
   const operation = useRef(0),
     abort = useRef<AbortController | null>(null),
     anchor = useRef<number | null>(null),
@@ -176,8 +222,55 @@ export default function ProteinAnnotationExplorer() {
       ? mapSequence(sequence, comparisonInspection.reference.sequence)
       : null;
   }, [comparisonInput, comparisonChain, comparisonInspection.reference]);
-  const mapping =
-    inspectionSide === 'primary' ? primaryMapping : comparisonMapping;
+  const evidenceCache = useRef(
+    new Map<
+      string,
+      {
+        input: ProteinInput;
+        chain: string;
+        reference: ReferenceProtein | null;
+        evidence: ComparisonEvidence;
+      }
+    >()
+  );
+  for (const id of evidenceCache.current.keys())
+    if (!allSlots.some((slot) => slot.id === id))
+      evidenceCache.current.delete(id);
+  const multiEvidence = Object.fromEntries(
+    allSlots
+      .filter((slot) => slot.input)
+      .map((slot) => {
+        const ref = inspectionBank.get(slot.id).reference,
+          previous = evidenceCache.current.get(slot.id);
+        if (
+          previous?.input === slot.input &&
+          previous.chain === slot.chain &&
+          previous.reference === ref
+        )
+          return [slot.id, previous.evidence];
+        const sequence = slot.input.chains
+          .find((c) => c.id === slot.chain)
+          ?.residues.map((r) => r.letter)
+          .join('');
+        const mapping =
+          slot.id === 'primary'
+            ? primaryMapping
+            : slot.id === 'comparison'
+              ? comparisonMapping
+              : ref && sequence
+                ? mapSequence(sequence, ref.sequence)
+                : null;
+        const evidence = { reference: ref, mapping };
+        evidenceCache.current.set(slot.id, {
+          input: slot.input,
+          chain: slot.chain,
+          reference: ref,
+          evidence,
+        });
+        return [slot.id, evidence];
+      })
+  );
+  const mapping = multiEvidence[inspectionSide]?.mapping || null;
   const selected = useMemo(() => new Set(selectedKeys), [selectedKeys]);
   const mapped = useMemo(
     () =>
@@ -216,15 +309,12 @@ export default function ProteinAnnotationExplorer() {
     (a) => category === 'All' || a.category === category
   );
   const autoReference = (
-    side: InspectionProtein,
+    side: string,
     protein: ProteinInput | null,
     chain: string
   ) => {
     const id = referenceAccession(protein, chain);
-    if (id)
-      void (
-        side === 'primary' ? primaryInspection : comparisonInspection
-      ).retrieveReference(id);
+    if (id) void inspectionBank.get(side).retrieveReference(id);
   };
   const enableComparison = () => {
     setComparisonEnabled(true);
@@ -245,6 +335,11 @@ export default function ProteinAnnotationExplorer() {
     if (!keepComparison) {
       removeComparison();
       setComparisonEnabled(false);
+      for (const slot of additionalProteins) {
+        inspectionBank.remove(slot.id);
+        delete inputVersions.current[slot.id];
+      }
+      setAdditionalProteins([]);
     }
     setComparison(null);
     inputVersions.current.primary++;
@@ -525,14 +620,19 @@ export default function ProteinAnnotationExplorer() {
         if (current()) replaceInput(next, reference, comparisonEnabled);
       }
     );
-  const switchProteinChain = (side: InspectionProtein, id: string) => {
+  const switchProteinChain = (side: string, id: string) => {
     setComparison(null);
-    (side === 'primary' ? setPrimaryChain : setComparisonChain)(id);
-    const state = side === 'primary' ? primaryInspection : comparisonInspection;
+    if (side === 'primary') setPrimaryChain(id);
+    else if (side === 'comparison') setComparisonChain(id);
+    else
+      setAdditionalProteins((old) =>
+        old.map((slot) => (slot.id === side ? { ...slot, chain: id } : slot))
+      );
+    const state = inspectionBank.get(side);
     state.setSelectedKeys([]);
     state.setCategory('All');
     if (comparisonEnabled) {
-      const protein = side === 'primary' ? primaryInput : comparisonInput;
+      const protein = allSlots.find((slot) => slot.id === side)?.input;
       state.clearReference(referenceAccession(protein, id) || '');
       autoReference(side, protein, id);
     }
@@ -541,7 +641,7 @@ export default function ProteinAnnotationExplorer() {
     dragging.current = false;
   };
   const switchChain = (id: string) => switchProteinChain(inspectionSide, id);
-  const switchInspection = (side: InspectionProtein) => {
+  const switchInspection = (side: string) => {
     setInspectionProtein(side);
     setHover(null);
     anchor.current = null;
@@ -639,6 +739,15 @@ export default function ProteinAnnotationExplorer() {
             }
           : null,
       },
+      additionalProteins: additionalProteins.map((slot) => ({
+        id: slot.id,
+        name: slot.input?.name,
+        chain: slot.chain,
+        reference: inspectionBank.get(slot.id).reference,
+        selectedKeys: inspectionBank.get(slot.id).selectedKeys,
+        savedRegions: inspectionBank.get(slot.id).regions,
+        draftNotes: inspectionBank.get(slot.id).notes,
+      })),
       exportedAt: new Date().toISOString(),
       input: {
         name: input.name,
@@ -688,25 +797,27 @@ export default function ProteinAnnotationExplorer() {
       </div>
     ) : null;
   const inspectionControls =
-    comparisonEnabled && comparisonInput ? (
+    comparisonEnabled && allSlots.filter((slot) => slot.input).length > 1 ? (
       <div
         className={styles.inspectionControls}
         role="group"
         aria-label="Protein To Inspect"
       >
-        {(['primary', 'comparison'] as const).map((side) => (
-          <button
-            key={side}
-            type="button"
-            aria-pressed={inspectionSide === side}
-            onClick={() => switchInspection(side)}
-          >
-            Inspect Protein {side === 'primary' ? '1' : '2'}
-          </button>
-        ))}
+        {allSlots
+          .filter((slot) => slot.input)
+          .map(({ id: side, number }) => (
+            <button
+              key={side}
+              type="button"
+              aria-pressed={inspectionSide === side}
+              onClick={() => switchInspection(side)}
+            >
+              Inspect Protein {number}
+            </button>
+          ))}
         <p className={styles.small}>
           Sequence, selections, annotations, and notes follow {inspectingLabel}.
-          Paired residues highlight in both structures.
+          Selections stay attached to the inspected protein.
         </p>
       </div>
     ) : null;
@@ -813,9 +924,9 @@ export default function ProteinAnnotationExplorer() {
           {
             compare: true,
             name: 'Compare Structures',
-            scope: 'Two Proteins',
+            scope: 'Multiple Proteins',
             description:
-              'Align two structures, overlay their folds, and inspect residue differences.',
+              'Align structures to a common reference, overlay their folds, and inspect residue differences.',
           },
         ].map((mode) => (
           <button
@@ -915,7 +1026,8 @@ export default function ProteinAnnotationExplorer() {
         >
           {comparisonEnabled && (
             <h3 className={styles.proteinSlotHeading}>
-              Protein 1 <span>Primary</span>
+              Protein 1{' '}
+              <span>{additionalProteins.length ? 'Structure' : 'Primary'}</span>
             </h3>
           )}
           <ProteinSourcePicker
@@ -1029,7 +1141,10 @@ export default function ProteinAnnotationExplorer() {
           aria-label="Protein 2 Input"
         >
           <h3 className={styles.proteinSlotHeading}>
-            Protein 2 <span>Comparison</span>
+            Protein 2{' '}
+            <span>
+              {additionalProteins.length ? 'Structure' : 'Comparison'}
+            </span>
           </h3>
           <ProteinSourcePicker
             slot={2}
@@ -1049,7 +1164,7 @@ export default function ProteinAnnotationExplorer() {
                 />
                 <p className={styles.small}>
                   PDB or mmCIF. Up to 5 MB and 2,000 residues per chain. This
-                  structure is aligned to Protein 1.
+                  structure joins the comparison below.
                 </p>
               </>
             }
@@ -1108,6 +1223,67 @@ export default function ProteinAnnotationExplorer() {
             </p>
           )}
         </div>
+        {additionalProteins.map((slot) => (
+          <AdditionalProteinInput
+            key={slot.id}
+            hidden={!comparisonEnabled}
+            number={slot.number}
+            input={slot.input}
+            chain={slot.chain}
+            onLoad={(next) => {
+              inputVersions.current[slot.id] =
+                (inputVersions.current[slot.id] || 0) + 1;
+              inspectionBank
+                .get(slot.id)
+                .reset(null, next.suggestedAccession || '');
+              setAdditionalProteins((old) =>
+                old.map((item) =>
+                  item.id === slot.id
+                    ? { ...item, input: next, chain: next.chains[0].id }
+                    : item
+                )
+              );
+              autoReference(slot.id, next, next.chains[0].id);
+            }}
+            onChain={(id) => switchProteinChain(slot.id, id)}
+            onRemove={() => {
+              inspectionBank.remove(slot.id);
+              delete inputVersions.current[slot.id];
+              setAdditionalProteins((old) =>
+                old.filter((item) => item.id !== slot.id)
+              );
+              if (inspectionProtein === slot.id) switchInspection('primary');
+            }}
+          >
+            {referenceStatus(
+              inspectionBank.get(slot.id),
+              `Protein ${slot.number}`
+            )}
+          </AdditionalProteinInput>
+        ))}
+        {comparisonEnabled && (
+          <div className={styles.addProtein}>
+            <button
+              type="button"
+              onClick={() => {
+                const number = nextProtein.current++,
+                  id = `protein-${number}`;
+                inputVersions.current[id] = 0;
+                setAdditionalProteins((old) => [
+                  ...old,
+                  { id, number, input: null, chain: '' },
+                ]);
+              }}
+            >
+              Add Protein
+            </button>
+            <p className={styles.small}>
+              Add more structures to the same overlay. Each is aligned
+              independently to your chosen reference. Larger sets use more of
+              your device’s memory.
+            </p>
+          </div>
+        )}
         <div className={`${styles.inputPanel} ${styles.referencePanel}`}>
           <details>
             <summary>
@@ -1122,15 +1298,15 @@ export default function ProteinAnnotationExplorer() {
       {comparisonEnabled && (
         <div className={styles.comparisonNext}>
           <p role="status">
-            {primaryInput?.pdb && comparisonInput
-              ? 'Both Structures Ready. Your Alignment Appears Below.'
+            {multiEntries.length >= 2
+              ? `${multiEntries.length} Structures Ready. Your Alignments Appear Below.`
               : !primaryInput?.pdb
                 ? 'Add Coordinates For Protein 1 To Continue.'
                 : 'Add Protein 2 To Start The Comparison.'}
           </p>
           <button
             type="button"
-            disabled={!primaryInput?.pdb || !comparisonInput}
+            disabled={multiEntries.length < 2}
             onClick={() => {
               structurePanel.current?.scrollIntoView({
                 behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -1165,7 +1341,7 @@ export default function ProteinAnnotationExplorer() {
             </h2>
             <p>
               {comparisonEnabled
-                ? 'Load both proteins to align their structures. Compare residue positions, switch between overlays, and inspect each protein’s annotations.'
+                ? 'Load proteins to align their structures. Compare residue positions, toggle structures in the overlay, and inspect each protein’s annotations.'
                 : 'Select residues to inspect binding sites, catalytic features, domains, modifications, and published variants. Try lysozyme to explore a real example with known catalytic residues.'}
             </p>
           </div>
@@ -1203,6 +1379,25 @@ export default function ProteinAnnotationExplorer() {
                     removeComparison();
                     return;
                   }
+                  if (inspectionSide !== 'primary') {
+                    inspectionBank.remove(inspectionSide);
+                    delete inputVersions.current[inspectionSide];
+                    setAdditionalProteins((old) =>
+                      old.filter((slot) => slot.id !== inspectionSide)
+                    );
+                    switchInspection('primary');
+                    return;
+                  }
+                  if (additionalProteins.length > 0) {
+                    cancelPrimaryLoad();
+                    inputVersions.current.primary++;
+                    primaryInspection.reset();
+                    setInput(null);
+                    setComparison(null);
+                    switchInspection('comparison');
+                    return;
+                  }
+
                   inputVersions.current.primary++;
                   primaryInspection.reset();
                   setInput(null);
@@ -1246,43 +1441,87 @@ export default function ProteinAnnotationExplorer() {
                   </div>
                 )}
                 {input.pdb ? (
-                  <ProteinComparison
-                    key={inputRevision}
-                    input={primaryInput}
-                    chain={primaryChain}
-                    other={comparisonInput}
-                    otherChain={comparisonChain}
-                    enabled={comparisonEnabled && Boolean(primaryInput?.pdb)}
-                    inspectionProtein={inspectionSide}
-                    primaryReference={primaryInspection.reference}
-                    primaryMapping={primaryMapping}
-                    comparisonReference={comparisonInspection.reference}
-                    comparisonMapping={comparisonMapping}
-                    selected={selected}
-                    onPick={pick}
-                    focus={focus}
-                    onReport={setComparison}
-                  >
+                  additionalProteins.length > 0 ? (
                     <>
-                      <AnnotationStructureViewer
-                        input={input}
-                        chain={chain}
-                        selected={selected}
-                        annotated={annotated}
-                        reference={reference}
-                        mapping={mapping}
-                        onPick={pick}
-                        onHover={setHover}
-                        focus={focus}
-                      />
-                      <p className={styles.small}>
-                        Drag the structure to rotate. Hover over a residue for
-                        its amino acid and annotation preview. Click to select
-                        it. Hold Shift to add residues. Use Color By to change
-                        the palette.
-                      </p>
+                      <div hidden={!comparisonEnabled}>
+                        <MultipleProteinComparison
+                          enabled={comparisonEnabled}
+                          entries={multiEntries}
+                          inspectionId={inspectionSide}
+                          evidence={multiEvidence}
+                          selected={selected}
+                          focus={focus}
+                          onReport={setComparison}
+                          onInspect={switchInspection}
+                          onPick={(id, key, add) => {
+                            switchInspection(id);
+                            inspectionBank
+                              .get(id)
+                              .setSelectedKeys((old) =>
+                                add
+                                  ? old.includes(key)
+                                    ? old.filter((k) => k !== key)
+                                    : [...old, key]
+                                  : [key]
+                              );
+                          }}
+                        />
+                      </div>
+                      {!comparisonEnabled && (
+                        <AnnotationStructureViewer
+                          input={input}
+                          chain={chain}
+                          selected={selected}
+                          annotated={annotated}
+                          reference={reference}
+                          mapping={mapping}
+                          onPick={pick}
+                          onHover={setHover}
+                          focus={focus}
+                        />
+                      )}
                     </>
-                  </ProteinComparison>
+                  ) : (
+                    <ProteinComparison
+                      key={inputRevision}
+                      input={primaryInput}
+                      chain={primaryChain}
+                      other={comparisonInput}
+                      otherChain={comparisonChain}
+                      enabled={comparisonEnabled && Boolean(primaryInput?.pdb)}
+                      inspectionProtein={
+                        inspectionSide === 'primary' ? 'primary' : 'comparison'
+                      }
+                      primaryReference={primaryInspection.reference}
+                      primaryMapping={primaryMapping}
+                      comparisonReference={comparisonInspection.reference}
+                      comparisonMapping={comparisonMapping}
+                      selected={selected}
+                      onPick={pick}
+                      focus={focus}
+                      onReport={setComparison}
+                    >
+                      <>
+                        <AnnotationStructureViewer
+                          input={input}
+                          chain={chain}
+                          selected={selected}
+                          annotated={annotated}
+                          reference={reference}
+                          mapping={mapping}
+                          onPick={pick}
+                          onHover={setHover}
+                          focus={focus}
+                        />
+                        <p className={styles.small}>
+                          Drag the structure to rotate. Hover over a residue for
+                          its amino acid and annotation preview. Click to select
+                          it. Hold Shift to add residues. Use Color By to change
+                          the palette.
+                        </p>
+                      </>
+                    </ProteinComparison>
+                  )
                 ) : (
                   <div className={styles.noStructure}>
                     <h3>Sequence Ready</h3>

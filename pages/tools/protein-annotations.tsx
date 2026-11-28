@@ -10,7 +10,7 @@ export default function ProteinAnnotations() {
     <>
       <Seo
         title="Protein Annotation Explorer"
-        description="Annotate protein regions and compare two structures in your browser. Align conformations, explore residue differences, and connect UniProt and InterPro evidence."
+        description="Annotate protein regions and compare multiple structures in your browser. Align conformations, explore residue differences, and connect UniProt and InterPro evidence."
         path="/tools/protein-annotations"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -38,7 +38,7 @@ export default function ProteinAnnotations() {
           eyebrow="Tools / Sequence And Structure"
           title="Protein Annotation"
           accent="Explorer."
-          description="Select a region. Explore what is known. Compare two conformations and connect structural differences to reference annotations."
+          description="Select a region. Explore what is known. Compare multiple conformations and connect structural differences to reference annotations."
         />
         <ProteinAnnotationExplorer />
       </main>
