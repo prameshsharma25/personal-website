@@ -1,4 +1,6 @@
 .shortcut {
+  --jitter-cycle: 2s;
+  --jitter-delay: 1.5s;
   position: fixed;
   right: max(1.2rem, env(safe-area-inset-right));
   bottom: calc(1.2rem + env(safe-area-inset-bottom));
@@ -22,7 +24,24 @@
     box-shadow 180ms ease;
 }
 .jitter {
-  animation: badgeJitter 2s linear 1.5s infinite;
+  animation: badgeJitter var(--jitter-cycle) linear var(--jitter-delay) infinite;
+}
+.shortcut::before {
+  content: '';
+  position: absolute;
+  inset: 22% 5% 20%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #071727dd 35%, #07172700 75%);
+  pointer-events: none;
+}
+.jitter .coinToss {
+  animation: coinToss var(--jitter-cycle) ease-in-out var(--jitter-delay)
+    infinite;
+}
+.jitter .coinSpin {
+  animation: coinFlip var(--jitter-cycle) ease-in-out var(--jitter-delay)
+    infinite;
 }
 .mark {
   position: absolute;
@@ -30,23 +49,95 @@
   width: 100%;
   height: 100%;
   fill: none;
+  z-index: -2;
+  pointer-events: none;
 }
 .ring {
   stroke: #81c9fb55;
   stroke-width: 1;
 }
-.path {
-  stroke: #70bcf235;
-  stroke-width: 1.5;
+.cash rect {
+  fill: #215d55;
+  stroke: #8ed2b7;
+  stroke-width: 0.9;
+}
+.cash path,
+.cash ellipse {
+  stroke: #a3dfc2;
+  stroke-width: 0.7;
+  fill: none;
+  stroke-linecap: round;
+}
+.cash > g:first-child {
+  opacity: 0.7;
+}
+.coins {
+  fill: #af7c34;
+  stroke: #f0cd82;
+  stroke-width: 0.8;
+}
+.coins ellipse,
+.coins circle:first-of-type {
+  fill: #d4a14e;
+}
+.coins path:not(:first-child),
+.coins circle:last-of-type {
+  fill: none;
+}
+.coinToss {
+  position: absolute;
+  top: 7%;
+  right: 11%;
+  width: 26%;
+  aspect-ratio: 1;
+  perspective: 100px;
+  z-index: 1;
+  pointer-events: none;
+}
+.coinSpin {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.coinFace {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffe5a4;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fff0b6, #e9b957 60%, #ae731f);
+  box-shadow:
+    0 1px 4px #0007,
+    inset 0 0 0 1px #c88932;
+  backface-visibility: hidden;
+  transform: translateZ(0.8px);
+}
+.coinBack {
+  transform: rotateY(180deg) translateZ(0.8px);
+}
+.coinFace svg {
+  width: 88%;
+  height: 88%;
+  fill: none;
+  stroke: #84531e;
+  stroke-width: 1;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .logo {
+  position: relative;
+  z-index: 2;
   font:
     600 1.2rem var(--font-display),
     sans-serif;
   letter-spacing: -0.06em;
-  text-shadow: 0 2px 8px #04111f;
+  text-shadow:
+    0 1px 3px #020a13,
+    0 0 7px #04111f,
+    0 0 12px #04111f;
 }
 .tooltip {
   position: absolute;
@@ -72,7 +163,9 @@
   outline-offset: 4px;
 }
 .shortcut:focus-within,
-.shortcut:active {
+.shortcut:active,
+.shortcut:is(:focus-within, :active) .coinToss,
+.shortcut:is(:focus-within, :active) .coinSpin {
   animation: none;
 }
 .shortcut:focus-visible .tooltip {
@@ -94,6 +187,10 @@
     box-shadow:
       0 6px 24px #0008,
       0 0 18px #79bfff20;
+  }
+  .shortcut:hover .coinToss,
+  .shortcut:hover .coinSpin {
+    animation: none;
   }
   .shortcut:hover .tooltip {
     opacity: 1;
@@ -123,6 +220,26 @@
     transform: translateX(0.5px) rotate(0.5deg);
   }
 }
+/* The coin flips once during the same two second cycle as the badge jitter. */
+@keyframes coinToss {
+  0%,
+  30%,
+  100% {
+    transform: translateY(0);
+  }
+  14% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes coinFlip {
+  0% {
+    transform: rotateY(0deg);
+  }
+  30%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
 @media (max-width: 600px) {
   .shortcut {
     width: 56px;
@@ -136,6 +253,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .shortcut,
+  .shortcut .coinToss,
+  .shortcut .coinSpin,
   .tooltip {
     animation: none;
     transition: none;

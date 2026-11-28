@@ -9,7 +9,8 @@ all Tools subpages. It replaces the top navigation entry. Portfolio values stay 
 until you choose a source and explicitly enable publication. No example balance
 or stocks are presented as yours.
 
-The shortcut jitters until the visitor first activates it. Clicking, tapping,
+The cash and coin emblem flips a coin with each two second jitter until the
+visitor first activates it. Clicking, tapping,
 or using the keyboard stops the jitter and saves a small local browser preference.
 It remains stopped across page changes and future visits in that browser, and
 other open tabs receive the same preference. If local storage is blocked, the

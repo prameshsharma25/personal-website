@@ -432,13 +432,35 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
     .getByRole('link', { name: 'Road To $10,000', exact: true })
     .filter({ has: page.locator('svg') });
   await expect(shortcut).toBeVisible();
+  const motion = () =>
+    shortcut.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSAnimation)
+        .map((animation) => ({
+          name: (animation as CSSAnimation).animationName,
+          duration: animation.effect.getTiming().duration,
+          delay: animation.effect.getTiming().delay,
+        }))
+    );
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toMatch(/badgeJitter/);
+  await expect.poll(async () => (await motion()).length).toBe(3);
+  const timing = await motion();
+  expect(timing.some((animation) => animation.name.includes('coinFlip'))).toBe(
+    true
+  );
+  expect(
+    timing.every(
+      (animation) => animation.duration === 2000 && animation.delay === 1500
+    )
+  ).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(
     page
@@ -457,6 +479,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   expect(dimensions).toMatchObject({ position: 'fixed', radius: '50%' });
   expect(dimensions.width).toBe(dimensions.height);
   await shortcut.focus();
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/road-to-10000$/);
   await expect(shortcut).toHaveAttribute('aria-current', 'page');
@@ -465,6 +488,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   expect(
     await page.evaluate(() =>
       localStorage.getItem('portfolio-shortcut-visited')
@@ -475,6 +499,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page
     .getByRole('navigation', { name: 'Main Navigation' })
     .getByRole('link', { name: 'Tools', exact: true })
@@ -495,6 +520,7 @@ test('floating 10K shortcut stops jitter after activation, remembers it, and sta
   await expect
     .poll(() => shortcut.evaluate((el) => getComputedStyle(el).animationName))
     .toBe('none');
+  await expect.poll(async () => (await motion()).length).toBe(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('footer').scrollIntoViewIfNeeded();
   const box = await shortcut.boundingBox();
