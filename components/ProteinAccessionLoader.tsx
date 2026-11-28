@@ -35,7 +35,6 @@ export default function ProteinAccessionLoader({
         onLoad(accession);
       }}
     >
-      <h3>Or Load From UniProt</h3>
       <label htmlFor={id}>UniProt Accession For Protein {slot}</label>
       <div className={styles.inline}>
         <input

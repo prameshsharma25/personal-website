@@ -48,6 +48,9 @@ async function open(page: Page) {
 }
 async function accession(page: Page, slot: number, id: string) {
   await card(page, slot)
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
+  await card(page, slot)
     .getByLabel(`UniProt Accession For Protein ${slot}`)
     .fill(id);
   await card(page, slot)
@@ -60,6 +63,10 @@ async function upload(
   text: string,
   name = 'upload.pdb'
 ) {
+  await page
+    .getByRole('group', { name: `Protein ${slot} Source`, exact: true })
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
   await page
     .getByLabel(slot === 1 ? 'Upload Protein' : 'Comparison Structure', {
       exact: true,

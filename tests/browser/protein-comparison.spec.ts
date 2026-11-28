@@ -499,6 +499,9 @@ test('comparison inputs are visible before loading and accept either order witho
     page.getByRole('button', { name: 'View Comparison' })
   ).toBeDisabled();
   await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
+  await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles('tests/fixtures/protein-comparison/5JYT-chain-A.pdb');
   await expect(second).toContainText('5JYT-chain-A.pdb');
@@ -523,6 +526,9 @@ test('comparison inputs are visible before loading and accept either order witho
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   // A failed replacement must remove the obsolete comparison, without losing Protein 1.
   await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
+  await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles({
       name: 'invalid.pdb',
@@ -532,6 +538,9 @@ test('comparison inputs are visible before loading and accept either order witho
   await expect(second.getByRole('alert')).toBeVisible();
   await expect(first).toContainText('2OUG-chain-A.pdb');
   await expect(page.getByLabel('Comparison Metrics')).toHaveCount(0);
+  await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
   await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles('tests/fixtures/protein-comparison/5JYT-chain-A.pdb');
@@ -751,9 +760,15 @@ test('two accessions load independently and their source identities survive alig
       .click();
     const first = page.getByRole('group', { name: 'Protein 1 Input' }),
       second = page.getByRole('group', { name: 'Protein 2 Input' });
+    await first
+      .getByRole('button', { name: 'UniProt Accession', exact: true })
+      .click();
     await first.getByLabel('UniProt Accession For Protein 1').fill(' p00698 ');
     await first
       .getByRole('button', { name: 'Load Protein 1', exact: true })
+      .click();
+    await second
+      .getByRole('button', { name: 'UniProt Accession', exact: true })
       .click();
     await second.getByLabel('UniProt Accession For Protein 2').fill('q96ae4');
     await second
@@ -832,11 +847,17 @@ test('mixed upload and accession inputs retain current structures on unavailable
     mimeType: 'text/plain',
     buffer: lysozyme,
   });
+  await second
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await second.getByLabel('UniProt Accession For Protein 2').fill('P00698');
   await second
     .getByRole('button', { name: 'Load Protein 2', exact: true })
     .click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  await second
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await second.getByLabel('UniProt Accession For Protein 2').fill('P12345');
   await second
     .getByRole('button', { name: 'Load Protein 2', exact: true })
@@ -846,6 +867,9 @@ test('mixed upload and accession inputs retain current structures on unavailable
   );
   await expect(second).toContainText('AF-P00698.pdb');
   await expect(first).toContainText('my-protein.pdb');
+  await first
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await first.getByLabel('UniProt Accession For Protein 1').fill('Q96AE4');
   await first
     .getByRole('button', { name: 'Load Protein 1', exact: true })
@@ -855,6 +879,9 @@ test('mixed upload and accession inputs retain current structures on unavailable
   );
   await expect(first).toContainText('my-protein.pdb');
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  await second
+    .getByRole('button', { name: 'Upload File', exact: true })
+    .click();
   await second
     .getByLabel('Comparison Structure', { exact: true })
     .setInputFiles({
@@ -900,6 +927,9 @@ for (const slot of [1, 2])
       ).toBeVisible();
       const card = page.getByRole('group', { name: `Protein ${slot} Input` });
       await card
+        .getByRole('button', { name: 'UniProt Accession', exact: true })
+        .click();
+      await card
         .getByLabel(`UniProt Accession For Protein ${slot}`)
         .fill('Q96AE4');
       const started = page.waitForRequest((r) =>
@@ -911,6 +941,9 @@ for (const slot of [1, 2])
       await started;
       await card
         .getByRole('button', { name: `Cancel Loading Protein ${slot}` })
+        .click();
+      await card
+        .getByRole('button', { name: 'Upload File', exact: true })
         .click();
       await card
         .getByLabel(slot === 1 ? 'Upload Protein' : 'Comparison Structure', {
@@ -955,6 +988,9 @@ test('invalid accession validation stays within its card and does not request a 
     .getByRole('button', { name: 'Compare Structures', exact: true })
     .click();
   const first = page.getByRole('group', { name: 'Protein 1 Input' });
+  await first
+    .getByRole('button', { name: 'UniProt Accession', exact: true })
+    .click();
   await first.getByLabel('UniProt Accession For Protein 1').fill('Q96AE4-2');
   await first
     .getByRole('button', { name: 'Load Protein 1', exact: true })

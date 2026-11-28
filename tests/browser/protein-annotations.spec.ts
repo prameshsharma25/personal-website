@@ -13,6 +13,16 @@ const fubp1 = JSON.parse(
   fs.readFileSync('tests/fixtures/protein-annotations/Q96AE4.json', 'utf8')
 );
 
+async function openReference(page: Page) {
+  if (
+    !(await page.getByLabel('UniProt Accession', { exact: true }).isVisible())
+  )
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Reference Annotations$/ })
+      .click();
+}
+
 async function hoverStructure(page: Page) {
   const canvas = page.locator('[data-annotation-viewer] canvas').first();
   await canvas.scrollIntoViewIfNeeded();
@@ -286,7 +296,9 @@ test('hover previews withhold mismatched reference annotations and stay within a
   );
   await page.goto('/tools/protein-annotations');
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -338,10 +350,12 @@ test('lysozyme and FUBP1 are clearly distinguished until the user opens the new 
   const context = page.getByLabel('Loaded Protein And Reference', {
     exact: true,
   });
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
   await expect(context).toContainText('1LYZ.pdb');
   await expect(context).toContainText('P00698');
   expect(requests).toHaveLength(0);
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -430,6 +444,7 @@ test('opening a new accession preserves the current protein on failure and repla
     .getByRole('button')
     .first()
     .click();
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('Q96AE4');
   await page
     .getByRole('button', { name: 'Open As New Protein', exact: true })
@@ -575,7 +590,9 @@ test('uploaded files stay local and mismatched references cannot annotate them',
     page.getByRole('heading', { name: 'private-structure.pdb', exact: true })
   ).toBeVisible();
   expect(requests).toHaveLength(0);
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -590,7 +607,9 @@ test('uploaded files stay local and mismatched references cannot annotate them',
     mimeType: 'text/plain',
     buffer: Buffer.from('>Unrelated\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'),
   });
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -685,6 +704,7 @@ test('API outages and unavailable WebGL preserve the sequence and evidence', asy
     .getByLabel('Protein Sequence', { exact: true })
     .getByRole('button', { name: 'GLU 35, A, Reference 53', exact: true })
     .click();
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
@@ -714,7 +734,9 @@ test('existing AlphaFold retrieval verifies sequence identity and never substitu
     })
   );
   await page.goto('/tools/protein-annotations');
+  await openReference(page);
   await page.getByLabel('UniProt Accession', { exact: true }).fill('P00698');
+  await openReference(page);
   await page
     .getByRole('button', { name: 'Load Annotations', exact: true })
     .click();
