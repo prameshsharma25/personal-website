@@ -6,7 +6,6 @@ import PageIntro from '../components/PageIntro';
 import PortfolioHoldingDetails from '../components/PortfolioHoldingDetails';
 import PortfolioTransactions from '../components/PortfolioTransactions';
 import {
-  contributionMonths,
   emptyPortfolio,
   goalProgress,
   PORTFOLIO_GOAL,
@@ -76,8 +75,6 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [sort, setSort] = useState<'allocation' | 'name'>('allocation');
-  const [monthly, setMonthly] = useState('100');
-  const [exampleStart, setExampleStart] = useState<string | null>(null);
   const lastRefresh = useRef(0);
   const holdingButtons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -137,11 +134,6 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
       : Math.abs(b.percent ?? 0) - Math.abs(a.percent ?? 0)
   );
   const activeHolding = holdings.find((holding) => holding.symbol === selected);
-  const start = exampleStart ?? String(snapshot?.total ?? 0);
-  const months =
-    start.trim() && monthly.trim()
-      ? contributionMonths(Number(start), Number(monthly))
-      : null;
   const status =
     loading && !snapshot
       ? 'Checking For An Update'
@@ -196,9 +188,6 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
           <a href="#portfolio">
             The Portfolio <span aria-hidden="true">↓</span>
           </a>
-          <a href="#the-plan">
-            The Plan <span aria-hidden="true">↓</span>
-          </a>
           <a href="#support">
             Support My Work <span aria-hidden="true">↗</span>
           </a>
@@ -219,7 +208,7 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
         </aside>
         <noscript>
           <p className={styles.small}>
-            Enable JavaScript to load portfolio updates and use the calculator.
+            Enable JavaScript to load portfolio updates.
             The support links below work without it.
           </p>
         </noscript>
@@ -535,137 +524,12 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
           />
         )}
         <section
-          id="the-plan"
-          className={styles.plan}
-          aria-labelledby="plan-title"
-        >
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.kicker}>02 / One Step At A Time</p>
-              <h2 id="plan-title">Making Progress Concrete</h2>
-            </div>
-          </div>
-          <div className={styles.planGrid}>
-            <div className={styles.steps}>
-              <article>
-                <span>01</span>
-                <div>
-                  <h3>Keep The Goal Visible</h3>
-                  <p>
-                    A balance, a target, and a clear record of what I hold.
-                    Progress here means account value, which can change through
-                    contributions, withdrawals, and market movements.
-                  </p>
-                </div>
-              </article>
-              <article>
-                <span>02</span>
-                <div>
-                  <h3>Make Room To Contribute</h3>
-                  <p>
-                    The calculator shows what regular contributions alone would
-                    add. It’s a way to explore the distance to the goal without
-                    guessing what the market will do.
-                  </p>
-                </div>
-              </article>
-              <article>
-                <span>03</span>
-                <div>
-                  <h3>Keep Building</h3>
-                  <p>
-                    I’m also building research tools and sharing what I’ve
-                    learned along the way. You can{' '}
-                    <Link href="/tools">try the tools</Link>,{' '}
-                    <Link href="/resources">explore my guides</Link>, or support
-                    the work below.
-                  </p>
-                </div>
-              </article>
-            </div>
-            <div className={styles.calculator}>
-              <p className={styles.kicker}>Explore Contributions</p>
-              <h3>What Could Consistency Add?</h3>
-              <p className={styles.small}>
-                An example you can adjust. These inputs do not change my
-                portfolio.
-              </p>
-              <div className={styles.inputs}>
-                <label>
-                  Starting Balance ($)
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={start}
-                    onChange={(event) => setExampleStart(event.target.value)}
-                    inputMode="decimal"
-                  />
-                </label>
-                <label>
-                  Monthly Contribution ($)
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={monthly}
-                    onChange={(event) => setMonthly(event.target.value)}
-                    inputMode="decimal"
-                  />
-                </label>
-              </div>
-              <div
-                className={styles.presets}
-                aria-label="Example Monthly Contributions"
-              >
-                {[100, 250, 500].map((amount) => (
-                  <button
-                    key={amount}
-                    aria-pressed={monthly === String(amount)}
-                    onClick={() => setMonthly(String(amount))}
-                  >
-                    ${amount}/Month
-                  </button>
-                ))}
-              </div>
-              <output className={styles.projection} aria-live="polite">
-                {months === null ? (
-                  <strong>Enter A Monthly Contribution</strong>
-                ) : months === 0 ? (
-                  <strong>Already At The Goal</strong>
-                ) : (
-                  <>
-                    <strong>
-                      {months.toLocaleString('en-US')}{' '}
-                      <span>{months === 1 ? 'Month' : 'Months'}</span>
-                    </strong>
-                    <span>To Reach $10,000 With Contributions Alone</span>
-                  </>
-                )}
-              </output>
-              <p className={styles.small}>
-                Assumes the starting balance stays flat and contributions arrive
-                monthly. Excludes investment gains, losses, withdrawals, fees,
-                and taxes. This is arithmetic, not a forecast.
-              </p>
-              {snapshot && exampleStart !== null && (
-                <button
-                  className={styles.textButton}
-                  onClick={() => setExampleStart(null)}
-                >
-                  Use Current Portfolio Balance
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section
           id="support"
           className={styles.support}
           aria-labelledby="support-title"
         >
           <div>
-            <p className={styles.kicker}>03 / Keep The Work Going</p>
+            <p className={styles.kicker}>02 / Keep The Work Going</p>
             <h2 id="support-title">A Few Ways To Support Me</h2>
             <p>
               If a guide helped you find a starting point or a tool made your

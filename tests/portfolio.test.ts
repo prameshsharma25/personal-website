@@ -8,11 +8,7 @@ import {
   portfolioAccounts,
   snapTradeRead,
 } from '../lib/portfolio-server';
-import {
-  contributionMonths,
-  goalProgress,
-  publicHttpsLink,
-} from '../lib/portfolio';
+import { goalProgress, publicHttpsLink } from '../lib/portfolio';
 
 const id = '11111111-2222-3333-4444-555555555555';
 const now = Date.parse('2026-11-27T16:00:00Z');
@@ -475,14 +471,7 @@ test('response bounds and content types fail safely', async () => {
   }
 });
 
-test('contribution arithmetic handles zero, negatives and goals above the target', () => {
-  assert.equal(contributionMonths(2500, 100), 75);
-  assert.equal(contributionMonths(9999, 100), 1);
-  assert.equal(contributionMonths(10001, 0), 0);
-  assert.equal(contributionMonths(100, 0), null);
-  assert.equal(contributionMonths(-100, 100), 101);
-  assert.equal(contributionMonths(100, -1), null);
-  assert.equal(contributionMonths(NaN, 1), null);
+test('goal progress handles negative balances and values above the target', () => {
   assert.deepEqual(goalProgress(12500), {
     percent: 100,
     remaining: 0,
