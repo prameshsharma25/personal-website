@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type SetStateAction,
+} from 'react';
 import { ACCESSION, type ReferenceProtein } from './protein-annotations';
 
 type Region = { name: string; notes: string; chain: string; keys: string[] };
@@ -31,7 +37,20 @@ export function useProteinInspection() {
     cancelReference();
     updateAccession(value);
   };
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [selectedKeys, updateSelectedKeys] = useState<string[]>([]);
+  const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(
+    null
+  );
+  // A residue selection can match several annotation ranges. Only an explicit
+  // annotation click chooses a card; other selection actions clear that choice.
+  const setSelectedKeys = useCallback((keys: SetStateAction<string[]>) => {
+    updateSelectedKeys(keys);
+    setActiveAnnotationId(null);
+  }, []);
+  const selectAnnotation = useCallback((id: string, keys: string[]) => {
+    updateSelectedKeys(keys);
+    setActiveAnnotationId(id);
+  }, []);
   const [category, setCategory] = useState('All');
   const [radius, setRadius] = useState(6);
   const [regions, setRegions] = useState<Region[]>([]);
@@ -51,6 +70,7 @@ export function useProteinInspection() {
   const clearReference = (id = '') => {
     cancelReference();
     setReference(null);
+    setActiveAnnotationId(null);
     updateAccession(id);
     setCategory('All');
   };
@@ -102,6 +122,7 @@ export function useProteinInspection() {
         );
       if (!current()) return null;
       setReference(data);
+      setActiveAnnotationId(null);
       updateAccession(data.accession);
       setCategory('All');
       return data;
@@ -131,6 +152,8 @@ export function useProteinInspection() {
     setAccession,
     selectedKeys,
     setSelectedKeys,
+    activeAnnotationId,
+    selectAnnotation,
     category,
     setCategory,
     radius,

@@ -442,3 +442,75 @@ test('real 3D picking while inspecting Protein 2 selects its own residue', async
   }
   expect(picked).toBe(true);
 });
+
+test('active annotation cards belong to each protein and clear when its reference or structure changes', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Reuse annotation IDs intentionally: IDs alone cannot carry a selection
+  // across a new reference response.
+  await page.route(
+    '**/api/protein-annotations?kind=reference&id=P12345',
+    (route) =>
+      route.fulfill({
+        json: {
+          ...reference,
+          accession: 'P12345',
+          name: 'Replacement Reference',
+        },
+      })
+  );
+  await openPair(page);
+  const active = panel(page).locator('article[data-selected="true"]');
+  const choose = (category: string) =>
+    panel(page)
+      .getByRole('button', {
+        name: `Highlight ${category} At Reference 19 to 147`,
+        exact: true,
+      })
+      .click();
+  await choose('Chain');
+  await expect(active).toHaveCount(1);
+  await inspect(page, 2);
+  await expect(active).toHaveCount(0);
+  await choose('Domain');
+  await expect(active).toHaveCount(1);
+  await inspect(page, 1);
+  await expect(
+    active.getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await inspect(page, 2);
+  await expect(
+    active.getByRole('button', {
+      name: 'Highlight Domain At Reference 19 to 147',
+      exact: true,
+    })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await requestSecondaryReference(page);
+  await expect(panel(page)).toContainText('Replacement Reference');
+  await expect(active).toHaveCount(0);
+  await expect(sequence(page).locator('[aria-pressed="true"]')).toHaveCount(
+    129
+  );
+  await choose('Chain');
+  await page
+    .getByLabel('Comparison Structure', { exact: true })
+    .setInputFiles({
+      name: 'replacement.pdb',
+      mimeType: 'text/plain',
+      buffer: lysozyme,
+    });
+  await inspect(page, 2);
+  await expect(panel(page)).toContainText('replacement.pdb');
+  await expect(active).toHaveCount(0);
+  await inspect(page, 1);
+  await expect(
+    active.getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+  ).toHaveAttribute('aria-pressed', 'true');
+});

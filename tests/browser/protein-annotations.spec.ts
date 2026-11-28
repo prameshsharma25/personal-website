@@ -788,3 +788,66 @@ test('route has discoverable metadata and server API validates requests', async 
   );
   await context.close();
 });
+
+test('only the clicked annotation is active when several records map to the same residues', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tools/protein-annotations');
+  await page.getByRole('button', { name: 'Try Lysozyme' }).click();
+  const annotations = page.getByRole('complementary', {
+    name: 'Region Annotations',
+  });
+  const card = (name: string) =>
+    annotations
+      .locator('article')
+      .filter({ has: page.getByRole('button', { name, exact: true }) });
+  // These real bundled annotations cover the same 129 observed residues.
+  const chain = card('Highlight Chain At Reference 19 to 147');
+  const domain = card('Highlight Domain At Reference 19 to 147');
+  const active = annotations.locator('article[data-selected="true"]');
+  const sequence = page.getByLabel('Protein Sequence', { exact: true });
+  await chain
+    .getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+    .click();
+  await expect(active).toHaveCount(1);
+  await expect(chain).toHaveAttribute('data-selected', 'true');
+  await expect(domain).toHaveAttribute('data-selected', 'false');
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  await domain
+    .getByRole('button', { name: 'Highlight Region', exact: true })
+    .click();
+  await expect(active).toHaveCount(1);
+  await expect(domain).toHaveAttribute('data-selected', 'true');
+  await expect(chain).toHaveAttribute('data-selected', 'false');
+  await expect(domain.getByRole('button', { pressed: true })).toHaveCount(2);
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  await domain
+    .getByText('Evidence And Residue Mapping', { exact: true })
+    .click();
+  await expect(domain).toHaveAttribute('data-selected', 'true');
+  await sequence.getByRole('button').first().click();
+  await sequence
+    .getByRole('button')
+    .last()
+    .click({ modifiers: ['Shift'] });
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(129);
+  // Selecting the same range manually must not activate any annotation card.
+  await expect(active).toHaveCount(0);
+  await chain
+    .getByRole('button', {
+      name: 'Highlight Chain At Reference 19 to 147',
+      exact: true,
+    })
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(active).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Clear Selection', exact: true })
+    .click();
+  await expect(active).toHaveCount(0);
+  await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(0);
+});

@@ -56,6 +56,8 @@ export default function ProteinAnnotationExplorer() {
     setAccession,
     selectedKeys,
     setSelectedKeys,
+    activeAnnotationId,
+    selectAnnotation,
     category,
     setCategory,
     radius,
@@ -556,9 +558,12 @@ export default function ProteinAnnotationExplorer() {
         : 'smooth',
     });
   };
-  const highlightAnnotation = (hits: Residue[]) => {
+  const highlightAnnotation = (id: string, hits: Residue[]) => {
     if (!hits.length) return;
-    setSelectedKeys(hits.map((r) => r.key));
+    selectAnnotation(
+      id,
+      hits.map((r) => r.key)
+    );
     setHover(null);
     anchor.current = null;
     revealResidue(hits[0].key);
@@ -1639,14 +1644,18 @@ export default function ProteinAnnotationExplorer() {
                               key={annotation.id}
                               className={styles.annotationCard}
                               data-selected={
-                                selected.size === hits.length &&
-                                hits.every((r) => selected.has(r.key))
+                                activeAnnotationId === annotation.id
                               }
                             >
                               <button
                                 type="button"
                                 className={styles.annotationSummary}
-                                onClick={() => highlightAnnotation(hits)}
+                                onClick={() =>
+                                  highlightAnnotation(annotation.id, hits)
+                                }
+                                aria-pressed={
+                                  activeAnnotationId === annotation.id
+                                }
                                 aria-label={`Highlight ${title(annotation.category)} At Reference ${annotation.spans.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}`}
                               >
                                 <span className={styles.heading}>
@@ -1728,7 +1737,12 @@ export default function ProteinAnnotationExplorer() {
                               </details>
                               <div className={styles.actions}>
                                 <button
-                                  onClick={() => highlightAnnotation(hits)}
+                                  onClick={() =>
+                                    highlightAnnotation(annotation.id, hits)
+                                  }
+                                  aria-pressed={
+                                    activeAnnotationId === annotation.id
+                                  }
                                 >
                                   Highlight Region
                                 </button>
