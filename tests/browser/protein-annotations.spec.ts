@@ -13,6 +13,13 @@ const fubp1 = JSON.parse(
   fs.readFileSync('tests/fixtures/protein-annotations/Q96AE4.json', 'utf8')
 );
 
+// Search suggestions are independent of explicitly loading a reference.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/protein-annotations?kind=search&*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+});
+
 async function openReference(page: Page) {
   if (
     !(await page.getByLabel('UniProt Accession', { exact: true }).isVisible())
@@ -291,7 +298,7 @@ test('hover previews withhold mismatched reference annotations and stay within a
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route('**/api/protein-annotations?**', (route) =>
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) =>
     route.fulfill({ json: fubp1 })
   );
   await page.goto('/tools/protein-annotations');
@@ -331,7 +338,7 @@ test('lysozyme and FUBP1 are clearly distinguished until the user opens the new 
   page,
 }) => {
   const requests: string[] = [];
-  await page.route('**/api/protein-annotations?**', (route) => {
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) => {
     requests.push(route.request().url());
     return route.fulfill({ json: fubp1 });
   });
@@ -427,7 +434,7 @@ test('opening a new accession preserves the current protein on failure and repla
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let fail = true;
-  await page.route('**/api/protein-annotations?**', (route) => {
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) => {
     expect(new URL(route.request().url()).searchParams.get('id')).toBe(
       'Q96AE4'
     );
@@ -573,13 +580,13 @@ test('uploaded files stay local and mismatched references cannot annotate them',
   page,
 }) => {
   const requests: { url: string; body: string | null }[] = [];
-  await page.route('**/api/protein-annotations?**', (route) => {
-    requests.push({
-      url: route.request().url(),
-      body: route.request().postData(),
-    });
-    return route.fulfill({ json: reference });
+  page.on('request', (request) => {
+    if (request.url().includes('/api/protein-annotations?'))
+      requests.push({ url: request.url(), body: request.postData() });
   });
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) =>
+    route.fulfill({ json: reference })
+  );
   await page.goto('/tools/protein-annotations');
   await page.getByLabel('Upload Protein', { exact: true }).setInputFiles({
     name: 'private-structure.pdb',
@@ -599,9 +606,13 @@ test('uploaded files stay local and mismatched references cannot annotate them',
   await expect(
     page.getByText('Aligned To Reference', { exact: true })
   ).toBeVisible();
-  expect(requests).toHaveLength(1);
-  expect(requests[0].body).toBeNull();
-  expect(requests[0].url).not.toContain('private');
+  expect(
+    requests.filter((request) => request.url.includes('kind=reference'))
+  ).toHaveLength(1);
+  for (const request of requests) {
+    expect(request.body).toBeNull();
+    expect(request.url).not.toContain('private');
+  }
   await page.getByLabel('Upload Protein', { exact: true }).setInputFiles({
     name: 'unrelated.fasta',
     mimeType: 'text/plain',
@@ -689,7 +700,7 @@ test('API outages and unavailable WebGL preserve the sequence and evidence', asy
       return original.call(this, type, ...args);
     } as typeof original;
   });
-  await page.route('**/api/protein-annotations?**', (route) =>
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) =>
     route.fulfill({
       status: 502,
       json: { error: 'The annotation provider is temporarily unavailable.' },
@@ -721,16 +732,17 @@ test('API outages and unavailable WebGL preserve the sequence and evidence', asy
 test('existing AlphaFold retrieval verifies sequence identity and never substitutes a different model', async ({
   page,
 }) => {
-  await page.route('**/api/protein-annotations?**', (route) =>
+  await page.route('**/api/protein-annotations?kind=reference&*', (route) =>
+    route.fulfill({ json: reference })
+  );
+  await page.route('**/api/protein-annotations?kind=model&*', (route) =>
     route.fulfill({
-      json: route.request().url().includes('kind=model')
-        ? {
-            name: 'model.pdb',
-            text: pdb,
-            sequence: 'WRONG',
-            label: 'AlphaFold DB',
-          }
-        : reference,
+      json: {
+        name: 'model.pdb',
+        text: pdb,
+        sequence: 'WRONG',
+        label: 'AlphaFold DB',
+      },
     })
   );
   await page.goto('/tools/protein-annotations');

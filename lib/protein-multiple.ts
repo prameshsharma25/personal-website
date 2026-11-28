@@ -43,6 +43,47 @@ export function currentAlignment(
     record.mode === mode
   );
 }
+export type ProteinPair = {
+  id: string;
+  fixed: ComparisonEntry;
+  moving: ComparisonEntry;
+};
+export const alignmentKey = (fixedId: string, movingId: string) =>
+  JSON.stringify([fixedId, movingId]);
+
+/** One stable, direct comparison for every unique pair, plus the directed fits
+ * needed to display all structures in the chosen overlay reference frame. */
+export function alignmentPlan(
+  entries: ComparisonEntry[],
+  reference?: ComparisonEntry
+) {
+  const ordered = [
+    ...new Map(entries.map((entry) => [entry.id, entry])).values(),
+  ].sort((a, b) => a.number - b.number || a.id.localeCompare(b.id));
+  const pairs: ProteinPair[] = [];
+  for (let i = 0; i < ordered.length; i++)
+    for (let j = i + 1; j < ordered.length; j++)
+      pairs.push({
+        id: alignmentKey(ordered[i].id, ordered[j].id),
+        fixed: ordered[i],
+        moving: ordered[j],
+      });
+  const fixed = ordered.find((entry) => entry.id === reference?.id);
+  const overlay = fixed
+    ? ordered
+        .filter((entry) => entry.id !== fixed.id)
+        .map((moving) => ({
+          id: alignmentKey(fixed.id, moving.id),
+          fixed,
+          moving,
+        }))
+    : [];
+  const jobs = [
+    ...new Map([...overlay, ...pairs].map((pair) => [pair.id, pair])).values(),
+  ];
+  return { pairs, jobs };
+}
+
 const palette = [
   '#73c5ff',
   '#f6a66a',

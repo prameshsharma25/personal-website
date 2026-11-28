@@ -9,6 +9,8 @@ import {
 } from '../lib/protein-comparison';
 import {
   currentAlignment,
+  alignmentPlan,
+  alignmentKey,
   type AlignmentRecord,
   type ComparisonEntry,
 } from '../lib/protein-multiple';
@@ -109,4 +111,93 @@ test('independent fits place three translated or rotated structures in the same 
       );
     }
   }
+});
+
+const entries = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    ...fixed,
+    id: `slot-${i + 1}`,
+    label: `Protein ${i + 1}`,
+    number: i + 1,
+  }));
+test('every unique protein pair is planned once, including 2 and 3, without self comparisons', () => {
+  for (const size of [0, 1, 2, 3, 4, 8]) {
+    const input = entries(size);
+    const plan = alignmentPlan(input, input[0]);
+    assert.equal(plan.pairs.length, Math.max(0, size * (size - 1)) / 2);
+    assert.equal(plan.jobs.length, plan.pairs.length);
+    assert.equal(new Set(plan.pairs.map((p) => p.id)).size, plan.pairs.length);
+    for (const pair of plan.pairs)
+      assert.ok(pair.fixed.number < pair.moving.number);
+  }
+  assert.deepEqual(
+    alignmentPlan(entries(3)).pairs.map((p) => p.id),
+    [
+      alignmentKey('slot-1', 'slot-2'),
+      alignmentKey('slot-1', 'slot-3'),
+      alignmentKey('slot-2', 'slot-3'),
+    ]
+  );
+});
+test('changing the overlay reference adds direct directed fits without changing the unique pairs', () => {
+  const input = entries(4);
+  const plan = alignmentPlan(input, input[2]);
+  assert.equal(plan.pairs.length, 6);
+  assert.equal(plan.jobs.length, 8);
+  assert.deepEqual(
+    plan.jobs.slice(0, 3).map((p) => p.id),
+    [
+      alignmentKey('slot-3', 'slot-1'),
+      alignmentKey('slot-3', 'slot-2'),
+      alignmentKey('slot-3', 'slot-4'),
+    ]
+  );
+  assert.equal(new Set(plan.jobs.map((p) => p.id)).size, 8);
+  assert.deepEqual(
+    alignmentPlan([...input].reverse(), input[2]).pairs.map((p) => p.id),
+    plan.pairs.map((p) => p.id)
+  );
+});
+test('removal, nonconsecutive labels, duplicate filenames, and delimiter characters do not confuse pair identity', () => {
+  const input = entries(4).filter((e) => e.number !== 2);
+  input[0].id = 'a:b';
+  input[1].id = 'c';
+  input[2].id = 'b:c';
+  const plan = alignmentPlan(input, input[1]);
+  assert.equal(plan.pairs.length, 3);
+  assert.deepEqual(
+    plan.pairs.map((p) => [p.fixed.number, p.moving.number]),
+    [
+      [1, 3],
+      [1, 4],
+      [3, 4],
+    ]
+  );
+  assert.notEqual(alignmentKey('a:b', 'c'), alignmentKey('a', 'b:c'));
+  assert.equal(alignmentPlan([input[0], input[0], input[1]]).pairs.length, 1);
+  assert.ok(plan.jobs.every((p) => p.fixed.id !== p.moving.id));
+});
+test('replacing one protein invalidates only pairs involving that protein', () => {
+  const input = entries(4),
+    result = compareProteins(protein, 'A', protein, 'A');
+  const records = alignmentPlan(input).pairs.map((p) => ({
+    ...p,
+    mode: 'sequence' as const,
+    result,
+  }));
+  const replacement = input.map((entry) =>
+    entry.number === 3 ? { ...entry, input: { ...entry.input } } : entry
+  );
+  const matches = alignmentPlan(replacement).pairs.filter((p) =>
+    currentAlignment(
+      records.find((r) => r.id === p.id),
+      p.fixed,
+      p.moving,
+      'sequence'
+    )
+  );
+  assert.equal(matches.length, 3);
+  assert.ok(
+    matches.every((p) => p.fixed.number !== 3 && p.moving.number !== 3)
+  );
 });

@@ -46,7 +46,16 @@ async function inspect(page: Page, n: number) {
 }
 async function report(page: Page, name = 'Download All Comparisons') {
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole(
+      'button',
+      name === 'Download All Comparisons'
+        ? {
+            name: /^Download (All Comparisons|Available Comparisons|Comparison Summary)$/,
+          }
+        : { name, exact: true }
+    )
+    .click();
   return JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
 }
 async function add(
@@ -80,6 +89,9 @@ async function aligned(page: Page, count: number) {
     'data-model-count',
     String(count)
   );
+  await expect(page.locator('[data-pair-progress]')).toHaveText(
+    `${(count * (count - 1)) / 2} Of ${(count * (count - 1)) / 2} Pair Comparisons Complete`
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -106,6 +118,17 @@ test.beforeEach(async ({ page }) => {
     const Native = window.Worker;
     const stats = {
       jobs: [] as string[],
+      pairs: [] as {
+        primary: string;
+        comparison: string;
+        chain: string;
+        otherChain: string;
+        mode: string;
+      }[],
+      failPair: '',
+      delayPair: '',
+      empty: false,
+      failAll: false,
       running: 0,
       peak: 0,
       fail: '',
@@ -117,20 +140,38 @@ test.beforeEach(async ({ page }) => {
       postMessage(message: any) {
         if (message.primary && message.comparison) {
           stats.jobs.push(message.comparison.name);
+          stats.pairs.push({
+            primary: message.primary.name,
+            comparison: message.comparison.name,
+            chain: message.primaryChain,
+            otherChain: message.comparisonChain,
+            mode: message.mode,
+          });
+          const pair = `${message.primary.name}|${message.comparison.name}`;
           stats.running++;
           this.counted = true;
           stats.peak = Math.max(stats.peak, stats.running);
-          if (message.comparison.name === stats.fail) {
+          if (
+            stats.failAll ||
+            message.comparison.name === stats.fail ||
+            pair === stats.failPair ||
+            stats.empty
+          ) {
             queueMicrotask(() =>
               this.dispatchEvent(
                 new MessageEvent('message', {
-                  data: { error: 'Simulated alignment failure.' },
+                  data: stats.empty
+                    ? null
+                    : { error: 'Simulated alignment failure.' },
                 })
               )
             );
             return;
           }
-          if (message.comparison.name === stats.delay) {
+          if (
+            message.comparison.name === stats.delay ||
+            pair === stats.delayPair
+          ) {
             setTimeout(() => super.postMessage(message), 1200);
             return;
           }
@@ -171,7 +212,7 @@ test('three real structures share a reference frame, independent annotations, vi
     .click();
   await aligned(page, 3);
   let data = await report(page);
-  expect(data.comparisons).toHaveLength(2);
+  expect(data.comparisons).toHaveLength(3);
   expect(data.reference.id).toBe('primary');
   expect(
     data.comparisons.every(
@@ -179,8 +220,19 @@ test('three real structures share a reference frame, independent annotations, vi
         c.report.metrics.rmsd < 0.01 && c.report.metrics.pairedResidues === 129
     )
   ).toBe(true);
-  const third = data.comparisons.find((c) => c.id === 'protein-3').report;
+  const third = data.comparisons.find(
+    (c) => c.primaryId === 'primary' && c.comparisonId === 'protein-3'
+  ).report;
   expect(third.comparisonReference.accession).toBe('P12345');
+  await page
+    .getByRole('combobox', { name: 'Pair Details', exact: true })
+    .selectOption(JSON.stringify(['comparison', 'protein-3']));
+  await aligned(page, 3);
+  const between = await report(page, 'Download Comparison Report');
+  expect(between.reference.accession).toBe('P00698');
+  expect(between.comparisonReference.accession).toBe('P12345');
+  await page.getByLabel('Alignment Reference').selectOption('primary');
+  await aligned(page, 3);
   const moved = parseProteinStructure(shifted, 'third.pdb').chains[0]
     .residues[0].xyz;
   const xyz = transformPoint(moved, third.transform),
@@ -214,12 +266,12 @@ test('three real structures share a reference frame, independent annotations, vi
   await aligned(page, 3);
   data = await report(page);
   expect(data.reference.id).toBe('protein-3');
-  expect(data.comparisons.map((c) => c.id).sort()).toEqual([
+  expect(data.referenceAlignments.map((c) => c.id).sort()).toEqual([
     'comparison',
     'primary',
   ]);
   expect(
-    data.comparisons.every(
+    data.referenceAlignments.every(
       (c) =>
         c.report.reference.accession === 'P12345' &&
         c.report.metrics.rmsd < 0.01
@@ -286,7 +338,7 @@ test('adding and removing proteins reuses completed fits and clearing Protein 3 
   await aligned(page, 4);
   expect(
     await page.evaluate(() => (window as any).__alignments.jobs.length)
-  ).toBe(before + 1);
+  ).toBe(before + 3);
   await page.getByLabel('Alignment Reference').selectOption('protein-3');
   await aligned(page, 4);
   await inspect(page, 3);
@@ -316,9 +368,14 @@ test('failed and superseded alignments do not overwrite successful results and c
   await expect(page.locator('[data-multiple-progress]')).toContainText(
     '2 Of 3 Aligned · 1 Could Not Align'
   );
+  await expect(page.locator('[data-pair-progress]')).toHaveText(
+    '3 Of 6 Pair Comparisons Complete · 3 Could Not Align'
+  );
   const data = await report(page);
-  expect(data.comparisons).toHaveLength(2);
-  expect(data.errors[0].id).toBe('protein-4');
+  expect(data.comparisons).toHaveLength(3);
+  expect(data.errors).toHaveLength(3);
+  expect(data.errors.every((e) => e.comparisonId === 'protein-4')).toBe(true);
+  expect(data.summary.complete).toBe(false);
   await page.evaluate(() => {
     (window as any).__alignments.fail = '';
   });
@@ -331,7 +388,7 @@ test('failed and superseded alignments do not overwrite successful results and c
     .getByLabel('Protein 3 Structure', { exact: true })
     .setInputFiles(structure(shifted, 'old.pdb'));
   await expect(page.locator('[data-multiple-progress]')).toContainText(
-    'Aligning Protein 3'
+    'Protein 3'
   );
   await card(page, 3)
     .getByLabel('Protein 3 Structure', { exact: true })
@@ -340,8 +397,9 @@ test('failed and superseded alignments do not overwrite successful results and c
   await expect
     .poll(
       async () =>
-        (await report(page)).comparisons.find((c) => c.id === 'protein-3')
-          .report.comparison.name
+        (await report(page)).referenceAlignments.find(
+          (c) => c.id === 'protein-3'
+        ).report.comparison.name
     )
     .toBe('replacement.pdb');
   expect(await page.evaluate(() => (window as any).__alignments.peak)).toBe(1);
@@ -392,10 +450,9 @@ test('a removed accession request cannot populate another protein and mobile sou
   await expect(card(page, 4)).toContainText('kept.pdb');
   await inspect(page, 4);
   await expect(panel(page)).toContainText('P00698');
-  expect((await report(page)).comparisons.map((c) => c.id).sort()).toEqual([
-    'comparison',
-    'protein-4',
-  ]);
+  expect(
+    (await report(page)).referenceAlignments.map((c) => c.id).sort()
+  ).toEqual(['comparison', 'protein-4']);
 });
 
 test('real multi-viewer picking selects Protein 3 and visibility preserves the camera and completed work', async ({
@@ -489,4 +546,318 @@ test('real multi-viewer picking selects Protein 3 and visibility preserves the c
   }
   await visibility.scrollIntoViewIfNeeded();
   await page.screenshot({ path: '.local/multi-controls-mobile.png' });
+});
+
+const pairValue = (a: string, b: string) => JSON.stringify([a, b]);
+const pairSelect = (page: Page) =>
+  page.getByRole('combobox', { name: 'Pair Details', exact: true });
+
+test('all three pairs are directly computed and selecting 2 with 3 keeps its overlay, reports, and residue inspection consistent', async ({
+  page,
+}) => {
+  await pair(page);
+  await add(page, 3);
+  await aligned(page, 3);
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(3);
+  let data = await report(page);
+  expect(data.schema).toBe('multiple-protein-comparison-2.0');
+  expect(data.summary).toEqual({
+    total: 3,
+    completed: 3,
+    failed: 0,
+    pending: 0,
+    complete: true,
+  });
+  expect(data.comparisons.map((p) => [p.primaryId, p.comparisonId])).toEqual([
+    ['primary', 'comparison'],
+    ['primary', 'protein-3'],
+    ['comparison', 'protein-3'],
+  ]);
+  expect(
+    await page.evaluate(() =>
+      (window as any).__alignments.pairs.some(
+        (p) => p.primary === 'second.pdb' && p.comparison === 'protein-3.pdb'
+      )
+    )
+  ).toBe(true);
+  await pairSelect(page).selectOption(pairValue('comparison', 'protein-3'));
+  await aligned(page, 3);
+  await expect(page.getByLabel('Alignment Reference')).toHaveValue(
+    'comparison'
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Protein 2 And Protein 3', exact: true })
+  ).toBeVisible();
+  const selected = await report(page, 'Download Comparison Report');
+  expect(selected.primary.name).toBe('second.pdb');
+  expect(selected.comparison.name).toBe('protein-3.pdb');
+  const all = (await report(page)).comparisons.find(
+    (p) => p.primaryId === 'comparison' && p.comparisonId === 'protein-3'
+  ).report;
+  expect(selected.metrics).toEqual(all.metrics);
+  expect(selected.transform).toEqual(all.transform);
+  await inspect(page, 1);
+  await expect(pairSelect(page)).toHaveValue(
+    pairValue('comparison', 'protein-3')
+  );
+  await page
+    .getByRole('button', {
+      name: 'Inspect Protein 2 In This Pair',
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole('button', { name: 'Select Largest Difference', exact: true })
+    .click();
+  await expect(panel(page)).toContainText('Protein 2 · second.pdb');
+  await expect(sequence(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  await page
+    .getByRole('button', {
+      name: 'Inspect Protein 3 In This Pair',
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole('button', { name: 'Select Largest Difference', exact: true })
+    .click();
+  await expect(panel(page)).toContainText('Protein 3 · protein-3.pdb');
+  expect((await report(page, 'Export Review')).comparison.primary.name).toBe(
+    'second.pdb'
+  );
+  // Removing the original Protein 1 must leave a working direct 2/3 comparison.
+  await inspect(page, 1);
+  await page
+    .getByRole('button', { name: 'Clear Protein', exact: true })
+    .click();
+  await aligned(page, 2);
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(1);
+  await expect(pairSelect(page)).toHaveValue(
+    pairValue('comparison', 'protein-3')
+  );
+  data = await report(page);
+  expect(data.comparisons[0].primaryId).toBe('comparison');
+  expect(data.comparisons[0].comparisonId).toBe('protein-3');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pairSelect(page).scrollIntoViewIfNeeded();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true);
+  await page.screenshot({ path: '.local/all-pairs-mobile.png' });
+});
+
+test('a failed 2/3 pair remains selectable, exports as failed, and retries without recomputing successful pairs', async ({
+  page,
+}) => {
+  await pair(page);
+  await page.evaluate(() => {
+    (window as any).__alignments.failPair = 'second.pdb|protein-3.pdb';
+  });
+  await add(page, 3);
+  await expect(page.locator('[data-pair-progress]')).toHaveText(
+    '2 Of 3 Pair Comparisons Complete · 1 Could Not Align'
+  );
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(3);
+  await pairSelect(page).selectOption(pairValue('comparison', 'protein-3'));
+  await expect(page.locator('[data-pair-state]')).toContainText(
+    'Simulated alignment failure'
+  );
+  await expect(
+    page.getByRole('button', {
+      name: 'Download Comparison Report',
+      exact: true,
+    })
+  ).toHaveCount(0);
+  await expect(page.locator('[data-multiple-progress]')).toHaveText(
+    '1 Of 2 Aligned · 1 Could Not Align'
+  );
+  const data = await report(page);
+  expect(data.summary).toEqual({
+    total: 3,
+    completed: 2,
+    failed: 1,
+    pending: 0,
+    complete: false,
+  });
+  expect(
+    data.pairStates.find((p) => p.id === pairValue('comparison', 'protein-3'))
+      .status
+  ).toBe('failed');
+  expect(data.errors[0].primaryId).toBe('comparison');
+  const before = await page.evaluate(
+    () => (window as any).__alignments.jobs.length
+  );
+  await page.evaluate(() => {
+    (window as any).__alignments.failPair = '';
+  });
+  await page
+    .getByRole('button', { name: 'Retry Failed Alignments', exact: true })
+    .click();
+  await aligned(page, 3);
+  expect(
+    await page.evaluate(() => (window as any).__alignments.jobs.length)
+  ).toBe(before + 1);
+  await expect(pairSelect(page)).toHaveValue(
+    pairValue('comparison', 'protein-3')
+  );
+  expect(
+    (await report(page, 'Download Comparison Report')).comparison.name
+  ).toBe('protein-3.pdb');
+});
+
+test('four proteins include six pairs; chain changes, replacements, and removal cannot retain stale pair reports', async ({
+  page,
+}) => {
+  await pair(page);
+  await add(page, 3);
+  await aligned(page, 3);
+  // Identical filenames are allowed; stable slot identities determine each pair.
+  await add(page, 4, pdb, 'protein-3.pdb');
+  await aligned(page, 4);
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(6);
+  await pairSelect(page).selectOption(pairValue('protein-3', 'protein-4'));
+  await aligned(page, 4);
+  let data = await report(page, 'Download Comparison Report');
+  expect(data.primary.name).toBe('protein-3.pdb');
+  expect(data.comparison.name).toBe('protein-3.pdb');
+  const chainB = pdb
+    .split('\n')
+    .filter((line) => line.startsWith('ATOM') || line.startsWith('HETATM'))
+    .map((line) => line.slice(0, 21) + 'B' + line.slice(22))
+    .join('\n');
+  const twoChains =
+    pdb
+      .split('\n')
+      .filter((line) => line.startsWith('ATOM') || line.startsWith('HETATM'))
+      .join('\n') +
+    '\nTER\n' +
+    chainB +
+    '\nEND\n';
+  await card(page, 4)
+    .getByLabel('Protein 4 Structure', { exact: true })
+    .setInputFiles(structure(twoChains, 'chains.pdb'));
+  await aligned(page, 4);
+  const before = await page.evaluate(
+    () => (window as any).__alignments.jobs.length
+  );
+  await card(page, 4)
+    .getByRole('combobox', { name: 'Protein 4 Chain', exact: true })
+    .selectOption('B');
+  await aligned(page, 4);
+  data = await report(page, 'Download Comparison Report');
+  expect(data.comparison.name).toBe('chains.pdb');
+  expect(data.comparison.chain).toBe('B');
+  expect(
+    await page.evaluate(() => (window as any).__alignments.jobs.length)
+  ).toBe(before + 3);
+  await page
+    .getByRole('combobox', { name: 'Alignment Method', exact: true })
+    .selectOption('sequence');
+  await aligned(page, 4);
+  data = await report(page);
+  expect(data.comparisons.every((p) => p.report.mode === 'sequence')).toBe(
+    true
+  );
+  await card(page, 3)
+    .getByRole('button', { name: 'Remove Protein 3', exact: true })
+    .click();
+  await aligned(page, 3);
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(3);
+  data = await report(page);
+  expect(
+    data.pairStates.every(
+      (p) => p.primary.id !== 'protein-3' && p.comparison.id !== 'protein-3'
+    )
+  ).toBe(true);
+  expect(data.reference.id).toBe('primary');
+  expect(await page.evaluate(() => (window as any).__alignments.peak)).toBe(1);
+});
+
+test('pending and unreadable worker results remain explicit and can recover', async ({
+  page,
+}) => {
+  await pair(page);
+  await page.evaluate(() => {
+    (window as any).__alignments.delayPair = 'second.pdb|protein-3.pdb';
+  });
+  await add(page, 3);
+  await expect(page.locator('[data-pair-progress]')).toHaveText(
+    '2 Of 3 Pair Comparisons Complete'
+  );
+  const partial = await report(page);
+  expect(partial.summary.pending).toBe(1);
+  expect(partial.summary.complete).toBe(false);
+  await pairSelect(page).selectOption(pairValue('comparison', 'protein-3'));
+  await expect(page.locator('[data-pair-state]')).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: 'Download Comparison Report',
+      exact: true,
+    })
+  ).toHaveCount(0);
+  await aligned(page, 3);
+  await page.evaluate(() => {
+    (window as any).__alignments.empty = true;
+  });
+  await page
+    .getByRole('combobox', { name: 'Alignment Method', exact: true })
+    .selectOption('sequence');
+  await expect(page.locator('[data-pair-progress]')).toHaveText(
+    '0 Of 3 Pair Comparisons Complete · 3 Could Not Align'
+  );
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(3);
+  const failed = await report(page);
+  expect(failed.comparisons).toHaveLength(0);
+  expect(failed.summary.failed).toBe(3);
+  await expect(page.locator('[data-pair-state]')).toContainText(
+    'unreadable result'
+  );
+  await page.evaluate(() => {
+    (window as any).__alignments.empty = false;
+    (window as any).__alignments.delayPair = '';
+  });
+  await page
+    .getByRole('button', { name: 'Retry Failed Alignments', exact: true })
+    .click();
+  await aligned(page, 3);
+  expect((await report(page)).summary.complete).toBe(true);
+});
+
+test('empty slots, a single structure, and nonconsecutive protein numbers never produce self pairs or stale details', async ({
+  page,
+}) => {
+  await pair(page);
+  await page.getByRole('button', { name: 'Add Protein', exact: true }).click();
+  await aligned(page, 2);
+  await expect(pairSelect(page).getByRole('option')).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Remove Comparison', exact: true })
+    .click();
+  await expect(pairSelect(page)).toHaveCount(0);
+  await expect(
+    page.getByText('Load at least two structures to compare a pair.', {
+      exact: true,
+    })
+  ).toBeVisible();
+  await card(page, 3)
+    .getByLabel('Protein 3 Structure', { exact: true })
+    .setInputFiles(structure(shifted, 'three.pdb'));
+  await aligned(page, 2);
+  await expect(pairSelect(page)).toHaveValue(pairValue('primary', 'protein-3'));
+  await add(page, 4, pdb, 'four.pdb');
+  await aligned(page, 3);
+  await pairSelect(page).selectOption(pairValue('protein-3', 'protein-4'));
+  await aligned(page, 3);
+  await card(page, 4)
+    .getByRole('button', { name: 'Remove Protein 4', exact: true })
+    .click();
+  await aligned(page, 2);
+  await expect(pairSelect(page)).toHaveValue(pairValue('primary', 'protein-3'));
+  const selected = await report(page, 'Download Comparison Report');
+  expect([selected.primary.name, selected.comparison.name].sort()).toEqual([
+    '1LYZ.pdb',
+    'three.pdb',
+  ]);
+  expect((await report(page)).summary.total).toBe(1);
 });

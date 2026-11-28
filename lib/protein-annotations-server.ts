@@ -1,4 +1,10 @@
 import {
+  normalizeProteinSearch,
+  proteinSearchQuery,
+  PROTEIN_SEARCH_LIMIT,
+  type ProteinSearchResults,
+} from './protein-search';
+import {
   ACCESSION,
   normalizeInterPro,
   normalizeUniProt,
@@ -60,7 +66,51 @@ export function createAnnotationService(request: typeof fetch = fetch) {
       }),
       limit
     );
+  const searches = new Map<
+    string,
+    { expires: number; data: ProteinSearchResults }
+  >();
   return {
+    async search(value: string) {
+      let normalized: ReturnType<typeof proteinSearchQuery>;
+      try {
+        normalized = proteinSearchQuery(value);
+      } catch (error) {
+        throw new AnnotationRequestError(error.message, 400);
+      }
+      const { query, providerQuery } = normalized;
+      const key = providerQuery.toLowerCase();
+      const cached = searches.get(key);
+      if (cached && cached.expires > Date.now())
+        return { ...cached.data, query };
+      searches.delete(key);
+      const params = new URLSearchParams({
+        query: providerQuery,
+        format: 'json',
+        size: String(PROTEIN_SEARCH_LIMIT),
+        fields:
+          'accession,id,protein_name,gene_names,organism_name,length,reviewed',
+      });
+      let data: ProteinSearchResults;
+      try {
+        data = normalizeProteinSearch(
+          JSON.parse(
+            await get(
+              `https://rest.uniprot.org/uniprotkb/search?${params}`,
+              256 * 1024
+            )
+          ),
+          query
+        );
+      } catch {
+        throw new AnnotationRequestError(
+          'UniProt search is temporarily unavailable. Try again, or enter an accession directly.'
+        );
+      }
+      if (searches.size >= 100) searches.delete(searches.keys().next().value);
+      searches.set(key, { expires: Date.now() + 300000, data });
+      return data;
+    },
     async reference(accession: string) {
       if (!ACCESSION.test(accession))
         throw new AnnotationRequestError(

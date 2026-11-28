@@ -8,6 +8,7 @@ import type {
 } from '../lib/protein-multiple';
 import AnnotationStructureViewer from './AnnotationStructureViewer';
 import ProteinComparison from './ProteinComparison';
+import ProteinAccessionSearch from './ProteinAccessionSearch';
 import ProteinAccessionLoader from './ProteinAccessionLoader';
 import ProteinSourcePicker from './ProteinSourcePicker';
 import { referenceAccession } from '../lib/protein-reference-accession';
@@ -832,17 +833,13 @@ export default function ProteinAnnotationExplorer() {
         }}
       >
         <label htmlFor="protein-accession">UniProt Accession</label>
-        <div className={styles.inline}>
-          <input
-            id="protein-accession"
-            value={accession}
-            disabled={!ready || Boolean(busy)}
-            maxLength={15}
-            onChange={(e) => setAccession(e.target.value)}
-            placeholder="For Example, P00698"
-            autoCapitalize="characters"
-            spellCheck={false}
-          />
+        <ProteinAccessionSearch
+          key={inspectionSide}
+          id="protein-accession"
+          value={accession}
+          disabled={!ready || Boolean(busy)}
+          onChange={setAccession}
+        >
           <button
             className={styles.primary}
             disabled={
@@ -854,7 +851,7 @@ export default function ProteinAnnotationExplorer() {
           >
             Load Annotations
           </button>
-        </div>
+        </ProteinAccessionSearch>
         {input && inspectionSide === 'primary' && (
           <button
             className={styles.newProtein}

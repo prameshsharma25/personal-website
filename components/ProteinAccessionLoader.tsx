@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ACCESSION } from '../lib/protein-annotations';
+import ProteinAccessionSearch from './ProteinAccessionSearch';
 import styles from '../styles/ProteinAnnotations.module.css';
 
 export default function ProteinAccessionLoader({
@@ -27,7 +28,7 @@ export default function ProteinAccessionLoader({
         const accession = value.trim().toUpperCase();
         if (!ACCESSION.test(accession)) {
           setError(
-            'Enter a canonical UniProt accession, such as Q96AE4. For an isoform, upload its structure instead.'
+            'Choose a search result or enter a canonical UniProt accession, such as Q96AE4. For an isoform, upload its structure instead.'
           );
           return;
         }
@@ -36,20 +37,15 @@ export default function ProteinAccessionLoader({
       }}
     >
       <label htmlFor={id}>UniProt Accession For Protein {slot}</label>
-      <div className={styles.inline}>
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setError('');
-          }}
-          maxLength={15}
-          placeholder="For Example, Q96AE4"
-          autoCapitalize="characters"
-          spellCheck={false}
-          disabled={disabled || loading}
-        />
+      <ProteinAccessionSearch
+        id={id}
+        value={value}
+        disabled={disabled || loading}
+        onChange={(value) => {
+          setValue(value);
+          setError('');
+        }}
+      >
         <button type="submit" disabled={disabled || loading || !value.trim()}>
           {loading ? `Loading Protein ${slot}…` : `Load Protein ${slot}`}
         </button>
@@ -58,7 +54,7 @@ export default function ProteinAccessionLoader({
             Cancel Loading Protein {slot}
           </button>
         )}
-      </div>
+      </ProteinAccessionSearch>
       <p className={styles.small}>
         Retrieves an existing AlphaFold DB prediction for this accession.
       </p>
