@@ -8,6 +8,7 @@ export type VideoResource = {
 };
 export type VideoCompanion = {
   durationSeconds: number;
+  trimPosterEdge?: boolean;
   chapters: VideoChapter[];
   resources: VideoResource[];
 };
@@ -17,6 +18,8 @@ export type VideoCompanion = {
 const companions: Record<string, VideoCompanion> = {
   oDGqUMBvrpY: {
     durationSeconds: 76,
+    // The YouTube thumbnail includes a clipped white mark along its left edge.
+    trimPosterEdge: true,
     chapters: [
       { start: 0, title: 'Walking To NIH' },
       { start: 7, title: 'Reading Papers' },
