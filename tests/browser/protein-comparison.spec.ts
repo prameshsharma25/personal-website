@@ -33,6 +33,18 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
       uploads.push(r.url());
   });
   await page.goto('/tools/protein-annotations');
+  await expect(
+    page.getByRole('button', { name: 'Try Lysozyme' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Compare RfaH States' })
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
+  await expect(page.getByRole('button', { name: 'Try Lysozyme' })).toHaveCount(
+    0
+  );
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
@@ -91,6 +103,12 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
     .getByRole('button', { name: 'Annotation View', exact: true })
     .click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Try Lysozyme' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Compare RfaH States' })
+  ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Compare Structures', exact: true })
     .click();
@@ -181,6 +199,9 @@ test('weak structural matches are displayed and mobile layout remains contained'
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   expect(
@@ -225,6 +246,9 @@ test('switching chains recalculates the fit and a rapid replacement cannot resto
   page,
 }) => {
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   // A second unrelated chain forces an explicit choice; it cannot inherit the prior fit.
@@ -259,6 +283,9 @@ test('switching chains recalculates the fit and a rapid replacement cannot resto
   expect(changed.comparison.chain).toBe('C');
   expect(changed.metrics.comparisonCount).toBe(129);
   await page.getByLabel('Comparison Chain').selectOption('B');
+  await page
+    .getByRole('button', { name: 'Annotation View', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
   await expect(page.getByLabel('Comparison Metrics')).toHaveCount(0);
@@ -272,6 +299,9 @@ test('real 3D picking on the comparison model selects the paired primary residue
   page,
 }) => {
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   await page
@@ -324,6 +354,9 @@ test('comparison reports remain available when molecular rendering cannot load',
 }) => {
   await page.route('**/vendor/3dmol/**', (route) => route.abort());
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
@@ -422,6 +455,9 @@ test('an unavailable structural engine can be bypassed by choosing sequence corr
 }) => {
   await page.route('**/mmalign.wasm', (route) => route.abort());
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(
     page
@@ -536,6 +572,9 @@ test('view buttons change actual rendered proteins while preserving the camera, 
       },
     };
   });
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   const viewer = page.locator('[data-comparison-viewer]');
@@ -845,6 +884,9 @@ for (const slot of [1, 2])
     );
     try {
       await page.goto('/tools/protein-annotations');
+      await page
+        .getByRole('button', { name: 'Compare Structures', exact: true })
+        .click();
       await page.getByRole('button', { name: 'Compare RfaH States' }).click();
       await expect(
         page.locator('[data-comparison-viewer="ready"]')

@@ -153,6 +153,9 @@ test('comparison palettes follow each loaded chain and keep alignment, visibilit
     })
   );
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   const viewer = page.locator('[data-comparison-viewer="ready"]');
   await expect(viewer).toBeVisible();

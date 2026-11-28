@@ -289,6 +289,9 @@ test('Protein 2 chart selection, unpaired residues, and inspection switching pre
       },
     };
   });
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
@@ -385,6 +388,9 @@ test('real 3D picking while inspecting Protein 2 selects its own residue', async
   page,
 }) => {
   await page.goto('/tools/protein-annotations');
+  await page
+    .getByRole('button', { name: 'Compare Structures', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   await page

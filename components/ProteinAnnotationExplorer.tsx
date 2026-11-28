@@ -772,17 +772,11 @@ export default function ProteinAnnotationExplorer() {
       <div className={styles.examples}>
         <button
           className={styles.example}
-          onClick={loadExample}
+          onClick={comparisonEnabled ? loadComparisonExample : loadExample}
           disabled={!ready || Boolean(busy)}
         >
-          Try Lysozyme <span aria-hidden="true">↗</span>
-        </button>
-        <button
-          className={styles.example}
-          onClick={loadComparisonExample}
-          disabled={!ready || Boolean(busy)}
-        >
-          Compare RfaH States <span aria-hidden="true">↗</span>
+          {comparisonEnabled ? 'Compare RfaH States' : 'Try Lysozyme'}{' '}
+          <span aria-hidden="true">↗</span>
         </button>
       </div>
       <div
