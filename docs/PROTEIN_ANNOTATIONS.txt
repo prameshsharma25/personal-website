@@ -103,3 +103,23 @@ workspace and does not include raw input structure files. Export Review includes
 annotation references, selections, saved regions, and notes. Nothing uploads the coordinate files.
 No new dependencies or environment variables are required.
 Tests: tests/protein-multiple.test.ts and tests/browser/protein-multiple.spec.ts, plus the existing protein suites.
+
+UniProt accession search
+Every structure accession input and the manual reference field now search UniProtKB while typing.
+Search accepts protein names, genes, organisms, complete canonical accessions, and UniProt entry names
+such as FUBP1_HUMAN. Suggestions include accession, protein name, gene, organism, reviewed status, and length.
+Selecting a result fills the accession; the existing Load action determines when a structure or reference changes.
+A search match does not guarantee a usable AlphaFold model. Existing model and mapping validation still applies.
+
+GET /api/protein-annotations?kind=search&q=... returns up to ten matches in UniProt relevance order.
+Queries require 2 to 120 characters. Descriptors become literal terms, with a prefix on the last term where
+appropriate; this field is not an advanced UniProt query editor. Full accessions and entry names use exact fields.
+The server only contacts the fixed UniProt search endpoint, selects metadata fields, caps responses at 256 KiB,
+and uses its existing ten second provider timeout. Successful searches have a bounded five minute memory cache
+and five minute HTTP/CDN caching. No API key or additional environment variable is needed.
+Searches are debounced by 300 ms, cancelled on change or dismissal, and isolated by protein input. Arrow keys,
+Enter, Escape, pointer selection, empty results, retry, and direct accession entry are supported. Coordinate files
+remain local; search terms are sent to the site API and UniProt.
+Reference: https://github.com/ebi-uniprot/uniprot-manual/blob/main/help/api_queries.md
+Query syntax: https://github.com/ebi-uniprot/uniprot-manual/blob/main/help/text-search.md
+Tests: tests/protein-search.test.ts and tests/browser/protein-search.spec.ts.
