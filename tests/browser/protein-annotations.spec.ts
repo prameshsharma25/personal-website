@@ -77,6 +77,11 @@ test('one sequence row scrolls horizontally and annotation cards select the corr
   await page.goto('/tools/protein-annotations');
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  const viewer = page.getByRole('img', {
+    name: 'Interactive protein structure: 1LYZ.pdb',
+    exact: true,
+  });
+  await expect(viewer).toBeInViewport({ ratio: 1 });
   const sequence = page.getByLabel('Protein Sequence', { exact: true });
   const row = await sequence.evaluate((element) => ({
     rows: new Set(
@@ -100,6 +105,8 @@ test('one sequence row scrolls horizontally and annotation cards select the corr
     exact: true,
   });
   await bond.click();
+  // Desktop annotation clicks return to the molecule, just like mobile clicks.
+  await expect(viewer).toBeInViewport({ ratio: 1 });
   await expect(sequence.locator('[aria-pressed="true"]')).toHaveCount(2);
   await expect(
     sequence.getByRole('button', {

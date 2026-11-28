@@ -76,6 +76,7 @@ test.beforeEach(async ({ page }) => {
 test('each protein retains its own selection, notes, and annotation evidence even with identical residue keys', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route(
     '**/api/protein-annotations?kind=reference&id=P12345',
     (route) => route.fulfill({ json: secondaryReference })
@@ -109,6 +110,9 @@ test('each protein retains its own selection, notes, and annotation evidence eve
       exact: true,
     })
     .click();
+  await expect(
+    page.getByRole('img', { name: 'Aligned Protein Structures', exact: true })
+  ).toBeInViewport({ ratio: 1 });
   await expect(
     sequence(page).getByRole('button', {
       name: 'ASP 52, A, Reference 70',

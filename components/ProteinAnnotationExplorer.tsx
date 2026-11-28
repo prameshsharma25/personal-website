@@ -81,6 +81,47 @@ export default function ProteinAnnotationExplorer() {
   const residueRefs = useRef(new Map<string, HTMLButtonElement>());
   const sequenceStrip = useRef<HTMLDivElement>(null);
   const structurePanel = useRef<HTMLDivElement>(null);
+  const [viewerScroll, setViewerScroll] = useState<{
+    primary: ProteinInput;
+    other: ProteinInput | null;
+    waitForAlignment: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!viewerScroll) return;
+    // A newer input or a mode switch cancels navigation for the old example.
+    if (
+      viewerScroll.primary !== primaryInput ||
+      viewerScroll.other !== (comparisonEnabled ? comparisonInput : null)
+    ) {
+      setViewerScroll(null);
+      return;
+    }
+    if (viewerScroll.waitForAlignment && viewerScroll.other && !comparison)
+      return;
+    // Wait for the new viewer and annotation selection layout to commit. The
+    // canvas host has a stable height even while WebGL is still initializing.
+    const frame = requestAnimationFrame(() => {
+      const target = input?.pdb
+        ? structurePanel.current?.querySelector<HTMLElement>('[role="img"]') ||
+          structurePanel.current
+        : sequenceStrip.current;
+      target?.scrollIntoView({
+        block: input?.pdb ? 'center' : 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+      });
+      setViewerScroll(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    viewerScroll,
+    primaryInput,
+    comparisonInput,
+    comparisonEnabled,
+    comparison,
+    input,
+  ]);
   useEffect(() => {
     // Range anchors and hover belong to the displayed sequence, including when
     // Annotation View temporarily returns inspection to Protein 1.
@@ -396,15 +437,17 @@ export default function ProteinAnnotationExplorer() {
         ),
       ]);
       if (current()) {
-        replaceInput(
-          {
-            ...parseProteinStructure(structure, '1LYZ.pdb'),
-            origin:
-              'RCSB PDB 1LYZ, chicken lysozyme. Bundled public structure.',
-          },
-          data
-        );
+        const next = {
+          ...parseProteinStructure(structure, '1LYZ.pdb'),
+          origin: 'RCSB PDB 1LYZ, chicken lysozyme. Bundled public structure.',
+        };
+        replaceInput(next, data);
         primaryInspection.setAccession('P00698');
+        setViewerScroll({
+          primary: next,
+          other: null,
+          waitForAlignment: false,
+        });
       }
     });
   const loadComparisonExample = () =>
@@ -434,6 +477,7 @@ export default function ProteinAnnotationExplorer() {
         setComparisonEnabled(true);
         autoReference('primary', primary, primary.chains[0].id);
         autoReference('comparison', secondary, secondary.chains[0].id);
+        setViewerScroll({ primary, other: secondary, waitForAlignment: true });
       }
     });
   const loadModel = () =>
@@ -512,17 +556,11 @@ export default function ProteinAnnotationExplorer() {
     anchor.current = null;
     revealResidue(hits[0].key);
     if (input?.pdb) setFocus((v) => v + 1);
-    if (window.matchMedia('(max-width: 1000px)').matches) {
-      (input?.pdb
-        ? structurePanel.current
-        : sequenceStrip.current
-      )?.scrollIntoView({
-        block: 'start',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'auto'
-          : 'smooth',
-      });
-    }
+    setViewerScroll({
+      primary: primaryInput,
+      other: comparisonEnabled ? comparisonInput : null,
+      waitForAlignment: false,
+    });
   };
   const pick = (key: string, add: boolean) => {
     const target = input?.chains.find((c) =>

@@ -33,6 +33,7 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
       uploads.push(r.url());
   });
   await page.goto('/tools/protein-annotations');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(
     page.getByRole('button', { name: 'Try Lysozyme' })
   ).toBeVisible();
@@ -46,6 +47,12 @@ test('RfaH comparison computes in a worker, links chart selection, and exports n
     0
   );
   await page.getByRole('button', { name: 'Compare RfaH States' }).click();
+  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+  // The example waits for the alignment layout and reveals the canvas itself,
+  // which is below the comparison setup controls.
+  await expect(
+    page.getByRole('img', { name: 'Aligned Protein Structures', exact: true })
+  ).toBeInViewport({ ratio: 1 });
   await page
     .getByRole('combobox', { name: 'Alignment Method', exact: true })
     .selectOption('sequence');
