@@ -84,8 +84,14 @@ Compare Structures starts with two input slots. Add Protein adds independently i
 for PDB/mmCIF uploads or canonical UniProt accessions. The existing per-file and per-chain limits apply.
 There is no fixed structure-count cap; practical capacity depends on browser/device memory.
 With additional slots, select any loaded structure as Alignment Reference. Each selected chain is fitted
-directly to that reference with the existing MM-align or sequence-correspondence engine. These are N minus
-one independent pairwise fits, not a joint multiple structural alignment. Transforms are never chained.
+directly to that reference with the existing MM-align or sequence-correspondence engine. Every unique pair
+also receives its own direct fit: N * (N - 1) / 2 pair reports, including Protein 2 versus Protein 3. These
+are independent rigid fits, not a joint multiple structural alignment. Transforms are never chained.
+Canonical pair reports use the lower numbered protein as the fixed structure. Additional directed fits
+are computed when needed for a different overlay reference. Choosing Pair Details sets the overlay reference
+to that pair's first protein, so displayed geometry, scores, and residue distances use the same fit.
+Pending and failed pairs remain selectable. Partial exports explicitly report incomplete and failed pairs.
+Larger sets require quadratically more pair computations; the UI displays the pair count before completion.
 Only one alignment worker runs at a time. Completed fits are reused when adding structures or switching
 inspection. Changing either input, either chain, the reference, or the alignment method invalidates the
 affected fit. Removed/replaced inputs cancel in-flight work. A failed fit can be retried independently.
@@ -97,8 +103,11 @@ Clicking an atom in the multiple overlay inspects that protein's actual residue 
 Selections, active annotation cards, saved regions, and notes remain independent for every protein.
 The comparison table shows RMSD, paired residues, and TM score normalized by reference length. Pair Details
 retains coverage, both TM normalizations, residue charts, JSON, and CSV exports for a selected pair.
-Download All Comparisons writes a JSON report containing the chosen reference, every successful pair's
-transform and numerical report, pending/failed structure statuses, and errors. It is not a restorable
+Download All Comparisons writes schema multiple-protein-comparison-2.0, with a pair completion summary,
+every successful unique pair in comparisons, pending/failed pairStates and errors, and the chosen overlay
+reference with its separate referenceAlignments and overlayErrors. Each pair identifies both protein slots,
+chains, and input filenames. While results are incomplete, the button reads Download Available Comparisons
+or Download Comparison Summary. Reference annotations remain specific to each member of the pair. It is not a restorable
 workspace and does not include raw input structure files. Export Review includes additional proteins'
 annotation references, selections, saved regions, and notes. Nothing uploads the coordinate files.
 No new dependencies or environment variables are required.
