@@ -1,0 +1,401 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  paperIdentifier,
+  pdbIdentifier,
+  linkedPdbIds,
+  primaryCitationQuery,
+  normalizeStructure,
+  displayPaperAuthor,
+  type Paper,
+} from '../lib/paper-structures';
+import {
+  createPaperService,
+  boundedPaperText,
+  PaperRequestError,
+} from '../lib/paper-structures-server';
+import handler from '../pages/api/paper-structures';
+
+const DOI = '10.1016/j.cell.2012.05.042';
+const paper: Paper = {
+  title: 'RfaH',
+  doi: DOI,
+  pmid: '22817892',
+  pmcid: 'PMC3430373',
+  authors: [],
+  journal: 'Cell',
+  year: '2012',
+  openAccess: true,
+};
+const entry = (id = '2LCL') => ({
+  rcsb_id: id,
+  struct: { title: 'RfaH domain' },
+  exptl: [{ method: 'SOLUTION NMR' }],
+  rcsb_entry_info: { resolution_combined: null },
+  rcsb_primary_citation: {
+    title: 'RfaH',
+    pdbx_database_id_DOI: DOI,
+    pdbx_database_id_PubMed: 22817892,
+  },
+  polymer_entities: [
+    {
+      rcsb_polymer_entity: { pdbx_description: 'RfaH' },
+      rcsb_polymer_entity_container_identifiers: {
+        auth_asym_ids: ['A'],
+        uniprot_ids: ['P0AFW0'],
+      },
+      rcsb_entity_source_organism: [
+        { ncbi_scientific_name: 'Escherichia coli' },
+      ],
+    },
+  ],
+});
+const metadata = () => ({
+  resultList: {
+    result: [
+      {
+        id: paper.pmid,
+        source: 'MED',
+        doi: DOI,
+        pmcid: paper.pmcid,
+        title: paper.title,
+        isOpenAccess: 'Y',
+        pubYear: '2012',
+        authorList: { author: [{ fullName: 'Porter LL' }] },
+      },
+    ],
+  },
+});
+const response = (data: unknown) =>
+  new Response(JSON.stringify(data), {
+    headers: { 'content-type': 'application/json' },
+  });
+function fixture(
+  options: {
+    primary?: unknown;
+    xml?: string;
+    entries?: unknown[];
+    fail?: string;
+  } = {}
+) {
+  const calls: string[] = [];
+  const request = (async (url: string, init?: RequestInit) => {
+    calls.push(url);
+    if (options.fail && url.includes(options.fail))
+      return new Response('', { status: 503 });
+    if (url.includes('/search?')) return response(metadata());
+    if (url.includes('/fullTextXML'))
+      return new Response(
+        options.xml ?? '<article><body>No archive links.</body></article>'
+      );
+    if (url.includes('search.rcsb'))
+      return options.primary === null
+        ? new Response(null, { status: 204 })
+        : response(
+            options.primary ?? {
+              total_count: 1,
+              result_set: [{ identifier: '2LCL' }],
+            }
+          );
+    if (url.includes('graphql'))
+      return response({ data: { entries: options.entries ?? [entry()] } });
+    if (url.includes('api.crossref'))
+      return response({ message: { DOI, title: ['RfaH'] } });
+    throw new Error(`Unexpected provider ${url}`);
+  }) as typeof fetch;
+  return { service: createPaperService(request), calls };
+}
+
+test('DOI and PubMed inputs normalize without accepting arbitrary URLs or query injection', () => {
+  for (const value of [
+    DOI,
+    `doi: ${DOI.toUpperCase()}`,
+    `https://doi.org/${DOI}`,
+    `https://dx.doi.org/${DOI}?utm_source=test`,
+  ])
+    assert.deepEqual(paperIdentifier(value), { kind: 'doi', value: DOI });
+  for (const value of [
+    '22817892',
+    'PMID:22817892',
+    'https://pubmed.ncbi.nlm.nih.gov/22817892/',
+  ])
+    assert.deepEqual(paperIdentifier(value), {
+      kind: 'pmid',
+      value: '22817892',
+    });
+  for (const value of [
+    '',
+    '0',
+    '9999999999',
+    'https://evil.example/10.1234/x',
+    'https://doi.org@evil.example/x',
+    'https://user:pass@doi.org/10.1234/x',
+    '10.1234/x" OR *',
+    '10.1234/a\0b',
+    '10.1234/a\\b',
+    'https://doi.org/%ZZ',
+    'x'.repeat(401),
+  ])
+    assert.throws(() => paperIdentifier(value));
+});
+test('archive IDs normalize case and extended legacy IDs', () => {
+  assert.equal(pdbIdentifier('2lcl'), '2LCL');
+  assert.equal(pdbIdentifier('pdb_00002lcl'), '2LCL');
+  assert.equal(pdbIdentifier('pdb_10000001'), 'pdb_10000001');
+  for (const id of [
+    'ABCD',
+    '../2LCL',
+    '2LCL.cif',
+    'https://rcsb.org/2LCL',
+    '2LCL?x=1',
+  ])
+    assert.equal(pdbIdentifier(id), null);
+});
+test('only explicit archive links outside the bibliography count as evidence', () => {
+  const xml = `<article><body><p>2023 5XSO 2OUG is plain text.</p>
+    <ext-link xlink:href="https://doi.org/10.2210/pdb5SXO/pdb">5XSO</ext-link>
+    <ext-link xlink:href="https://www.rcsb.org/structure/2lcl">2LCL</ext-link>
+    <ext-link href="http://www.rcsb.org/pdb/explore/explore.do?structureId=2LCL&amp;x=y" />
+    <ext-link href="https://www.ebi.ac.uk/pdbe/entry/pdb/4kfc" />
+    <ext-link href="https://rcsb.org.evil.example/structure/1H0M" />
+    <ext-link href="https://user@rcsb.org/structure/1H0M" />
+    <ext-link href="file:///structure/1H0M" /></body>
+    <back><ref-list><ref><ext-link href="https://www.rcsb.org/structure/2OUG" /></ref></ref-list></back></article>`;
+  assert.deepEqual(linkedPdbIds(xml), ['5SXO', '2LCL', '4KFC']);
+});
+test('search uses the supported primary DOI and PubMed attributes', () => {
+  assert.equal(
+    (primaryCitationQuery(paper).query as any).parameters.attribute,
+    'rcsb_primary_citation.pdbx_database_id_DOI'
+  );
+  const query = primaryCitationQuery({ ...paper, doi: null });
+  assert.deepEqual((query.query as any).parameters, {
+    attribute: 'rcsb_pubmed_container_identifiers.pubmed_id',
+    operator: 'equals',
+    value: 22817892,
+  });
+  assert.equal(query.request_options.paginate.rows, 60);
+});
+
+test('printed PDB DOIs resolve publisher text typos without guessing bare accessions', () => {
+  const text =
+    '<article><body>5XSO [10.2210/pdb5SXO/pdb], 4KFC [10.2210/pdb4KFC/pdb], 1H0M [10.2210/pdb1H0M/pdb], and 4HF1 [10.2210/pdb4HF1/pdb]. 2023 is a year.</body><ref-list>10.2210/pdb2OUG/pdb</ref-list></article>';
+  assert.deepEqual(linkedPdbIds(text), ['5SXO', '4KFC', '1H0M', '4HF1']);
+});
+test('NMR records retain null resolution and source chain mappings', () => {
+  const result = normalizeStructure(entry(), []);
+  assert.equal(result.resolution, null);
+  assert.deepEqual(result.methods, ['SOLUTION NMR']);
+  assert.deepEqual(result.proteins[0].accessions, ['P0AFW0']);
+  assert.deepEqual(result.proteins[0].chains, ['A']);
+  assert.equal(displayPaperAuthor('Porter LL'), 'Dr. Lauren Porter');
+  assert.equal(displayPaperAuthor('Chakravarty D'), 'Dr. Devlina Chakravarty');
+});
+test('deposition and full text relations merge without turning older structures into deposits', async () => {
+  const f = fixture({
+    xml: '<article><ext-link href="https://www.rcsb.org/structure/2LCL"/><ext-link href="https://www.rcsb.org/structure/2OUG"/></article>',
+    entries: [entry('2OUG'), entry(), entry()],
+  });
+  const result = await f.service.paper(DOI);
+  assert.equal(result.totalPrimary, 1);
+  assert.equal(result.totalMentioned, 2);
+  assert.equal(result.structures.length, 2);
+  assert.deepEqual(
+    result.structures.map((s) => s.id),
+    ['2LCL', '2OUG']
+  );
+  assert.deepEqual(
+    result.structures[0].relations.map((r) => r.kind),
+    ['primary', 'mentioned']
+  );
+  assert.deepEqual(
+    result.structures[1].relations.map((r) => r.kind),
+    ['mentioned']
+  );
+});
+test('verified results are cached and concurrent identical lookups share requests', async () => {
+  const f = fixture();
+  const results = await Promise.all([
+    f.service.paper(DOI),
+    f.service.paper(DOI.toUpperCase()),
+    f.service.paper(`https://doi.org/${DOI}`),
+  ]);
+  assert.deepEqual(results[0], results[1]);
+  const count = f.calls.length;
+  await f.service.paper(DOI);
+  assert.equal(f.calls.length, count);
+  assert.equal(f.calls.filter((url) => url.includes('/search?')).length, 1);
+});
+test('PubMed resolves the same paper before archive discovery', async () => {
+  const f = fixture();
+  const result = await f.service.paper('22817892');
+  assert.equal(result.paper.doi, DOI);
+  assert.equal(result.structures[0].id, '2LCL');
+  assert.match(
+    new URL(f.calls[0]).searchParams.get('query')!,
+    /EXT_ID:22817892 AND SRC:MED/
+  );
+});
+test('a confirmed empty archive result is different from an unavailable provider', async () => {
+  const empty = await fixture({ primary: null }).service.paper(DOI);
+  assert.equal(empty.structures.length, 0);
+  assert.equal(empty.checks.primary, 'complete');
+  assert.deepEqual(empty.warnings, []);
+  const f = fixture({ fail: 'search.rcsb' });
+  const failed = await f.service.paper(DOI);
+  assert.equal(failed.checks.primary, 'unavailable');
+  assert.ok(failed.warnings.length);
+  const count = f.calls.length;
+  await f.service.paper(DOI);
+  assert.ok(f.calls.length > count);
+});
+test('Crossref fallback during Europe PMC failure remains a partial result and can retry', async () => {
+  const f = fixture({ fail: '/search?' });
+  const result = await f.service.paper(DOI);
+  assert.equal(result.paper.title, 'RfaH');
+  assert.equal(result.checks.mentions, 'unavailable');
+  assert.match(result.warnings.join(' '), /Crossref/);
+  const count = f.calls.length;
+  await f.service.paper(DOI);
+  assert.ok(f.calls.length > count);
+});
+test('unavailable or malformed article XML never masquerades as a complete search', async () => {
+  for (const options of [
+    { fail: '/fullTextXML' },
+    { xml: '<html>Provider error</html>' },
+  ]) {
+    const result = await fixture(options).service.paper(DOI);
+    assert.equal(result.checks.mentions, 'unavailable');
+    assert.ok(result.warnings.length);
+    assert.equal(result.structures.length, 1);
+  }
+});
+test('archive outages and missing or mismatched records are explicit and retryable', async () => {
+  for (const options of [
+    { fail: 'graphql' },
+    { entries: [null] },
+    { entries: [entry('1H0M')] },
+    {
+      entries: [
+        {
+          ...entry(),
+          rcsb_primary_citation: { pdbx_database_id_DOI: '10.1234/other' },
+        },
+      ],
+    },
+  ]) {
+    const result = await fixture(options).service.paper(DOI);
+    assert.deepEqual(result.unresolved, ['2LCL']);
+    assert.equal(result.structures.length, 0);
+  }
+});
+test('large result sets report truncation and bound GraphQL requests to sixty records', async () => {
+  const hits = Array.from({ length: 65 }, (_, i) => ({
+    identifier: `1${String(i).padStart(3, '0')}`,
+  }));
+  const f = fixture({
+    primary: { total_count: 65, result_set: hits },
+    entries: hits.map((h) => entry(h.identifier)),
+  });
+  const result = await f.service.paper(DOI);
+  assert.equal(result.structures.length, 60);
+  assert.equal(result.truncated, true);
+  assert.equal(result.totalPrimary, 65);
+});
+test('invalid IDs never reach the network', async () => {
+  const f = fixture();
+  await assert.rejects(
+    f.service.paper('http://localhost/secret'),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 400
+  );
+  await assert.rejects(
+    f.service.structure('../secret'),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 400
+  );
+  assert.deepEqual(f.calls, []);
+});
+test('missing metadata returns 404; transient metadata failures return 502', async () => {
+  const service = createPaperService((async (url: string) =>
+    url.includes('crossref')
+      ? new Response('', { status: 404 })
+      : response({ resultList: { result: [] } })) as typeof fetch);
+  await assert.rejects(
+    service.paper(DOI),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 404
+  );
+  await assert.rejects(
+    fixture({ fail: '/search?' }).service.paper('22817892'),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 502
+  );
+});
+test('oversized provider streams are cancelled and file URLs stay fixed to the archive', async () => {
+  let cancelled = false;
+  await assert.rejects(
+    boundedPaperText(
+      new Response(
+        new ReadableStream({
+          pull(c) {
+            c.enqueue(new Uint8Array(5));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        })
+      ),
+      4
+    ),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 413
+  );
+  assert.equal(cancelled, true);
+  const calls: string[] = [];
+  const service = createPaperService((async (
+    url: string,
+    init: RequestInit
+  ) => {
+    calls.push(url);
+    assert.equal(init.redirect, 'error');
+    return new Response('data_2LCL\n_atom_site.id');
+  }) as typeof fetch);
+  const result = await service.structure('2lcl');
+  assert.equal(result.name, '2LCL.cif');
+  assert.deepEqual(calls, ['https://files.rcsb.org/download/2LCL.cif']);
+});
+test('invalid coordinate responses do not enter the viewer', async () => {
+  const service = createPaperService(
+    (async () => new Response('<html>Sorry</html>')) as typeof fetch
+  );
+  await assert.rejects(
+    service.structure('2LCL'),
+    /usable structure coordinates/
+  );
+});
+test('API rejects methods, missing IDs, duplicate query parameters, and unknown kinds', async () => {
+  for (const [method, query, code] of [
+    ['POST', { kind: 'paper', id: DOI }, 405],
+    ['GET', {}, 400],
+    ['GET', { kind: ['paper'], id: DOI }, 400],
+    ['GET', { kind: 'paper', id: [DOI] }, 400],
+    ['GET', { kind: 'url', id: DOI }, 400],
+  ] as const) {
+    let status = 0;
+    let body: any;
+    const headers: Record<string, string> = {};
+    const res = {
+      setHeader(k: string, v: string) {
+        headers[k] = v;
+      },
+      status(c: number) {
+        status = c;
+        return this;
+      },
+      json(b: unknown) {
+        body = b;
+        return this;
+      },
+    };
+    await handler({ method, query } as any, res as any);
+    assert.equal(status, code);
+    assert.ok(body.error);
+    assert.equal(headers['Cache-Control'], 'no-store');
+  }
+});

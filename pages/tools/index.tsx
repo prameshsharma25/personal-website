@@ -89,6 +89,28 @@ export default function Tools() {
             <p className={styles.caption}>Your Protein · Public Annotations · Traceable Evidence</p>
           </div>
         </article>
+        <article data-reveal className={styles.toolCard}>
+          <div className={styles.toolVisual} aria-hidden="true">
+            <div className={styles.scan} />
+            <svg viewBox="0 0 500 360" width="100%" height="360" fill="none">
+              <rect x="65" y="75" width="150" height="205" rx="16" stroke="#89cfff" strokeWidth="3" fill="#102a42" />
+              <path d="M90 115H185M90 142H170M90 168H185M90 195H155M90 222H175" stroke="#7c9fbd" strokeWidth="6" strokeLinecap="round" />
+              <path d="M230 175H285M275 165L285 175L275 185" stroke="#cbb3ff" strokeWidth="3" />
+              <path d="M315 240C265 150 415 90 410 190S330 275 345 145" stroke="#3c718f" strokeWidth="24" strokeLinecap="round" />
+              <path d="M315 240C265 150 415 90 410 190S330 275 345 145" stroke="#83d3f7" strokeWidth="10" strokeLinecap="round" />
+              <circle cx="350" cy="221" r="12" fill="#ffc473" />
+            </svg>
+            <span>Find A Paper → Follow Its Structures → Explore In 3D</span>
+          </div>
+          <div className={styles.toolCopy}>
+            <p className={styles.kicker}>03 / Free Research Tool</p>
+            <h2>Paper To Structure Explorer</h2>
+            <p>Start with a DOI or PubMed ID. Find linked PDB records, see how each connects to the paper, and open the structures in an interactive workspace.</p>
+            <ul><li>Primary citation matches and links from accessible full text</li><li>Residue annotations and comparisons of multiple structures</li><li>A guided exploration of RfaH’s two observed folds</li><li>Shareable views and downloadable source records</li></ul>
+            <Link href="/tools/paper-structures" className={styles.primary}>Explore A Paper <span aria-hidden="true">↗</span></Link>
+            <p className={styles.caption}>Research Papers · Deposited Coordinates · Credited Sources</p>
+          </div>
+        </article>
         <p className={styles.footerNote}>
           Developed alongside my{' '}
           <Link href="/experience#projects">ongoing research</Link>. Scientific

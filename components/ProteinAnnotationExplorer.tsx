@@ -31,26 +31,43 @@ import { parseProteinStructure } from '../lib/protein-input';
 import styles from '../styles/ProteinAnnotations.module.css';
 
 const title = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
-export default function ProteinAnnotationExplorer() {
+export default function ProteinAnnotationExplorer({
+  initialProteins = [],
+}: { initialProteins?: ProteinInput[] } = {}) {
+  // A parent opens a new workspace with a new React key. Seeds are applied only
+  // at mount, so subsequent inspection and edits cannot reload old structures.
+  const seed = useRef(initialProteins).current;
   const [ready, setReady] = useState(false);
+  const [showInputs, setShowInputs] = useState(!seed.length);
   const [additionalProteins, setAdditionalProteins] = useState<
     { id: string; number: number; input: ProteinInput | null; chain: string }[]
-  >([]);
-  const nextProtein = useRef(3);
+  >(() =>
+    seed.slice(2).map((input, i) => ({
+      id: `protein-${i + 3}`,
+      number: i + 3,
+      input,
+      chain: input.chains[0].id,
+    }))
+  );
+  const nextProtein = useRef(Math.max(3, seed.length + 1));
   const inspectionBank = useProteinInspectionBank();
   const [inputRevision, setInputRevision] = useState(0);
   const [comparisonInput, setComparisonInput] = useState<ProteinInput | null>(
-    null
+    seed[1] || null
   );
-  const [comparisonEnabled, setComparisonEnabled] = useState(false);
-  const [comparisonChain, setComparisonChain] = useState('');
+  const [comparisonEnabled, setComparisonEnabled] = useState(seed.length > 1);
+  const [comparisonChain, setComparisonChain] = useState(
+    seed[1]?.chains[0].id || ''
+  );
   const [comparisonBusy, setComparisonBusy] = useState('');
   const [comparisonError, setComparisonError] = useState('');
   const comparisonOperation = useRef(0);
   const comparisonAbort = useRef<AbortController | null>(null);
   const [comparison, setComparison] = useState<ComparisonReport | null>(null);
-  const [primaryInput, setInput] = useState<ProteinInput | null>(null);
-  const [primaryChain, setPrimaryChain] = useState('');
+  const [primaryInput, setInput] = useState<ProteinInput | null>(
+    seed[0] || null
+  );
+  const [primaryChain, setPrimaryChain] = useState(seed[0]?.chains[0].id || '');
   const [inspectionProtein, setInspectionProtein] = useState<string>('primary');
   const primaryInspection = inspectionBank.get('primary');
   const comparisonInspection = inspectionBank.get('comparison');
@@ -117,6 +134,7 @@ export default function ProteinAnnotationExplorer() {
   const inputVersions = useRef<Record<string, number>>({
     primary: 0,
     comparison: 0,
+    ...Object.fromEntries(seed.slice(2).map((_, i) => [`protein-${i + 3}`, 0])),
   });
   const [hover, setHover] = useState<Residue | null>(null);
   const [busy, setBusy] = useState(''),
@@ -135,7 +153,15 @@ export default function ProteinAnnotationExplorer() {
     primary: ProteinInput;
     other: ProteinInput | null;
     waitForAlignment: boolean;
-  } | null>(null);
+  } | null>(() =>
+    seed[0]
+      ? {
+          primary: seed[0],
+          other: seed[1] || null,
+          waitForAlignment: seed.length === 2,
+        }
+      : null
+  );
   useEffect(() => {
     if (!viewerScroll) return;
     // A newer input or a mode switch cancels navigation for the old example.
@@ -317,6 +343,21 @@ export default function ProteinAnnotationExplorer() {
     const id = referenceAccession(protein, chain);
     if (id) void inspectionBank.get(side).retrieveReference(id);
   };
+  useEffect(() => {
+    seed.forEach((protein, index) => {
+      autoReference(
+        index === 0
+          ? 'primary'
+          : index === 1
+            ? 'comparison'
+            : `protein-${index + 1}`,
+        protein,
+        protein.chains[0].id
+      );
+    });
+    // Each seeded workspace mounts independently, including a Strict Mode retry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed]);
   const enableComparison = () => {
     setComparisonEnabled(true);
     if (!primaryInspection.reference && !primaryInspection.referenceLoading)
@@ -905,391 +946,412 @@ export default function ProteinAnnotationExplorer() {
           annotations.
         </p>
       )}
-      <div
-        className={styles.entryModes}
-        role="group"
-        aria-label="Explorer Mode"
-      >
-        {[
-          {
-            compare: false,
-            name: 'Annotation View',
-            scope: 'One Protein',
-            description:
-              'Explore published features on a sequence and its 3D structure.',
-          },
-          {
-            compare: true,
-            name: 'Compare Structures',
-            scope: 'Multiple Proteins',
-            description:
-              'Align structures to a common reference, overlay their folds, and inspect residue differences.',
-          },
-        ].map((mode) => (
-          <button
-            key={mode.name}
-            type="button"
-            data-mode={mode.compare ? 'comparison' : 'annotation'}
-            aria-label={mode.name}
-            aria-describedby={`protein-mode-${mode.compare ? 'comparison' : 'annotation'}`}
-            aria-pressed={comparisonEnabled === mode.compare}
-            onClick={
-              mode.compare
-                ? enableComparison
-                : () => setComparisonEnabled(false)
-            }
-          >
-            <span className={styles.modeCardTop}>
-              <svg
-                className={styles.modeIcon}
-                viewBox="0 0 64 48"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M6 35C13 35 8 8 20 10S18 40 30 37 28 9 41 11 43 35 56 19"
-                  stroke="#83caff"
-                  strokeWidth="3"
-                />
-                {mode.compare ? (
+      {seed.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showInputs}
+          onClick={() => setShowInputs((value) => !value)}
+          style={{ marginBottom: '1.5rem' }}
+        >
+          {' '}
+          {showInputs ? 'Hide' : 'Edit'} Structures And References
+        </button>
+      )}
+      <div hidden={!showInputs}>
+        <div
+          className={styles.entryModes}
+          role="group"
+          aria-label="Explorer Mode"
+        >
+          {[
+            {
+              compare: false,
+              name: 'Annotation View',
+              scope: 'One Protein',
+              description:
+                'Explore published features on a sequence and its 3D structure.',
+            },
+            {
+              compare: true,
+              name: 'Compare Structures',
+              scope: 'Multiple Proteins',
+              description:
+                'Align structures to a common reference, overlay their folds, and inspect residue differences.',
+            },
+          ].map((mode) => (
+            <button
+              key={mode.name}
+              type="button"
+              data-mode={mode.compare ? 'comparison' : 'annotation'}
+              aria-label={mode.name}
+              aria-describedby={`protein-mode-${mode.compare ? 'comparison' : 'annotation'}`}
+              aria-pressed={comparisonEnabled === mode.compare}
+              onClick={
+                mode.compare
+                  ? enableComparison
+                  : () => setComparisonEnabled(false)
+              }
+            >
+              <span className={styles.modeCardTop}>
+                <svg
+                  className={styles.modeIcon}
+                  viewBox="0 0 64 48"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path
-                    d="M6 29C15 32 10 4 22 6S22 34 33 32 33 5 45 8 47 30 58 14"
-                    stroke="#f6b989"
+                    d="M6 35C13 35 8 8 20 10S18 40 30 37 28 9 41 11 43 35 56 19"
+                    stroke="#83caff"
                     strokeWidth="3"
                   />
-                ) : (
-                  <>
-                    <circle
-                      cx="31"
-                      cy="25"
-                      r="12"
-                      stroke="#8fe3d7"
-                      strokeWidth="2"
-                    />
+                  {mode.compare ? (
                     <path
-                      d="m40 34 9 9M29 25h4m-2-2v4"
-                      stroke="#8fe3d7"
-                      strokeWidth="2"
+                      d="M6 29C15 32 10 4 22 6S22 34 33 32 33 5 45 8 47 30 58 14"
+                      stroke="#f6b989"
+                      strokeWidth="3"
                     />
-                  </>
-                )}
-              </svg>
-              <span className={styles.modeState}>
-                {comparisonEnabled === mode.compare ? '✓ Selected' : mode.scope}
+                  ) : (
+                    <>
+                      <circle
+                        cx="31"
+                        cy="25"
+                        r="12"
+                        stroke="#8fe3d7"
+                        strokeWidth="2"
+                      />
+                      <path
+                        d="m40 34 9 9M29 25h4m-2-2v4"
+                        stroke="#8fe3d7"
+                        strokeWidth="2"
+                      />
+                    </>
+                  )}
+                </svg>
+                <span className={styles.modeState}>
+                  {comparisonEnabled === mode.compare
+                    ? '✓ Selected'
+                    : mode.scope}
+                </span>
               </span>
-            </span>
-            <strong>{mode.name}</strong>
-            <span
-              id={`protein-mode-${mode.compare ? 'comparison' : 'annotation'}`}
-              className={styles.modeDescription}
-            >
-              {mode.description}
-            </span>
+              <strong>{mode.name}</strong>
+              <span
+                id={`protein-mode-${mode.compare ? 'comparison' : 'annotation'}`}
+                className={styles.modeDescription}
+              >
+                {mode.description}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className={styles.examples}>
+          <button
+            className={styles.example}
+            onClick={comparisonEnabled ? loadComparisonExample : loadExample}
+            disabled={!ready || Boolean(busy)}
+          >
+            {comparisonEnabled ? 'Compare RfaH States' : 'Try Lysozyme'}{' '}
+            <span aria-hidden="true">↗</span>
           </button>
-        ))}
-      </div>
-      <div className={styles.examples}>
-        <button
-          className={styles.example}
-          onClick={comparisonEnabled ? loadComparisonExample : loadExample}
-          disabled={!ready || Boolean(busy)}
-        >
-          {comparisonEnabled ? 'Compare RfaH States' : 'Try Lysozyme'}{' '}
-          <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-      <div
-        className={`${styles.setup} ${styles.comparisonSetup} ${!comparisonEnabled ? styles.singleSetup : ''}`}
-      >
-        <header className={styles.comparisonSetupHeading}>
-          <p className={styles.eyebrow}>
-            {comparisonEnabled ? '01 / Comparison Inputs' : '01 / Your Protein'}
-          </p>
-          <h2>
-            {comparisonEnabled ? 'Load Your Proteins.' : 'Load Your Protein.'}
-          </h2>
-          <p className={styles.small}>
-            {comparisonEnabled
-              ? 'Choose a source for each protein. Alignment and available annotations load automatically.'
-              : 'Upload your own structure or load an existing prediction with its UniProt accession.'}
-          </p>
-        </header>
+        </div>
         <div
-          className={`${styles.inputPanel} ${comparisonEnabled ? styles.primaryProtein : ''}`}
-          role="group"
-          aria-label={comparisonEnabled ? 'Protein 1 Input' : 'Protein Input'}
+          className={`${styles.setup} ${styles.comparisonSetup} ${!comparisonEnabled ? styles.singleSetup : ''}`}
         >
-          {comparisonEnabled && (
-            <h3 className={styles.proteinSlotHeading}>
-              Protein 1{' '}
-              <span>{additionalProteins.length ? 'Structure' : 'Primary'}</span>
-            </h3>
-          )}
-          <ProteinSourcePicker
-            slot={1}
-            onChange={cancelPrimaryLoad}
-            upload={
-              <>
-                <label htmlFor="protein-upload">Upload Protein</label>
-                <input
-                  id="protein-upload"
-                  type="file"
-                  accept=".pdb,.cif,.mmcif,.fasta,.fa,.faa,.txt"
-                  disabled={!ready || Boolean(busy)}
-                  onChange={(e) => {
-                    loadFile(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-                <p className={styles.small}>
-                  PDB, mmCIF, or one FASTA sequence. Up to 5 MB and 2,000
-                  residues per chain.
-                </p>
-                <details>
-                  <summary>Paste A Sequence</summary>
-                  <label htmlFor="protein-sequence">
-                    Protein Sequence Or FASTA
-                  </label>
-                  <textarea
-                    id="protein-sequence"
-                    value={paste}
-                    maxLength={6000}
-                    onChange={(e) => setPaste(e.target.value)}
-                    placeholder="Paste amino acid letters here"
-                    rows={4}
-                  />
-                  <button
-                    disabled={!ready || Boolean(busy) || !paste.trim()}
-                    onClick={() => {
-                      setError('');
-                      try {
-                        const next = parseSequence(paste);
-                        replaceInput(next, null, comparisonEnabled);
-                      } catch (e) {
-                        setError((e as Error).message);
-                      }
-                    }}
-                  >
-                    Open Sequence
-                  </button>
-                </details>
-              </>
-            }
-            accession={
-              <ProteinAccessionLoader
-                slot={1}
-                disabled={!ready || Boolean(busy)}
-                loading={busy === 'Loading Protein 1 From UniProt…'}
-                onLoad={loadPrimaryAccession}
-                onCancel={cancelPrimaryLoad}
-              />
-            }
-          />
-          {busy && <p role="status">{busy}</p>}
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
+          <header className={styles.comparisonSetupHeading}>
+            <p className={styles.eyebrow}>
+              {comparisonEnabled
+                ? '01 / Comparison Inputs'
+                : '01 / Your Protein'}
             </p>
-          )}
-          {referenceStatus(primaryInspection, 'Protein 1')}
-          {primaryInput && (
-            <>
-              <p className={styles.loadedFile}>
-                <strong>{primaryInput?.name || 'No Structure Loaded'}</strong>
-                <br />
-                {primaryInput?.pdb
-                  ? 'Structure Ready'
-                  : primaryInput
-                    ? 'Sequence Loaded · Add Coordinates To Align'
-                    : 'Upload A Structure Or Load An Accession'}
+            <h2>
+              {comparisonEnabled ? 'Load Your Proteins.' : 'Load Your Protein.'}
+            </h2>
+            <p className={styles.small}>
+              {comparisonEnabled
+                ? 'Choose a source for each protein. Alignment and available annotations load automatically.'
+                : 'Upload your own structure or load an existing prediction with its UniProt accession.'}
+            </p>
+          </header>
+          <div
+            className={`${styles.inputPanel} ${comparisonEnabled ? styles.primaryProtein : ''}`}
+            role="group"
+            aria-label={comparisonEnabled ? 'Protein 1 Input' : 'Protein Input'}
+          >
+            {comparisonEnabled && (
+              <h3 className={styles.proteinSlotHeading}>
+                Protein 1{' '}
+                <span>
+                  {additionalProteins.length ? 'Structure' : 'Primary'}
+                </span>
+              </h3>
+            )}
+            <ProteinSourcePicker
+              slot={1}
+              onChange={cancelPrimaryLoad}
+              upload={
+                <>
+                  <label htmlFor="protein-upload">Upload Protein</label>
+                  <input
+                    id="protein-upload"
+                    type="file"
+                    accept=".pdb,.cif,.mmcif,.fasta,.fa,.faa,.txt"
+                    disabled={!ready || Boolean(busy)}
+                    onChange={(e) => {
+                      loadFile(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                  <p className={styles.small}>
+                    PDB, mmCIF, or one FASTA sequence. Up to 5 MB and 2,000
+                    residues per chain.
+                  </p>
+                  <details>
+                    <summary>Paste A Sequence</summary>
+                    <label htmlFor="protein-sequence">
+                      Protein Sequence Or FASTA
+                    </label>
+                    <textarea
+                      id="protein-sequence"
+                      value={paste}
+                      maxLength={6000}
+                      onChange={(e) => setPaste(e.target.value)}
+                      placeholder="Paste amino acid letters here"
+                      rows={4}
+                    />
+                    <button
+                      disabled={!ready || Boolean(busy) || !paste.trim()}
+                      onClick={() => {
+                        setError('');
+                        try {
+                          const next = parseSequence(paste);
+                          replaceInput(next, null, comparisonEnabled);
+                        } catch (e) {
+                          setError((e as Error).message);
+                        }
+                      }}
+                    >
+                      Open Sequence
+                    </button>
+                  </details>
+                </>
+              }
+              accession={
+                <ProteinAccessionLoader
+                  slot={1}
+                  disabled={!ready || Boolean(busy)}
+                  loading={busy === 'Loading Protein 1 From UniProt…'}
+                  onLoad={loadPrimaryAccession}
+                  onCancel={cancelPrimaryLoad}
+                />
+              }
+            />
+            {busy && <p role="status">{busy}</p>}
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
               </p>
-              {primaryInput?.origin && (
-                <details className={styles.sourceDetails}>
-                  <summary>Structure Source</summary>
-                  <p className={styles.small}>{primaryInput.origin}</p>
-                </details>
-              )}
-              {primaryInput && (
+            )}
+            {referenceStatus(primaryInspection, 'Protein 1')}
+            {primaryInput && (
+              <>
+                <p className={styles.loadedFile}>
+                  <strong>{primaryInput?.name || 'No Structure Loaded'}</strong>
+                  <br />
+                  {primaryInput?.pdb
+                    ? 'Structure Ready'
+                    : primaryInput
+                      ? 'Sequence Loaded · Add Coordinates To Align'
+                      : 'Upload A Structure Or Load An Accession'}
+                </p>
+                {primaryInput?.origin && (
+                  <details className={styles.sourceDetails}>
+                    <summary>Structure Source</summary>
+                    <p className={styles.small}>{primaryInput.origin}</p>
+                  </details>
+                )}
+                {primaryInput && (
+                  <label>
+                    Primary Chain
+                    <select
+                      value={primaryChain}
+                      onChange={(e) =>
+                        switchProteinChain('primary', e.target.value)
+                      }
+                    >
+                      {primaryInput.chains.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.id || 'Unnamed'} · {c.residues.length} Residues
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
+          </div>
+          <div
+            hidden={!comparisonEnabled}
+            className={`${styles.inputPanel} ${styles.secondaryProtein}`}
+            role="group"
+            aria-label="Protein 2 Input"
+          >
+            <h3 className={styles.proteinSlotHeading}>
+              Protein 2{' '}
+              <span>
+                {additionalProteins.length ? 'Structure' : 'Comparison'}
+              </span>
+            </h3>
+            <ProteinSourcePicker
+              slot={2}
+              onChange={cancelComparisonLoad}
+              upload={
+                <>
+                  <label htmlFor="comparison-upload">
+                    Comparison Structure
+                  </label>
+                  <input
+                    id="comparison-upload"
+                    type="file"
+                    accept=".pdb,.cif,.mmcif"
+                    disabled={!ready}
+                    onChange={(e) => {
+                      void loadComparisonFile(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                  <p className={styles.small}>
+                    PDB or mmCIF. Up to 5 MB and 2,000 residues per chain. This
+                    structure joins the comparison below.
+                  </p>
+                </>
+              }
+              accession={
+                <ProteinAccessionLoader
+                  slot={2}
+                  disabled={!ready}
+                  loading={comparisonBusy === 'Loading Protein 2 From UniProt…'}
+                  onLoad={(id) => {
+                    void loadComparisonAccession(id);
+                  }}
+                  onCancel={cancelComparisonLoad}
+                />
+              }
+            />
+            <p className={styles.loadedFile}>
+              <strong>{comparisonInput?.name || 'No Structure Loaded'}</strong>
+              <br />
+              {comparisonInput
+                ? 'Structure Ready'
+                : 'Upload A Structure Or Load An Accession'}
+            </p>
+            {referenceStatus(comparisonInspection, 'Protein 2')}
+            {comparisonInput?.origin && (
+              <details className={styles.sourceDetails}>
+                <summary>Structure Source</summary>
+                <p className={styles.small}>{comparisonInput.origin}</p>
+              </details>
+            )}
+            {comparisonInput && (
+              <>
                 <label>
-                  Primary Chain
+                  Comparison Chain
                   <select
-                    value={primaryChain}
+                    value={comparisonChain}
                     onChange={(e) =>
-                      switchProteinChain('primary', e.target.value)
+                      switchProteinChain('comparison', e.target.value)
                     }
                   >
-                    {primaryInput.chains.map((c) => (
+                    {comparisonInput.chains.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.id || 'Unnamed'} · {c.residues.length} Residues
                       </option>
                     ))}
                   </select>
                 </label>
-              )}
-            </>
-          )}
-        </div>
-        <div
-          hidden={!comparisonEnabled}
-          className={`${styles.inputPanel} ${styles.secondaryProtein}`}
-          role="group"
-          aria-label="Protein 2 Input"
-        >
-          <h3 className={styles.proteinSlotHeading}>
-            Protein 2{' '}
-            <span>
-              {additionalProteins.length ? 'Structure' : 'Comparison'}
-            </span>
-          </h3>
-          <ProteinSourcePicker
-            slot={2}
-            onChange={cancelComparisonLoad}
-            upload={
-              <>
-                <label htmlFor="comparison-upload">Comparison Structure</label>
-                <input
-                  id="comparison-upload"
-                  type="file"
-                  accept=".pdb,.cif,.mmcif"
-                  disabled={!ready}
-                  onChange={(e) => {
-                    void loadComparisonFile(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-                <p className={styles.small}>
-                  PDB or mmCIF. Up to 5 MB and 2,000 residues per chain. This
-                  structure joins the comparison below.
-                </p>
+                <button type="button" onClick={removeComparison}>
+                  Remove Comparison
+                </button>
               </>
-            }
-            accession={
-              <ProteinAccessionLoader
-                slot={2}
-                disabled={!ready}
-                loading={comparisonBusy === 'Loading Protein 2 From UniProt…'}
-                onLoad={(id) => {
-                  void loadComparisonAccession(id);
-                }}
-                onCancel={cancelComparisonLoad}
-              />
-            }
-          />
-          <p className={styles.loadedFile}>
-            <strong>{comparisonInput?.name || 'No Structure Loaded'}</strong>
-            <br />
-            {comparisonInput
-              ? 'Structure Ready'
-              : 'Upload A Structure Or Load An Accession'}
-          </p>
-          {referenceStatus(comparisonInspection, 'Protein 2')}
-          {comparisonInput?.origin && (
-            <details className={styles.sourceDetails}>
-              <summary>Structure Source</summary>
-              <p className={styles.small}>{comparisonInput.origin}</p>
-            </details>
-          )}
-          {comparisonInput && (
-            <>
-              <label>
-                Comparison Chain
-                <select
-                  value={comparisonChain}
-                  onChange={(e) =>
-                    switchProteinChain('comparison', e.target.value)
-                  }
-                >
-                  {comparisonInput.chains.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.id || 'Unnamed'} · {c.residues.length} Residues
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="button" onClick={removeComparison}>
-                Remove Comparison
-              </button>
-            </>
-          )}
-          {comparisonBusy && <p role="status">{comparisonBusy}</p>}
-          {comparisonError && (
-            <p role="alert" className={styles.error}>
-              {comparisonError}
-            </p>
-          )}
-        </div>
-        {additionalProteins.map((slot) => (
-          <AdditionalProteinInput
-            key={slot.id}
-            hidden={!comparisonEnabled}
-            number={slot.number}
-            input={slot.input}
-            chain={slot.chain}
-            onLoad={(next) => {
-              inputVersions.current[slot.id] =
-                (inputVersions.current[slot.id] || 0) + 1;
-              inspectionBank
-                .get(slot.id)
-                .reset(null, next.suggestedAccession || '');
-              setAdditionalProteins((old) =>
-                old.map((item) =>
-                  item.id === slot.id
-                    ? { ...item, input: next, chain: next.chains[0].id }
-                    : item
-                )
-              );
-              autoReference(slot.id, next, next.chains[0].id);
-            }}
-            onChain={(id) => switchProteinChain(slot.id, id)}
-            onRemove={() => {
-              inspectionBank.remove(slot.id);
-              delete inputVersions.current[slot.id];
-              setAdditionalProteins((old) =>
-                old.filter((item) => item.id !== slot.id)
-              );
-              if (inspectionProtein === slot.id) switchInspection('primary');
-            }}
-          >
-            {referenceStatus(
-              inspectionBank.get(slot.id),
-              `Protein ${slot.number}`
             )}
-          </AdditionalProteinInput>
-        ))}
-        {comparisonEnabled && (
-          <div className={styles.addProtein}>
-            <button
-              type="button"
-              onClick={() => {
-                const number = nextProtein.current++,
-                  id = `protein-${number}`;
-                inputVersions.current[id] = 0;
-                setAdditionalProteins((old) => [
-                  ...old,
-                  { id, number, input: null, chain: '' },
-                ]);
+            {comparisonBusy && <p role="status">{comparisonBusy}</p>}
+            {comparisonError && (
+              <p role="alert" className={styles.error}>
+                {comparisonError}
+              </p>
+            )}
+          </div>
+          {additionalProteins.map((slot) => (
+            <AdditionalProteinInput
+              key={slot.id}
+              hidden={!comparisonEnabled}
+              number={slot.number}
+              input={slot.input}
+              chain={slot.chain}
+              onLoad={(next) => {
+                inputVersions.current[slot.id] =
+                  (inputVersions.current[slot.id] || 0) + 1;
+                inspectionBank
+                  .get(slot.id)
+                  .reset(null, next.suggestedAccession || '');
+                setAdditionalProteins((old) =>
+                  old.map((item) =>
+                    item.id === slot.id
+                      ? { ...item, input: next, chain: next.chains[0].id }
+                      : item
+                  )
+                );
+                autoReference(slot.id, next, next.chains[0].id);
+              }}
+              onChain={(id) => switchProteinChain(slot.id, id)}
+              onRemove={() => {
+                inspectionBank.remove(slot.id);
+                delete inputVersions.current[slot.id];
+                setAdditionalProteins((old) =>
+                  old.filter((item) => item.id !== slot.id)
+                );
+                if (inspectionProtein === slot.id) switchInspection('primary');
               }}
             >
-              Add Protein
-            </button>
-            <p className={styles.small}>
-              Add more structures to the same overlay. Each is aligned
-              independently to your chosen reference. Larger sets use more of
-              your device’s memory.
-            </p>
+              {referenceStatus(
+                inspectionBank.get(slot.id),
+                `Protein ${slot.number}`
+              )}
+            </AdditionalProteinInput>
+          ))}
+          {comparisonEnabled && (
+            <div className={styles.addProtein}>
+              <button
+                type="button"
+                onClick={() => {
+                  const number = nextProtein.current++,
+                    id = `protein-${number}`;
+                  inputVersions.current[id] = 0;
+                  setAdditionalProteins((old) => [
+                    ...old,
+                    { id, number, input: null, chain: '' },
+                  ]);
+                }}
+              >
+                Add Protein
+              </button>
+              <p className={styles.small}>
+                Add more structures to the same overlay. Each is aligned
+                independently to your chosen reference. Larger sets use more of
+                your device’s memory.
+              </p>
+            </div>
+          )}
+          <div className={`${styles.inputPanel} ${styles.referencePanel}`}>
+            <details>
+              <summary>
+                {comparisonEnabled
+                  ? `Reference Annotations For ${inspectingLabel}`
+                  : 'Reference Annotations'}
+              </summary>
+              {referenceControls}
+            </details>
           </div>
-        )}
-        <div className={`${styles.inputPanel} ${styles.referencePanel}`}>
-          <details>
-            <summary>
-              {comparisonEnabled
-                ? `Reference Annotations For ${inspectingLabel}`
-                : 'Reference Annotations'}
-            </summary>
-            {referenceControls}
-          </details>
         </div>
       </div>
       {comparisonEnabled && (

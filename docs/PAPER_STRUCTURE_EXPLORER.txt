@@ -1,0 +1,112 @@
+PAPER TO STRUCTURE EXPLORER
+
+Route: /tools/paper-structures
+No new environment variables, API keys, database, model service, or GPU required.
+The Next.js API retrieves public metadata and coordinates. Existing annotation
+and alignment tools operate as before, with alignment and rendering on the device.
+
+HOW IT WORKS
+
+1. Accept a DOI, PubMed ID, doi.org link, or PubMed link.
+2. Resolve metadata through Europe PMC. DOI requests can fall back to Crossref.
+3. Search RCSB primary citations using DOI or the supported PubMed attribute.
+4. For accessible open access article XML, find explicit PDB archive links and
+   canonical PDB DOIs outside the bibliography. Printed PDB DOIs are recognized
+   even when the publisher has not made them hyperlinks.
+5. Verify records against RCSB GraphQL. Every card records the kind of connection
+   and source. Earlier structures mentioned by authors are not called new deposits.
+6. Select up to six records to open in the existing annotation/comparison viewer.
+   Matching archive chain accessions request UniProt annotations automatically.
+   The existing mapping checks still determine whether annotations can be applied.
+7. Copy a link to reopen the paper and initial structure selection. Export the
+   source report for metadata and provenance. Use Export Review in the viewer for
+   notes and comparison details. Shared links do not persist notes or camera edits.
+
+The curated RfaH walkthrough uses the site's existing credited domain extracts.
+2OUG is the earlier full length structure, observed CTD residues 115 to 156 in
+chain A. 2LCL is the isolated beta barrel CTD associated with the 2012 Cell paper.
+These are observed end states, not a measured transition or folding simulation.
+
+LIMITS AND FAILURE BEHAVIOR
+
+This is not an exhaustive literature search or automated claim extraction.
+Bare four character identifiers, figures, supplementary files, paywalled text,
+and structures present only in a bibliography are not searched. Archive linkage
+does not mean that a structure supports every claim in the article.
+
+At most 60 structure cards and six initial viewer structures are loaded at once.
+Coordinate files are limited to 5 MB; the existing protein parser permits up to
+2,000 residues per chain, 30,000 protein atoms, and 16 chains, in the first model.
+Deposited coordinates are used, not a generated biological assembly. Large
+entries remain accessible through their RCSB links. No structure is predicted.
+
+Partial provider failures are shown separately from a confirmed empty result.
+A Crossref fallback during a Europe PMC outage does not claim that full text was
+checked. Retry requests are allowed and partial results are not cached. A failed
+coordinate download retains the current workspace. New searches cancel pending
+browser requests and stale responses cannot replace newer results.
+
+Public requests use fixed provider hosts, identifier validation, response size
+limits, timeouts, and no followed redirects. Complete discoveries share an
+in-process bounded one-hour cache and concurrent lookups are coalesced. Complete
+API responses also permit HTTP caching. The API has a 60 second duration setting.
+External providers can still take tens of seconds or be unavailable.
+
+VALIDATION ON NOVEMBER 29, 2026
+
+Live discovery was checked against these papers:
+
+RfaH, Cell 2012
+DOI: 10.1016/j.cell.2012.05.042; PMID: 22817892
+Primary citation: 2LCL. Both DOI and PubMed queries were verified.
+
+Dr. Lauren Porter's lab, Nature Communications 2023
+Identification of a covert evolutionary pathway between two protein folds
+DOI: 10.1038/s41467-023-38519-0
+Full text archive references: 1H0M, 4HF1, 4KFC, 5SXO. No new primary deposits.
+The publisher prints 5XSO in prose but supplies the canonical DOI for 5SXO.
+The tool follows the explicit DOI, without guessing from the prose typo.
+
+Dr. Lauren Porter's lab, CAAT, Nature Communications 2025
+Large-scale predictions of alternative protein conformations by AlphaFold2-based
+sequence association
+DOI: 10.1038/s41467-025-60759-5
+15 full text archive links: 1GJS, 1J9O, 1QB3, 1REP, 2FS1, 2JP1, 2MH8, 2MVX,
+2P3V, 2Z9O, 4TSY, 5F3K, 5F5R, 6RHY, 8E6Y. No new primary deposits.
+
+Structural basis for the recognition of SARS-CoV-2 by full-length human ACE2
+DOI: 10.1126/science.abb2762
+Primary citation matches: 6M17, 6M18, 6M1D.
+
+Iberian Margin surface ocean cooling led freshening during Marine Isotope Stage 6
+abrupt cooling events
+PMID: 37666864
+Negative control: no primary citation matches or explicit PDB references.
+
+Live browser checks also opened the full 2LCL record and aligned 4KFC with 5SXO
+from the 2023 study, without browser errors or mobile overflow.
+
+Europe PMC intermittently timed out during testing. Successful live responses
+and deterministic fixtures were both tested; fixtures do not guarantee provider
+uptime. No full article XML is stored in the repository or returned to visitors.
+The P0AFW0 test fixture contains public normalized UniProt/InterPro annotations.
+
+REPEAT THE CHECKS
+
+npm test
+npm run typecheck
+npm run build
+TEST_BASE_URL=http://127.0.0.1:3880 npm run test:browser -- tests/browser/paper-structures.spec.ts
+node --import tsx scripts/check-paper-structures.ts
+
+The last command makes live public API requests and is intentionally separate
+from deterministic CI tests. It exits nonzero for missing expected matches,
+partial results, or provider outages. Optional DOI/PMID arguments replace its
+default paper set.
+
+Provider documentation:
+https://europepmc.org/RestfulWebService
+https://data.rcsb.org/
+https://search.rcsb.org/
+https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+https://irp.nih.gov/pi/lauren-porter

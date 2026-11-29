@@ -1,0 +1,507 @@
+{
+  "accession": "P0AFW0",
+  "name": "Transcription antitermination protein RfaH",
+  "organism": "Escherichia coli (strain K12)",
+  "sequence": "MQSWYLLYCKRGQLQRAQEHLERQAVNCLAPMITLEKIVRGKRTAVSEPLFPNYLFVEFDPEVIHTTTINATRGVSHFVRFGASPAIVPSAVIHQLSVYKPKDIVDPATPYPGDKVIITEGAFEGFQAIFTEPDGEARSMLLLNLINKEIKHSVKNTEFRKL",
+  "reviewed": true,
+  "version": "141",
+  "retrievedAt": "2026-11-29T17:13:26.267Z",
+  "annotations": [
+    {
+      "id": "uniprot:0",
+      "source": "UniProt",
+      "category": "Chain",
+      "description": "Transcription antitermination protein RfaH",
+      "spans": [
+        [
+          1,
+          162
+        ]
+      ],
+      "evidence": [],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:1",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          3,
+          9
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:2",
+      "source": "UniProt",
+      "category": "Turn",
+      "description": "Turn",
+      "spans": [
+        [
+          11,
+          13
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:3",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          14,
+          23
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:4",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          27,
+          29
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:5",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          32,
+          51
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:6",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          54,
+          59
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:7",
+      "source": "UniProt",
+      "category": "Turn",
+      "description": "Turn",
+      "spans": [
+        [
+          61,
+          63
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:8",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          66,
+          71
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:9",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          72,
+          74
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8URY"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:10",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          75,
+          78
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:11",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          81,
+          85
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:12",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          86,
+          89
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8URY"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:13",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          91,
+          98
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:14",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          102,
+          105
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2LCL"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:15",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          106,
+          108
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8PHK"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:16",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          114,
+          117
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8UQL"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:17",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          118,
+          129
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:18",
+      "source": "UniProt",
+      "category": "Helix",
+      "description": "Helix",
+      "spans": [
+        [
+          135,
+          155
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "2OUG"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:19",
+      "source": "UniProt",
+      "category": "Turn",
+      "description": "Turn",
+      "spans": [
+        [
+          156,
+          158
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8PID"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "uniprot:20",
+      "source": "UniProt",
+      "category": "Beta strand",
+      "description": "Beta strand",
+      "spans": [
+        [
+          159,
+          161
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "ECO:0007829",
+          "source": "PDB",
+          "id": "8PID"
+        }
+      ],
+      "url": "https://www.uniprot.org/uniprotkb/P0AFW0/entry"
+    },
+    {
+      "id": "interpro:IPR006645:0",
+      "source": "InterPro",
+      "category": "Domain",
+      "description": "NusG-like, N-terminal (IPR006645)",
+      "spans": [
+        [
+          1,
+          100
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "Computational signature match"
+        }
+      ],
+      "url": "https://www.ebi.ac.uk/interpro/entry/InterPro/IPR006645/"
+    },
+    {
+      "id": "interpro:IPR010215:0",
+      "source": "InterPro",
+      "category": "Family",
+      "description": "Transcription antitermination protein RfaH (IPR010215)",
+      "spans": [
+        [
+          1,
+          162
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "Computational signature match"
+        }
+      ],
+      "url": "https://www.ebi.ac.uk/interpro/entry/InterPro/IPR010215/"
+    },
+    {
+      "id": "interpro:IPR036735:0",
+      "source": "InterPro",
+      "category": "Homologous superfamily",
+      "description": "NusG, N-terminal domain superfamily (IPR036735)",
+      "spans": [
+        [
+          1,
+          162
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "Computational signature match"
+        }
+      ],
+      "url": "https://www.ebi.ac.uk/interpro/entry/InterPro/IPR036735/"
+    },
+    {
+      "id": "interpro:IPR043425:0",
+      "source": "InterPro",
+      "category": "Family",
+      "description": "NusG-like (IPR043425)",
+      "spans": [
+        [
+          3,
+          162
+        ]
+      ],
+      "evidence": [
+        {
+          "code": "Computational signature match"
+        }
+      ],
+      "url": "https://www.ebi.ac.uk/interpro/entry/InterPro/IPR043425/"
+    }
+  ],
+  "sources": [
+    {
+      "name": "UniProt",
+      "status": "available"
+    },
+    {
+      "name": "InterPro",
+      "status": "available"
+    }
+  ]
+}
