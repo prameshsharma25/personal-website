@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
+import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -25,24 +26,8 @@ export default function Tools() {
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
         />
         <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual} aria-hidden="true">
-            <div className={styles.scan} />
-            {Array.from({ length: 7 }, (_, i) => (
-              <div
-                key={i}
-                className={styles.strand}
-                style={{
-                  transform: `translateY(${i * 24}px) rotate(-18deg)`,
-                  opacity: 1 - i * 0.07,
-                }}
-              >
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
-            ))}
+          <div className={styles.toolVisual}>
+            <AmyloidStructurePreview />
           </div>
           <div className={styles.toolCopy}>
             <p className={styles.kicker}>01 / Free Research Tool</p>
