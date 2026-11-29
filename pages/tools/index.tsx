@@ -31,7 +31,6 @@ export default function Tools() {
             <AmyloidStructurePreview />
           </div>
           <div className={styles.toolCopy}>
-            <p className={styles.kicker}>01 / Free Research Tool</p>
             <h2>Amyloid Structure Analysis</h2>
             <p>
               Bring your predicted assemblies together in one analysis pipeline.
@@ -59,7 +58,6 @@ export default function Tools() {
             <ProteinAnnotationPreview />
           </div>
           <div className={styles.toolCopy}>
-            <p className={styles.kicker}>02 / Free Research Tool</p>
             <h2>Protein Annotation Explorer</h2>
             <p>Highlight a protein region or compare multiple conformations. Explore structural differences alongside reference annotations and supporting evidence.</p>
             <ul><li>Linked residue selection in sequence and 3D</li><li>Aligned structure overlays and residue difference charts</li><li>UniProt features and InterPro domains</li><li>Reference mapping, research notes, and downloadable reviews</li></ul>
@@ -72,7 +70,6 @@ export default function Tools() {
             <PaperStructurePreview />
           </div>
           <div className={styles.toolCopy}>
-            <p className={styles.kicker}>03 / Free Research Tool</p>
             <h2>Interactive Publication Viewer</h2>
             <p>Read a publication with its structures alongside the text. Click a highlighted reference to open a 3D model and the passage that describes it.</p>
             <ul><li>Readable article sections and figure captions</li><li>Clickable structure references within the text</li><li>Real 3D models paired with the authors’ passage</li><li>Shareable paper, passage, and structure views</li></ul>
