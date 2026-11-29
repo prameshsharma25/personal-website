@@ -127,32 +127,6 @@
   font-size: 0.8rem;
   padding: 0.6rem 0;
 }
-.examples {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-.examples button {
-  display: grid;
-  gap: 0.8rem;
-  align-content: start;
-  text-align: left;
-  padding: 1.3rem;
-  background: #0a1c2e;
-}
-.examples strong {
-  font:
-    500 1.15rem/1.5 var(--font-display),
-    sans-serif;
-}
-.examples span {
-  line-height: 1.6;
-  color: #bcd4e9;
-  font-size: 0.8rem;
-}
-.examples span:last-child {
-  color: #9edcff;
-}
 .notice,
 .status,
 .error {
@@ -540,7 +514,6 @@
 }
 @media (max-width: 800px) {
   .search,
-  .examples,
   .readingColumns {
     grid-template-columns: minmax(0, 1fr);
   }

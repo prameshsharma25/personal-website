@@ -8,7 +8,6 @@ import {
   pdbIdentifier,
   type PaperStructures,
 } from '../lib/paper-structures';
-import { paperExamples } from '../data/paper-examples';
 import PaperReadingRoom from './PaperReadingRoom';
 import styles from '../styles/PaperStructures.module.css';
 
@@ -222,18 +221,6 @@ export default function PaperStructureExplorer() {
           {error}
           {data ? ' Your current paper is still open.' : ''}
         </p>
-      )}
-      {!data && (
-        <div className={styles.examples}>
-          {paperExamples.map((example) => (
-            <button key={example.id} onClick={() => void find(example.id)}>
-              <span>{example.byline}</span>
-              <strong>{example.title}</strong>
-              <span>{example.description}</span>
-              <span>Read This Paper ↗</span>
-            </button>
-          ))}
-        </div>
       )}
       {data && (
         <div ref={reader} className={styles.publication}>
