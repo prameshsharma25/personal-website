@@ -163,9 +163,32 @@ lookups are coalesced. Partial provider results are labeled and not cached as a
 successful discovery. The API has a 60 second duration setting; external providers
 may take tens of seconds or be unavailable. No private account connection is used.
 
+Refresh Paper bypasses both the discovery cache and HTTP caching. Concurrent
+refreshes share their fresh request, and an older lookup cannot replace its result.
+Reading links and refreshes preserve the full-text PMCID when available, followed
+by PMID and DOI. When a DOI record has no PMCID, the official PMC identifier
+converter can locate an archive counterpart. Both its mapping and the retrieved
+archive record must match the exact DOI; unavailable or mismatched records are
+never substituted. A converter failure leaves the discovery retryable.
+
+Refresh shows its loading state, a cancel control and completion feedback. An
+error, cancellation or temporary loss of full text preserves the current reading
+view and structure. A successful refresh restores the selected structure and
+matching passage when they still exist, including when passage IDs have shifted.
+Removed structures are cleared rather than restored under an unrelated passage.
+
 VALIDATION ON NOVEMBER 29, 2026
 
 Real archive checks:
+
+AlphaFold reveals but sometimes distorts an organizational principle of protein folding
+DOI: 10.64898/2025.12.30.697132; PMID 41509248; PMCID PMC12776252.
+The DOI search returned an abstract-only preprint record without its PMCID. Exact
+PMC identifier conversion recovered the full-text record. A real Chrome check
+loaded 68 reading blocks and 4 verified structures through the DOI, then refreshed
+using PMC12776252. Both responses contained full text; refresh returned no-store.
+Regression checks cover cache bypass, concurrent requests, archive identity,
+failure recovery, cancellation, abstract feedback and passage restoration.
 
 Dr. Lauren Porter's lab, Nature Communications 2023
 Identification of a covert evolutionary pathway between two protein folds
@@ -284,6 +307,7 @@ responses, mismatched references, partial providers, retries and mobile controls
 
 Provider documentation:
 https://europepmc.org/RestfulWebService
+https://pmc.ncbi.nlm.nih.gov/tools/id-converter-api/
 https://data.rcsb.org/
 https://search.rcsb.org/
 https://www.crossref.org/documentation/retrieve-metadata/rest-api/

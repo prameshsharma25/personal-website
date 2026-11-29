@@ -64,10 +64,14 @@ export async function boundedPaperText(response: Response, limit: number) {
 }
 export function createPaperService(request: typeof fetch = fetch) {
   const cache = new Map<string, { at: number; data: PaperStructures }>();
-  const pending = new Map<string, Promise<PaperStructures>>();
+  const pending = new Map<
+    string,
+    { work: Promise<PaperStructures>; refresh: boolean }
+  >();
   async function text(url: string, limit = 2 * 1024 * 1024, body?: object) {
     const response = await request(url, {
       method: body ? 'POST' : 'GET',
+      cache: 'no-store',
       headers: {
         Accept: url.endsWith('/fullTextXML')
           ? 'application/xml'
@@ -195,7 +199,42 @@ export function createPaperService(request: typeof fetch = fetch) {
   async function discover(
     input: ReturnType<typeof paperIdentifier>
   ): Promise<PaperStructures> {
-    const paper = await metadata(input);
+    let paper = await metadata(input);
+    let archiveLookupFailed = false;
+    // DOI searches can return only a preprint record even when its full text is
+    // indexed separately under a PMCID. Resolve only an exact archive identity.
+    if (
+      input.kind === 'doi' &&
+      !paper.pmcid &&
+      !paper.fullTextLookupUnavailable
+    ) {
+      try {
+        const converted = await json(
+          `https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?${new URLSearchParams({ ids: input.value, idtype: 'doi', format: 'json', tool: 'paper-structure-explorer' })}`
+        );
+        if (!Array.isArray(converted?.records))
+          throw Error('Invalid archive mapping');
+        const record = converted.records.find(
+          (r: { doi?: string; pmcid?: string; live?: boolean | string }) =>
+            typeof r.doi === 'string' &&
+            r.doi.toLowerCase() === input.value &&
+            typeof r.pmcid === 'string' &&
+            /^PMC[1-9]\d{0,9}$/.test(r.pmcid) &&
+            r.live !== false &&
+            r.live !== 'false'
+        );
+        if (record) {
+          const archived = await metadata({
+            kind: 'pmcid',
+            value: record.pmcid,
+          });
+          if (archived.doi !== input.value) throw Error('Archive DOI mismatch');
+          paper = archived;
+        }
+      } catch {
+        archiveLookupFailed = true;
+      }
+    }
     const sourceUrl = paper.pmcid
       ? `https://pmc.ncbi.nlm.nih.gov/articles/${paper.pmcid}/`
       : paper.doi
@@ -225,6 +264,12 @@ export function createPaperService(request: typeof fetch = fetch) {
       primary: hasPrimaryIdentifier ? 'complete' : 'not_available',
       mentions: 'not_available',
     };
+    if (archiveLookupFailed) {
+      checks.mentions = 'unavailable';
+      warnings.push(
+        'Full text archive matching could not be completed. Refresh the paper to retry.'
+      );
+    }
     if (!hasPrimaryIdentifier) {
       warnings.push(
         'This PMC record has no DOI or PubMed ID for primary citation matching. Accessible full text links are still checked.'
@@ -394,7 +439,10 @@ export function createPaperService(request: typeof fetch = fetch) {
     };
   }
   return {
-    async paper(value: string) {
+    async paper(
+      value: string,
+      { refresh = false }: { refresh?: boolean } = {}
+    ) {
       let input: ReturnType<typeof paperIdentifier>;
       try {
         input = paperIdentifier(value);
@@ -403,11 +451,15 @@ export function createPaperService(request: typeof fetch = fetch) {
       }
       const key = `${input.kind}:${input.value}`,
         hit = cache.get(key);
-      if (hit && Date.now() - hit.at < 3600000) return hit.data;
-      if (pending.has(key)) return pending.get(key)!;
+      const running = pending.get(key);
+      // Share fresh work, but never satisfy a refresh with an older lookup.
+      if (running && (running.refresh || !refresh)) return running.work;
+      if (!refresh && hit && Date.now() - hit.at < 3600000) return hit.data;
+      if (refresh) cache.delete(key);
       const work = discover(input)
         .then((data) => {
           if (
+            pending.get(key)?.work === work &&
             !data.warnings.length &&
             !data.unresolved.length &&
             data.checks.primary === 'complete' &&
@@ -419,8 +471,10 @@ export function createPaperService(request: typeof fetch = fetch) {
           }
           return data;
         })
-        .finally(() => pending.delete(key));
-      pending.set(key, work);
+        .finally(() => {
+          if (pending.get(key)?.work === work) pending.delete(key);
+        });
+      pending.set(key, { work, refresh });
       return work;
     },
     async structure(value: string) {

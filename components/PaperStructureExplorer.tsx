@@ -26,6 +26,14 @@ export default function PaperStructureExplorer() {
     initialized = useRef(false),
     reader = useRef<HTMLDivElement>(null);
   const [revision, setRevision] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState('');
+  const loadedIdentifier = useRef('');
+  const activeView = useRef<{ pdb: string; passage: string } | undefined>(
+    undefined
+  );
+  const readingId = (value: PaperStructures, fallback: string) =>
+    value.paper.pmcid || value.paper.pmid || value.paper.doi || fallback;
   useEffect(
     () => () => {
       initialized.current = false;
@@ -52,8 +60,14 @@ export default function PaperStructureExplorer() {
     ++operation.current;
     abort.current?.abort();
     setBusy(false);
+    setRefreshing(false);
+    setRefreshStatus('');
   }
-  async function find(value: string, view?: { pdb: string; passage: string }) {
+  async function find(
+    value: string,
+    view?: { pdb: string; passage: string },
+    refresh = false
+  ) {
     let id: string;
     try {
       id = paperIdentifier(value).value;
@@ -68,12 +82,15 @@ export default function PaperStructureExplorer() {
     const generation = ++operation.current;
     setQuery(id);
     setBusy(true);
+    setRefreshing(refresh);
+    setRefreshStatus('');
     setError('');
     setCopied('');
     try {
       const response = await fetch(
-        `/api/paper-structures?kind=paper&id=${encodeURIComponent(id)}`,
+        `/api/paper-structures?kind=paper&id=${encodeURIComponent(id)}${refresh ? '&refresh=1' : ''}`,
         {
+          ...(refresh ? { cache: 'no-store' as const } : {}),
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(55000),
@@ -93,14 +110,50 @@ export default function PaperStructureExplorer() {
           'The publication response was incomplete. Please retry.'
         );
       if (generation !== operation.current || controller.signal.aborted) return;
-      setData(result);
-      setInitial(view);
-      setRevision((n) => n + 1);
       setBusy(false);
-      address(id, view?.pdb, view?.passage);
+      setRefreshing(false);
+      if (
+        refresh &&
+        data?.reading?.status === 'full_text' &&
+        result.reading?.status !== 'full_text'
+      ) {
+        setRefreshStatus(
+          'The archive did not return the full text this time. Your current paper and structure are still open. Try refreshing again shortly.'
+        );
+        return;
+      }
+      let nextView = refresh ? activeView.current : view;
+      if (refresh && nextView) {
+        const pdb = nextView.pdb;
+        const oldBlock = data?.reading?.blocks.find(
+          (b) => b.id === nextView?.passage
+        );
+        const matchingBlock = result.reading?.blocks.find(
+          (b) =>
+            b.text === oldBlock?.text && b.mentions.some((m) => m.id === pdb)
+        );
+        nextView = result.structures.some((s) => s.id === pdb)
+          ? { pdb, passage: matchingBlock?.id || '' }
+          : undefined;
+      }
+      loadedIdentifier.current = readingId(result, id);
+      activeView.current = nextView;
+      setData(result);
+      setInitial(nextView);
+      setRevision((n) => n + 1);
+      address(loadedIdentifier.current, nextView?.pdb, nextView?.passage);
+      if (refresh)
+        setRefreshStatus(
+          result.reading?.status === 'full_text'
+            ? 'Paper Refreshed.'
+            : result.checks.mentions === 'unavailable'
+              ? 'Paper Refreshed. Full text could not be retrieved. Try refreshing again shortly.'
+              : 'Paper Refreshed. Full text is not currently available from the archive.'
+        );
     } catch (e) {
       if (generation === operation.current && !controller.signal.aborted) {
         setBusy(false);
+        setRefreshing(false);
         setError(e.message || 'The publication could not be loaded.');
       }
     }
@@ -213,7 +266,11 @@ export default function PaperStructureExplorer() {
       {busy && (
         <p className={styles.status} role="status">
           <span className={styles.loadingDial} aria-hidden="true" />
-          <span>Opening The Publication And Its Structure References…</span>
+          <span>
+            {refreshing
+              ? 'Refreshing The Publication And Its Structure References…'
+              : 'Opening The Publication And Its Structure References…'}
+          </span>
         </p>
       )}
       {error && (
@@ -243,14 +300,18 @@ export default function PaperStructureExplorer() {
                 disabled={busy}
                 onClick={() =>
                   void find(
-                    data.paper.doi || data.paper.pmid || data.paper.pmcid!
+                    readingId(data, loadedIdentifier.current),
+                    undefined,
+                    true
                   )
                 }
               >
-                Refresh Paper
+                {refreshing ? 'Refreshing Paper…' : 'Refresh Paper'}
               </button>
+              {refreshing && <button onClick={cancel}>Cancel Refresh</button>}
             </div>
             {copied && <p role="status">{copied}</p>}
+            {refreshStatus && <p role="status">{refreshStatus}</p>}
           </header>
           {(!!data.warnings.length || !!data.unresolved.length) && (
             <details className={styles.notice}>
@@ -272,13 +333,10 @@ export default function PaperStructureExplorer() {
             key={revision}
             data={data}
             initial={initial}
-            onView={(pdb, passage) =>
-              address(
-                data.paper.doi || data.paper.pmid || data.paper.pmcid!,
-                pdb,
-                passage
-              )
-            }
+            onView={(pdb, passage) => {
+              activeView.current = pdb ? { pdb, passage } : undefined;
+              address(readingId(data, loadedIdentifier.current), pdb, passage);
+            }}
           />
         </div>
       )}

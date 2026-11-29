@@ -163,6 +163,161 @@ const passage = (page: Page, id = 'passage-2') =>
 const companion = (page: Page) =>
   page.getByRole('complementary', { name: 'Structure Reading Companion' });
 
+test('refresh keeps the PMC record, retrieves fresh text, and restores a moved passage and structure', async ({
+  page,
+}) => {
+  const requests: URLSearchParams[] = [];
+  await page.route('**/api/paper-structures?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('kind') !== 'paper') return route.fallback();
+    requests.push(params);
+    const value = result();
+    if (params.get('refresh') === '1') {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      value.paper.title = 'Refreshed Full Paper';
+      value.reading!.blocks[1].id = 'passage-20';
+    }
+    return route.fulfill({ json: value });
+  });
+  await page.goto('/tools/paper-structures');
+  await read(page, 'PMC3430373');
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(page).toHaveURL(/paper=PMC3430373/);
+  await page
+    .getByRole('button', { name: 'Refresh Paper', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Refreshing Paper…' })
+  ).toBeDisabled();
+  await expect(
+    page.getByText('Paper Refreshed.', { exact: true })
+  ).toBeVisible();
+  expect(requests.at(-1)!.get('refresh')).toBe('1');
+  expect(requests.at(-1)!.get('id')).toBe('PMC3430373');
+  await expect(
+    page.getByRole('heading', { name: 'Refreshed Full Paper' })
+  ).toBeVisible();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Structure 2LCL illustrates the isolated domain.'
+  );
+  await expect(page).toHaveURL(/passage=passage-20/);
+});
+
+for (const scenario of ['failure', 'abstract', 'cancel']) {
+  test(`refresh ${scenario} preserves the current full paper and selected structure`, async ({
+    page,
+  }) => {
+    await page.goto('/tools/paper-structures');
+    await read(page);
+    await passage(page)
+      .getByRole('button', { name: 'View 2LCL In 3D' })
+      .click();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await page.route('**/api/paper-structures?*', async (route) => {
+      if (new URL(route.request().url()).searchParams.get('refresh') !== '1')
+        return route.fallback();
+      if (scenario === 'failure')
+        return route.fulfill({
+          status: 502,
+          json: { error: 'Archive temporarily unavailable.' },
+        });
+      const value = result();
+      value.paper.title = 'Do Not Replace The Open Paper';
+      value.reading!.status = 'abstract';
+      value.reading!.blocks = [];
+      if (scenario === 'cancel')
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      return route.fulfill({ json: value });
+    });
+    await page
+      .getByRole('button', { name: 'Refresh Paper', exact: true })
+      .click();
+    if (scenario === 'cancel') {
+      await page.getByRole('button', { name: 'Cancel Refresh' }).click();
+      await page.waitForTimeout(900);
+    } else if (scenario === 'failure')
+      await expect(page.getByRole('region', { name: 'Interactive Publication Viewer', exact: true }).getByRole('alert')).toContainText(
+        'Your current paper is still open.'
+      );
+    else
+      await expect(
+        page.getByText(/The archive did not return the full text this time/)
+      ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'RfaH Reading Fixture' })
+    ).toBeVisible();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await expect(companion(page).locator('blockquote')).toHaveText(
+      'Structure 2LCL illustrates the isolated domain.'
+    );
+    await expect(
+      page.getByRole('button', { name: 'Refresh Paper', exact: true })
+    ).toBeEnabled();
+  });
+}
+
+test('refresh explicitly reports an unchanged abstract instead of silently reopening it', async ({
+  page,
+}) => {
+  await page.route('**/api/paper-structures?*', (route) => {
+    const value = result();
+    value.reading!.status = 'abstract';
+    value.structures = [];
+    value.reading!.blocks = [
+      {
+        ...value.reading!.blocks[1],
+        id: 'abstract',
+        text: 'Only the abstract is available.',
+        mentions: [],
+      },
+    ];
+    return route.fulfill({ json: value });
+  });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await page
+    .getByRole('button', { name: 'Refresh Paper', exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      'Paper Refreshed. Full text is not currently available from the archive.',
+      { exact: true }
+    )
+  ).toBeVisible();
+  await expect(
+    page.getByText('Abstract Reading View', { exact: true })
+  ).toBeVisible();
+});
+
+test('refresh drops a removed structure without restoring a stale passage', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await page.route('**/api/paper-structures?*', (route) => {
+    const value = result();
+    value.structures = [];
+    value.reading!.blocks = value.reading!.blocks.map((b) => ({
+      ...b,
+      mentions: [],
+    }));
+    return route.fulfill({ json: value });
+  });
+  await page
+    .getByRole('button', { name: 'Refresh Paper', exact: true })
+    .click();
+  await expect(
+    page.getByText('Paper Refreshed.', { exact: true })
+  ).toBeVisible();
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/pdb=/);
+  await expect(page.getByRole('region', { name: 'Interactive Publication Viewer', exact: true }).getByRole('alert')).toHaveCount(0);
+});
+
 async function setupInsights(page: Page, scenario = 'success') {
   await page.addInitScript(
     ({ scenario }) => {

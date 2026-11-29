@@ -15,7 +15,8 @@ import {
   boundedPaperText,
   PaperRequestError,
 } from '../lib/paper-structures-server';
-import handler from '../pages/api/paper-structures';
+import handler, { createPaperHandler } from '../pages/api/paper-structures';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
 const DOI = '10.1016/j.cell.2012.05.042';
 const paper: Paper = {
@@ -441,6 +442,49 @@ test('verified results are cached and concurrent identical lookups share request
   assert.equal(f.calls.length, count);
   assert.equal(f.calls.filter((url) => url.includes('/search?')).length, 1);
 });
+test('refresh bypasses cached discovery and replaces the normal lookup result', async () => {
+  const options = {
+    xml: '<article><body><p>Old passage.</p></body></article>',
+  };
+  const f = fixture(options);
+  const original = await f.service.paper(DOI);
+  options.xml = '<article><body><p>Updated passage.</p></body></article>';
+  assert.deepEqual(await f.service.paper(DOI), original);
+  const refreshed = await f.service.paper(DOI, { refresh: true });
+  assert.match(JSON.stringify(refreshed.reading), /Updated passage/);
+  assert.deepEqual(await f.service.paper(DOI), refreshed);
+  assert.equal(f.calls.filter((url) => url.includes('/search?')).length, 2);
+});
+
+test('a DOI preprint record without PMC metadata resolves its exact archive record', async () => {
+  const service = createPaperService((async (url: string) => {
+    if (url.includes('/idconv/'))
+      return response({ records: [{ doi: DOI, pmcid: paper.pmcid }] });
+    if (url.includes('/search?')) {
+      const data = metadata();
+      if (new URL(url).searchParams.get('query')!.startsWith('DOI:')) {
+        Object.assign(data.resultList.result[0], {
+          source: 'PPR',
+          id: 'PPR123',
+          pmcid: undefined,
+          isOpenAccess: 'N',
+        });
+      }
+      return response(data);
+    }
+    if (url.endsWith('/fullTextXML'))
+      return new Response(
+        '<article><body><p>Recovered full text.</p></body></article>'
+      );
+    if (url.includes('search.rcsb')) return new Response(null, { status: 204 });
+    throw Error('Unexpected provider');
+  }) as typeof fetch);
+  const found = await service.paper(DOI);
+  assert.equal(found.paper.pmcid, paper.pmcid);
+  assert.equal(found.reading?.status, 'full_text');
+  assert.match(JSON.stringify(found.reading), /Recovered full text/);
+});
+
 test('PubMed resolves the same paper before archive discovery', async () => {
   const f = fixture();
   const result = await f.service.paper('22817892');
@@ -612,5 +656,151 @@ test('API rejects methods, missing IDs, duplicate query parameters, and unknown 
     assert.equal(status, code);
     assert.ok(body.error);
     assert.equal(headers['Cache-Control'], 'no-store');
+  }
+});
+
+test('simultaneous refreshes share fresh work and late older lookups cannot overwrite it', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let lookups = 0;
+  const service = createPaperService((async (
+    url: string,
+    init?: RequestInit
+  ) => {
+    assert.equal(init?.cache, 'no-store');
+    if (url.includes('/search?')) {
+      const number = ++lookups;
+      if (number === 1) await gate;
+      const data = metadata();
+      data.resultList.result[0].title =
+        number === 1 ? 'Old Lookup' : 'Fresh Lookup';
+      return response(data);
+    }
+    if (url.endsWith('/fullTextXML'))
+      return new Response('<article><body><p>Paper text.</p></body></article>');
+    if (url.includes('search.rcsb')) return new Response(null, { status: 204 });
+    throw Error('Unexpected provider');
+  }) as typeof fetch);
+  const older = service.paper(DOI);
+  const [first, second] = await Promise.all([
+    service.paper(DOI, { refresh: true }),
+    service.paper(DOI, { refresh: true }),
+  ]);
+  assert.equal(lookups, 2);
+  assert.deepEqual(first, second);
+  assert.equal(first.paper.title, 'Fresh Lookup');
+  release();
+  assert.equal((await older).paper.title, 'Old Lookup');
+  assert.equal((await service.paper(DOI)).paper.title, 'Fresh Lookup');
+  assert.equal(lookups, 2);
+});
+
+test('an incomplete refresh invalidates the old cache so a retry fetches new data', async () => {
+  const options = { fail: '' };
+  const f = fixture(options);
+  await f.service.paper(DOI);
+  options.fail = '/fullTextXML';
+  const incomplete = await f.service.paper(DOI, { refresh: true });
+  assert.equal(incomplete.checks.mentions, 'unavailable');
+  options.fail = '';
+  assert.equal((await f.service.paper(DOI)).checks.mentions, 'complete');
+  assert.equal(f.calls.filter((url) => url.includes('/search?')).length, 3);
+});
+
+for (const scenario of [
+  'wrong-doi',
+  'invalid-id',
+  'embargo',
+  'wrong-archive',
+  'outage',
+]) {
+  test(`DOI archive recovery handles ${scenario} without loading unrelated text`, async () => {
+    const calls: string[] = [];
+    const service = createPaperService((async (url: string) => {
+      calls.push(url);
+      if (url.includes('/idconv/')) {
+        if (scenario === 'outage') throw Error('Unavailable');
+        return response({
+          records: [
+            {
+              doi: scenario === 'wrong-doi' ? '10.1234/unrelated' : DOI,
+              pmcid: scenario === 'invalid-id' ? '../private' : paper.pmcid,
+              live: scenario === 'embargo' ? false : true,
+            },
+          ],
+        });
+      }
+      if (url.includes('/search?')) {
+        const data = metadata();
+        if (new URL(url).searchParams.get('query')!.startsWith('DOI:')) {
+          Object.assign(data.resultList.result[0], {
+            source: 'PPR',
+            pmcid: undefined,
+            isOpenAccess: 'N',
+          });
+        } else if (scenario === 'wrong-archive')
+          data.resultList.result[0].doi = '10.1234/other';
+        return response(data);
+      }
+      if (url.includes('search.rcsb'))
+        return new Response(null, { status: 204 });
+      throw Error('Unexpected provider');
+    }) as typeof fetch);
+    const found = await service.paper(DOI);
+    assert.equal(found.paper.pmcid, null);
+    assert.equal(found.paper.doi, DOI);
+    assert.ok(!calls.some((url) => url.endsWith('/fullTextXML')));
+    if (['wrong-archive', 'outage'].includes(scenario)) {
+      assert.equal(found.checks.mentions, 'unavailable');
+      const count = calls.length;
+      await service.paper(DOI);
+      assert.ok(calls.length > count);
+    }
+  });
+}
+
+test('refresh API bypasses service cache and forbids HTTP caching while normal reads remain cacheable', async () => {
+  const options = { xml: '<article><body><p>Old text.</p></body></article>' };
+  const local = createPaperHandler(fixture(options).service);
+  async function call(query: Record<string, unknown>) {
+    let status = 0;
+    let body: unknown;
+    const headers: Record<string, string> = {};
+    const res = {
+      setHeader(k: string, v: string) {
+        headers[k] = v;
+      },
+      status(code: number) {
+        status = code;
+        return this;
+      },
+      json(value: unknown) {
+        body = value;
+        return this;
+      },
+    };
+    await local(
+      { method: 'GET', query } as NextApiRequest,
+      res as unknown as NextApiResponse
+    );
+    return { status, body, headers };
+  }
+  const normal = await call({ kind: 'paper', id: DOI });
+  assert.equal(normal.status, 200);
+  assert.match(normal.headers['Cache-Control'], /max-age=300/);
+  options.xml = '<article><body><p>Fresh text.</p></body></article>';
+  const fresh = await call({ kind: 'paper', id: DOI, refresh: '1' });
+  assert.equal(fresh.headers['Cache-Control'], 'no-store');
+  assert.match(JSON.stringify(fresh.body), /Fresh text/);
+  for (const query of [
+    { kind: 'paper', id: DOI, refresh: ['1', '1'] },
+    { kind: 'paper', id: DOI, refresh: 'true' },
+    { kind: 'structure', id: '2LCL', refresh: '1' },
+  ]) {
+    const invalid = await call(query);
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.headers['Cache-Control'], 'no-store');
   }
 });
