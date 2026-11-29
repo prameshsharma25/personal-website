@@ -213,8 +213,8 @@ export default function PaperStructureExplorer() {
       )}
       {busy && (
         <p className={styles.status} role="status">
-          <span className={styles.pulse} />
-          Opening The Publication And Its Structure References…
+          <span className={styles.loadingDial} aria-hidden="true" />
+          <span>Opening The Publication And Its Structure References…</span>
         </p>
       )}
       {error && (

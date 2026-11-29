@@ -406,7 +406,8 @@ export default function PaperReadingRoom({
             <>
               {busy && (
                 <p className={styles.status} role="status">
-                  {busy}
+                  <span className={styles.loadingDial} aria-hidden="true" />
+                  <span>{busy}</span>
                 </p>
               )}
               {error && (
