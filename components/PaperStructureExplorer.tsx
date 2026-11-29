@@ -295,21 +295,6 @@ export default function PaperStructureExplorer() {
           />
         </div>
       )}
-      <footer className={styles.sources}>
-        <p>
-          Publication text is provided by Europe PMC. Structures and coordinate
-          metadata come from RCSB PDB. The reading view preserves the authors’
-          text and credits the original publication.
-        </p>
-        <div className={styles.actions}>
-          <a href="https://europepmc.org" target="_blank" rel="noreferrer">
-            Europe PMC ↗
-          </a>
-          <a href="https://www.rcsb.org" target="_blank" rel="noreferrer">
-            RCSB PDB ↗
-          </a>
-        </div>
-      </footer>
     </section>
   );
 }

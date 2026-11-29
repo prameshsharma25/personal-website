@@ -522,15 +522,6 @@
 .readingCredit details p {
   overflow-wrap: anywhere;
 }
-.sources {
-  border-top: 1px solid #2d4b63;
-  padding: 1.5rem 0;
-  margin-top: 2rem;
-}
-.sources p {
-  font-size: 0.8rem;
-  max-width: 95ch;
-}
 @keyframes loadingDial {
   to {
     transform: rotate(360deg);
