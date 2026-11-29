@@ -49,8 +49,8 @@ export default function PaperStructurePreview() {
   const [tabVisible, setTabVisible] = useState(true);
   const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
-  // All coordinate posters remain visible before JavaScript or in reduced motion.
-  const [phase, setPhase] = useState(conformations.length);
+  // Show one protein from the first frame, including without JavaScript.
+  const [phase, setPhase] = useState(1);
   const id = useId();
   const running = enabled && visible && tabVisible && playing && !reduced;
 
@@ -88,12 +88,13 @@ export default function PaperStructurePreview() {
       const cycleTime = elapsed.current % CYCLE_MS;
       const y =
         SCAN_TOP + Math.min(cycleTime / SCAN_MS, 1) * (SCAN_BOTTOM - SCAN_TOP);
-      // One clock drives the beam and reveals, so pause/resume cannot desynchronize them.
+      // One clock drives the beam and active protein. Keep the current protein
+      // until the beam enters the next reference, with no blank start or end.
       beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
-      beam.current?.setAttribute('opacity', cycleTime < SCAN_MS ? '1' : '0');
-      const next = conformations.filter(
-        (conformation) => y >= conformation.y
-      ).length;
+      const next = Math.max(
+        1,
+        conformations.filter((conformation) => y >= conformation.y - 17).length
+      );
       if (next !== previousPhase) {
         setPhase(next);
         previousPhase = next;
@@ -104,14 +105,12 @@ export default function PaperStructurePreview() {
     return () => cancelAnimationFrame(request);
   }, [running]);
 
-  const shownPhase = reduced ? conformations.length : phase;
-
   return (
     <figure
       ref={frame}
       className={styles.preview}
       aria-label="Paper To Structure Preview"
-      data-phase={shownPhase}
+      data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
     >
@@ -139,7 +138,7 @@ export default function PaperStructurePreview() {
           viewBox="0 0 190 310"
           fill="none"
           role="img"
-          aria-label="Publication scanned from top to bottom, revealing RfaH structures 2OUG and 2LCL, then KaiB structure 5JYT"
+          aria-label="Publication scanned from top to bottom, showing one structure at a time: RfaH 2OUG, RfaH 2LCL, then KaiB 5JYT"
         >
           <defs>
             <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
@@ -178,7 +177,7 @@ export default function PaperStructurePreview() {
             <g
               key={conformation.pdb}
               className={styles.reference}
-              data-revealed={shownPhase > index}
+              data-revealed={phase === index + 1}
               style={{ '--state-color': conformation.color } as CSSProperties}
             >
               <rect
@@ -228,7 +227,7 @@ export default function PaperStructurePreview() {
             return (
               <g
                 key={conformation.pdb}
-                data-revealed={shownPhase > index}
+                data-revealed={phase === index + 1}
                 style={{ '--state-color': conformation.color } as CSSProperties}
               >
                 <path d={`${path}m-7-5 7 5-7 5`} />
@@ -239,14 +238,19 @@ export default function PaperStructurePreview() {
         </svg>
         <div className={styles.models}>
           {conformations.map((conformation, index) => {
-            const revealed = shownPhase > index;
+            const revealed = phase === index + 1;
             return (
               <div
                 key={conformation.model}
                 className={styles.conformation}
                 data-revealed={revealed}
                 data-conformation={conformation.pdb}
-                style={{ '--state-color': conformation.color } as CSSProperties}
+                style={
+                  {
+                    '--state-color': conformation.color,
+                    visibility: revealed ? 'visible' : 'hidden',
+                  } as CSSProperties
+                }
               >
                 <div className={styles.structure} aria-hidden={!revealed}>
                   <div
