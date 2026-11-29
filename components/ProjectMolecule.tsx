@@ -29,6 +29,8 @@ function applyStyles(
       {
         cartoon: {
           color: colors[i % colors.length],
+          colorscheme:
+            colors[i % colors.length] === 'spectrum' ? 'roygb' : undefined,
           thickness: 0.5,
           arrows: true,
         },

@@ -58,6 +58,10 @@ try {
             {
               cartoon: {
                 color: structure.colors[i % structure.colors.length],
+                colorscheme:
+                  structure.colors[i % structure.colors.length] === 'spectrum'
+                    ? 'roygb'
+                    : undefined,
                 thickness: 0.5,
                 arrows: true,
               },

@@ -16,7 +16,7 @@ async function observeModel(page: Page) {
   const library = window.$3Dmol;
   window.$3Dmol = { ...library, createViewer(...args) {
     const scene = library.createViewer(...args);
-    if (args[0].closest('[data-molecule="amyloid1"]')) window.amyloidPreviewScene = scene;
+    if (args[0].closest('[data-molecule="amyloidChainbow"]')) window.amyloidPreviewScene = scene;
     return scene;
   }};
 })();`,
@@ -33,6 +33,9 @@ async function residues(page: Page) {
         resi: atom.resi,
         resn: atom.resn,
         color: atom.style.cartoon?.color,
+        colorscheme: atom.style.cartoon?.colorscheme,
+        thickness: atom.style.cartoon?.thickness,
+        stickColors: atom.style.stick?.colorscheme,
         stick: Boolean(atom.style.stick),
       }))
   );
@@ -54,23 +57,49 @@ test('real amyloid callouts highlight the stated chains and residues without mov
   );
   const geometry = await residues(page);
   expect(new Set(geometry.map((atom: any) => atom.chain)).size).toBe(12);
+  expect(geometry).toHaveLength(384);
   expect(
-    geometry
-      .filter((atom: any) => atom.color === '#8cd9ff')
-      .every((atom: any) => atom.chain === 'C')
+    geometry.every(
+      (atom: any) => atom.color === 'spectrum' && atom.colorscheme === 'roygb'
+    )
   ).toBe(true);
-  expect(geometry.filter((atom: any) => atom.color === '#c1adff').length).toBe(
-    32
+  const neighbors = geometry.filter((atom: any) => atom.thickness > 0.5);
+  expect(neighbors).toHaveLength(64);
+  expect(neighbors.every((atom: any) => ['C', 'D'].includes(atom.chain))).toBe(
+    true
   );
+  for (const chain of new Set(geometry.map((atom: any) => atom.chain))) {
+    const positions = geometry
+      .filter((atom: any) => atom.chain === chain)
+      .map((atom: any) => atom.resi);
+    expect(Math.min(...positions)).toBe(9);
+    expect(Math.max(...positions)).toBe(40);
+  }
 
   await preview.getByRole('button', { name: 'Packing', exact: true }).click();
   await expect(preview).toHaveAttribute('data-topic', 'packing');
   const packing = await residues(page);
-  const green = packing.filter((atom: any) => atom.color === '#75e5ce');
-  expect(green.length).toBe(132);
-  expect(green.every((atom: any) => atom.resi >= 30 && atom.resi <= 40)).toBe(
+  expect(
+    packing.every(
+      (atom: any) => atom.color === 'spectrum' && atom.colorscheme === 'roygb'
+    )
+  ).toBe(true);
+  const thick = packing.filter((atom: any) => atom.thickness > 0.5);
+  expect(thick).toHaveLength(132);
+  expect(thick.every((atom: any) => atom.resi >= 30 && atom.resi <= 40)).toBe(
     true
   );
+  expect(
+    packing
+      .filter((atom: any) => atom.stick)
+      .every(
+        (atom: any) =>
+          atom.stickColors.prop === 'resi' &&
+          atom.stickColors.gradient === 'roygb' &&
+          atom.stickColors.min === 40 &&
+          atom.stickColors.max === 9
+      )
+  ).toBe(true);
   expect(packing.filter((atom: any) => atom.stick).length).toBe(22);
   expect(
     packing
@@ -83,16 +112,24 @@ test('real amyloid callouts highlight the stated chains and residues without mov
     .click();
   await expect(preview).toHaveAttribute('data-topic', 'energetics');
   const energy = await residues(page);
-  expect(energy.filter((atom: any) => atom.color === '#ffd07b').length).toBe(
-    60
-  );
-  const charged = energy.filter((atom: any) => atom.color === '#f49bd9');
-  expect(charged.length).toBe(24);
+  expect(
+    energy.every(
+      (atom: any) => atom.color === 'spectrum' && atom.colorscheme === 'roygb'
+    )
+  ).toBe(true);
+  expect(
+    energy.filter(
+      (atom: any) => atom.thickness > 0.5 && atom.resi >= 17 && atom.resi <= 21
+    )
+  ).toHaveLength(60);
+  const charged = energy.filter((atom: any) => atom.stick);
+  expect(charged).toHaveLength(4);
   expect(
     charged.every(
       (atom: any) =>
-        (atom.resi === 23 && atom.resn === 'ASP') ||
-        (atom.resi === 28 && atom.resn === 'LYS')
+        ['C', 'I'].includes(atom.chain) &&
+        ((atom.resi === 23 && atom.resn === 'ASP') ||
+          (atom.resi === 28 && atom.resn === 'LYS'))
     )
   ).toBe(true);
   await expect(preview).toContainText('Not Energy Scores');
@@ -111,7 +148,7 @@ test('hover previews, keyboard selection, rotation and motion preferences work t
   await page.goto('/tools');
   const preview = figure(page);
   await preview.scrollIntoViewIfNeeded();
-  const model = preview.locator('[data-molecule="amyloid1"]');
+  const model = preview.locator('[data-molecule="amyloidChainbow"]');
   await expect(model).toHaveAttribute('data-viewer', 'ready');
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await preview.getByRole('button', { name: 'Packing', exact: true }).hover();
@@ -134,7 +171,7 @@ test('hover previews, keyboard selection, rotation and motion preferences work t
   await preview.getByRole('button', { name: 'Resume Rotation' }).click();
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await page
-    .getByRole('figure', { name: 'RfaH Structure Preview' })
+    .getByRole('figure', { name: 'Paper To Structure Preview' })
     .scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-spinning', 'false');
   await preview.scrollIntoViewIfNeeded();
@@ -171,8 +208,10 @@ test('a callout selected while the coordinates load is applied to the initial mo
     release();
     await expect(figure(page).locator('[data-viewer="ready"]')).toBeVisible();
     expect(
-      (await residues(page)).filter((atom: any) => atom.color === '#ffd07b')
-        .length
+      (await residues(page)).filter(
+        (atom: any) =>
+          atom.thickness > 0.5 && atom.resi >= 17 && atom.resi <= 21
+      ).length
     ).toBe(60);
   } finally {
     release();
@@ -189,6 +228,10 @@ test('the real coordinate poster survives unavailable WebGL and disabled JavaScr
   const preview = figure(page);
   await preview.scrollIntoViewIfNeeded();
   await expect(preview.locator('[data-viewer="poster"]')).toBeVisible();
+  await expect(preview.locator('img')).toHaveAttribute(
+    'src',
+    '/images/projects/amyloid-2lmn-chainbow.webp'
+  );
   await expect(
     preview.getByText('Structure Poster', { exact: false })
   ).toBeVisible();

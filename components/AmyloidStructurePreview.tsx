@@ -4,10 +4,18 @@ import styles from '../styles/AmyloidStructurePreview.module.css';
 
 type Topic = 'geometry' | 'packing' | 'energetics';
 const topics: Topic[] = ['geometry', 'packing', 'energetics'];
-const cartoon = (color: string) => ({ color, thickness: 0.5, arrows: true });
-const subdued: MolecularStyleLayer = {
+// Every chain in this deposited model spans residues 9 to 40. Keep the same
+// sequence rainbow on ribbons and side chains while callouts change their shape.
+const cartoon = (thickness = 0.5) => ({
+  color: 'spectrum',
+  colorscheme: 'roygb',
+  thickness,
+  arrows: true,
+});
+const sideChainColors = { prop: 'resi', gradient: 'roygb', min: 40, max: 9 };
+const chainbow: MolecularStyleLayer = {
   selection: {},
-  style: { cartoon: cartoon('#335d7a') },
+  style: { cartoon: cartoon() },
 };
 const callouts: Record<
   Topic,
@@ -24,13 +32,13 @@ const callouts: Record<
     label: 'Geometry',
     heading: 'How The Layers Stack',
     description:
-      'Follow two neighboring chains through the fibril. The analysis checks repeat spacing, twist, and backbone hydrogen bonds.',
-    legend: 'Neighboring Chains C And D',
+      'Follow the thicker ribbons of two neighboring chains through the fibril. The analysis checks repeat spacing, twist, and backbone hydrogen bonds.',
+    legend: 'Thicker Ribbons · Neighboring Chains C And D',
     measures: ['Repeat Spacing', 'Twist', 'Hydrogen Bonds'],
     layers: [
-      subdued,
-      { selection: { chain: 'C' }, style: { cartoon: cartoon('#8cd9ff') } },
-      { selection: { chain: 'D' }, style: { cartoon: cartoon('#c1adff') } },
+      chainbow,
+      { selection: { chain: 'C' }, style: { cartoon: cartoon(0.8) } },
+      { selection: { chain: 'D' }, style: { cartoon: cartoon(0.8) } },
     ],
   },
   packing: {
@@ -41,16 +49,16 @@ const callouts: Record<
     legend: 'Residues 30 To 40 · Side Chains On C And I',
     measures: ['Buried Area', 'Solvent Exposure', 'Clashes'],
     layers: [
-      subdued,
+      chainbow,
       {
         selection: { resi: ['30-40'] },
-        style: { cartoon: cartoon('#75e5ce') },
+        style: { cartoon: cartoon(0.8) },
       },
       {
         selection: { chain: ['C', 'I'], resi: ['30-40'] },
         style: {
-          cartoon: cartoon('#75e5ce'),
-          stick: { color: '#75e5ce', radius: 0.17 },
+          cartoon: cartoon(0.8),
+          stick: { colorscheme: sideChainColors, radius: 0.17 },
         },
       },
     ],
@@ -59,21 +67,21 @@ const callouts: Record<
     label: 'Energetics',
     heading: 'The Chemistry Of Burial',
     description:
-      'Hydrophobic residues 17 to 21 appear in gold; Asp23 and Lys28 appear in pink. The analysis estimates energy contributions from changes in solvent exposure.',
-    legend: 'Colors Show Residue Chemistry, Not Energy Scores',
+      'Thicker ribbons mark hydrophobic residues 17 to 21, Asp23, and Lys28. Sticks show the charged side chains on C and I. The analysis estimates energy contributions from changes in solvent exposure.',
+    legend: 'Chainbow Shows Sequence Order, Not Energy Scores',
     measures: ['Solvation Energy', 'Residue Contributions'],
     layers: [
-      subdued,
+      chainbow,
       {
         selection: { resi: ['17-21'] },
-        style: { cartoon: cartoon('#ffd07b') },
+        style: { cartoon: cartoon(0.8) },
       },
-      { selection: { resi: [23, 28] }, style: { cartoon: cartoon('#f49bd9') } },
+      { selection: { resi: [23, 28] }, style: { cartoon: cartoon(0.8) } },
       {
         selection: { chain: ['C', 'I'], resi: [23, 28] },
         style: {
-          cartoon: cartoon('#f49bd9'),
-          stick: { color: '#f49bd9', radius: 0.2 },
+          cartoon: cartoon(0.8),
+          stick: { colorscheme: sideChainColors, radius: 0.2 },
         },
       },
     ],
@@ -165,14 +173,14 @@ export default function AmyloidStructurePreview() {
           aria-label="Experimental amyloid beta 40 fibril, PDB 2LMN, first deposited model with all twelve chains"
         >
           <ProjectMolecule
-            model="amyloid1"
+            model="amyloidChainbow"
             enabled={enabled}
             running={playing && visible && tabVisible && !preview}
             layers={detail.layers}
           />
         </div>
         <span className={styles.modelTag}>
-          Experimental Coordinates · Model 1
+          Chainbow · Blue To Red In Each Chain
         </span>
       </div>
       <div
