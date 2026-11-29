@@ -242,7 +242,8 @@
   align-items: start;
 }
 .articleBody {
-  padding: clamp(1.25rem, 3vw, 2.3rem);
+  padding-block: clamp(1.25rem, 3vw, 2.3rem);
+  padding-inline: clamp(1.5rem, 4vw, 3.5rem);
   min-width: 0;
   background: linear-gradient(150deg, #0b1c2d, #081421);
   border: 1px solid #2d4c65;
@@ -534,7 +535,7 @@
     gap: 1rem;
   }
   .articleBody {
-    padding: 1.25rem;
+    padding: 1.25rem 1.5rem;
   }
 }
 @media (max-width: 800px) {
