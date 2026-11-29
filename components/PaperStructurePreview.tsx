@@ -1,14 +1,47 @@
-import { useEffect, useRef, useState } from 'react';
-import ProjectMolecule from './ProjectMolecule';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
 import styles from '../styles/PaperStructurePreview.module.css';
+
+const conformations = [
+  {
+    model: 'rfahAlpha',
+    pdb: '2OUG',
+    label: 'α Helical CTD',
+    color: '#98f5c8',
+    y: 103,
+  },
+  {
+    model: 'rfahBeta',
+    pdb: '2LCL',
+    label: 'β Barrel CTD',
+    color: '#c6afff',
+    y: 211,
+  },
+] satisfies {
+  model: ProjectStructure;
+  pdb: string;
+  label: string;
+  color: string;
+  y: number;
+}[];
+const CYCLE_MS = 10000;
+const SCAN_MS = 7600;
+const SCAN_TOP = 32;
+const SCAN_BOTTOM = 284;
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
+  const beam = useRef<SVGGElement>(null);
+  const elapsed = useRef(0);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
+  // Both coordinate posters remain visible before JavaScript or in reduced motion.
+  const [phase, setPhase] = useState(2);
+  const id = useId();
+  const running = enabled && visible && tabVisible && playing && !reduced;
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,13 +66,45 @@ export default function PaperStructurePreview() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!running) return;
+    let request = 0;
+    let previous: number | null = null;
+    let previousPhase: number | null = null;
+    const tick = (now: number) => {
+      if (previous !== null) elapsed.current += now - previous;
+      previous = now;
+      const cycleTime = elapsed.current % CYCLE_MS;
+      const y =
+        SCAN_TOP + Math.min(cycleTime / SCAN_MS, 1) * (SCAN_BOTTOM - SCAN_TOP);
+      // One clock drives the beam and reveals, so pause/resume cannot desynchronize them.
+      beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
+      beam.current?.setAttribute('opacity', cycleTime < SCAN_MS ? '1' : '0');
+      const next = conformations.filter(
+        (conformation) => y >= conformation.y
+      ).length;
+      if (next !== previousPhase) {
+        setPhase(next);
+        previousPhase = next;
+      }
+      request = requestAnimationFrame(tick);
+    };
+    request = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(request);
+  }, [running]);
+
+  const shownPhase = reduced ? 2 : phase;
+
   return (
     <figure
       ref={frame}
       className={styles.preview}
-      aria-label="RfaH Structure Preview"
+      aria-label="Paper To Structure Preview"
+      data-phase={shownPhase}
+      data-scanning={running}
+      data-reduced-motion={reduced}
     >
-      <div className={styles.header}>
+      <figcaption className={styles.header}>
         <svg
           width="24"
           height="28"
@@ -56,113 +121,178 @@ export default function PaperStructurePreview() {
           />
         </svg>
         <span>From The Paper Into 3D</span>
-      </div>
+      </figcaption>
       <div className={styles.illustration}>
         <svg
           className={styles.document}
-          viewBox="0 0 150 220"
+          viewBox="0 0 190 310"
           fill="none"
           role="img"
-          aria-label="Publication With A Highlighted Structure Reference"
+          aria-label="Publication scanned from top to bottom, revealing RfaH structures 2OUG and 2LCL"
         >
+          <defs>
+            <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
+              <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
+            </linearGradient>
+            <clipPath id={`${id}-page`}>
+              <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
+            </clipPath>
+          </defs>
           <path
-            d="M17 7h91l27 28v168a10 10 0 0 1-10 10H17a10 10 0 0 1-10-10V17A10 10 0 0 1 17 7Z"
+            d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
             fill="#102b45"
             stroke="#8bcfff"
             strokeWidth="2"
           />
           <path
-            d="M108 7v28h27"
+            d="M138 8v37h37"
             stroke="#8bcfff"
             strokeWidth="2"
             strokeLinejoin="round"
           />
           <path
-            d="M27 46h58M27 57h44"
+            d="M30 43h73M30 56h53"
             stroke="#c8e6ff"
             strokeWidth="4"
             strokeLinecap="round"
           />
           <path
-            d="M27 79h86M27 90h78M27 101h86M27 164h86M27 175h68M27 186h80"
+            d="M30 76h121M30 138h121M30 151h99M30 164h112M30 181h121M30 246h121M30 259h99M30 272h112"
             stroke="#7198b8"
             strokeWidth="3"
             strokeLinecap="round"
           />
-          <rect
-            x="23"
-            y="115"
-            width="95"
-            height="31"
-            rx="6"
-            fill="#b7a2ff"
-            fillOpacity="0.16"
-            stroke="#c7b5ff"
-          />
-          <text
-            x="70"
-            y="135"
-            textAnchor="middle"
-            fill="#e2d7ff"
-            fontSize="12"
-            fontFamily="sans-serif"
-          >
-            PDB 2OUG
-          </text>
+          {conformations.map((conformation, index) => (
+            <g
+              key={conformation.pdb}
+              className={styles.reference}
+              data-revealed={shownPhase > index}
+              style={{ '--state-color': conformation.color } as CSSProperties}
+            >
+              <rect
+                x="25"
+                y={conformation.y - 17}
+                width="132"
+                height="34"
+                rx="6"
+              />
+              <text
+                x="91"
+                y={conformation.y + 5}
+                textAnchor="middle"
+                fontSize="14"
+                fontFamily="sans-serif"
+              >
+                PDB {conformation.pdb}
+              </text>
+            </g>
+          ))}
+          <g clipPath={`url(#${id}-page)`} className={styles.scan}>
+            <g ref={beam} data-scan-beam transform={`translate(0 ${SCAN_TOP})`}>
+              <rect
+                x="11"
+                y="-48"
+                width="163"
+                height="48"
+                fill={`url(#${id}-scan)`}
+              />
+              <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
+              <circle cx="14" r="3" fill="#e8fbff" />
+              <circle cx="171" r="3" fill="#e8fbff" />
+            </g>
+          </g>
         </svg>
         <svg
-          className={styles.connection}
-          viewBox="0 0 50 28"
+          className={styles.connections}
+          viewBox="0 0 40 400"
+          preserveAspectRatio="none"
           fill="none"
           aria-hidden="true"
         >
-          <path
-            d="M3 14h40m-9-9 9 9-9 9"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          {conformations.map((conformation, index) => {
+            const target = index === 0 ? 100 : 300;
+            const source = index === 0 ? 160 : 240;
+            const path = `M2 ${source}C18 ${source} 17 ${target} 34 ${target}`;
+            return (
+              <g
+                key={conformation.pdb}
+                data-revealed={shownPhase > index}
+                style={{ '--state-color': conformation.color } as CSSProperties}
+              >
+                <path d={`${path}m-7-5 7 5-7 5`} />
+                <path className={styles.signal} d={path} />
+              </g>
+            );
+          })}
         </svg>
-        <div
-          className={styles.model}
-          role="img"
-          aria-label="Experimental 3D crystal structure of RfaH, PDB 2OUG, chain A"
-        >
-          <ProjectMolecule
-            model="paperRfah"
-            enabled={enabled}
-            running={playing && visible && tabVisible}
-          />
+        <div className={styles.models}>
+          {conformations.map((conformation, index) => {
+            const revealed = shownPhase > index;
+            return (
+              <div
+                key={conformation.model}
+                className={styles.conformation}
+                data-revealed={revealed}
+                data-conformation={conformation.pdb}
+                style={{ '--state-color': conformation.color } as CSSProperties}
+              >
+                <div className={styles.structure} aria-hidden={!revealed}>
+                  <div
+                    className={styles.model}
+                    role="img"
+                    aria-label={`RfaH ${conformation.label}, experimental coordinates from PDB ${conformation.pdb}`}
+                  >
+                    <ProjectMolecule
+                      model={conformation.model}
+                      enabled={enabled}
+                      running={running && revealed}
+                    />
+                  </div>
+                  <a
+                    className={styles.stateLabel}
+                    href={`https://www.rcsb.org/structure/${conformation.pdb}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={revealed ? 0 : -1}
+                    aria-label={`PDB ${conformation.pdb}, RfaH ${conformation.label}`}
+                  >
+                    <strong>{conformation.pdb} ↗</strong>
+                    <span>{conformation.label}</span>
+                  </a>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-      <figcaption className={styles.caption}>
-        <div>
-          <strong>RfaH · Crystal Structure</strong>
-          <span>Chain A · Experimental Coordinates · 2.10 Å</span>
-        </div>
-        <div className={styles.controls}>
-          <a
-            href="https://www.rcsb.org/structure/2OUG"
-            target="_blank"
-            rel="noreferrer"
+      <div className={styles.controls}>
+        <button
+          type="button"
+          disabled={!enabled || reduced}
+          onClick={() => setPlaying((value) => !value)}
+          aria-pressed={playing && !reduced}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="currentColor"
+            aria-hidden="true"
           >
-            PDB 2OUG ↗
-          </a>
-          <button
-            type="button"
-            disabled={!enabled || reduced}
-            onClick={() => setPlaying((value) => !value)}
-            aria-pressed={playing && !reduced}
-          >
-            {reduced
-              ? 'Rotation Paused'
-              : playing
-                ? 'Pause Rotation'
-                : 'Resume Rotation'}
-          </button>
-        </div>
-      </figcaption>
+            {playing && !reduced ? (
+              <path d="M3 2h3v10H3zm5 0h3v10H8z" />
+            ) : (
+              <path d="m4 2 8 5-8 5z" />
+            )}
+          </svg>
+          {reduced
+            ? 'Animation Paused'
+            : playing
+              ? 'Pause Animation'
+              : 'Resume Animation'}
+        </button>
+      </div>
     </figure>
   );
 }
