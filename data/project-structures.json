@@ -88,5 +88,17 @@
     "rotateX": 15,
     "rotateY": -25,
     "zoom": 1.9
+  },
+  "paperKaiB": {
+    "pdb": "5JYT",
+    "name": "KaiB Fold Switch Stabilized Variant, Chain A, Model 1",
+    "file": "/structures/kaib/5JYT-model1.pdb",
+    "poster": "/images/projects/kaib-5jyt.webp",
+    "colors": [
+      "#ffc67c"
+    ],
+    "rotateX": 25,
+    "rotateY": -30,
+    "zoom": 1.9
   }
 }

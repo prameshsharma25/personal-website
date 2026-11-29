@@ -6,21 +6,32 @@ const conformations = [
   {
     model: 'rfahAlpha',
     pdb: '2OUG',
-    label: 'α Helical CTD',
+    label: 'RfaH · α CTD',
+    name: 'RfaH Alpha Helical CTD',
     color: '#98f5c8',
     y: 103,
   },
   {
     model: 'rfahBeta',
     pdb: '2LCL',
-    label: 'β Barrel CTD',
+    label: 'RfaH · β CTD',
+    name: 'RfaH Beta Barrel CTD',
     color: '#c6afff',
-    y: 211,
+    y: 170,
+  },
+  {
+    model: 'paperKaiB',
+    pdb: '5JYT',
+    label: 'KaiB · Variant',
+    name: 'KaiB Fold Switch Stabilized Variant, Model 1',
+    color: '#ffc67c',
+    y: 237,
   },
 ] satisfies {
   model: ProjectStructure;
   pdb: string;
   label: string;
+  name: string;
   color: string;
   y: number;
 }[];
@@ -38,8 +49,8 @@ export default function PaperStructurePreview() {
   const [tabVisible, setTabVisible] = useState(true);
   const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
-  // Both coordinate posters remain visible before JavaScript or in reduced motion.
-  const [phase, setPhase] = useState(2);
+  // All coordinate posters remain visible before JavaScript or in reduced motion.
+  const [phase, setPhase] = useState(conformations.length);
   const id = useId();
   const running = enabled && visible && tabVisible && playing && !reduced;
 
@@ -93,7 +104,7 @@ export default function PaperStructurePreview() {
     return () => cancelAnimationFrame(request);
   }, [running]);
 
-  const shownPhase = reduced ? 2 : phase;
+  const shownPhase = reduced ? conformations.length : phase;
 
   return (
     <figure
@@ -128,7 +139,7 @@ export default function PaperStructurePreview() {
           viewBox="0 0 190 310"
           fill="none"
           role="img"
-          aria-label="Publication scanned from top to bottom, revealing RfaH structures 2OUG and 2LCL"
+          aria-label="Publication scanned from top to bottom, revealing RfaH structures 2OUG and 2LCL, then KaiB structure 5JYT"
         >
           <defs>
             <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
@@ -158,7 +169,7 @@ export default function PaperStructurePreview() {
             strokeLinecap="round"
           />
           <path
-            d="M30 76h121M30 138h121M30 151h99M30 164h112M30 181h121M30 246h121M30 259h99M30 272h112"
+            d="M30 76h121M30 134h121M30 143h99M30 201h121M30 210h112M30 270h121M30 283h99"
             stroke="#7198b8"
             strokeWidth="3"
             strokeLinecap="round"
@@ -211,8 +222,8 @@ export default function PaperStructurePreview() {
           aria-hidden="true"
         >
           {conformations.map((conformation, index) => {
-            const target = index === 0 ? 100 : 300;
-            const source = index === 0 ? 160 : 240;
+            const target = ((index + 0.5) / conformations.length) * 400;
+            const source = 155 + index * 55;
             const path = `M2 ${source}C18 ${source} 17 ${target} 34 ${target}`;
             return (
               <g
@@ -241,7 +252,7 @@ export default function PaperStructurePreview() {
                   <div
                     className={styles.model}
                     role="img"
-                    aria-label={`RfaH ${conformation.label}, experimental coordinates from PDB ${conformation.pdb}`}
+                    aria-label={`${conformation.name}, experimental coordinates from PDB ${conformation.pdb}`}
                   >
                     <ProjectMolecule
                       model={conformation.model}
@@ -255,7 +266,7 @@ export default function PaperStructurePreview() {
                     target="_blank"
                     rel="noreferrer"
                     tabIndex={revealed ? 0 : -1}
-                    aria-label={`PDB ${conformation.pdb}, RfaH ${conformation.label}`}
+                    aria-label={`PDB ${conformation.pdb}, ${conformation.name}`}
                   >
                     <strong>{conformation.pdb} ↗</strong>
                     <span>{conformation.label}</span>

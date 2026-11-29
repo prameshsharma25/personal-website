@@ -83,13 +83,16 @@
 }
 .models {
   display: grid;
-  gap: 0.9rem;
+  width: 100%;
+  max-width: 205px;
+  justify-self: start;
+  gap: 0.65rem;
   min-width: 0;
 }
 .conformation {
   min-width: 0;
-  height: clamp(200px, 19vw, 245px);
-  border-radius: 1.1rem;
+  height: clamp(130px, 12vw, 145px);
+  border-radius: 0.8rem;
   border: 1px solid #476e8f35;
   background: radial-gradient(ellipse, #629cce0c, transparent 70%);
   transition:
@@ -119,13 +122,20 @@
 }
 .model {
   position: absolute;
-  inset: 0 0 48px;
+  inset: 0 0 38px;
+  display: flex;
+  justify-content: center;
+}
+.model > div {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
 }
 .stateLabel {
   position: absolute;
   left: 0.75rem;
   right: 0.75rem;
-  bottom: 0.75rem;
+  bottom: 0.5rem;
   color: var(--state-color);
   text-decoration: none;
   text-align: center;
@@ -138,8 +148,8 @@
 .stateLabel span {
   display: block;
   color: #b5c9dd;
-  font-size: 0.6rem;
-  margin-top: 0.3rem;
+  font-size: 0.55rem;
+  margin-top: 0.2rem;
 }
 .stateLabel:hover strong {
   text-decoration: underline;
@@ -189,7 +199,7 @@
     margin: 1.25rem -0.5rem;
   }
   .conformation {
-    height: 190px;
+    height: 130px;
   }
   .stateLabel {
     left: 0.2rem;
@@ -205,7 +215,7 @@
     gap: 0.5rem;
   }
   .conformation {
-    height: 170px;
+    height: 120px;
   }
   .illustration {
     grid-template-columns: minmax(0, 1fr) 17px minmax(0, 1.3fr);
