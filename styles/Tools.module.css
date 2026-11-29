@@ -106,15 +106,6 @@
     repeating-linear-gradient(0deg, transparent 0 39px, #63b4ee08 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #63b4ee08 39px 40px);
 }
-.toolVisual > span {
-  position: absolute;
-  bottom: 2rem;
-  left: 2rem;
-  right: 2rem;
-  text-align: center;
-  font-size: 0.68rem;
-  color: #c4d5e9;
-}
 .strand {
   position: absolute;
   top: 100px;

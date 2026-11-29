@@ -43,7 +43,6 @@ export default function Tools() {
                 <i />
               </div>
             ))}
-            <span>Analyze → Compare → Cluster → Rank</span>
           </div>
           <div className={styles.toolCopy}>
             <p className={styles.kicker}>01 / Free Research Tool</p>
@@ -79,7 +78,6 @@ export default function Tools() {
               <rect x="184" y="158" width="187" height="133" rx="20" stroke="#60dfd3" strokeWidth="2" strokeDasharray="6 7" />
               <circle cx="277" cy="253" r="10" fill="#ffc473" />
             </svg>
-            <span>Select → Map → Annotate → Explore</span>
           </div>
           <div className={styles.toolCopy}>
             <p className={styles.kicker}>02 / Free Research Tool</p>
