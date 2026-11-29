@@ -23,11 +23,23 @@ excerpt. Up to ten results are retained for seven days, with oldest unused entri
 evicted. Entries are validated before reuse. Incomplete JSON, unsupported sites,
 cancelled work and failures are never saved. Coordinates, resolved residue mappings
 and active highlights are not stored. Mapping is recalculated from the current
-structure and reference. Cache hits require no model load or GPU detection and are
-labeled Cached; the processor dial remains at Standby until a model actually runs.
+structure and reference. Cache hits skip inference and are labeled Cached. Model
+preparation starts independently during the first paper lookup, before the chosen
+structure and cache key are known. An unused prepared model can be unloaded from
+the preparation panel. The card dial stays at Standby on a cache hit.
 Reanalyze Passage bypasses the cache. Clear Cached Result removes the current result
 without deleting other site data. Quota or storage-access failures fall back to a
 bounded cache in memory and show that the result is only cached for this tab.
+
+Submitting the first valid paper starts processor detection and model preparation
+while the paper request is in flight. Nothing downloads merely by visiting the
+page or entering an invalid identifier. The preparation panel shows detection,
+GPU or CPU Loading, and Ready. It has Stop Preparing and Unload Model controls.
+Opening a structure takes ownership of the same ready or still-loading worker,
+without sending a second load request or allocating a duplicate model. Preparation
+never analyzes a passage before a structure is opened. Cancelling the initial
+lookup, its failure, or leaving the reader releases an unclaimed warm worker.
+Preparation failures do not block publication loading. Manual analysis can retry.
 
 A compatible hardware WebGPU adapter with shader-f16 selects GPU inference.
 Missing, blocked, incompatible, software, or unresponsive adapters select CPU
@@ -67,24 +79,33 @@ for a different excerpt. No residue number is guessed from this notation.
 
 Cancellation terminates the worker. Changing the passage or structure
 discards stale responses. Unload Model releases the runtime while keeping the
-current suggestions. Model load timeout is 15 minutes; inference timeout is
-3 minutes for the first response and 6 minutes for an expanded response.
+current suggestions. Model load timeout is 15 minutes. Inference stops after two
+minutes without generation progress, with a two-hour absolute ceiling. Token
+progress keeps a slow but active CPU response alive. Cancel Analysis remains
+available throughout. Progress messages from old requests are ignored.
 Reference requests time out after 25 seconds and can be retried.
 
-Generation allows 512 output tokens initially. A response cut off at that limit
-retries once on the same loaded processor with 1,536 tokens, with visible retry
-feedback. GPU context is 4,096 tokens to leave space for the expanded response.
-The retry is a fresh extraction from the same passage, not a continuation of
-unfinished JSON. Incomplete output is never mapped or highlighted. A second
-cutoff stops with a shorter-excerpt message and leaves the model ready. This
-response limit is not treated as a GPU failure and does not trigger CPU fallback.
-Inference requests have distinct IDs so late output from an earlier attempt is
-ignored. Reported generation time includes both attempts. These settings do not
-change the standalone benchmark or its recorded measurements.
+Generation allows up to 8,192 output tokens on both processors. The Qwen2.5
+0.5B model's native context is 32,768 tokens, with a published generation limit
+of 8,192. WebLLM receives an explicit 32,768-token context override; the pinned
+ONNX model also declares 32,768 maximum positions. The 3,000-character input
+excerpt cap remains, leaving room for the prompt and complete response. This is
+an output ceiling, not a target: generation normally stops much earlier at EOS.
+Longer contexts can need more device memory. A length cutoff is never mapped or
+cached; it requests a shorter excerpt and leaves the loaded model ready. There
+is no redundant retry at the same maximum and no CPU fallback for length alone.
+Output parsing allows 100,000 characters, while the cache retains its global
+350,000-character bound and evicts older results as necessary. These settings do
+not change the standalone benchmark or its recorded measurements.
+
+Model specification: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
+Pinned MLC config: https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC/blob/32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad/mlc-chat-config.json
+Pinned ONNX config: https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/blob/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/config.json
 
 Deployment: no environment variables or server GPU are required. The generated
 public/vendor/paper-ai files are committed so normal Vercel builds need no extra
-install. They load from the background worker when a protein opens, not the initial page bundle.
+install. They load from a background worker when the first valid paper is submitted,
+not from the initial page bundle.
 
 To rebuild after changing workers/paper-ai.mjs or the output contract:
   npm ci --prefix experiments/paper-mapping
@@ -132,3 +153,20 @@ unused Transformers.js image-to-text model registry (not the causal text model
 registry). Public class names in that registry falsely trigger GitHub secret
 scanning. The source transformation is explicit and guarded in the build script;
 no scanner exemptions are requested. Both real runtimes are checked after bundling.
+
+Native limits and early preparation verification on November 29, 2026:
+  33 AI/runtime/cache/preparation unit tests and 69 reader browser checks pass.
+  The browser checks include preparing while paper lookup is still pending,
+  claiming both ready and loading workers without another model load, stopping
+  preparation, GPU failure followed by CPU, and ongoing CPU generation beyond
+  the previous timeout. Larger complete responses survive cache restoration.
+  TypeScript, source lint, and the production build pass, with the existing
+  PortfolioTransactions hook warning unchanged.
+  Real generated-worker checks on Apple M2 Chrome used the 8,192-token ceiling.
+  GPU accepted the 32,768-token context and finished in 1.49 seconds (36 tokens).
+  CPU finished in 34.17 seconds (44 tokens, one thread). Loading took 6.53 and
+  17.29 seconds respectively. The short public test passage was "Lysozyme residue
+  53 is discussed." These smoke checks establish runtime/configuration operation,
+  not full-window memory capacity, extraction accuracy, or comparative speed.
+  The GPU response abbreviated the protein to LYS; the mapper still validates
+  names independently before offering a highlight.

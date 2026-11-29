@@ -3,8 +3,8 @@ import { MODELS } from '../experiments/paper-mapping/models.mjs';
 import {
   choosePaperRuntime,
   PAPER_RESPONSE_TOKENS,
-  PAPER_RETRY_TOKENS,
   PAPER_CONTEXT_TOKENS,
+  PAPER_OUTPUT_MAX_CHARACTERS,
 } from '../lib/paper-ai-runtime';
 // Both runtimes execute in a dedicated worker. There is no remote inference.
 let runtime, engine, generator, tokenizer, streamerClass, structuredProcessor;
@@ -105,7 +105,7 @@ self.onmessage = async ({ data }) => {
       )
         throw Error('Choose a passage of up to 3,000 characters.');
       const maxTokens = data.maxTokens ?? PAPER_RESPONSE_TOKENS;
-      if (![PAPER_RESPONSE_TOKENS, PAPER_RETRY_TOKENS].includes(maxTokens))
+      if (maxTokens !== PAPER_RESPONSE_TOKENS)
         throw Error('Unsupported response limit.');
       const prompt = messages(data.passage);
       const start = now();
@@ -114,6 +114,12 @@ self.onmessage = async ({ data }) => {
         tokens = 0,
         finishReason = null,
         usage = null;
+      let lastGeneration = 0;
+      const generation = () => {
+        if (now() - lastGeneration < 1000) return;
+        lastGeneration = now();
+        send('generation', { id: data.id, outputTokens: tokens });
+      };
       if (runtime === 'webllm-gpu') {
         await engine.resetChat();
         const output = await engine.chat.completions.create({
@@ -132,6 +138,11 @@ self.onmessage = async ({ data }) => {
           if (piece) {
             if (first === null) first = now();
             text += piece;
+            generation();
+            if (text.length > PAPER_OUTPUT_MAX_CHARACTERS)
+              throw Error(
+                'The response exceeded the supported text size. Try a shorter excerpt.'
+              );
           }
           finishReason = part.choices?.[0]?.finish_reason || finishReason;
           if (part.usage) usage = part.usage;
@@ -146,6 +157,7 @@ self.onmessage = async ({ data }) => {
           },
           token_callback_function: (ids) => {
             tokens += ids.length;
+            generation();
           },
         });
         const result = await generator(prompt, {

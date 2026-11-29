@@ -1024,6 +1024,10 @@
   background: linear-gradient(135deg, #1b1930, #0a1929);
 }
 .companionDetails { margin-top: 1.25rem; min-width: 0; }
+.modelPreparation { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; border: 1px solid #685389; border-radius: 16px; padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: #19192e; color: #dfd0ff; }
+.modelPreparation > div { flex: 1 1 200px; min-width: 0; }
+.modelPreparation p { font-size: 0.75rem; line-height: 1.6; margin: 0.35rem 0 0; overflow-wrap: anywhere; color: #b9cce2; }
+.explorer .modelPreparation button { font-size: 0.75rem; padding: 0.65rem 0.85rem; }
 .detailsTabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
 .explorer .detailsTabs button { min-width: 0; min-height: 74px; padding: 0.85rem; display: grid; align-content: center; gap: 0.45rem; text-align: left; line-height: 1.35; white-space: normal; font-size: 0.88rem; }
 .detailsTabs small { display: flex; align-items: center; gap: 0.45rem; font-size: 0.7rem; color: #acc4db; }

@@ -337,7 +337,7 @@ test('refresh drops a removed structure without restoring a stale passage', asyn
   await expect(page.getByRole('region', { name: 'Interactive Publication Viewer', exact: true }).getByRole('alert')).toHaveCount(0);
 });
 
-async function setupInsights(page: Page, scenario = 'success', controlled = false, openTab = true) {
+async function setupInsights(page: Page, scenario = 'success', controlled = false, openTab = true, openStructure = true, paperReady?: Promise<void>) {
   await page.addInitScript(
     ({ scenario, controlled }) => {
       const NativeWorker = window.Worker;
@@ -355,10 +355,14 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
       (window as unknown as { insightsLog: typeof log }).insightsLog = log;
       class LocalWorker {
         runtime = '';
+        requestId: string | number | undefined;
         onmessage: ((event: { data: unknown }) => void) | null = null;
         onerror: (() => void) | null = null;
         constructor() {
           log.started++;
+          window.addEventListener('insights-generation', () => this.onmessage?.({
+            data: { type: 'generation', id: this.requestId, outputTokens: 100 },
+          }));
         }
         terminate() {
           log.stopped++;
@@ -405,6 +409,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
               });
             }, 20);
           } else {
+            this.requestId = data.id;
             log.inferences.push({ id: data.id!, maxTokens: data.maxTokens, runtime: this.runtime });
             if (
               (scenario === 'gpu-infer-failure' ||
@@ -452,8 +457,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
                             },
                           ],
                   });
-            const truncated = scenario.startsWith('truncated') &&
-              (data.maxTokens === 512 || scenario === 'truncated-exhausted');
+            const truncated = scenario.startsWith('truncated');
             // Deliberately emit after termination to exercise stale response guards.
             deliver(
               () => {
@@ -505,8 +509,9 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
   const start = value.reading!.blocks[1].text.indexOf('2LCL');
   value.reading!.blocks[1].mentions[0].start = start;
   value.reading!.blocks[1].mentions[0].end = start + 4;
-  await page.route('**/api/paper-structures?*', (route) => {
+  await page.route('**/api/paper-structures?*', async (route) => {
     const params = new URL(route.request().url()).searchParams;
+    if (params.get('kind') === 'paper' && paperReady) await paperReady;
     return route.fulfill({
       json:
         params.get('kind') === 'paper'
@@ -532,7 +537,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
   );
   await page.goto('/tools/paper-structures');
   await read(page);
-  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  if (openStructure) await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
   const insights = page.getByRole('region', {
     name: 'Experimental Paper Insights',
   });
@@ -542,6 +547,64 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
   }
   return insights;
 }
+
+test('model preparation overlaps paper loading and the ready worker is reused by the structure', async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const opening = setupInsights(page, 'success', true, true, true, pending);
+  await expect(page.getByText('Detecting Processor', { exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await expect(page.getByText('GPU Loading', { exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await expect(page.getByText('GPU Ready', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).insightsLog.inferences.length)).toBe(0);
+  await expect(page.getByRole('article', { name: 'Publication Text' })).toHaveCount(0);
+  release();
+  const insights = await opening;
+  await expect(insights.getByLabel('Local Processor')).toContainText('GPU Active');
+  expect(await page.evaluate(() => (window as any).insightsLog)).toMatchObject({
+    started: 1, requested: ['auto'], inferences: [{ maxTokens: 8192 }],
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await expect(insights).toContainText('Analysis Complete');
+});
+
+test('stopping preparation leaves the paper usable and a later structure can start a fresh worker', async ({ page }) => {
+  await setupInsights(page, 'success', true, false, false);
+  await page.getByRole('button', { name: 'Stop Preparing' }).click();
+  expect(await page.evaluate(() => (window as any).insightsLog.stopped)).toBe(1);
+  // Late messages from the terminated warm worker cannot revive the preparation.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('advance-insights'));
+    window.dispatchEvent(new Event('advance-insights'));
+  });
+  await expect(page.getByText('GPU Ready', { exact: true })).toHaveCount(0);
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+  const insights = page.getByRole('region', { name: 'Experimental Paper Insights' });
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  }
+  await expect(insights).toContainText('Analysis Complete');
+  expect(await page.evaluate(() => (window as any).insightsLog.started)).toBe(2);
+});
+
+test('continued generation keeps a slow CPU response alive beyond the old timeout', async ({ page }) => {
+  await page.clock.install();
+  const insights = await setupInsights(page, 'no-gpu', true);
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await expect(insights.getByLabel('Local Processor')).toContainText('CPU Active');
+  for (let i = 0; i < 4; i++) {
+    await page.clock.fastForward(110000);
+    await page.evaluate(() => window.dispatchEvent(new Event('insights-generation')));
+  }
+  await expect(insights.getByLabel('Local Processor')).toContainText('CPU Active');
+  await expect(insights).toContainText('100 Tokens Generated');
+  await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+  await expect(insights).toContainText('Analysis Complete');
+  expect(await page.evaluate(() => (window as any).insightsLog.started)).toBe(1);
+});
 
 test('local insights start in the background and highlights require an explicit click', async ({
   page,
@@ -630,7 +693,7 @@ test('companion tabs keep inference running behind annotations and support keybo
   }
 });
 
-test('completed insights persist through closing, reopening and reloading without starting a model', async ({ page }) => {
+test('completed insights persist through closing, reopening and reloading without repeating inference', async ({ page }) => {
   let insights = await setupInsights(page);
   await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
   await expect(insights.getByText('Saved On This Device', { exact: true })).toBeVisible();
@@ -644,7 +707,8 @@ test('completed insights persist through closing, reopening and reloading withou
   insights = page.getByRole('region', { name: 'Experimental Paper Insights' });
   await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
   await expect(insights.getByText('Processor Standby', { exact: true })).toBeVisible();
-  expect((await insightsLog(page)).started).toBe(0);
+  expect((await insightsLog(page)).started).toBe(1); // Paper submission prepares a model, but cached results skip inference.
+  expect((await insightsLog(page)).inferences).toHaveLength(0);
   await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
   await expect(page.locator('[data-paper-viewer]')).toHaveAttribute('data-highlighted-residues', '0');
   await insights.getByRole('button', { name: 'Reanalyze Passage', exact: true }).click();
@@ -699,36 +763,20 @@ test('blocked browser storage falls back to cached results for the current tab',
   expect((await insightsLog(page)).started).toBe(1);
 });
 
-for (const scenario of ['truncated-gpu', 'truncated-cpu', 'truncated-late', 'truncated-exhausted', 'truncated-cancel']) {
-  test(`incomplete response recovery handles ${scenario} without changing processors`, async ({ page }) => {
+for (const scenario of ['truncated-gpu', 'truncated-cpu']) {
+  test(`maximum response limit handles ${scenario} without a redundant retry`, async ({ page }) => {
     const insights = await setupInsights(page, scenario, true);
-    await advanceInsights(page); // Detection
-    await advanceInsights(page); // Model ready
-    await advanceInsights(page); // First response is cut short
-    await expect(insights.getByText('The Response Was Cut Short. Retrying With More Room…', { exact: false })).toBeVisible();
+    await advanceInsights(page);
+    await advanceInsights(page);
+    await advanceInsights(page);
+    await expect(insights.getByRole('alert')).toContainText('8,192 token response limit');
     await expect(insights.getByRole('button', { name: /Highlight .* Residues/ })).toHaveCount(0);
     const device = scenario === 'truncated-cpu' ? 'CPU' : 'GPU';
-    await expect(insights.getByRole('status', { name: 'Local Processor' })).toContainText(`${device} Active`);
-    if (scenario === 'truncated-cancel') await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
-    await advanceInsights(page); // Retry response
-    if (scenario === 'truncated-late') await advanceInsights(page); // Duplicate old response
-    const log = await insightsLog(page);
-    expect(log.requested).toEqual(['auto']);
-    expect(log.inferences.map(i => i.maxTokens)).toEqual([512, 1536]);
-    expect(log.inferences[0].id).not.toBe(log.inferences[1].id);
-    if (scenario === 'truncated-exhausted') {
-      await expect(insights.getByRole('alert')).toContainText('after an automatic retry');
-      await expect(insights.getByRole('button', { name: 'Unload Model' })).toBeVisible();
-      await expect(insights.getByRole('button', { name: /Highlight .* Residues/ })).toHaveCount(0);
-    } else if (scenario === 'truncated-cancel') {
-      await expect(insights.getByRole('status', { name: 'Local Processor' })).toContainText('Processor Standby');
-      await expect(insights.getByText('Analysis Complete', { exact: true })).toHaveCount(0);
-    } else {
-      await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
-      await expect(insights.getByText(`${device} · 0.5 Seconds · Qwen2.5 0.5B`, { exact: true })).toBeVisible();
-      await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
-      await expect(insights.getByRole('alert')).toHaveCount(0);
-    }
+    await expect(insights.getByRole('status', { name: 'Local Processor' })).toContainText(`${device} Ready`);
+    expect((await insightsLog(page)).inferences.map(i => i.maxTokens)).toEqual([8192]);
+    expect((await insightsLog(page)).requested).toEqual(['auto']);
+    await expect(insights.getByRole('button', { name: 'Analyze Passage', exact: true })).toBeEnabled();
+    expect(await page.evaluate(() => localStorage.getItem('paper-insights-results-v1'))).toBeNull();
   });
 }
 

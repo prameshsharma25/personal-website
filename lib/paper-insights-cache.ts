@@ -1,5 +1,8 @@
 import { parseMentions } from './paper-ai-output';
-import type { PaperRuntime } from './paper-ai-runtime';
+import {
+  PAPER_OUTPUT_MAX_CHARACTERS,
+  type PaperRuntime,
+} from './paper-ai-runtime';
 import type { PaperBlock } from './paper-reader-types';
 
 // Bump when the model, prompt, or extraction contract changes. Coordinates and
@@ -37,7 +40,7 @@ export class PaperInsightsCache {
       typeof entry.key !== 'string' ||
       entry.key.length > 10000 ||
       typeof entry.text !== 'string' ||
-      entry.text.length > 20000 ||
+      entry.text.length > PAPER_OUTPUT_MAX_CHARACTERS ||
       !['webllm-gpu', 'wasm-cpu'].includes(entry.runtime) ||
       !Number.isFinite(entry.seconds) ||
       entry.seconds < 0 ||

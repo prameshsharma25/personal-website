@@ -1,7 +1,11 @@
 export type PaperRuntime = 'webllm-gpu' | 'wasm-cpu';
-export const PAPER_RESPONSE_TOKENS = 512;
-export const PAPER_RETRY_TOKENS = 1536;
-export const PAPER_CONTEXT_TOKENS = 4096;
+// Native limits published for the pinned Qwen2.5 0.5B model. The context
+// includes prompt and output; generation stops at EOS and need not use the cap.
+export const PAPER_RESPONSE_TOKENS = 8192;
+export const PAPER_CONTEXT_TOKENS = 32768;
+export const PAPER_OUTPUT_MAX_CHARACTERS = 100000;
+export const PAPER_GENERATION_STALL_MS = 120000;
+export const PAPER_GENERATION_MAX_MS = 2 * 60 * 60 * 1000;
 type Adapter = {
   features: { has: (feature: string) => boolean };
   info?: { isFallbackAdapter?: boolean };

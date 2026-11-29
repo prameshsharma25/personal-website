@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/router';
 import {
   displayPaperAuthor,
@@ -10,9 +10,15 @@ import {
 } from '../lib/paper-structures';
 import PaperReadingRoom from './PaperReadingRoom';
 import styles from '../styles/PaperStructures.module.css';
+import { paperModelPreparation } from '../lib/paper-model-preparation';
 
 export default function PaperStructureExplorer() {
   const router = useRouter();
+  const preparation = useSyncExternalStore(
+    paperModelPreparation.subscribe,
+    paperModelPreparation.snapshot,
+    paperModelPreparation.serverSnapshot
+  );
   const [query, setQuery] = useState(''),
     [data, setData] = useState<PaperStructures | null>(null);
   const [busy, setBusy] = useState(false),
@@ -39,6 +45,7 @@ export default function PaperStructureExplorer() {
       initialized.current = false;
       ++operation.current;
       abort.current?.abort();
+      paperModelPreparation.stop(true);
     },
     []
   );
@@ -62,6 +69,7 @@ export default function PaperStructureExplorer() {
     setBusy(false);
     setRefreshing(false);
     setRefreshStatus('');
+    paperModelPreparation.stop();
   }
   async function find(
     value: string,
@@ -86,6 +94,7 @@ export default function PaperStructureExplorer() {
     setRefreshStatus('');
     setError('');
     setCopied('');
+    paperModelPreparation.prepare();
     try {
       const response = await fetch(
         `/api/paper-structures?kind=paper&id=${encodeURIComponent(id)}${refresh ? '&refresh=1' : ''}`,
@@ -155,6 +164,7 @@ export default function PaperStructureExplorer() {
         setBusy(false);
         setRefreshing(false);
         setError(e.message || 'The publication could not be loaded.');
+        if (!data) paperModelPreparation.stop();
       }
     }
   }
@@ -278,6 +288,34 @@ export default function PaperStructureExplorer() {
           {error}
           {data ? ' Your current paper is still open.' : ''}
         </p>
+      )}
+      {!['idle', 'claimed'].includes(preparation.phase) && (
+        <div
+          className={styles.modelPreparation}
+          role="status"
+          aria-label="Local Model Preparation"
+        >
+          {['detecting', 'loading'].includes(preparation.phase) && (
+            <span className={styles.loadingDial} aria-hidden="true" />
+          )}
+          <div>
+            <strong>
+              {preparation.phase === 'error'
+                ? 'Insights Preparation Stopped'
+                : preparation.runtime
+                  ? `${preparation.runtime === 'webllm-gpu' ? 'GPU' : 'CPU'} ${preparation.phase === 'ready' ? 'Ready' : 'Loading'}`
+                  : 'Detecting Processor'}
+            </strong>
+            <p>{preparation.status}</p>
+          </div>
+          <button type="button" onClick={() => paperModelPreparation.stop()}>
+            {preparation.phase === 'ready'
+              ? 'Unload Model'
+              : preparation.phase === 'error'
+                ? 'Dismiss'
+                : 'Stop Preparing'}
+          </button>
+        </div>
       )}
       {data && (
         <div ref={reader} className={styles.publication}>

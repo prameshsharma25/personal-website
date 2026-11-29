@@ -1,6 +1,7 @@
 import {
   PAPER_RESPONSE_TOKENS,
-  PAPER_RETRY_TOKENS,
+  PAPER_GENERATION_STALL_MS,
+  PAPER_GENERATION_MAX_MS,
   type PaperRuntime,
 } from '../lib/paper-ai-runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +24,10 @@ import {
   insightExcerpt,
   paperInsightsCache,
 } from '../lib/paper-insights-cache';
+import {
+  PAPER_WORKER_URL,
+  paperModelPreparation,
+} from '../lib/paper-model-preparation';
 
 type Phase = 'idle' | 'loading' | 'analyzing';
 export type InsightActivity =
@@ -257,28 +262,46 @@ export default function PaperLocalInsights({
       }
     }
     function startAttempt(mode: 'auto' | 'wasm-cpu', isFallback = false) {
+      let alreadyLoading = false;
+      let preparedStatus = '';
       if (!worker.current) {
-        activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
-        setProcessor(activeRuntime.current);
-        try {
-          worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=3', {
-            type: 'module',
-          });
-        } catch {
-          activeRuntime.current = null;
-          setProcessor(null);
-          setPhase('idle');
-          setError(
-            'This browser could not start local analysis. Try a current desktop browser.'
-          );
+        const prepared = mode === 'auto' ? paperModelPreparation.take() : null;
+        if (prepared?.state.phase === 'error') {
+          setError(prepared.state.status);
           return;
+        }
+        if (prepared?.worker) {
+          worker.current = prepared.worker;
+          ready.current = prepared.state.phase === 'ready';
+          activeRuntime.current = prepared.state.runtime;
+          setProcessor(prepared.state.runtime);
+          setRuntimeNote(prepared.state.reason);
+          isFallback = prepared.fallback;
+          alreadyLoading = !ready.current;
+          preparedStatus = prepared.state.status;
+        } else {
+          activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
+          setProcessor(activeRuntime.current);
+          try {
+            worker.current = new Worker(PAPER_WORKER_URL, {
+              type: 'module',
+            });
+          } catch {
+            activeRuntime.current = null;
+            setProcessor(null);
+            setPhase('idle');
+            setError(
+              'This browser could not start local analysis. Try a current desktop browser.'
+            );
+            return;
+          }
         }
       }
       const current = worker.current,
         job = ++sequence.current;
-      let outputRetried = false;
       let inferenceRequest = '';
       let inferenceMs = 0;
+      let inferenceStarted = 0;
       const isCurrent = () =>
         worker.current === current && sequence.current === job;
       function fail(message: string, runtimeFailure = false) {
@@ -311,20 +334,22 @@ export default function PaperLocalInsights({
           ms
         );
       }
-      function infer(maxTokens = PAPER_RESPONSE_TOKENS) {
-        inferenceRequest = `${job}:${maxTokens}`;
+      function monitorGeneration() {
+        const remaining =
+          PAPER_GENERATION_MAX_MS - (performance.now() - inferenceStarted);
+        watchdog(Math.min(PAPER_GENERATION_STALL_MS, Math.max(1, remaining)));
+      }
+      function infer() {
+        inferenceRequest = `${job}:${PAPER_RESPONSE_TOKENS}`;
+        inferenceStarted = performance.now();
         setPhase('analyzing');
-        setStatus(
-          outputRetried
-            ? 'The Response Was Cut Short. Retrying With More Room…'
-            : 'Reading The Passage On Your Device…'
-        );
-        watchdog(outputRetried ? 360000 : 180000);
+        setStatus('Reading The Passage On Your Device…');
+        monitorGeneration();
         current.postMessage({
           type: 'infer',
           id: inferenceRequest,
           passage,
-          maxTokens,
+          maxTokens: PAPER_RESPONSE_TOKENS,
         });
       }
       current.onerror = () =>
@@ -341,6 +366,14 @@ export default function PaperLocalInsights({
         }
         if (data.type === 'progress')
           setStatus(String(data.text).slice(0, 250));
+        if (data.type === 'generation' && data.id === inferenceRequest) {
+          monitorGeneration();
+          const count = Number(data.outputTokens);
+          if (Number.isFinite(count) && count > 0)
+            setStatus(
+              `Reading The Passage… ${count.toLocaleString()} Tokens Generated`
+            );
+        }
         if (data.type === 'loaded') {
           activeRuntime.current = data.runtime;
           setProcessor(data.runtime);
@@ -353,23 +386,19 @@ export default function PaperLocalInsights({
             true
           );
         if (data.type === 'result' && data.id === inferenceRequest) {
+          inferenceRequest = '';
           if (timeout.current) clearTimeout(timeout.current);
           timeout.current = null;
           const duration = Number(data.wallMs);
           if (Number.isFinite(duration) && duration >= 0)
             inferenceMs += duration;
           if (data.finishReason === 'length') {
-            if (!outputRetried) {
-              outputRetried = true;
-              infer(PAPER_RETRY_TOKENS);
-              return;
-            }
             // Output length is not a processor failure. Keep the loaded model
             // available and never offer an unfinished JSON response to mapping.
             setPhase('idle');
             setStatus('');
             setError(
-              'The model reached its response limit after an automatic retry. No incomplete suggestions were applied. Select a shorter excerpt and try again.'
+              'The model reached its 8,192 token response limit. No incomplete suggestions were applied. Select a shorter excerpt and try again.'
             );
             return;
           }
@@ -411,12 +440,15 @@ export default function PaperLocalInsights({
       else {
         setPhase('loading');
         setStatus(
-          mode === 'auto'
-            ? 'Checking GPU Availability…'
-            : 'Loading The CPU Model…'
+          alreadyLoading
+            ? preparedStatus
+            : mode === 'auto'
+              ? 'Checking GPU Availability…'
+              : 'Loading The CPU Model…'
         );
         watchdog(900000);
-        current.postMessage({ type: 'load', runtime: mode });
+        if (!alreadyLoading)
+          current.postMessage({ type: 'load', runtime: mode });
       }
     }
     startAttempt('auto');
@@ -483,7 +515,7 @@ export default function PaperLocalInsights({
               : processorState === 'detecting'
                 ? 'Checking For A Compatible GPU'
                 : fromCache
-                  ? 'Cached Results. No Model Is Running.'
+                  ? 'Cached Results. No Inference Is Running.'
                   : 'No Model Is Running'}
           </p>
         </div>
@@ -532,7 +564,8 @@ export default function PaperLocalInsights({
         </label>
         <p className={styles.caption}>
           Use up to 3,000 characters from the selected passage. You can shorten
-          it to a continuous excerpt.
+          it to a continuous excerpt. Responses allow up to 8,192 tokens and
+          stop when the model finishes.
         </p>
         {!validPassage && (
           <p className={styles.annotationNotice}>
@@ -541,12 +574,13 @@ export default function PaperLocalInsights({
           </p>
         )}
         <p className={styles.caption}>
-          Starts in the background when you open a protein. Runs on your device.
-          The first use downloads several hundred MB of model files, which your
-          browser may cache. If GPU processing is unavailable or fails, analysis
-          continues on CPU automatically. CPU analysis is slower. Passage text
-          is not sent to an AI service. Completed results are cached on this
-          device for up to seven days.
+          The model prepares while your paper loads. Passage analysis starts
+          when you open a protein. Runs on your device. The first use downloads
+          several hundred MB of model files, which your browser may cache. If
+          GPU processing is unavailable or fails, analysis continues on CPU
+          automatically. CPU analysis is slower. Passage text is not sent to an
+          AI service. Completed results are cached on this device for up to
+          seven days.
         </p>
         <div className={styles.actions}>
           <button

@@ -1,5 +1,45 @@
 import "./chunk-R5U7XKVJ.js";
 
+// lib/paper-ai-runtime.ts
+var PAPER_RESPONSE_TOKENS = 8192;
+var PAPER_CONTEXT_TOKENS = 32768;
+var PAPER_OUTPUT_MAX_CHARACTERS = 1e5;
+var PAPER_GENERATION_MAX_MS = 2 * 60 * 60 * 1e3;
+async function choosePaperRuntime(gpu, timeoutMs = 8e3) {
+  const cpu = (reason) => ({
+    runtime: "wasm-cpu",
+    reason
+  });
+  if (!gpu) return cpu("WebGPU is unavailable. Using CPU on this device.");
+  let timer;
+  try {
+    const adapter = await Promise.race([
+      gpu.requestAdapter(),
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(Error("GPU detection timed out")),
+          timeoutMs
+        );
+      })
+    ]);
+    if (!adapter)
+      return cpu("No compatible GPU is available. Using CPU on this device.");
+    if (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter)
+      return cpu("Only a software GPU is available. Using CPU on this device.");
+    if (!adapter.features.has("shader-f16"))
+      return cpu(
+        "This GPU does not support the model. Using CPU on this device."
+      );
+    return { runtime: "webllm-gpu", reason: "Using GPU on this device." };
+  } catch {
+    return cpu(
+      "GPU access could not be established. Using CPU on this device."
+    );
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // lib/paper-ai-output.ts
 var OUTPUT_SCHEMA = {
   type: "object",
@@ -50,45 +90,6 @@ var MODELS = {
     mlcRevision: "9bd564b064631febf14deadcac492efb761d60c3"
   }
 };
-
-// lib/paper-ai-runtime.ts
-var PAPER_RESPONSE_TOKENS = 512;
-var PAPER_RETRY_TOKENS = 1536;
-var PAPER_CONTEXT_TOKENS = 4096;
-async function choosePaperRuntime(gpu, timeoutMs = 8e3) {
-  const cpu = (reason) => ({
-    runtime: "wasm-cpu",
-    reason
-  });
-  if (!gpu) return cpu("WebGPU is unavailable. Using CPU on this device.");
-  let timer;
-  try {
-    const adapter = await Promise.race([
-      gpu.requestAdapter(),
-      new Promise((_, reject) => {
-        timer = setTimeout(
-          () => reject(Error("GPU detection timed out")),
-          timeoutMs
-        );
-      })
-    ]);
-    if (!adapter)
-      return cpu("No compatible GPU is available. Using CPU on this device.");
-    if (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter)
-      return cpu("Only a software GPU is available. Using CPU on this device.");
-    if (!adapter.features.has("shader-f16"))
-      return cpu(
-        "This GPU does not support the model. Using CPU on this device."
-      );
-    return { runtime: "webllm-gpu", reason: "Using GPU on this device." };
-  } catch {
-    return cpu(
-      "GPU access could not be established. Using CPU on this device."
-    );
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
 
 // workers/paper-ai.mjs
 var runtime;
@@ -180,11 +181,17 @@ self.onmessage = async ({ data }) => {
       if (typeof data.passage !== "string" || !data.passage.trim() || data.passage.length > 3e3)
         throw Error("Choose a passage of up to 3,000 characters.");
       const maxTokens = data.maxTokens ?? PAPER_RESPONSE_TOKENS;
-      if (![PAPER_RESPONSE_TOKENS, PAPER_RETRY_TOKENS].includes(maxTokens))
+      if (maxTokens !== PAPER_RESPONSE_TOKENS)
         throw Error("Unsupported response limit.");
       const prompt = messages(data.passage);
       const start = now();
       let first = null, text = "", tokens = 0, finishReason = null, usage = null;
+      let lastGeneration = 0;
+      const generation = () => {
+        if (now() - lastGeneration < 1e3) return;
+        lastGeneration = now();
+        send("generation", { id: data.id, outputTokens: tokens });
+      };
       if (runtime === "webllm-gpu") {
         await engine.resetChat();
         const output = await engine.chat.completions.create({
@@ -203,6 +210,11 @@ self.onmessage = async ({ data }) => {
           if (piece) {
             if (first === null) first = now();
             text += piece;
+            generation();
+            if (text.length > PAPER_OUTPUT_MAX_CHARACTERS)
+              throw Error(
+                "The response exceeded the supported text size. Try a shorter excerpt."
+              );
           }
           finishReason = part.choices?.[0]?.finish_reason || finishReason;
           if (part.usage) usage = part.usage;
@@ -217,6 +229,7 @@ self.onmessage = async ({ data }) => {
           },
           token_callback_function: (ids) => {
             tokens += ids.length;
+            generation();
           }
         });
         const result = await generator(prompt, {

@@ -188,3 +188,15 @@ test('long passages use an exact bounded excerpt containing the clicked referenc
   assert.ok(excerpt.includes('1LYZ Lysozyme residue 53'));
   assert.equal(insightExcerpt(undefined, '1LYZ'), '');
 });
+
+ test('long complete multi-site output remains reusable within the expanded response allowance', () => {
+  const excerpt = 'Lysozyme residue 53 is discussed. '.repeat(60);
+  const output = JSON.stringify({ mentions: Array.from({ length: 20 }, () => ({
+    protein: 'Lysozyme', site: '53', evidence: excerpt,
+  })) });
+  assert.ok(output.length > 20000);
+  const storage = store();
+  const identity = insightCacheKey('PMC1', '1LYZ', excerpt);
+  assert.equal(new PaperInsightsCache(() => storage).set({ ...record, key: identity, text: output }), true);
+  assert.equal(new PaperInsightsCache(() => storage).get(identity)?.text, output);
+});

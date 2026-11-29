@@ -1,3 +1,5 @@
+import { PAPER_OUTPUT_MAX_CHARACTERS } from './paper-ai-runtime';
+
 export type PaperMentionProposal = {
   protein: string;
   site: string;
@@ -65,7 +67,7 @@ export function key(m: PaperMentionProposal) {
   return `${normalize(m.protein).replace(/pdb$/, '')}:${canonicalSite(m.site)}`;
 }
 function schemaMentions(text: string): PaperMentionProposal[] {
-  if (typeof text !== 'string' || text.length > 20000)
+  if (typeof text !== 'string' || text.length > PAPER_OUTPUT_MAX_CHARACTERS)
     throw Error('Invalid output');
   const value = JSON.parse(
     text
@@ -92,14 +94,18 @@ function schemaMentions(text: string): PaperMentionProposal[] {
 }
 export class UnsupportedPaperSiteError extends Error {
   constructor() {
-    super('The model returned site labels that cannot be mapped to residue numbers yet. Try an excerpt with explicit residue numbers, substitutions, or named terminal domains. No suggestions were applied.');
+    super(
+      'The model returned site labels that cannot be mapped to residue numbers yet. Try an excerpt with explicit residue numbers, substitutions, or named terminal domains. No suggestions were applied.'
+    );
     this.name = 'UnsupportedPaperSiteError';
   }
 }
 export function parseMentions(text: string, passage: string) {
   return schemaMentions(text).map((m) => {
     if (!m.protein.trim() || !m.evidence.trim())
-      throw Error('The model returned a site without a protein name or supporting quote. Try another excerpt.');
+      throw Error(
+        'The model returned a site without a protein name or supporting quote. Try another excerpt.'
+      );
     if (!canonicalSite(m.site)) throw new UnsupportedPaperSiteError();
     return {
       ...m,
