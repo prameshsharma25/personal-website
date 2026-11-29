@@ -335,7 +335,7 @@ export default function PaperReadingRoom({
         />
       )}
       <div className={styles.readerToolbar}>
-        <div>
+        <div className={styles.readerSummary}>
           <strong>
             {reading?.status === 'full_text'
               ? 'Publication Reading View'
@@ -348,43 +348,45 @@ export default function PaperReadingRoom({
             References To Open A Model
           </p>
         </div>
-        <button
-          onClick={() => setLookup({ query: '', block: null, span: null })}
-        >
-          Find A Protein
-        </button>
-        <label>
-          Reading Size
-          <select
-            value={textSize}
-            onChange={(e) => setTextSize(e.target.value)}
+        <div className={styles.readerActions}>
+          <button
+            onClick={() => setLookup({ query: '', block: null, span: null })}
           >
-            <option>Comfortable</option>
-            <option>Large</option>
-          </select>
-        </label>
-        {!!headings.length && (
+            Find A Protein
+          </button>
           <label>
-            Jump To Section
+            Reading Size
             <select
-              aria-label="Jump To Section"
-              defaultValue=""
-              onChange={(e) => {
-                const block = blocks.find((b) => b.id === e.target.value);
-                if (block) jump(block);
-              }}
+              value={textSize}
+              onChange={(e) => setTextSize(e.target.value)}
             >
-              <option value="" disabled>
-                Choose A Section
-              </option>
-              {headings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.text}
-                </option>
-              ))}
+              <option>Comfortable</option>
+              <option>Large</option>
             </select>
           </label>
-        )}
+          {!!headings.length && (
+            <label>
+              Jump To Section
+              <select
+                aria-label="Jump To Section"
+                defaultValue=""
+                onChange={(e) => {
+                  const block = blocks.find((b) => b.id === e.target.value);
+                  if (block) jump(block);
+                }}
+              >
+                <option value="" disabled>
+                  Choose A Section
+                </option>
+                {headings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.text}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       </div>
       <p className={styles.proteinNameHint}>
         Purple name shortcuts search for related structures. Use Find A Protein
