@@ -844,3 +844,134 @@ test('mobile annotations support keyboard highlighting and remain inside the dis
   await expect(featuresPanel(page)).toHaveCount(0);
   await expect(page.getByRole('article')).toBeVisible();
 });
+
+function longReadingResult() {
+  const data = result();
+  const block = data.reading!.blocks[1];
+  const prefix =
+    'The protein and its experimental context are discussed here. '.repeat(90);
+  const middle =
+    'Later passages describe another observation of this protein. '.repeat(70);
+  block.text =
+    `${prefix}Structure 2LCL is described here. ${middle}Structure 2LCL is mentioned again. ` +
+    prefix;
+  const first = block.text.indexOf('2LCL'),
+    second = block.text.indexOf('2LCL', first + 4);
+  block.mentions = [first, second].map((start) => ({
+    id: '2LCL',
+    start,
+    end: start + 4,
+    evidence: 'archive_link' as const,
+  }));
+  return data;
+}
+async function useLongPaper(page: Page, data = longReadingResult()) {
+  await page.route('**/api/paper-structures?kind=paper&*', (route) =>
+    route.fulfill({ json: data })
+  );
+}
+const activeMention = (page: Page) =>
+  page.locator('[data-passage] button[aria-pressed="true"]');
+async function expectMentionReadable(page: Page, mobile = false) {
+  await expect
+    .poll(async () => {
+      const rect = await activeMention(page).boundingBox();
+      const side = await companion(page).boundingBox();
+      if (!rect || !side) return false;
+      const bottom = mobile ? side.y : page.viewportSize()!.height - 12;
+      return rect.y >= (mobile ? 12 : 100) && rect.y + rect.height < bottom;
+    })
+    .toBe(true);
+}
+
+test('structure index and Find In Paper scroll to the exact active mention inside a long paragraph', async ({
+  page,
+}) => {
+  await useLongPaper(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await companion(page)
+    .getByRole('button', { name: '2LCL', exact: true })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expectMentionReadable(page);
+  await page.evaluate(() => window.scrollBy({ top: 650, behavior: 'instant' }));
+  await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
+  await expectMentionReadable(page);
+  await expect(activeMention(page)).toBeFocused();
+  const second = passage(page)
+    .getByRole('button', { name: 'View 2LCL In 3D' })
+    .nth(1);
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expectMentionReadable(page);
+  await page.evaluate(() =>
+    window.scrollBy({ top: -550, behavior: 'instant' })
+  );
+  await companion(page)
+    .getByRole('button', { name: 'Return To Passage' })
+    .click();
+  await expectMentionReadable(page);
+  await expect(second).toBeFocused();
+});
+
+test('mobile structure selection and Find In Paper keep the exact text above the companion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await useLongPaper(page);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await companion(page)
+    .getByRole('button', { name: '2LCL', exact: true })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expectMentionReadable(page, true);
+  await page.evaluate(() => window.scrollBy({ top: 600, behavior: 'instant' }));
+  await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
+  await expectMentionReadable(page, true);
+  await expect(activeMention(page)).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true);
+  await page.screenshot({ path: '.local/paper-mention-mobile.png' });
+});
+
+test('a shared structure without a passage opens and scrolls to its first available mention', async ({
+  page,
+}) => {
+  await useLongPaper(page);
+  await page.goto('/tools/paper-structures?paper=PMC3430373&pdb=2LCL');
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expectMentionReadable(page);
+  await expect(
+    passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).first()
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    companion(page).getByRole('button', { name: 'Find In Paper' })
+  ).toBeVisible();
+});
+
+test('records with no mention in available text do not offer a misleading text jump', async ({
+  page,
+}) => {
+  const data = result();
+  for (const block of data.reading!.blocks) block.mentions = [];
+  await useLongPaper(page, data);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await companion(page)
+    .getByRole('button', { name: '2LCL', exact: true })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(companion(page)).toContainText(
+    'No matching mention was found in the available text.'
+  );
+  await expect(
+    companion(page).getByRole('button', { name: 'Find In Paper' })
+  ).toHaveCount(0);
+  await expect(activeMention(page)).toHaveCount(0);
+});

@@ -11,8 +11,14 @@ Publication text is the main workspace. Article sections, paragraphs, and figure
 captions appear beside a dedicated 3D reading companion. Verified PDB references
 within the text are buttons. Selecting one loads deposited coordinates and quotes
 that exact passage, with links to the original passage and the RCSB record.
-Only the selected inline reference is marked active. Previous/next controls move
-between references, and Return To Passage restores the selected reading position.
+Only the selected inline reference is marked active. Selecting a structure from
+text or the structure index scrolls to its exact mention, including within long
+paragraphs. Find In Paper beside the structure title and Return To Passage beneath
+the quote return to that mention. Previous/next controls move between references.
+On mobile the selected mention is positioned above the companion panel. Reduced
+motion uses an immediate scroll. Records with no mention in the available text
+show an explicit message instead of inventing a passage. Shared structure links
+without a passage select the first available mention.
 
 Desktop uses a sticky side panel. Mobile opens a dismissible bottom panel and
 moves the selected passage above it. Readers can enlarge text, jump between

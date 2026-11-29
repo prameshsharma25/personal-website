@@ -33,6 +33,7 @@ export default function PaperReadingRoom({
     } | null>(null);
   const [highlighted, setHighlighted] = useState<Residue[]>([]);
   const panel = useRef<HTMLElement>(null);
+  const scrollFrame = useRef<number | null>(null);
   const [busy, setBusy] = useState(''),
     [error, setError] = useState(''),
     [textSize, setTextSize] = useState('Comfortable');
@@ -67,6 +68,8 @@ export default function PaperReadingRoom({
     () => () => {
       ++request.current;
       abort.current?.abort();
+      if (scrollFrame.current !== null)
+        cancelAnimationFrame(scrollFrame.current);
       initialized.current = false;
     },
     []
@@ -88,10 +91,9 @@ export default function PaperReadingRoom({
     });
     setError('');
     onView(id, block?.id || '');
-    if (block && matchMedia('(max-width: 800px)').matches)
-      requestAnimationFrame(() =>
-        document.getElementById(block.id)?.scrollIntoView({ block: 'start' })
-      );
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = null;
+    if (block) jump(block, mention || undefined);
     // Another passage can refer to the same structure. Keep its camera and feature selection.
     if (loaded?.id === id) {
       setBusy('');
@@ -140,11 +142,13 @@ export default function PaperReadingRoom({
     if (initialized.current) return;
     initialized.current = true;
     if (initial?.pdb) {
-      const block = blocks.find(
-        (b) =>
-          b.id === initial.passage &&
-          b.mentions.some((m) => m.id === initial.pdb)
-      );
+      const block = initial.passage
+        ? blocks.find(
+            (b) =>
+              b.id === initial.passage &&
+              b.mentions.some((m) => m.id === initial.pdb)
+          )
+        : references.find((r) => r.mention.id === initial.pdb)?.block;
       if (initial.passage && !block) {
         setError(
           'This passage is no longer available. Choose a highlighted reference in the paper.'
@@ -162,10 +166,6 @@ export default function PaperReadingRoom({
         block || null,
         block?.mentions.find((m) => m.id === initial.pdb) || null
       );
-      if (block)
-        requestAnimationFrame(() =>
-          document.getElementById(block.id)?.scrollIntoView({ block: 'center' })
-        );
     }
     // A new paper remounts this reading room; later selections are owned here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,6 +173,8 @@ export default function PaperReadingRoom({
   const close = () => {
     ++request.current;
     abort.current?.abort();
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = null;
     setSelected(null);
     setLoaded(null);
     setHighlighted([]);
@@ -180,19 +182,45 @@ export default function PaperReadingRoom({
     setError('');
     onView('', '');
   };
-  function jump(block: PaperBlock) {
-    document.getElementById(block.id)?.scrollIntoView({
-      block: 'center',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
+  function jump(block: PaperBlock, mention?: PaperMention, focus = false) {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    // Wait for the selected passage and mobile companion to enter the layout.
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = null;
+      const passage = document.getElementById(block.id);
+      const target =
+        (mention &&
+          passage?.querySelector<HTMLButtonElement>(
+            `button[data-mention-start="${mention.start}"]`
+          )) ||
+        passage;
+      if (!target) return;
+      const mobile = matchMedia('(max-width: 800px)').matches;
+      const rect = target.getBoundingClientRect();
+      const top = mobile ? 24 : 112;
+      const bottom =
+        mobile && panel.current
+          ? Math.min(
+              window.innerHeight - 24,
+              panel.current.getBoundingClientRect().top - 24
+            )
+          : window.innerHeight - 24;
+      // Center the exact mention in the readable area above the mobile panel.
+      const destination = top + Math.max(0, (bottom - top - rect.height) / 2);
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + rect.top - destination),
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+      if (focus && target instanceof HTMLButtonElement)
+        target.focus({ preventScroll: true });
     });
   }
   function navigate(index: number) {
     const r = references[index];
     if (r) {
       void choose(r.mention.id, r.block, r.mention);
-      jump(r.block);
     }
   }
   function paragraph(block: PaperBlock) {
@@ -203,6 +231,7 @@ export default function PaperReadingRoom({
       output.push(
         <button
           key={mention.start}
+          data-mention-start={mention.start}
           className={styles.reference}
           aria-label={`View ${mention.id} In 3D`}
           aria-pressed={
@@ -401,9 +430,18 @@ export default function PaperReadingRoom({
               </h3>
             </div>
             {selected && (
-              <button onClick={close} aria-label="Close Structure View">
-                Close
-              </button>
+              <div className={styles.panelActions}>
+                {selectedBlock && (
+                  <button
+                    onClick={() => jump(selectedBlock, selectedMention, true)}
+                  >
+                    Find In Paper
+                  </button>
+                )}
+                <button onClick={close} aria-label="Close Structure View">
+                  Close
+                </button>
+              </div>
             )}
           </div>
           {!selected ? (
@@ -500,7 +538,11 @@ export default function PaperReadingRoom({
                       )}
                     </blockquote>
                     <div className={styles.actions}>
-                      <button onClick={() => jump(selectedBlock)}>
+                      <button
+                        onClick={() =>
+                          jump(selectedBlock, selectedMention, true)
+                        }
+                      >
                         Return To Passage
                       </button>
                       <a
@@ -514,8 +556,8 @@ export default function PaperReadingRoom({
                   </>
                 ) : (
                   <p>
-                    This record is linked to the publication. Select a
-                    highlighted reference to see its surrounding passage.
+                    No matching mention was found in the available text. Open
+                    the original publication to locate this structure.
                   </p>
                 )}
               </div>

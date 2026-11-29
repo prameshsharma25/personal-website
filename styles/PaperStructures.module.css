@@ -345,6 +345,7 @@
 }
 .panelHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
   align-items: center;
@@ -682,4 +683,14 @@
   color: #d7c2ff;
   background: #302440;
   margin-top: 0.3rem;
+}
+
+.panelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.explorer .panelActions button {
+  padding: 0.6rem 0.7rem;
+  font-size: 0.75rem;
 }
