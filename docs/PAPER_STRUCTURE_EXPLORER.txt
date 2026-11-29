@@ -7,9 +7,21 @@ and alignment tools operate as before, with alignment and rendering on the devic
 
 HOW IT WORKS
 
-1. Accept a DOI, PubMed ID, doi.org link, or PubMed link.
-2. Resolve metadata through Europe PMC. DOI requests can fall back to Crossref.
+1. Accept a DOI, PubMed ID, PMCID, or a supported paper link.
+   PMC (including legacy NCBI and PDF URLs), PubMed, and Europe PMC links resolve
+   their record IDs. Nature, Science, PNAS, Wiley, Springer, PLOS, ACS, ASM,
+   Taylor & Francis, Royal Society, eLife, bioRxiv, and medRxiv article links
+   resolve their DOI locally. Publisher URLs must contain a supported DOI or
+   article ID pattern. Tracking parameters and fragment anchors are ignored.
+   Preprint version/view suffixes resolve the registered DOI, not a specific
+   preprint version or the later journal article. Arbitrary URLs, shortened links,
+   and opaque publisher links (such as Cell/ScienceDirect PII links) need a DOI
+   or repository ID instead. PDF links identify the article; PDF text is not read.
+2. Resolve metadata through Europe PMC, validating the exact DOI, PMID, or PMCID.
+   DOI requests can fall back to Crossref.
 3. Search RCSB primary citations using DOI or the supported PubMed attribute.
+   PMC records lacking both still allow full text discovery; primary citation
+   matching is explicitly marked unavailable, with no empty archive query sent.
 4. For accessible open access article XML, find explicit PDB archive links and
    canonical PDB DOIs outside the bibliography. Printed PDB DOIs are recognized
    even when the publisher has not made them hyperlinks.
@@ -91,6 +103,23 @@ and deterministic fixtures were both tested; fixtures do not guarantee provider
 uptime. No full article XML is stored in the repository or returned to visitors.
 The P0AFW0 test fixture contains public normalized UniProt/InterPro annotations.
 
+ARTICLE LINK VALIDATION ON NOVEMBER 29, 2026
+
+The exact submitted link https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/
+resolved to “AlphaFold2 fails to predict protein fold switching.”, PMID 35634782,
+DOI 10.1002/pro.4353. Its Wiley DOI page resolved to the same paper. Europe PMC
+marked this record as not open access, so full text was not checked. No primary
+deposits were found.
+Accepting a link does not guarantee accessible full text or linked structures.
+The Europe PMC MED link for 22817892 returned 2LCL. The Nature article link for
+s41467-023-38519-0 returned the four expected references. A versioned medRxiv
+link (10.1101/2022.03.02.22271694v1) resolved its registered preprint DOI.
+
+The updated suite has 25 passing unit tests and 13 passing browser tests,
+including URL normalization, exact PMC identity, malformed/unsupported inputs,
+PMC records without a DOI or PMID, shared links, retry, and viewer initialization.
+A live browser check of the submitted PMC URL also passed on mobile.
+
 REPEAT THE CHECKS
 
 npm test
@@ -101,8 +130,8 @@ node --import tsx scripts/check-paper-structures.ts
 
 The last command makes live public API requests and is intentionally separate
 from deterministic CI tests. It exits nonzero for missing expected matches,
-partial results, or provider outages. Optional DOI/PMID arguments replace its
-default paper set.
+partial results, or provider outages. Optional paper link/DOI/PMID/PMCID arguments
+replace its default paper set.
 
 Provider documentation:
 https://europepmc.org/RestfulWebService

@@ -8,6 +8,7 @@ import {
   PAPER_OPEN_LIMIT,
   PAPER_STRUCTURE_LIMIT,
   paperIdentifier,
+  PAPER_INPUT_MAX_LENGTH,
   paperUrl,
   pdbIdentifier,
   type PaperStructures,
@@ -198,7 +199,10 @@ export default function PaperStructureExplorer() {
         if (!request.current()) return;
       }
       setWorkspace({ key: operation.current, proteins, ids, tour: null });
-      address(result.paper.doi || result.paper.pmid!, ids);
+      address(
+        result.paper.doi || result.paper.pmid || result.paper.pmcid!,
+        ids
+      );
     } catch (e) {
       if (request.current())
         setError(
@@ -336,7 +340,7 @@ export default function PaperStructureExplorer() {
           </p>
         </div>
         <div className={styles.searchFields}>
-          <label htmlFor="paper-id">DOI Or PubMed ID</label>
+          <label htmlFor="paper-id">Paper Link Or Identifier</label>
           <input
             id="paper-id"
             value={query}
@@ -344,11 +348,13 @@ export default function PaperStructureExplorer() {
             placeholder="10.1016/j.cell.2012.05.042"
             autoComplete="off"
             spellCheck={false}
-            maxLength={400}
+            maxLength={PAPER_INPUT_MAX_LENGTH}
             aria-describedby="paper-id-help"
           />
           <p id="paper-id-help">
-            A DOI, PubMed number, or link to either record.
+            Paste a DOI, PubMed ID, PMCID, or an article link. Supports PMC,
+            Europe PMC, Nature, Science, PNAS, Wiley, Springer, PLOS, bioRxiv,
+            and medRxiv.
           </p>
           <div className={styles.actions}>
             <button type="submit" className={styles.primary}>
@@ -431,7 +437,9 @@ export default function PaperStructureExplorer() {
               <strong>
                 {data.checks.primary === 'complete'
                   ? data.totalPrimary
-                  : 'Unavailable'}
+                  : data.checks.primary === 'not_available'
+                    ? 'Not Available'
+                    : 'Unavailable'}
               </strong>
               <span>Primary Citation Matches</span>
             </div>
@@ -482,7 +490,11 @@ export default function PaperStructureExplorer() {
           {(!!data.warnings.length || !!data.unresolved.length) && (
             <button
               type="button"
-              onClick={() => void find(data.paper.doi || data.paper.pmid!)}
+              onClick={() =>
+                void find(
+                  data.paper.doi || data.paper.pmid || data.paper.pmcid!
+                )
+              }
             >
               Retry Paper Lookup
             </button>

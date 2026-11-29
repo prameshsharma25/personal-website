@@ -127,12 +127,91 @@ test.beforeEach(async ({ page }) => {
   await setup(page);
 });
 async function search(page: Page, id = DOI) {
-  await page.getByRole('textbox', { name: 'DOI Or PubMed ID' }).fill(id);
+  await page
+    .getByRole('textbox', { name: 'Paper Link Or Identifier' })
+    .fill(id);
   await page.getByRole('button', { name: 'Find Structures' }).click();
   await expect(
     page.getByRole('article', { name: 'Paper Details' })
   ).toBeVisible();
 }
+test('paper links normalize before lookup and PMC links survive a shared page reload', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  for (const [input, id] of [
+    ['https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/', 'PMC9134877'],
+    ['https://europepmc.org/article/MED/22817892', '22817892'],
+    [
+      'https://www.nature.com/articles/s41467-023-38519-0?utm_source=test',
+      '10.1038/s41467-023-38519-0',
+    ],
+    [
+      'https://www.biorxiv.org/content/10.1101/123456v1.full.pdf',
+      '10.1101/123456',
+    ],
+  ]) {
+    const request = page.waitForRequest(
+      (req) =>
+        req.url().includes('/api/paper-structures?kind=paper') &&
+        new URL(req.url()).searchParams.get('id') === id
+    );
+    await search(page, input);
+    await request;
+    await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(id);
+    await expect(page).toHaveURL(new RegExp(`paper=${encodeURIComponent(id)}`));
+  }
+  await page.goto('/tools/paper-structures?paper=PMC9134877');
+  await expect(
+    page.getByRole('article', { name: 'Paper Details' })
+  ).toBeVisible();
+  await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(
+    'PMC9134877'
+  );
+  await page.reload();
+  await expect(
+    page.getByRole('article', { name: 'Paper Details' })
+  ).toBeVisible();
+  await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(
+    'PMC9134877'
+  );
+});
+test('PMC only results keep a usable source, retry, and viewer share URL', async ({
+  page,
+}) => {
+  await page.route('**/api/paper-structures?kind=paper&*', (route) => {
+    const data = result(['2LCL']);
+    data.paper = { ...data.paper, doi: null, pmid: null, pmcid: 'PMC9134877' };
+    data.checks.primary = 'not_available';
+    data.structures[0].relations = [
+      {
+        kind: 'mentioned',
+        source: 'Europe PMC Full Text Link',
+        url: 'https://europepmc.org/articles/PMC9134877',
+      },
+    ];
+    data.warnings = [
+      'This PMC record has no DOI or PubMed ID for primary citation matching.',
+    ];
+    return route.fulfill({ json: data });
+  });
+  await page.goto('/tools/paper-structures');
+  await search(page, 'PMC9134877');
+  await expect(
+    page.getByRole('link', { name: 'Read The Paper' })
+  ).toHaveAttribute(
+    'href',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/'
+  );
+  const retry = page.waitForRequest(
+    '**/api/paper-structures?kind=paper&id=PMC9134877'
+  );
+  await page.getByRole('button', { name: 'Retry Paper Lookup' }).click();
+  await retry;
+  await page.getByRole('button', { name: 'Open 2LCL In 3D' }).click();
+  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  await expect(page).toHaveURL(/paper=PMC9134877&pdb=2LCL/);
+});
 test('paper discovery opens real coordinates and automatically requests reference annotations', async ({
   page,
 }) => {
@@ -268,13 +347,13 @@ test('an interrupted lookup cannot replace a newer paper and invalid input cance
     await route.fulfill({ json: data }).catch(() => {});
   });
   await page.goto('/tools/paper-structures');
-  await page.getByLabel('DOI Or PubMed ID').fill('123');
+  await page.getByLabel('Paper Link Or Identifier').fill('123');
   const started = page.waitForRequest(
     '**/api/paper-structures?kind=paper&id=123'
   );
   await page.getByRole('button', { name: 'Find Structures' }).click();
   await started;
-  await page.getByLabel('DOI Or PubMed ID').fill('invalid');
+  await page.getByLabel('Paper Link Or Identifier').fill('invalid');
   await page.getByRole('button', { name: 'Find Structures' }).click();
   await expect(page.locator('main [role=alert]')).toContainText('Enter a DOI');
   await search(page);

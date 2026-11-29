@@ -95,19 +95,23 @@ export function createPaperService(request: typeof fetch = fetch) {
     const query =
       input.kind === 'doi'
         ? `DOI:"${input.value}"`
-        : `EXT_ID:${input.value} AND SRC:MED`;
+        : input.kind === 'pmcid'
+          ? `PMCID:${input.value}`
+          : `EXT_ID:${input.value} AND SRC:MED`;
     let failed = false;
     try {
       const data = await json(
-        `https://www.ebi.ac.uk/europepmc/webservices/rest/search?${new URLSearchParams({ query, format: 'json', resultType: 'core', pageSize: '1' })}`
+        `https://www.ebi.ac.uk/europepmc/webservices/rest/search?${new URLSearchParams({ query, format: 'json', resultType: 'core', pageSize: '5' })}`
       );
       if (!Array.isArray(data?.resultList?.result))
         throw new Error('Invalid metadata');
       const match = data.resultList.result.find(
-        (r: { doi?: string; source?: string; id?: string }) =>
+        (r: { doi?: string; pmcid?: string; source?: string; id?: string }) =>
           input.kind === 'doi'
             ? r.doi?.toLowerCase() === input.value
-            : r.source === 'MED' && r.id === input.value
+            : input.kind === 'pmcid'
+              ? r.pmcid?.toUpperCase() === input.value
+              : r.source === 'MED' && r.id === input.value
       );
       if (match && plainText(match.title))
         return {
@@ -175,7 +179,7 @@ export function createPaperService(request: typeof fetch = fetch) {
     throw new PaperRequestError(
       failed
         ? 'Paper metadata is temporarily unavailable. Try this identifier again shortly.'
-        : 'No paper was found for this identifier. Check the DOI or PubMed ID.',
+        : 'No paper was found for this identifier. Check the DOI, PubMed ID, or PMCID.',
       failed ? 502 : 404
     );
   }
@@ -183,11 +187,14 @@ export function createPaperService(request: typeof fetch = fetch) {
     input: ReturnType<typeof paperIdentifier>
   ): Promise<PaperStructures> {
     const paper = await metadata(input);
+    const hasPrimaryIdentifier = Boolean(paper.doi || paper.pmid);
     const [primary, mentions] = await Promise.allSettled([
-      json(
-        'https://search.rcsb.org/rcsbsearch/v2/query',
-        primaryCitationQuery(paper)
-      ),
+      hasPrimaryIdentifier
+        ? json(
+            'https://search.rcsb.org/rcsbsearch/v2/query',
+            primaryCitationQuery(paper)
+          )
+        : Promise.resolve(null),
       paper.pmcid && paper.openAccess
         ? text(
             `https://www.ebi.ac.uk/europepmc/webservices/rest/${paper.pmcid}/fullTextXML`,
@@ -200,9 +207,14 @@ export function createPaperService(request: typeof fetch = fetch) {
     let totalPrimary = 0,
       totalMentioned = 0;
     const checks: PaperStructures['checks'] = {
-      primary: 'complete',
+      primary: hasPrimaryIdentifier ? 'complete' : 'not_available',
       mentions: 'not_available',
     };
+    if (!hasPrimaryIdentifier) {
+      warnings.push(
+        'This PMC record has no DOI or PubMed ID for primary citation matching. Accessible full text links are still checked.'
+      );
+    }
     if (paper.fullTextLookupUnavailable) {
       checks.mentions = 'unavailable';
       warnings.push(

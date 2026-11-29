@@ -19,7 +19,11 @@ export type ArchiveEntry = {
 };
 export const PAPER_STRUCTURE_LIMIT = 60;
 export const PAPER_OPEN_LIMIT = 6;
-export type PaperIdentifier = { kind: 'doi' | 'pmid'; value: string };
+export {
+  paperIdentifier,
+  PAPER_INPUT_MAX_LENGTH,
+  type PaperIdentifier,
+} from './paper-identifiers';
 export type Paper = {
   title: string;
   doi: string | null;
@@ -56,7 +60,7 @@ export type PaperStructures = {
   totalPrimary: number;
   totalMentioned: number;
   checks: {
-    primary: 'complete' | 'unavailable';
+    primary: 'complete' | 'unavailable' | 'not_available';
     mentions: 'complete' | 'unavailable' | 'not_available';
   };
   truncated: boolean;
@@ -64,48 +68,6 @@ export type PaperStructures = {
   warnings: string[];
   retrievedAt: string;
 };
-export function paperIdentifier(input: string): PaperIdentifier {
-  let value = input.trim();
-  if (!value || value.length > 400 || /[\u0000-\u001f\u007f]/.test(value))
-    throw new Error('Enter a DOI or PubMed ID.');
-  if (/^https?:\/\//i.test(value)) {
-    let url: URL;
-    try {
-      url = new URL(value);
-    } catch {
-      throw new Error('Enter a valid DOI or PubMed link.');
-    }
-    if (url.username || url.password || url.port)
-      throw new Error('Enter a DOI or PubMed link.');
-    if (
-      ['doi.org', 'www.doi.org', 'dx.doi.org'].includes(
-        url.hostname.toLowerCase()
-      )
-    ) {
-      try {
-        value = decodeURIComponent(url.pathname.slice(1));
-      } catch {
-        throw new Error('The DOI link is not valid.');
-      }
-    } else if (
-      url.hostname.toLowerCase() === 'pubmed.ncbi.nlm.nih.gov' &&
-      /^\/\d{1,9}\/?$/.test(url.pathname)
-    )
-      value = url.pathname.replace(/\//g, '');
-    else
-      throw new Error(
-        'Use a doi.org or PubMed link, or paste the identifier itself.'
-      );
-  }
-  value = value.replace(/^(?:doi|pmid)\s*:\s*/i, '').trim();
-  if (/^[1-9]\d{0,8}$/.test(value)) return { kind: 'pmid', value };
-  // Literal DOI query only. Quotes and control characters cannot become search syntax.
-  if (/^10\.\d{4,9}\/[^\s<>"\\#?]+$/i.test(value) && value.length <= 200)
-    return { kind: 'doi', value: value.toLowerCase() };
-  throw new Error(
-    'Enter a DOI such as 10.1016/j.cell.2012.05.042 or a numeric PubMed ID.'
-  );
-}
 export function pdbIdentifier(value: string): string | null {
   if (/^[1-9][a-z0-9]{3}$/i.test(value)) return value.toUpperCase();
   if (/^pdb_[a-z0-9]{8}$/i.test(value)) {
@@ -119,7 +81,9 @@ export function pdbIdentifier(value: string): string | null {
 export const paperUrl = (paper: Paper) =>
   paper.doi
     ? `https://doi.org/${encodeURI(paper.doi)}`
-    : `https://pubmed.ncbi.nlm.nih.gov/${paper.pmid}/`;
+    : paper.pmid
+      ? `https://pubmed.ncbi.nlm.nih.gov/${paper.pmid}/`
+      : `https://pmc.ncbi.nlm.nih.gov/articles/${paper.pmcid}/`;
 export function displayPaperAuthor(name: string) {
   if (/^(?:Lauren(?:\s+L\.?)?\s+Porter|Porter\s+LL?\.?)$/i.test(name))
     return 'Dr. Lauren Porter';

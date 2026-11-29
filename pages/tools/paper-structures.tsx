@@ -10,7 +10,7 @@ export default function PaperStructuresPage() {
     <>
       <Seo
         title="Paper To Structure Explorer"
-        description="Find protein structures linked to a research paper by DOI or PubMed ID. Explore PDB coordinates in 3D, compare conformations, and follow a guided RfaH walkthrough."
+        description="Find protein structures linked to a research paper by article link, DOI, PubMed ID, or PMCID. Explore PDB coordinates in 3D, compare conformations, and follow a guided RfaH walkthrough."
         path="/tools/paper-structures"
         breadcrumbs={[
           { name: 'Home', path: '/' },

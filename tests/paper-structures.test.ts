@@ -7,6 +7,7 @@ import {
   primaryCitationQuery,
   normalizeStructure,
   displayPaperAuthor,
+  paperUrl,
   type Paper,
 } from '../lib/paper-structures';
 import {
@@ -137,6 +138,220 @@ test('DOI and PubMed inputs normalize without accepting arbitrary URLs or query 
     'x'.repeat(401),
   ])
     assert.throws(() => paperIdentifier(value));
+});
+test('PMC and Europe PMC links preserve their record type and strip view parameters', () => {
+  for (const value of [
+    'PMC9134877',
+    'pmcid: pmc9134877',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/',
+    'https://pmc.ncbi.nlm.nih.gov/articles/9134877/?report=reader#sec3',
+    'pmc.ncbi.nlm.nih.gov/articles/PMC9134877/',
+    'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9134877/',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/pdf/pro-31-e4353.pdf',
+    'https://europepmc.org/articles/PMC9134877',
+    'https://europepmc.org/article/PMC/PMC9134877',
+    'https://europepmc.org/abstract/PMC/PMC9134877',
+  ])
+    assert.deepEqual(
+      paperIdentifier(value),
+      { kind: 'pmcid', value: 'PMC9134877' },
+      value
+    );
+  for (const value of [
+    'https://europepmc.org/article/MED/22817892',
+    'https://europepmc.org/abstract/MED/22817892?utm_source=test',
+    'https://www.ncbi.nlm.nih.gov/pubmed/22817892',
+  ])
+    assert.deepEqual(paperIdentifier(value), {
+      kind: 'pmid',
+      value: '22817892',
+    });
+});
+test('publisher and preprint URLs resolve their registered DOI without fetching the URL', () => {
+  for (const [url, doi] of [
+    [
+      'https://www.nature.com/articles/s41467-023-38519-0?utm_source=x#Sec1',
+      '10.1038/s41467-023-38519-0',
+    ],
+    [
+      'https://www.nature.com/articles/s41467-023-38519-0.pdf',
+      '10.1038/s41467-023-38519-0',
+    ],
+    [
+      'https://www.science.org/doi/10.1126/science.abb2762',
+      '10.1126/science.abb2762',
+    ],
+    [
+      'https://www.science.org/doi/epdf/10.1126/science.abb2762',
+      '10.1126/science.abb2762',
+    ],
+    [
+      'https://www.pnas.org/doi/full/10.1073/pnas.2019418118',
+      '10.1073/pnas.2019418118',
+    ],
+    [
+      'https://onlinelibrary.wiley.com/doi/10.1002/pro.4353',
+      '10.1002/pro.4353',
+    ],
+    [
+      'https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/pro.4353',
+      '10.1002/pro.4353',
+    ],
+    [
+      'https://currentprotocols.onlinelibrary.wiley.com/doi/10.1002/cpz1.694',
+      '10.1002/cpz1.694',
+    ],
+    [
+      'https://link.springer.com/article/10.1007/s10930-023-10140-1',
+      '10.1007/s10930-023-10140-1',
+    ],
+    [
+      'https://link.springer.com/content/pdf/10.1007%2Fs10930-023-10140-1.pdf',
+      '10.1007/s10930-023-10140-1',
+    ],
+    [
+      'https://bmcbiol.biomedcentral.com/articles/10.1186/s12915-020-00884-2',
+      '10.1186/s12915-020-00884-2',
+    ],
+    [
+      'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0123456',
+      '10.1371/journal.pone.0123456',
+    ],
+    [
+      'https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0123456&type=printable',
+      '10.1371/journal.pone.0123456',
+    ],
+    ['https://pubs.acs.org/doi/abs/10.1021/bi2010387', '10.1021/bi2010387'],
+    [
+      'https://journals.asm.org/doi/10.1128/mbio.00123-24',
+      '10.1128/mbio.00123-24',
+    ],
+    [
+      'https://www.tandfonline.com/doi/full/10.1080/07391102.2021.1883111',
+      '10.1080/07391102.2021.1883111',
+    ],
+    [
+      'https://royalsocietypublishing.org/doi/10.1098/rsif.2020.0575',
+      '10.1098/rsif.2020.0575',
+    ],
+    ['https://elifesciences.org/articles/77742', '10.7554/elife.77742'],
+    [
+      'https://www.biorxiv.org/content/10.1101/2024.03.26.586828v2.full.pdf',
+      '10.1101/2024.03.26.586828',
+    ],
+    [
+      'https://www.biorxiv.org/content/10.1101/123456v1.abstract',
+      '10.1101/123456',
+    ],
+    [
+      'https://www.medrxiv.org/content/10.1101/2022.03.02.22271694v1',
+      '10.1101/2022.03.02.22271694',
+    ],
+  ]) {
+    assert.deepEqual(paperIdentifier(url), { kind: 'doi', value: doi }, url);
+    const trailingSlash = new URL(url);
+    trailingSlash.pathname += '/';
+    assert.deepEqual(
+      paperIdentifier(trailingSlash.href),
+      { kind: 'doi', value: doi },
+      trailingSlash.href
+    );
+  }
+});
+test('lookalike hosts, malformed records, conflicting IDs, and opaque links fail before networking', async () => {
+  const f = fixture();
+  for (const value of [
+    'PMC0',
+    'PMC9134877 OR *',
+    'PMID:PMC9134877',
+    'DOI:22817892',
+    'https://pmc.ncbi.nlm.nih.gov.evil.example/articles/PMC9134877/',
+    'https://evil.example/?id=PMC9134877',
+    'https://user:pass@pmc.ncbi.nlm.nih.gov/articles/PMC9134877/',
+    'https://pmc.ncbi.nlm.nih.gov:1234/articles/PMC9134877/',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/another-paper',
+    'https://europepmc.org/search?query=PMCID:PMC9134877',
+    'https://www.nature.com/articles/%ZZ',
+    'https://www.science.org/doi/10.1234/a%22%20OR%20*',
+    'https://www.science.org/doi/10.1234/a%00',
+    'https://journals.plos.org/plosone/article?id=10.1234/a&id=10.1234/b',
+    'https://journals.plos.org/plosone/article?id=22817892',
+    'https://doi.org/22817892',
+    'https://www.sciencedirect.com/science/article/pii/S0092867412006087',
+    'https://biorxiv.org.evil.example/content/10.1101/123456',
+    'file:///articles/PMC9134877',
+    'http://127.0.0.1/10.1234/a',
+    'https://doi.org/10.1234/x?tracking=' + 'x'.repeat(2048),
+  ])
+    await assert.rejects(
+      f.service.paper(value),
+      (e: unknown) => e instanceof PaperRequestError && e.status === 400,
+      value
+    );
+  assert.deepEqual(f.calls, []);
+});
+test('PMC resolves DOI and PMID before discovery and shares cached work across URL forms', async () => {
+  const f = fixture();
+  const results = await Promise.all([
+    f.service.paper('PMC3430373'),
+    f.service.paper('https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/'),
+    f.service.paper('https://europepmc.org/articles/PMC3430373'),
+  ]);
+  assert.equal(results[0].paper.doi, DOI);
+  assert.equal(results[0].structures[0].id, '2LCL');
+  assert.deepEqual(results[0], results[1]);
+  assert.equal(
+    new URL(f.calls[0]).searchParams.get('query'),
+    'PMCID:PMC3430373'
+  );
+  assert.equal(f.calls.filter((u) => u.includes('/search?')).length, 1);
+});
+test('PMC lookup verifies exact returned identity and preserves not found versus outage', async () => {
+  await assert.rejects(
+    fixture().service.paper('PMC9134877'),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 404
+  );
+  await assert.rejects(
+    fixture({ fail: '/search?' }).service.paper('PMC9134877'),
+    (e: unknown) => e instanceof PaperRequestError && e.status === 502
+  );
+});
+test('PMC articles with no DOI or PMID still check full text without an invalid primary query', async () => {
+  const calls: string[] = [];
+  const service = createPaperService((async (url: string) => {
+    calls.push(url);
+    if (url.includes('/search?'))
+      return response({
+        resultList: {
+          result: [
+            {
+              id: 'PMC9134877',
+              source: 'PMC',
+              pmcid: 'PMC9134877',
+              title: 'PMC only fixture',
+              isOpenAccess: 'Y',
+            },
+          ],
+        },
+      });
+    if (url.endsWith('/fullTextXML'))
+      return new Response(
+        '<article><ext-link href="https://www.rcsb.org/structure/2LCL"/></article>'
+      );
+    if (url.includes('graphql'))
+      return response({ data: { entries: [entry()] } });
+    throw new Error('Unexpected primary query');
+  }) as typeof fetch);
+  const result = await service.paper('PMC9134877');
+  assert.equal(result.checks.primary, 'not_available');
+  assert.equal(result.checks.mentions, 'complete');
+  assert.equal(result.structures[0].id, '2LCL');
+  assert.equal(result.structures[0].relations[0].kind, 'mentioned');
+  assert.equal(
+    paperUrl(result.paper),
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/'
+  );
+  assert.ok(!calls.some((url) => url.includes('search.rcsb')));
 });
 test('archive IDs normalize case and extended legacy IDs', () => {
   assert.equal(pdbIdentifier('2lcl'), '2LCL');

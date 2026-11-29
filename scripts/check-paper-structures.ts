@@ -1,5 +1,5 @@
 /** Optional live integration check. Public providers only; no account keys needed.
- * Run: node --import tsx scripts/check-paper-structures.ts [DOI or PMID ...]
+ * Run: node --import tsx scripts/check-paper-structures.ts [paper link, DOI, PMID, or PMCID ...]
  * Timeouts and partial results fail this check instead of reporting a false zero.
  */
 import { createPaperService } from '../lib/paper-structures-server';
