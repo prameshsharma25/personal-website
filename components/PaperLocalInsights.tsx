@@ -18,21 +18,39 @@ import type { PaperBlock } from '../lib/paper-reader-types';
 import type { PaperStructure } from '../lib/paper-structures';
 import type { ReferenceProtein, Residue } from '../lib/protein-annotations';
 import styles from '../styles/PaperStructures.module.css';
+import {
+  insightCacheKey,
+  insightExcerpt,
+  paperInsightsCache,
+} from '../lib/paper-insights-cache';
 
 type Phase = 'idle' | 'loading' | 'analyzing';
+export type InsightActivity =
+  | 'idle'
+  | 'loading'
+  | 'analyzing'
+  | 'ready'
+  | 'cached'
+  | 'error';
 export default function PaperLocalInsights({
+  paperId,
   input,
   structure,
   blocks,
   initialBlock,
+  mentionStart,
+  onActivity,
   active,
   onHighlight,
   onPassage,
 }: {
+  paperId: string;
   input: PaperProteinInput;
   structure: PaperStructure;
   blocks: PaperBlock[];
   initialBlock?: PaperBlock;
+  mentionStart?: number;
+  onActivity: (activity: InsightActivity) => void;
   active: boolean;
   onHighlight: (residues: Residue[]) => void;
   onPassage: (block: PaperBlock) => void;
@@ -42,10 +60,14 @@ export default function PaperLocalInsights({
     [blocks]
   );
   const [blockId, setBlockId] = useState(
-    initialBlock?.id || passages[0]?.id || ''
+    initialBlock?.id ||
+      passages.find((b) => b.mentions.some((m) => m.id === structure.id))?.id ||
+      ''
   );
   const block = passages.find((b) => b.id === blockId);
-  const [passage, setPassage] = useState(block?.text || '');
+  const [passage, setPassage] = useState(() =>
+    insightExcerpt(block, structure.id, mentionStart)
+  );
   const chains = useMemo(
     () => paperAnnotationChains(input, structure),
     [input, structure]
@@ -75,6 +97,11 @@ export default function PaperLocalInsights({
   const [referenceRetry, setReferenceRetry] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [metrics, setMetrics] = useState('');
+  const [cacheNote, setCacheNote] = useState('');
+  const [fromCache, setFromCache] = useState(false);
+  const cacheKey = insightCacheKey(paperId, structure.id, passage);
+  const activityCallback = useRef(onActivity);
+  activityCallback.current = onActivity;
   const worker = useRef<Worker | null>(null),
     ready = useRef(false),
     sequence = useRef(0);
@@ -101,9 +128,24 @@ export default function PaperLocalInsights({
     setElapsed(0);
     setRuntimeNote('');
     setProcessor(null);
+    setCacheNote('');
+    setFromCache(false);
     highlight.current([]);
   }
   useEffect(() => () => dispose(), []);
+  useEffect(() => {
+    activityCallback.current(
+      phase !== 'idle'
+        ? phase
+        : error
+          ? 'error'
+          : proposals
+            ? fromCache
+              ? 'cached'
+              : 'ready'
+            : 'idle'
+    );
+  }, [phase, error, proposals, fromCache]);
   useEffect(() => {
     if (!active) setSelected(null);
   }, [active]);
@@ -189,14 +231,31 @@ export default function PaperLocalInsights({
     ]
   );
 
-  function analyze() {
+  function analyze(force = false) {
     if (!validPassage || phase !== 'idle') return;
     setEnabled(true);
     setError('');
     setProposals(null);
     setSelected(null);
     setMetrics('');
+    setCacheNote('');
+    setFromCache(false);
     highlight.current([]);
+    if (!force) {
+      const cached = paperInsightsCache.get(cacheKey);
+      if (cached) {
+        setProposals(parseMentions(cached.text, passage));
+        setFromCache(true);
+        setStatus('Cached Insights Ready');
+        setCacheNote(
+          cached.persistent ? 'Cached On This Device' : 'Cached For This Tab'
+        );
+        setMetrics(
+          `${cached.runtime === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${cached.seconds.toFixed(1)} Seconds · Previous Analysis`
+        );
+        return;
+      }
+    }
     function startAttempt(mode: 'auto' | 'wasm-cpu', isFallback = false) {
       if (!worker.current) {
         activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
@@ -261,7 +320,12 @@ export default function PaperLocalInsights({
             : 'Reading The Passage On Your Device…'
         );
         watchdog(outputRetried ? 360000 : 180000);
-        current.postMessage({ type: 'infer', id: inferenceRequest, passage, maxTokens });
+        current.postMessage({
+          type: 'infer',
+          id: inferenceRequest,
+          passage,
+          maxTokens,
+        });
       }
       current.onerror = () =>
         fail(
@@ -292,7 +356,8 @@ export default function PaperLocalInsights({
           if (timeout.current) clearTimeout(timeout.current);
           timeout.current = null;
           const duration = Number(data.wallMs);
-          if (Number.isFinite(duration) && duration >= 0) inferenceMs += duration;
+          if (Number.isFinite(duration) && duration >= 0)
+            inferenceMs += duration;
           if (data.finishReason === 'length') {
             if (!outputRetried) {
               outputRetried = true;
@@ -311,6 +376,17 @@ export default function PaperLocalInsights({
           try {
             const parsed = parseMentions(data.text, passage);
             setProposals(parsed);
+            const persistent = paperInsightsCache.set({
+              key: cacheKey,
+              text: data.text,
+              runtime: activeRuntime.current!,
+              seconds: inferenceMs / 1000,
+            });
+            setCacheNote(
+              persistent
+                ? 'Saved On This Device'
+                : 'Cached For This Tab. Browser Storage Is Unavailable.'
+            );
             setStatus('Analysis Complete');
             setPhase('idle');
             setMetrics(
@@ -346,14 +422,29 @@ export default function PaperLocalInsights({
     startAttempt('auto');
   }
 
+  useEffect(() => {
+    // Defer a tick so React's development effect replay cannot start two models.
+    // This component is keyed to the selected protein and passage by the reader.
+    const timer = setTimeout(() => analyze(), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const processorName = processor === 'webllm-gpu' ? 'GPU' : 'CPU';
   const processorState = !processor
-    ? phase === 'loading' ? 'detecting' : 'standby'
-    : phase === 'analyzing' ? 'active'
-      : phase === 'loading' ? 'loading' : 'ready';
+    ? phase === 'loading'
+      ? 'detecting'
+      : 'standby'
+    : phase === 'analyzing'
+      ? 'active'
+      : phase === 'loading'
+        ? 'loading'
+        : 'ready';
   const processorLabel = processor
     ? `${processorName} ${processorState === 'active' ? 'Active' : processorState === 'loading' ? 'Loading' : 'Ready'}`
-    : processorState === 'detecting' ? 'Detecting Processor' : 'Processor Standby';
+    : processorState === 'detecting'
+      ? 'Detecting Processor'
+      : 'Processor Standby';
 
   return (
     <section
@@ -391,218 +482,248 @@ export default function PaperLocalInsights({
               ? runtimeNote || `Using ${processorName} On This Device`
               : processorState === 'detecting'
                 ? 'Checking For A Compatible GPU'
-                : 'Selected When You Analyze A Passage'}
+                : fromCache
+                  ? 'Cached Results. No Model Is Running.'
+                  : 'No Model Is Running'}
           </p>
         </div>
       </div>
-      <details>
-        <summary>Map A Passage To This Structure</summary>
-        <div className={styles.insightsControls}>
-          <p className={styles.caption}>
-            Find explicit residue positions, substitutions, and named terminal
-            domains. Suggestions describe the text; they do not predict binding
-            pockets.
+      <div className={styles.insightsControls}>
+        <p className={styles.caption}>
+          Find explicit residue positions, substitutions, and named terminal
+          domains. Suggestions describe the text; they do not predict binding
+          pockets.
+        </p>
+        <label>
+          Passage To Analyze
+          <select
+            value={blockId}
+            onChange={(e) => {
+              reset();
+              setBlockId(e.target.value);
+              setPassage(
+                insightExcerpt(
+                  passages.find((b) => b.id === e.target.value),
+                  structure.id
+                )
+              );
+            }}
+          >
+            <option value="" disabled>
+              Select A Passage
+            </option>
+            {passages.map((b, i) => (
+              <option key={b.id} value={b.id}>
+                {i + 1}. {b.section} · {b.text.slice(0, 65)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Passage Excerpt
+          <textarea
+            rows={5}
+            value={passage}
+            onChange={(e) => {
+              reset();
+              setPassage(e.target.value);
+            }}
+          />
+        </label>
+        <p className={styles.caption}>
+          Use up to 3,000 characters from the selected passage. You can shorten
+          it to a continuous excerpt.
+        </p>
+        {!validPassage && (
+          <p className={styles.annotationNotice}>
+            Choose a nonempty, exact excerpt of up to 3,000 characters from this
+            passage.
           </p>
-          <label>
-            Passage To Analyze
-            <select
-              value={blockId}
-              onChange={(e) => {
-                reset();
-                setBlockId(e.target.value);
-                setPassage(
-                  passages.find((b) => b.id === e.target.value)?.text || ''
-                );
-              }}
-            >
-              {passages.map((b, i) => (
-                <option key={b.id} value={b.id}>
-                  {i + 1}. {b.section} · {b.text.slice(0, 65)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Passage Excerpt
-            <textarea
-              rows={5}
-              value={passage}
-              onChange={(e) => {
-                reset();
-                setPassage(e.target.value);
-              }}
-            />
-          </label>
-          <p className={styles.caption}>
-            Use up to 3,000 characters from the selected passage. You can
-            shorten it to a continuous excerpt.
-          </p>
-          {!validPassage && (
-            <p className={styles.annotationNotice}>
-              Choose a nonempty, exact excerpt of up to 3,000 characters from
-              this passage.
-            </p>
-          )}
-          <p className={styles.caption}>
-            Runs on your device. The first use downloads several hundred MB of
-            model files, which your browser may cache. If GPU processing is
-            unavailable or fails, analysis continues on CPU automatically. CPU
-            analysis is slower. Passage text is not sent to an AI service.
-          </p>
-          <div className={styles.actions}>
+        )}
+        <p className={styles.caption}>
+          Starts in the background when you open a protein. Runs on your device.
+          The first use downloads several hundred MB of model files, which your
+          browser may cache. If GPU processing is unavailable or fails, analysis
+          continues on CPU automatically. CPU analysis is slower. Passage text
+          is not sent to an AI service. Completed results are cached on this
+          device for up to seven days.
+        </p>
+        <div className={styles.actions}>
+          <button
+            onClick={() => analyze(!!proposals)}
+            disabled={!validPassage || phase !== 'idle'}
+          >
+            {phase === 'idle'
+              ? proposals
+                ? 'Reanalyze Passage'
+                : 'Analyze Passage'
+              : phase === 'loading'
+                ? 'Loading Model…'
+                : 'Analyzing…'}
+          </button>
+          {(phase !== 'idle' || ready.current) && (
             <button
-              onClick={analyze}
-              disabled={!validPassage || phase !== 'idle'}
+              onClick={() => {
+                dispose();
+                setProcessor(null);
+                setRuntimeNote('');
+                setPhase('idle');
+                setStatus('Model Stopped And Unloaded');
+              }}
             >
-              {phase === 'idle'
-                ? 'Analyze Passage'
-                : phase === 'loading'
-                  ? 'Loading Model…'
-                  : 'Analyzing…'}
+              {phase === 'idle' ? 'Unload Model' : 'Cancel Analysis'}
             </button>
-            {(phase !== 'idle' || ready.current) && (
-              <button
-                onClick={() => {
-                  dispose();
-                  setProcessor(null);
-                  setRuntimeNote('');
-                  setPhase('idle');
-                  setStatus('Model Stopped And Unloaded');
+          )}
+          {proposals && phase === 'idle' && (
+            <button
+              onClick={() => {
+                const removed = paperInsightsCache.remove(cacheKey);
+                setProposals(null);
+                setSelected(null);
+                setCacheNote('');
+                setFromCache(false);
+                setMetrics('');
+                setStatus(
+                  removed
+                    ? 'Cached Result Cleared'
+                    : 'Cleared For This Tab. Browser Storage Could Not Be Updated.'
+                );
+                highlight.current([]);
+              }}
+            >
+              Clear Cached Result
+            </button>
+          )}
+        </div>
+        {status && (
+          <p
+            role="status"
+            className={phase !== 'idle' ? styles.status : styles.caption}
+          >
+            {phase !== 'idle' && (
+              <span className={styles.loadingDial} aria-hidden="true" />
+            )}
+            {status}
+            {phase !== 'idle' && ` · ${elapsed}s`}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={styles.annotationNotice}>
+            {error}
+          </p>
+        )}
+        {metrics && <p className={styles.caption}>{metrics}</p>}
+        {cacheNote && <p className={styles.caption}>{cacheNote}</p>}
+        {proposals && (
+          <>
+            <label>
+              Highlight Chain
+              <select
+                value={chainId}
+                onChange={(e) => {
+                  setChainId(e.target.value);
+                  setChosenAccession('');
+                  setSelected(null);
+                  highlight.current([]);
                 }}
               >
-                {phase === 'idle' ? 'Unload Model' : 'Cancel Analysis'}
-              </button>
-            )}
-          </div>
-          {status && (
-            <p
-              role="status"
-              className={phase !== 'idle' ? styles.status : styles.caption}
-            >
-              {phase !== 'idle' && (
-                <span className={styles.loadingDial} aria-hidden="true" />
-              )}
-              {status}
-              {phase !== 'idle' && ` · ${elapsed}s`}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className={styles.annotationNotice}>
-              {error}
-            </p>
-          )}
-          {metrics && <p className={styles.caption}>{metrics}</p>}
-          {proposals && (
-            <>
+                {chains.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Chain {c.id || '(Unnamed)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!!chain?.accessions.length && (
               <label>
-                Highlight Chain
+                Mapping Reference
                 <select
-                  value={chainId}
+                  value={accession}
                   onChange={(e) => {
-                    setChainId(e.target.value);
-                    setChosenAccession('');
+                    setChosenAccession(e.target.value);
                     setSelected(null);
                     highlight.current([]);
                   }}
                 >
-                  {chains.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      Chain {c.id || '(Unnamed)'}
-                    </option>
+                  {chain.accessions.map((id) => (
+                    <option key={id}>{id}</option>
                   ))}
                 </select>
               </label>
-              {!!chain?.accessions.length && (
-                <label>
-                  Mapping Reference
-                  <select
-                    value={accession}
-                    onChange={(e) => {
-                      setChosenAccession(e.target.value);
-                      setSelected(null);
-                      highlight.current([]);
+            )}
+            <label>
+              Residue Numbering In The Passage
+              <select
+                value={numbering}
+                onChange={(e) => {
+                  setNumbering(e.target.value as 'reference' | 'author');
+                  setSelected(null);
+                  highlight.current([]);
+                }}
+              >
+                <option value="reference">UniProt Reference Positions</option>
+                <option value="author">PDB Author Residue Numbers</option>
+              </select>
+            </label>
+            <p className={styles.caption}>
+              Check that the paper uses this numbering system and describes this
+              protein and variant. A mapped position does not confirm the
+              biological claim.
+            </p>
+            {referenceStatus && <p role="status">{referenceStatus}</p>}
+            {referenceStatus.startsWith('Reference Loading Failed') && (
+              <button onClick={() => setReferenceRetry((n) => n + 1)}>
+                Retry Mapping Reference
+              </button>
+            )}
+            {!proposals.length && (
+              <p>
+                No explicit sites were extracted. The model may have missed
+                sites; this is not evidence that the passage contains none.
+              </p>
+            )}
+            {results?.map(({ proposal, mapping }, i) => (
+              <div
+                key={i}
+                className={styles.insightResult}
+                data-active={active && selected === i}
+              >
+                <strong>
+                  {proposal.protein} · {proposal.site}
+                </strong>
+                <blockquote>{proposal.evidence}</blockquote>
+                <p>{mapping.reason}</p>
+                {!!mapping.missing && (
+                  <p>{mapping.missing} Positions Missing From This Model</p>
+                )}
+                <div className={styles.actions}>
+                  <button
+                    disabled={!mapping.residues.length}
+                    aria-pressed={active && selected === i}
+                    onClick={() => {
+                      const next = active && selected === i ? null : i;
+                      setSelected(next);
+                      onHighlight(next === null ? [] : mapping.residues);
                     }}
                   >
-                    {chain.accessions.map((id) => (
-                      <option key={id}>{id}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label>
-                Residue Numbering In The Passage
-                <select
-                  value={numbering}
-                  onChange={(e) => {
-                    setNumbering(e.target.value as 'reference' | 'author');
-                    setSelected(null);
-                    highlight.current([]);
-                  }}
-                >
-                  <option value="reference">UniProt Reference Positions</option>
-                  <option value="author">PDB Author Residue Numbers</option>
-                </select>
-              </label>
-              <p className={styles.caption}>
-                Check that the paper uses this numbering system and describes
-                this protein and variant. A mapped position does not confirm the
-                biological claim.
-              </p>
-              {referenceStatus && <p role="status">{referenceStatus}</p>}
-              {referenceStatus.startsWith('Reference Loading Failed') && (
-                <button onClick={() => setReferenceRetry((n) => n + 1)}>
-                  Retry Mapping Reference
-                </button>
-              )}
-              {!proposals.length && (
-                <p>
-                  No explicit sites were extracted. The model may have missed
-                  sites; this is not evidence that the passage contains none.
-                </p>
-              )}
-              {results?.map(({ proposal, mapping }, i) => (
-                <div
-                  key={i}
-                  className={styles.insightResult}
-                  data-active={active && selected === i}
-                >
-                  <strong>
-                    {proposal.protein} · {proposal.site}
-                  </strong>
-                  <blockquote>{proposal.evidence}</blockquote>
-                  <p>{mapping.reason}</p>
-                  {!!mapping.missing && (
-                    <p>{mapping.missing} Positions Missing From This Model</p>
-                  )}
-                  <div className={styles.actions}>
-                    <button
-                      disabled={!mapping.residues.length}
-                      aria-pressed={active && selected === i}
-                      onClick={() => {
-                        const next = active && selected === i ? null : i;
-                        setSelected(next);
-                        onHighlight(next === null ? [] : mapping.residues);
-                      }}
-                    >
-                      {active && selected === i
-                        ? 'Clear Highlight'
-                        : `Highlight ${mapping.residues.length || ''} Residues`.replace(
-                            '  ',
-                            ' '
-                          )}
+                    {active && selected === i
+                      ? 'Clear Highlight'
+                      : `Highlight ${mapping.residues.length || ''} Residues`.replace(
+                          '  ',
+                          ' '
+                        )}
+                  </button>
+                  {block && (
+                    <button onClick={() => onPassage(block)}>
+                      Read Supporting Passage
                     </button>
-                    {block && (
-                      <button onClick={() => onPassage(block)}>
-                        Read Supporting Passage
-                      </button>
-                    )}
-                  </div>
+                  )}
                 </div>
-              ))}
-            </>
-          )}
-        </div>
-      </details>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
     </section>
   );
 }

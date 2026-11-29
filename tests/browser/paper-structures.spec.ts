@@ -147,6 +147,25 @@ async function setup(page: Page) {
   });
 }
 test.beforeEach(async ({ page }) => {
+  // Reader tests must not download real model weights when opening a structure.
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    class EmptyInsightsWorker {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      stopped = false;
+      terminate() { this.stopped = true; }
+      postMessage(data: { type: string; id?: string }) {
+        setTimeout(() => {
+          if (this.stopped) return;
+          if (data.type === 'load') this.onmessage?.({ data: { type: 'loaded', runtime: 'wasm-cpu' } });
+          else this.onmessage?.({ data: { type: 'result', id: data.id, text: '{"mentions":[]}', finishReason: 'stop', wallMs: 1 } });
+        }, 10);
+      }
+    }
+    window.Worker = function(url: string | URL, options?: WorkerOptions) {
+      return String(url).includes('/vendor/paper-ai/') ? new EmptyInsightsWorker() : new NativeWorker(url, options);
+    } as unknown as typeof Worker;
+  });
   await setup(page);
 });
 async function read(page: Page, id = DOI) {
@@ -318,7 +337,7 @@ test('refresh drops a removed structure without restoring a stale passage', asyn
   await expect(page.getByRole('region', { name: 'Interactive Publication Viewer', exact: true }).getByRole('alert')).toHaveCount(0);
 });
 
-async function setupInsights(page: Page, scenario = 'success', controlled = false) {
+async function setupInsights(page: Page, scenario = 'success', controlled = false, openTab = true) {
   await page.addInitScript(
     ({ scenario, controlled }) => {
       const NativeWorker = window.Worker;
@@ -478,6 +497,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
       ],
     },
   ];
+  if (scenario === 'multi') value.structures.push({ ...value.structures[0], id: '2OUG' });
   value.reading!.blocks[1].text = 'Lysozyme residue 53 is discussed in 2LCL.';
   value.reading!.blocks[1].mentions = [
     { id: '2LCL', start: 35, end: 39, evidence: 'verified_id' },
@@ -492,9 +512,9 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
         params.get('kind') === 'paper'
           ? value
           : {
-              id: '2LCL',
+              id: params.get('id')!,
               text: cif(
-                '2LCL',
+                params.get('id')!,
                 fs.readFileSync(
                   'public/tools/protein-annotations/1LYZ.pdb',
                   'utf8'
@@ -516,33 +536,21 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
   const insights = page.getByRole('region', {
     name: 'Experimental Paper Insights',
   });
-  await expect(
-    insights.getByText('Experimental', { exact: true })
-  ).toBeVisible();
-  await insights
-    .getByText('Map A Passage To This Structure', { exact: true })
-    .click();
+  if (openTab) {
+    await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+    await expect(insights.getByText('Experimental', { exact: true })).toBeVisible();
+  }
   return insights;
 }
 
-test('local insights load only on demand and highlights require an explicit click', async ({
+test('local insights start in the background and highlights require an explicit click', async ({
   page,
 }) => {
   const insights = await setupInsights(page);
   await expect(
     insights.getByText(/AI suggestions may be incomplete or inaccurate/)
   ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () =>
-        (window as unknown as { insightsLog: { started: number } }).insightsLog
-          .started
-    )
-  ).toBe(0);
   await expect(insights.getByLabel('Processing Mode')).toHaveCount(0);
-  await insights
-    .getByRole('button', { name: 'Analyze Passage', exact: true })
-    .click();
   await expect(
     insights.getByRole('button', { name: 'Highlight 1 Residues' })
   ).toBeEnabled();
@@ -558,11 +566,13 @@ test('local insights load only on demand and highlights require an explicit clic
   await expect(
     insights.getByRole('button', { name: 'Clear Highlight' })
   ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Annotations', exact: true }).click();
   const reference = page.getByRole('region', { name: 'Structure Annotations' });
   await reference
     .getByRole('button', { name: /UniProt · Active site/ })
     .first()
     .click();
+  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
   await expect(
     insights.getByRole('button', { name: 'Highlight 1 Residues' })
   ).toHaveAttribute('aria-pressed', 'false');
@@ -586,10 +596,112 @@ const insightsLog = (page: Page) =>
 const advanceInsights = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
 
+test('companion tabs keep inference running behind annotations and support keyboard navigation', async ({ page }) => {
+  const insights = await setupInsights(page, 'success', true, false);
+  const annotations = page.getByRole('tab', { name: 'Annotations', exact: true });
+  const experimental = page.getByRole('tab', { name: 'Experimental Insights', exact: true });
+  await expect(annotations).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('region', { name: 'Structure Annotations' })).toBeVisible();
+  await expect(insights).toBeHidden();
+  expect((await insightsLog(page)).started).toBe(1);
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await expect(experimental).toContainText('Analyzing');
+  await annotations.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(experimental).toBeFocused();
+  await expect(insights).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(annotations).toBeFocused();
+  await advanceInsights(page);
+  await expect(experimental).toContainText('Ready');
+  expect((await insightsLog(page)).inferences).toHaveLength(1);
+  expect((await insightsLog(page)).stopped).toBe(0);
+  await page.keyboard.press('End');
+  await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute('data-highlighted-residues', '0');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole('tablist', { name: 'Structure Details' }).scrollIntoViewIfNeeded();
+    const bounds = await page.getByRole('tablist', { name: 'Structure Details' }).boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+    await companion(page).screenshot({ path: `.local/insights-tabs-${width}.png` });
+  }
+});
+
+test('completed insights persist through closing, reopening and reloading without starting a model', async ({ page }) => {
+  let insights = await setupInsights(page);
+  await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
+  await expect(insights.getByText('Saved On This Device', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Close Structure View' }).click();
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.getByRole('tab', { name: 'Experimental Insights', exact: true })).toContainText('Cached');
+  expect((await insightsLog(page)).started).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Experimental Insights', exact: true })).toContainText('Cached');
+  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+  insights = page.getByRole('region', { name: 'Experimental Paper Insights' });
+  await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
+  await expect(insights.getByText('Processor Standby', { exact: true })).toBeVisible();
+  expect((await insightsLog(page)).started).toBe(0);
+  await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute('data-highlighted-residues', '0');
+  await insights.getByRole('button', { name: 'Reanalyze Passage', exact: true }).click();
+  await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
+  expect((await insightsLog(page)).started).toBe(1);
+  await insights.getByRole('button', { name: 'Clear Cached Result', exact: true }).click();
+  await expect(insights.getByText('Cached Result Cleared', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('paper-insights-results-v1'))).toBeNull();
+});
+
+test('switching proteins cancels stale inference and keeps their caches separate', async ({ page }) => {
+  const insights = await setupInsights(page, 'multi', true);
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await passage(page, 'passage-3').getByRole('button', { name: 'View 2OUG In 3D' }).click();
+  await expect(page.getByRole('heading', { name: 'PDB 2OUG', exact: true })).toBeVisible();
+  await expect.poll(async () => (await insightsLog(page)).started).toBe(2);
+  await advanceInsights(page); // Old protein's reply arrives after termination.
+  await expect(insights.getByText('Analysis Complete', { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('paper-insights-results-v1'))).toBeNull();
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect.poll(async () => (await insightsLog(page)).started).toBe(3);
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await advanceInsights(page);
+  await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
+  await passage(page, 'passage-3').getByRole('button', { name: 'View 2OUG In 3D' }).click();
+  await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
+  expect((await insightsLog(page)).started).toBe(3);
+  const keys = await page.evaluate(() => JSON.parse(localStorage.getItem('paper-insights-results-v1')!).map((entry: {key:string}) => JSON.parse(entry.key)[2]));
+  expect(keys.sort()).toEqual(['2LCL', '2OUG']);
+});
+
+test('blocked browser storage falls back to cached results for the current tab', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'paper-insights-results-v1') throw new DOMException('Full', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  const insights = await setupInsights(page);
+  await expect(insights.getByText('Cached For This Tab. Browser Storage Is Unavailable.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close Structure View' }).click();
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
+  await expect(insights.getByText('Cached For This Tab', { exact: true })).toBeVisible();
+  expect((await insightsLog(page)).started).toBe(1);
+});
+
 for (const scenario of ['truncated-gpu', 'truncated-cpu', 'truncated-late', 'truncated-exhausted', 'truncated-cancel']) {
   test(`incomplete response recovery handles ${scenario} without changing processors`, async ({ page }) => {
     const insights = await setupInsights(page, scenario, true);
-    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
     await advanceInsights(page); // Detection
     await advanceInsights(page); // Model ready
     await advanceInsights(page); // First response is cut short
@@ -624,8 +736,6 @@ for (const scenario of ['success', 'no-gpu', 'gpu-load-failure']) {
   test(`processor dial follows detection, activity and cancellation for ${scenario}`, async ({ page }) => {
     const insights = await setupInsights(page, scenario, true);
     const dial = insights.getByRole('status', { name: 'Local Processor', exact: true });
-    await expect(dial).toContainText('Processor Standby');
-    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
     await expect(dial).toContainText('Detecting Processor');
     await advanceInsights(page);
     await expect(dial).toContainText(`${scenario === 'no-gpu' ? 'CPU' : 'GPU'} Loading`);
@@ -655,7 +765,7 @@ for (const scenario of ['success', 'no-gpu', 'gpu-load-failure']) {
     await advanceInsights(page);
     await expect(dial).toContainText(`${device} Ready`);
     await expect(dial).toHaveAttribute('data-state', 'ready');
-    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
+    await insights.getByRole('button', { name: 'Reanalyze Passage', exact: true }).click();
     await expect(dial).toContainText(`${device} Active`);
     await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
     await expect(dial).toContainText('Processor Standby');
@@ -675,9 +785,7 @@ for (const scenario of [
     page,
   }) => {
     const insights = await setupInsights(page, scenario);
-    await insights
-      .getByRole('button', { name: 'Analyze Passage', exact: true })
-      .click();
+
     await expect(
       insights.getByText('Analysis Complete', { exact: true })
     ).toBeVisible();
@@ -697,7 +805,7 @@ for (const scenario of [
         insights.getByText(/Automatically switching to CPU/)
       ).toBeVisible();
     await insights
-      .getByRole('button', { name: 'Analyze Passage', exact: true })
+      .getByRole('button', { name: 'Reanalyze Passage', exact: true })
       .click();
     await expect(
       insights.getByRole('button', { name: 'Highlight 1 Residues' })
@@ -713,9 +821,7 @@ for (const scenario of [
 
 test('both runtimes failing stops after one CPU retry', async ({ page }) => {
   const insights = await setupInsights(page, 'error');
-  await insights
-    .getByRole('button', { name: 'Analyze Passage', exact: true })
-    .click();
+
   await expect(insights.getByRole('alert')).toHaveText(
     'Model initialization failed.'
   );
@@ -732,9 +838,7 @@ test('cancel during automatic CPU fallback ignores results from both workers', a
   page,
 }) => {
   const insights = await setupInsights(page, 'cancel-fallback');
-  await insights
-    .getByRole('button', { name: 'Analyze Passage', exact: true })
-    .click();
+
   await expect(
     insights.getByText(/Automatically switching to CPU/)
   ).toBeVisible();
@@ -754,9 +858,7 @@ test('changing excerpts cancels inference and ignores late results', async ({
   page,
 }) => {
   const insights = await setupInsights(page, 'late');
-  await insights
-    .getByRole('button', { name: 'Analyze Passage', exact: true })
-    .click();
+
   await expect(
     insights.getByRole('button', { name: 'Cancel Analysis' })
   ).toBeVisible();
@@ -778,9 +880,7 @@ test('cancel and closing the structure release the model worker', async ({
   page,
 }) => {
   const insights = await setupInsights(page, 'late');
-  await insights
-    .getByRole('button', { name: 'Analyze Passage', exact: true })
-    .click();
+
   await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
   await page.waitForTimeout(1100);
   await expect(
@@ -805,9 +905,7 @@ for (const scenario of ['unsupported', 'site-label', 'empty', 'malformed', 'erro
     page,
   }) => {
     const insights = await setupInsights(page, scenario);
-    await insights
-      .getByRole('button', { name: 'Analyze Passage', exact: true })
-      .click();
+
     if (scenario === 'unsupported')
       await expect(
         insights.getByRole('button', { name: 'Highlight Residues' })
@@ -828,7 +926,7 @@ for (const scenario of ['unsupported', 'site-label', 'empty', 'malformed', 'erro
       '0'
     );
     await expect(
-      insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+      insights.getByRole('button', { name: /^(Reanalyze|Analyze) Passage$/, exact: true })
     ).toBeEnabled();
   });
 }
@@ -1232,7 +1330,7 @@ test('annotations load automatically and highlight correctly numbered residues w
   await annotationsSetup(page);
   await watchViewer(page);
   await openAnnotated(page);
-  await page.getByRole('button', { name: 'Explore Annotations' }).click();
+  await page.getByRole('tab', { name: 'Annotations', exact: true }).click();
   await expect(activeSite(page)).toBeVisible();
   const camera = await page.evaluate(() =>
     (window as any).paperScene.getView()

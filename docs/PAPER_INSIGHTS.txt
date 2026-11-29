@@ -1,18 +1,41 @@
 Experimental Paper Insights
 
-The publication reader includes an opt-in panel below the selected structure’s
-paper passage. Open Map A Passage To This Structure, choose a passage or exact
-excerpt, then Analyze Passage. Processing is selected automatically. The model
-is not downloaded until that action. The visible Experimental notice explains that suggestions
-can be incomplete or inaccurate.
+The structure card has Annotations and Experimental Insights tabs. Database
+annotations are the default view. Opening a protein with a matching paper passage
+starts insight extraction in the background after its coordinates load. The tab
+shows Loading, Analyzing, Ready, Cached or Needs Review. Both panels remain mounted
+when switching tabs, so analysis and reference requests continue. Arrow keys,
+Home and End move between tabs. Highlights are cleared when switching tabs and
+are never applied automatically.
+
+The initial excerpt is the exact selected passage, or a continuous excerpt of up
+to 3,000 characters around the clicked reference for longer passages. A structure
+without a matching passage does not analyze an unrelated opening paragraph. Users
+can choose another passage or edit an exact excerpt, then Analyze Passage. Editing
+cancels unfinished work. The visible Experimental notice explains that suggestions
+can be incomplete or inaccurate. Closing the card, changing the selected protein
+or passage, or leaving the reader terminates its worker. Only the selected card
+runs inference; background work never accumulates across multiple proteins.
+
+Successful validated extractions, including empty results, are cached locally.
+The key includes the extraction version, paper identity, structure ID and exact
+excerpt. Up to ten results are retained for seven days, with oldest unused entries
+evicted. Entries are validated before reuse. Incomplete JSON, unsupported sites,
+cancelled work and failures are never saved. Coordinates, resolved residue mappings
+and active highlights are not stored. Mapping is recalculated from the current
+structure and reference. Cache hits require no model load or GPU detection and are
+labeled Cached; the processor dial remains at Standby until a model actually runs.
+Reanalyze Passage bypasses the cache. Clear Cached Result removes the current result
+without deleting other site data. Quota or storage-access failures fall back to a
+bounded cache in memory and show that the result is only cached for this tab.
 
 A compatible hardware WebGPU adapter with shader-f16 selects GPU inference.
 Missing, blocked, incompatible, software, or unresponsive adapters select CPU
 before downloading a model. GPU detection has an 8 second timeout. If GPU model
 loading or inference fails, its worker is terminated and analysis retries once
 on CPU. CPU failure stops with an error instead of looping. The current processor
-is shown in the panel. A loaded CPU model is reused when the same passage is
-analyzed again; changing the passage or structure unloads it.
+is shown in the panel. A loaded model is reused for an explicit rerun; changing the passage or structure
+unloads it. Completed cached results avoid inference altogether.
 The processor dial identifies GPU in violet and CPU in cyan. It shows detection,
 model loading, GPU Active or CPU Active during inference, and Ready after a
 response. Cancellation, unloading or terminal failure returns it to Standby.
@@ -61,7 +84,7 @@ change the standalone benchmark or its recorded measurements.
 
 Deployment: no environment variables or server GPU are required. The generated
 public/vendor/paper-ai files are committed so normal Vercel builds need no extra
-install. They load only from the optional worker, not the initial page bundle.
+install. They load from the background worker when a protein opens, not the initial page bundle.
 
 To rebuild after changing workers/paper-ai.mjs or the output contract:
   npm ci --prefix experiments/paper-mapping
@@ -93,6 +116,16 @@ Response recovery verification on November 29, 2026:
   seconds. These are single diagnostic runs, not a performance benchmark.
   Both complete responses contained unsupported generic site labels and were
   rejected by the mapper. Completion does not establish extraction accuracy.
+
+Tabs and background cache verification on November 29, 2026:
+  All 69 publication reader browser tests and 25 AI/runtime/cache unit tests pass.
+  Checks cover automatic background analysis, accessible tab controls, cache reuse
+  after closing and reloading, exact paper/protein/passage isolation, explicit
+  rerun and clearing, stale replies, storage failures, cache expiry and size bounds.
+  The production build, TypeScript and source lint pass with the existing
+  PortfolioTransactions hook warning. Desktop and 390 px mobile tabs were visually
+  checked. Browser lifecycle tests mock inference; the model runtime and generated
+  worker have not changed from the real GPU and CPU checks recorded above.
 
 The deployed worker is specialized for text generation. The build excludes the
 unused Transformers.js image-to-text model registry (not the causal text model

@@ -1,7 +1,7 @@
 import PaperFigure from './PaperFigure';
 import PaperProteinSearch from './PaperProteinSearch';
 import { proteinNameSpans } from '../lib/paper-protein-search';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   parsePaperStructure,
@@ -9,7 +9,7 @@ import {
 } from '../lib/paper-annotations';
 import type { Residue } from '../lib/protein-annotations';
 import PaperReferenceAnnotations from './PaperReferenceAnnotations';
-import PaperLocalInsights from './PaperLocalInsights';
+import PaperLocalInsights, { type InsightActivity } from './PaperLocalInsights';
 import type { PaperStructure, PaperStructures } from '../lib/paper-structures';
 import type { PaperBlock, PaperMention } from '../lib/paper-reader-types';
 import styles from '../styles/PaperStructures.module.css';
@@ -53,6 +53,30 @@ export default function PaperReadingRoom({
   const [highlightOwner, setHighlightOwner] = useState<
     'ai' | 'reference' | null
   >(null);
+  const tabsId = useId();
+  const [detailsTab, setDetailsTab] = useState<'annotations' | 'insights'>(
+    'annotations'
+  );
+  const [insightsActivity, setInsightsActivity] = useState<{
+    key: string;
+    state: InsightActivity;
+  } | null>(null);
+  const insightsKey = `${selected?.id || ''}:${selected?.blockId || ''}:${selected?.start ?? ''}`;
+  const activity =
+    insightsActivity?.key === insightsKey ? insightsActivity.state : 'idle';
+  const activityText = {
+    idle: 'Not Running',
+    loading: 'Loading',
+    analyzing: 'Analyzing',
+    ready: 'Ready',
+    cached: 'Cached',
+    error: 'Needs Review',
+  }[activity];
+  const selectTab = (tab: 'annotations' | 'insights') => {
+    setDetailsTab(tab);
+    setHighlighted([]);
+    setHighlightOwner(null);
+  };
   const panel = useRef<HTMLElement>(null);
   const scrollFrame = useRef<number | null>(null);
   const [busy, setBusy] = useState(''),
@@ -666,36 +690,161 @@ export default function PaperReadingRoom({
                 </div>
               )}
               {loaded?.id === selected.id && (
-                <>
-                  <Molecule
-                    input={loaded.input}
-                    id={loaded.id}
-                    highlighted={highlighted}
-                  />
-                  <button
-                    className={styles.annotationJump}
-                    onClick={() => {
-                      const element = panel.current;
-                      const annotations = element?.querySelector(
-                        '[aria-label="Structure Annotations"]'
-                      );
-                      if (element && annotations)
-                        element.scrollBy({
-                          top:
-                            annotations.getBoundingClientRect().top -
-                            element.getBoundingClientRect().top -
-                            100,
-                          behavior: matchMedia(
-                            '(prefers-reduced-motion: reduce)'
-                          ).matches
-                            ? 'instant'
-                            : 'smooth',
-                        });
+                <Molecule
+                  input={loaded.input}
+                  id={loaded.id}
+                  highlighted={highlighted}
+                />
+              )}
+              {structure && loaded?.id === selected.id && (
+                <div className={styles.companionDetails}>
+                  <div
+                    role="tablist"
+                    aria-label="Structure Details"
+                    className={styles.detailsTabs}
+                    onKeyDown={(event) => {
+                      if (
+                        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                          event.key
+                        )
+                      )
+                        return;
+                      event.preventDefault();
+                      const next =
+                        event.key === 'Home'
+                          ? 'annotations'
+                          : event.key === 'End'
+                            ? 'insights'
+                            : detailsTab === 'annotations'
+                              ? 'insights'
+                              : 'annotations';
+                      selectTab(next);
+                      document.getElementById(`${tabsId}-${next}-tab`)?.focus();
                     }}
                   >
-                    Explore Annotations ↓
-                  </button>
-                </>
+                    <button
+                      role="tab"
+                      id={`${tabsId}-annotations-tab`}
+                      aria-label="Annotations"
+                      aria-controls={`${tabsId}-annotations-panel`}
+                      aria-selected={detailsTab === 'annotations'}
+                      tabIndex={detailsTab === 'annotations' ? 0 : -1}
+                      onClick={() => selectTab('annotations')}
+                    >
+                      <span>Annotations</span>
+                      <small>UniProt · InterPro</small>
+                    </button>
+                    <button
+                      role="tab"
+                      id={`${tabsId}-insights-tab`}
+                      aria-label="Experimental Insights"
+                      aria-controls={`${tabsId}-insights-panel`}
+                      aria-selected={detailsTab === 'insights'}
+                      tabIndex={detailsTab === 'insights' ? 0 : -1}
+                      onClick={() => selectTab('insights')}
+                    >
+                      <span>Experimental Insights</span>
+                      <small data-activity={activity}>
+                        {['loading', 'analyzing'].includes(activity) && (
+                          <span
+                            className={styles.loadingDial}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {activityText}
+                      </small>
+                    </button>
+                  </div>
+                  <p className={styles.backgroundNotice} role="status">
+                    {activity === 'loading' || activity === 'analyzing'
+                      ? 'Experimental Insights Are Running In The Background.'
+                      : activity === 'cached'
+                        ? 'Experimental Insights Restored From Cache.'
+                        : activity === 'ready'
+                          ? 'Experimental Insights Are Ready.'
+                          : activity === 'error'
+                            ? 'Experimental Insights Need Review. Open The Tab For Details.'
+                            : 'Insights use your device and start when a protein with a passage opens.'}
+                  </p>
+                  <div
+                    role="tabpanel"
+                    id={`${tabsId}-annotations-panel`}
+                    aria-labelledby={`${tabsId}-annotations-tab`}
+                    className={styles.detailsPanel}
+                    hidden={detailsTab !== 'annotations'}
+                    tabIndex={0}
+                  >
+                    <PaperReferenceAnnotations
+                      key={`${loaded.id}:${JSON.stringify(structure.proteins)}`}
+                      input={loaded.input}
+                      structure={structure}
+                      active={
+                        detailsTab === 'annotations' &&
+                        highlightOwner === 'reference'
+                      }
+                      onHighlight={(residues) => {
+                        if (!residues.length && highlightOwner !== 'reference')
+                          return;
+                        setHighlightOwner(residues.length ? 'reference' : null);
+                        setHighlighted(residues);
+                        if (residues.length)
+                          panel.current?.scrollTo({
+                            top: 0,
+                            behavior: matchMedia(
+                              '(prefers-reduced-motion: reduce)'
+                            ).matches
+                              ? 'instant'
+                              : 'smooth',
+                          });
+                      }}
+                    />
+                  </div>
+                  <div
+                    role="tabpanel"
+                    id={`${tabsId}-insights-panel`}
+                    aria-labelledby={`${tabsId}-insights-tab`}
+                    className={styles.detailsPanel}
+                    hidden={detailsTab !== 'insights'}
+                    tabIndex={0}
+                  >
+                    <PaperLocalInsights
+                      key={`ai:${insightsKey}`}
+                      paperId={
+                        data.paper.doi ||
+                        data.paper.pmid ||
+                        data.paper.pmcid ||
+                        reading?.sourceUrl ||
+                        data.paper.title
+                      }
+                      onActivity={(state) =>
+                        setInsightsActivity({ key: insightsKey, state })
+                      }
+                      mentionStart={selectedMention?.start}
+                      input={loaded.input}
+                      structure={structure}
+                      blocks={blocks}
+                      initialBlock={selectedBlock}
+                      active={
+                        detailsTab === 'insights' && highlightOwner === 'ai'
+                      }
+                      onPassage={(block) => jump(block, undefined, true)}
+                      onHighlight={(residues) => {
+                        if (!residues.length && highlightOwner !== 'ai') return;
+                        setHighlighted(residues);
+                        setHighlightOwner(residues.length ? 'ai' : null);
+                        if (residues.length)
+                          panel.current?.scrollTo({
+                            top: 0,
+                            behavior: matchMedia(
+                              '(prefers-reduced-motion: reduce)'
+                            ).matches
+                              ? 'instant'
+                              : 'smooth',
+                          });
+                      }}
+                    />
+                  </div>
+                </div>
               )}
               <div className={styles.passageContext}>
                 <p className={styles.eyebrow}>
@@ -745,52 +894,6 @@ export default function PaperReadingRoom({
                   </p>
                 )}
               </div>
-              {structure && loaded?.id === selected.id && (
-                <PaperLocalInsights
-                  key={`ai:${loaded.id}:${selectedBlock?.id || ''}`}
-                  input={loaded.input}
-                  structure={structure}
-                  blocks={blocks}
-                  initialBlock={selectedBlock}
-                  active={highlightOwner === 'ai'}
-                  onPassage={(block) => jump(block, undefined, true)}
-                  onHighlight={(residues) => {
-                    if (!residues.length && highlightOwner !== 'ai') return;
-                    setHighlighted(residues);
-                    setHighlightOwner(residues.length ? 'ai' : null);
-                    if (residues.length)
-                      panel.current?.scrollTo({
-                        top: 0,
-                        behavior: matchMedia('(prefers-reduced-motion: reduce)')
-                          .matches
-                          ? 'instant'
-                          : 'smooth',
-                      });
-                  }}
-                />
-              )}
-              {structure && loaded?.id === selected.id && (
-                <PaperReferenceAnnotations
-                  key={`${loaded.id}:${JSON.stringify(structure.proteins)}`}
-                  input={loaded.input}
-                  structure={structure}
-                  active={highlightOwner === 'reference'}
-                  onHighlight={(residues) => {
-                    if (!residues.length && highlightOwner !== 'reference')
-                      return;
-                    setHighlightOwner(residues.length ? 'reference' : null);
-                    setHighlighted(residues);
-                    if (residues.length)
-                      panel.current?.scrollTo({
-                        top: 0,
-                        behavior: matchMedia('(prefers-reduced-motion: reduce)')
-                          .matches
-                          ? 'instant'
-                          : 'smooth',
-                      });
-                  }}
-                />
-              )}
               {structure && (
                 <details className={styles.archiveDetails}>
                   <summary>About This Structure</summary>

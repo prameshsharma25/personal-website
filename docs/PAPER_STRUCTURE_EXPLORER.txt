@@ -28,7 +28,7 @@ optional, pauses in a hidden tab, and respects reduced motion.
 
 The reading companion automatically retrieves UniProt and InterPro annotations
 for archive-linked protein chains through the existing protein annotation API.
-Explore Annotations opens a compact feature list; readers can select a chain or
+The Annotations tab opens a compact feature list; readers can select a chain or
 reference, filter feature types, inspect evidence, and highlight one feature at a
 time in gold. Clicking a feature returns the companion panel to the model without
 resetting its camera. Moving to another passage about the same structure retains
