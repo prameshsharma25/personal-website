@@ -60,6 +60,11 @@ and coverage and a unique placement. Ambiguous or weak mappings keep the referen
 source available but do not place its features on the structure. Only observed
 residues are highlighted; disulfide bonds select endpoints, not their interiors.
 Original author residue numbers are never treated as viewer array indices.
+Each new 3D scene receives its chain colors and current representation before its
+first rendered frame. Returning to a cached structure does not depend on React
+committing a separate loading state. Same-structure passage navigation continues
+to preserve the camera and selected annotation.
+
 The panel reports observed-chain identity/coverage and marks unreviewed references,
 source uncertainty, unavailable/partial providers, and empty feature results.
 UniProt references and complete polymer sequences are limited to 2,000 residues.
@@ -206,6 +211,12 @@ from the CAAT paper opened through the live coordinate API and rendered in Chrom
 without page errors. Deterministic fixtures reproduce the former token-limit
 failure, test metadata after the atom table, preserve coordinate limits, and
 exercise both the publication reader and direct annotator uploads.
+
+A second regression reproduces the blank-canvas issue when switching back to
+cached coordinates: before the fix the scene reported ready without its ribbon
+styles. Browser tests now inspect actual atom styles and screenshot pixels for
+both ribbons and atoms, including WebGL retry. Live checks repeatedly switched
+between 1REP (1,780 displayed atoms) and 2JP1 (930 displayed atoms).
 
 Browser tests also use archived
 lysozyme 1LYZ/P00698 data to verify residue 35 maps to UniProt position 53.

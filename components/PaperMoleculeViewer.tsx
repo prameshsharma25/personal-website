@@ -7,6 +7,47 @@ import type { ProteinInput, Residue } from '../lib/protein-annotations';
 import { paperHighlightSelections } from '../lib/paper-annotations';
 import styles from '../styles/PaperStructures.module.css';
 
+type DisplaySettings = { representation: string; highlighted: Residue[] };
+
+function applyDisplay(
+  scene: MolecularViewer,
+  input: ProteinInput,
+  { representation, highlighted }: DisplaySettings
+) {
+  const colors = [
+    '#83ceff',
+    '#ffb16b',
+    '#b1a3ff',
+    '#73d9bc',
+    '#f394c9',
+    '#ead375',
+  ];
+  scene.setStyle({}, {});
+  input.chains.forEach((chain, i) =>
+    scene.setStyle(
+      { chain: chain.residues[0]?.viewerChain || chain.id },
+      representation === 'Ribbons'
+        ? {
+            cartoon: {
+              color: colors[i % colors.length],
+              arrows: true,
+              thickness: 0.4,
+            },
+          }
+        : { stick: { color: colors[i % colors.length], radius: 0.14 } }
+    )
+  );
+  for (const selection of paperHighlightSelections(highlighted)) {
+    scene.setStyle(selection, {
+      ...(representation === 'Ribbons'
+        ? { cartoon: { color: '#ffd166', arrows: true, thickness: 0.55 } }
+        : {}),
+      stick: { color: '#ffd166', radius: 0.22 },
+      sphere: { color: '#ffd166', scale: 0.24 },
+    });
+  }
+}
+
 export default function PaperMoleculeViewer({
   input,
   id,
@@ -25,6 +66,10 @@ export default function PaperMoleculeViewer({
   const [rotating, setRotating] = useState(false),
     [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const display = useRef<DisplaySettings>({ representation, highlighted });
+  useEffect(() => {
+    display.current = { representation, highlighted };
+  }, [representation, highlighted]);
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const motion = () => setReduced(media.matches),
@@ -46,6 +91,7 @@ export default function PaperMoleculeViewer({
       resize: ResizeObserver | undefined;
     setState('loading');
     setRotating(false);
+    initialView.current = null;
     const lost = (e: Event) => {
       e.preventDefault();
       scene?.spin(false);
@@ -63,6 +109,9 @@ export default function PaperMoleculeViewer({
         });
         viewer.current = scene;
         scene.addModel(input.pdb!, 'pdb', { keepH: false, doAssembly: false });
+        // Cached switches can batch loading and ready into one state update.
+        // Always style the new model here, before its first rendered frame.
+        applyDisplay(scene, input, display.current);
         scene.zoomTo();
         initialView.current = [...scene.getView()];
         scene.render();
@@ -86,38 +135,7 @@ export default function PaperMoleculeViewer({
   useEffect(() => {
     const scene = viewer.current;
     if (!scene || state !== 'ready') return;
-    const colors = [
-      '#83ceff',
-      '#ffb16b',
-      '#b1a3ff',
-      '#73d9bc',
-      '#f394c9',
-      '#ead375',
-    ];
-    scene.setStyle({}, {});
-    input.chains.forEach((chain, i) =>
-      scene.setStyle(
-        { chain: chain.residues[0]?.viewerChain || chain.id },
-        representation === 'Ribbons'
-          ? {
-              cartoon: {
-                color: colors[i % colors.length],
-                arrows: true,
-                thickness: 0.4,
-              },
-            }
-          : { stick: { color: colors[i % colors.length], radius: 0.14 } }
-      )
-    );
-    for (const selection of paperHighlightSelections(highlighted)) {
-      scene.setStyle(selection, {
-        ...(representation === 'Ribbons'
-          ? { cartoon: { color: '#ffd166', arrows: true, thickness: 0.55 } }
-          : {}),
-        stick: { color: '#ffd166', radius: 0.22 },
-        sphere: { color: '#ffd166', scale: 0.24 },
-      });
-    }
+    applyDisplay(scene, input, display.current);
     scene.render();
   }, [state, input, representation, highlighted]);
   useEffect(() => {

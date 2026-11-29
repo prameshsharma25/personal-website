@@ -1150,3 +1150,110 @@ test('large NMR ensemble references open the first model without a token limit e
     page.locator('[data-paper-viewer="ready"] canvas')
   ).toBeVisible();
 });
+
+async function visibleMoleculePixels(page: Page) {
+  const screenshot = await page
+    .locator('[data-paper-viewer] [role="img"]')
+    .screenshot();
+  return page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let visible = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] > 50 && pixels[i + 1] > 100 && pixels[i + 2] > 120)
+        visible++;
+    return visible;
+  }, screenshot.toString('base64'));
+}
+
+test('returning to cached structures always applies ribbons before reporting ready', async ({
+  page,
+}) => {
+  await watchViewer(page);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  for (const id of ['2LCL', '2OUG', '2LCL', '2OUG', '2LCL']) {
+    await page
+      .getByRole('button', { name: `View ${id} In 3D`, exact: true })
+      .first()
+      .click();
+    await expect(
+      companion(page).getByRole('heading', { name: `PDB ${id}`, exact: true })
+    ).toBeVisible();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const atoms = (window as any).paperScene.getModel().selectedAtoms({});
+          return (
+            atoms.length > 0 && atoms.every((atom: any) => !!atom.style.cartoon)
+          );
+        })
+      )
+      .toBe(true);
+    expect(await visibleMoleculePixels(page)).toBeGreaterThan(100);
+  }
+  const view = await page.evaluate(() => (window as any).paperScene.getView());
+  await passage(page, 'passage-4')
+    .getByRole('button', { name: 'View 2LCL In 3D' })
+    .click();
+  expect(
+    await page.evaluate(() => (window as any).paperScene.getView())
+  ).toEqual(view);
+});
+
+test('atom display survives cached switches and a viewer retry without leaving an empty canvas', async ({
+  page,
+}) => {
+  await watchViewer(page);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  for (const id of ['2LCL', '2OUG']) {
+    await page
+      .getByRole('button', { name: `View ${id} In 3D`, exact: true })
+      .first()
+      .click();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  }
+  await page
+    .getByLabel('Structure Display', { exact: true })
+    .selectOption('Atoms');
+  for (const id of ['2LCL', '2OUG']) {
+    await page
+      .getByRole('button', { name: `View ${id} In 3D`, exact: true })
+      .first()
+      .click();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await expect(
+      page.getByLabel('Structure Display', { exact: true })
+    ).toHaveValue('Atoms');
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const atoms = (window as any).paperScene.getModel().selectedAtoms({});
+          return (
+            atoms.length > 0 && atoms.every((atom: any) => !!atom.style.stick)
+          );
+        })
+      )
+      .toBe(true);
+    expect(await visibleMoleculePixels(page)).toBeGreaterThan(100);
+  }
+  await page
+    .locator('[data-paper-viewer] canvas')
+    .dispatchEvent('webglcontextlost', { bubbles: true, cancelable: true });
+  await expect(page.locator('[data-paper-viewer="error"]')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Retry 3D View', exact: true })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(page.locator('[data-paper-viewer] canvas')).toHaveCount(1);
+  expect(await visibleMoleculePixels(page)).toBeGreaterThan(100);
+});
