@@ -1,0 +1,152 @@
+import { OUTPUT_SCHEMA } from './mapping.mjs';
+import { MODELS } from './models.mjs';
+// Both runtimes execute in a dedicated worker. There is no remote inference.
+let runtime, engine, generator, tokenizer, streamerClass, structuredProcessor;
+const now = () => performance.now();
+const send = (type, value) => self.postMessage({ type, ...value });
+let lastProgress = 0;
+const progress = (text) => {
+  if (now() - lastProgress > 1000) {
+    send('progress', { text });
+    lastProgress = now();
+  }
+};
+self.onmessage = async ({ data }) => {
+  try {
+    if (data.type === 'load') {
+      runtime = data.runtime;
+      const model = MODELS[data.size || '0.5B'];
+      if (!model) throw Error('Unsupported model size');
+      const start = now();
+      if (runtime === 'webllm-gpu') {
+        const { CreateMLCEngine, prebuiltAppConfig } =
+          await import('@mlc-ai/web-llm');
+        const id = model.mlc;
+        const record = prebuiltAppConfig.model_list.find(
+          (x) => x.model_id === id
+        );
+        if (!record) throw Error('Pinned model not in WebLLM model list');
+        engine = await CreateMLCEngine(
+          id,
+          {
+            appConfig: {
+              model_list: [
+                {
+                  ...record,
+                  model: `https://huggingface.co/mlc-ai/${id}/resolve/${model.mlcRevision}/`,
+                },
+              ],
+            },
+            initProgressCallback: (p) => progress(p.text),
+            logLevel: 'WARN',
+          },
+          { context_window_size: 2048, temperature: 0 }
+        );
+        send('loaded', {
+          loadMs: now() - start,
+          model: id,
+          revision: model.mlcRevision,
+          quantization: 'q4f16_1',
+          threads: null,
+        });
+      } else {
+        const { pipeline, env, TextStreamer } =
+          await import('@huggingface/transformers');
+        ({ StructuredOutputProcessor: structuredProcessor } =
+          await import('@huggingface/transformers-structured-output'));
+        env.allowLocalModels = false;
+        env.backends.onnx.wasm.wasmPaths = `${self.location.origin}/ort/`;
+        env.backends.onnx.wasm.numThreads = self.crossOriginIsolated
+          ? Math.min(4, self.navigator.hardwareConcurrency || 1)
+          : 1;
+        generator = await pipeline('text-generation', model.onnx, {
+          device: runtime === 'onnx-gpu' ? 'webgpu' : 'wasm',
+          dtype: 'q4',
+          revision: model.onnxRevision,
+          progress_callback: (p) =>
+            progress(
+              `${p.status}: ${p.file || ''} ${Math.round(p.progress || 0)}%`
+            ),
+        });
+        tokenizer = generator.tokenizer;
+        streamerClass = TextStreamer;
+        send('loaded', {
+          loadMs: now() - start,
+          model: model.onnx,
+          revision: model.onnxRevision,
+          quantization: 'q4',
+          threads: env.backends.onnx.wasm.numThreads,
+        });
+      }
+    } else if (data.type === 'infer') {
+      const start = now();
+      let first = null,
+        text = '',
+        tokens = 0,
+        finishReason = null,
+        usage = null;
+      if (runtime === 'webllm-gpu') {
+        await engine.resetChat();
+        const output = await engine.chat.completions.create({
+          messages: data.messages,
+          temperature: 0,
+          max_tokens: 256,
+          response_format: {
+            type: 'json_object',
+            schema: JSON.stringify(OUTPUT_SCHEMA),
+          },
+          stream: true,
+          stream_options: { include_usage: true },
+        });
+        for await (const part of output) {
+          const piece = part.choices?.[0]?.delta?.content;
+          if (piece) {
+            if (first === null) first = now();
+            text += piece;
+          }
+          finishReason = part.choices?.[0]?.finish_reason || finishReason;
+          if (part.usage) usage = part.usage;
+        }
+        tokens = usage?.completion_tokens ?? null;
+      } else {
+        const streamer = new streamerClass(tokenizer, {
+          skip_prompt: true,
+          skip_special_tokens: true,
+          callback_function: (piece) => {
+            if (piece && first === null) first = now();
+          },
+          token_callback_function: (ids) => {
+            tokens += ids.length;
+          },
+        });
+        const result = await generator(data.messages, {
+          max_new_tokens: 256,
+          do_sample: false,
+          return_full_text: false,
+          streamer,
+          logits_processor: new structuredProcessor(tokenizer, {
+            type: 'json_schema',
+            json_schema: OUTPUT_SCHEMA,
+          }),
+        });
+        const generated = result[0]?.generated_text;
+        text =
+          typeof generated === 'string'
+            ? generated
+            : generated?.at(-1)?.content;
+        finishReason = tokens >= 256 ? 'length' : 'stop';
+      }
+      send('result', {
+        id: data.id,
+        text,
+        wallMs: now() - start,
+        firstTextMs: first === null ? null : first - start,
+        outputTokens: tokens,
+        finishReason,
+        usage,
+      });
+    }
+  } catch (error) {
+    send('error', { error: error?.stack || String(error) });
+  }
+};
