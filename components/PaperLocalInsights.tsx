@@ -1,3 +1,4 @@
+import type { PaperRuntime } from '../lib/paper-ai-runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   paperAnnotationChains,
@@ -53,7 +54,8 @@ export default function PaperLocalInsights({
   const [numbering, setNumbering] = useState<'reference' | 'author'>(
     'reference'
   );
-  const [runtime, setRuntime] = useState('webllm-gpu');
+  const [runtimeNote, setRuntimeNote] = useState('');
+  const activeRuntime = useRef<PaperRuntime | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -90,6 +92,7 @@ export default function PaperLocalInsights({
     setError('');
     setMetrics('');
     setElapsed(0);
+    setRuntimeNote('');
     highlight.current([]);
   }
   useEffect(() => () => dispose(), []);
@@ -186,88 +189,122 @@ export default function PaperLocalInsights({
     setSelected(null);
     setMetrics('');
     highlight.current([]);
-    if (!worker.current) {
-      try {
-        worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=1', {
-          type: 'module',
-        });
-      } catch {
-        setError(
-          'This browser could not start local analysis. Try a current desktop browser.'
-        );
-        return;
-      }
-    }
-    const current = worker.current,
-      job = ++sequence.current;
-    const isCurrent = () =>
-      worker.current === current && sequence.current === job;
-    function fail(message: string) {
-      if (!isCurrent()) return;
-      dispose();
-      setPhase('idle');
-      setStatus('');
-      setError(message);
-    }
-    function watchdog(ms: number) {
-      if (timeout.current) clearTimeout(timeout.current);
-      timeout.current = setTimeout(
-        () =>
-          fail(
-            'Local analysis timed out. Try a shorter passage, or switch between GPU and CPU.'
-          ),
-        ms
-      );
-    }
-    function infer() {
-      setPhase('analyzing');
-      setStatus('Reading The Passage On Your Device…');
-      watchdog(180000);
-      current.postMessage({ type: 'infer', id: job, passage });
-    }
-    current.onerror = () =>
-      fail(
-        'The local model could not run. Try the other processing mode or reload the page.'
-      );
-    current.onmessage = ({ data }) => {
-      if (!isCurrent()) return;
-      if (data.type === 'progress') setStatus(String(data.text).slice(0, 250));
-      if (data.type === 'loaded') {
-        ready.current = true;
-        infer();
-      }
-      if (data.type === 'error')
-        fail(String(data.error || 'Local analysis failed.').slice(0, 400));
-      if (data.type === 'result' && data.id === job) {
-        if (timeout.current) clearTimeout(timeout.current);
-        timeout.current = null;
+    function startAttempt(mode: 'auto' | 'wasm-cpu', isFallback = false) {
+      if (!worker.current) {
+        activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
         try {
-          if (data.finishReason === 'length')
-            throw Error('The response was incomplete. Try a shorter passage.');
-          const parsed = parseMentions(data.text, passage);
-          setProposals(parsed);
-          setStatus('Analysis Complete');
+          worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=2', {
+            type: 'module',
+          });
+        } catch {
           setPhase('idle');
-          setMetrics(
-            `${runtime === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${(Number(data.wallMs) / 1000).toFixed(1)} Seconds · Qwen2.5 0.5B`
+          setError(
+            'This browser could not start local analysis. Try a current desktop browser.'
           );
-        } catch (e) {
-          fail(
-            e instanceof Error
-              ? e.message
-              : 'The model returned an unreadable response. Try again.'
-          );
+          return;
         }
       }
-    };
-    if (ready.current) infer();
-    else {
-      setPhase('loading');
-      setStatus('Loading The Local Model…');
-      watchdog(900000);
-      current.postMessage({ type: 'load', runtime });
+      const current = worker.current,
+        job = ++sequence.current;
+      const isCurrent = () =>
+        worker.current === current && sequence.current === job;
+      function fail(message: string, runtimeFailure = false) {
+        if (!isCurrent()) return;
+        const fallback =
+          runtimeFailure &&
+          activeRuntime.current === 'webllm-gpu' &&
+          !isFallback;
+        dispose();
+        if (fallback) {
+          setRuntimeNote(
+            'GPU analysis could not run. Automatically switching to CPU.'
+          );
+          startAttempt('wasm-cpu', true);
+          return;
+        }
+        setPhase('idle');
+        setStatus('');
+        setError(message);
+      }
+      function watchdog(ms: number) {
+        if (timeout.current) clearTimeout(timeout.current);
+        timeout.current = setTimeout(
+          () =>
+            fail(
+              'Local analysis timed out. Try a shorter passage or try again.',
+              true
+            ),
+          ms
+        );
+      }
+      function infer() {
+        setPhase('analyzing');
+        setStatus('Reading The Passage On Your Device…');
+        watchdog(180000);
+        current.postMessage({ type: 'infer', id: job, passage });
+      }
+      current.onerror = () =>
+        fail(
+          'The local model could not run. Try again or reload the page.',
+          true
+        );
+      current.onmessage = ({ data }) => {
+        if (!isCurrent()) return;
+        if (data.type === 'runtime') {
+          activeRuntime.current = data.runtime;
+          if (!isFallback) setRuntimeNote(String(data.reason));
+        }
+        if (data.type === 'progress')
+          setStatus(String(data.text).slice(0, 250));
+        if (data.type === 'loaded') {
+          activeRuntime.current = data.runtime;
+          ready.current = true;
+          infer();
+        }
+        if (data.type === 'error')
+          fail(
+            String(data.error || 'Local analysis failed.').slice(0, 400),
+            true
+          );
+        if (data.type === 'result' && data.id === job) {
+          if (timeout.current) clearTimeout(timeout.current);
+          timeout.current = null;
+          try {
+            if (data.finishReason === 'length')
+              throw Error(
+                'The response was incomplete. Try a shorter passage.'
+              );
+            const parsed = parseMentions(data.text, passage);
+            setProposals(parsed);
+            setStatus('Analysis Complete');
+            setPhase('idle');
+            setMetrics(
+              `${activeRuntime.current === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${(Number(data.wallMs) / 1000).toFixed(1)} Seconds · Qwen2.5 0.5B`
+            );
+          } catch (e) {
+            fail(
+              e instanceof Error
+                ? e.message
+                : 'The model returned an unreadable response. Try again.'
+            );
+          }
+        }
+      };
+      if (ready.current) infer();
+      else {
+        setPhase('loading');
+        setStatus(
+          mode === 'auto'
+            ? 'Checking GPU Availability…'
+            : 'Loading The CPU Model…'
+        );
+        watchdog(900000);
+        current.postMessage({ type: 'load', runtime: mode });
+      }
     }
+    startAttempt('auto');
   }
+
   return (
     <section
       className={styles.localInsights}
@@ -329,23 +366,16 @@ export default function PaperLocalInsights({
               this passage.
             </p>
           )}
-          <label>
-            Processing Mode
-            <select
-              value={runtime}
-              onChange={(e) => {
-                reset();
-                setRuntime(e.target.value);
-              }}
-            >
-              <option value="webllm-gpu">GPU · WebGPU</option>
-              <option value="wasm-cpu">CPU · WebAssembly</option>
-            </select>
-          </label>
+          <p className={styles.caption} aria-live="polite">
+            <strong>Processing: </strong>
+            {runtimeNote ||
+              'Automatically Uses A Compatible GPU, Otherwise CPU'}
+          </p>
           <p className={styles.caption}>
             Runs on your device. The first use downloads several hundred MB of
-            model files, which your browser may cache. CPU analysis is slower.
-            Passage text is not sent to an AI service.
+            model files, which your browser may cache. If GPU processing is
+            unavailable or fails, analysis continues on CPU automatically. CPU
+            analysis is slower. Passage text is not sent to an AI service.
           </p>
           <div className={styles.actions}>
             <button

@@ -1,5 +1,6 @@
 import { OUTPUT_SCHEMA, messages } from '../lib/paper-ai-output';
 import { MODELS } from '../experiments/paper-mapping/models.mjs';
+import { choosePaperRuntime } from '../lib/paper-ai-runtime';
 // Both runtimes execute in a dedicated worker. There is no remote inference.
 let runtime, engine, generator, tokenizer, streamerClass, structuredProcessor;
 const now = () => performance.now();
@@ -14,18 +15,21 @@ const progress = (text) => {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'load') {
-      runtime = data.runtime;
+      const requested = data.runtime || 'auto';
+      if (!['auto', 'webllm-gpu', 'wasm-cpu'].includes(requested))
+        throw Error('Unsupported runtime');
+      const choice =
+        requested === 'wasm-cpu'
+          ? { runtime: 'wasm-cpu', reason: 'Using CPU on this device.' }
+          : await choosePaperRuntime(self.navigator.gpu);
+      runtime = choice.runtime;
+      send('runtime', choice);
       const model = MODELS['0.5B'];
       if (!['webllm-gpu', 'wasm-cpu'].includes(runtime))
         throw Error('Unsupported runtime');
       if (!model) throw Error('Unsupported model size');
       const start = now();
       if (runtime === 'webllm-gpu') {
-        const adapter = await self.navigator.gpu?.requestAdapter();
-        if (!adapter?.features.has('shader-f16'))
-          throw Error(
-            'This browser does not support the GPU model. Choose CPU instead.'
-          );
         const { CreateMLCEngine, prebuiltAppConfig } =
           await import('@mlc-ai/web-llm');
         const id = model.mlc;
@@ -50,6 +54,7 @@ self.onmessage = async ({ data }) => {
           { context_window_size: 2048, temperature: 0 }
         );
         send('loaded', {
+          runtime,
           loadMs: now() - start,
           model: id,
           revision: model.mlcRevision,
@@ -79,6 +84,7 @@ self.onmessage = async ({ data }) => {
         tokenizer = generator.tokenizer;
         streamerClass = TextStreamer;
         send('loaded', {
+          runtime,
           loadMs: now() - start,
           model: model.onnx,
           revision: model.onnxRevision,
@@ -152,6 +158,7 @@ self.onmessage = async ({ data }) => {
         finishReason = tokens >= 256 ? 'length' : 'stop';
       }
       send('result', {
+        runtime,
         id: data.id,
         text,
         wallMs: now() - start,
@@ -162,6 +169,6 @@ self.onmessage = async ({ data }) => {
       });
     }
   } catch (error) {
-    send('error', { error: error?.message || String(error) });
+    send('error', { runtime, error: error?.message || String(error) });
   }
 };

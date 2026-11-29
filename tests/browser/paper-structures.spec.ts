@@ -167,9 +167,15 @@ async function setupInsights(page: Page, scenario = 'success') {
   await page.addInitScript(
     ({ scenario }) => {
       const NativeWorker = window.Worker;
-      const log = { started: 0, stopped: 0, runtime: '' };
+      const log = {
+        started: 0,
+        stopped: 0,
+        runtime: '',
+        requested: [] as string[],
+      };
       (window as unknown as { insightsLog: typeof log }).insightsLog = log;
       class LocalWorker {
+        runtime = '';
         onmessage: ((event: { data: unknown }) => void) | null = null;
         onerror: (() => void) | null = null;
         constructor() {
@@ -185,21 +191,66 @@ async function setupInsights(page: Page, scenario = 'success') {
           passage?: string;
         }) {
           if (data.type === 'load') {
-            log.runtime = data.runtime!;
-            setTimeout(
-              () =>
-                this.onmessage?.({
-                  data:
-                    scenario === 'error'
-                      ? {
-                          type: 'error',
-                          error: 'GPU unavailable. Choose CPU instead.',
-                        }
-                      : { type: 'loaded' },
-                }),
-              20
-            );
+            log.requested.push(data.runtime!);
+            this.runtime =
+              scenario === 'no-gpu' || data.runtime === 'wasm-cpu'
+                ? 'wasm-cpu'
+                : 'webllm-gpu';
+            log.runtime = this.runtime;
+            this.onmessage?.({
+              data: {
+                type: 'runtime',
+                runtime: this.runtime,
+                reason:
+                  this.runtime === 'wasm-cpu'
+                    ? 'WebGPU is unavailable. Using CPU on this device.'
+                    : 'Using GPU on this device.',
+              },
+            });
+            setTimeout(() => {
+              const failed =
+                scenario === 'error' ||
+                (scenario === 'gpu-load-failure' &&
+                  this.runtime === 'webllm-gpu');
+              this.onmessage?.({
+                data: failed
+                  ? {
+                      type: 'error',
+                      runtime: this.runtime,
+                      error: 'Model initialization failed.',
+                    }
+                  : { type: 'loaded', runtime: this.runtime },
+              });
+            }, 20);
           } else {
+            if (
+              (scenario === 'gpu-infer-failure' ||
+                scenario === 'cancel-fallback') &&
+              this.runtime === 'webllm-gpu'
+            ) {
+              this.onmessage?.({
+                data: {
+                  type: 'error',
+                  runtime: this.runtime,
+                  error: 'GPU device lost.',
+                },
+              });
+              // The old GPU worker must never overwrite a newer CPU result.
+              setTimeout(
+                () =>
+                  this.onmessage?.({
+                    data: {
+                      type: 'result',
+                      id: data.id,
+                      text: '{"mentions":[]}',
+                      wallMs: 99999,
+                      finishReason: 'stop',
+                    },
+                  }),
+                250
+              );
+              return;
+            }
             const text =
               scenario === 'malformed'
                 ? 'invalid json'
@@ -230,7 +281,7 @@ async function setupInsights(page: Page, scenario = 'success') {
                     finishReason: 'stop',
                   },
                 }),
-              scenario === 'late' ? 800 : 20
+              scenario === 'late' || scenario === 'cancel-fallback' ? 800 : 20
             );
           }
         }
@@ -318,7 +369,7 @@ test('local insights load only on demand and highlights require an explicit clic
           .started
     )
   ).toBe(0);
-  await insights.getByLabel('Processing Mode').selectOption('wasm-cpu');
+  await expect(insights.getByLabel('Processing Mode')).toHaveCount(0);
   await insights
     .getByRole('button', { name: 'Analyze Passage', exact: true })
     .click();
@@ -347,6 +398,101 @@ test('local insights load only on demand and highlights require an explicit clic
   ).toHaveAttribute('aria-pressed', 'false');
   await insights.getByRole('button', { name: 'Unload Model' }).click();
   await expect(insights.getByText('Model Stopped And Unloaded')).toBeVisible();
+});
+
+type InsightsLog = {
+  started: number;
+  stopped: number;
+  runtime: string;
+  requested: string[];
+};
+const insightsLog = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { insightsLog: InsightsLog }).insightsLog
+  );
+
+for (const scenario of [
+  'success',
+  'no-gpu',
+  'gpu-load-failure',
+  'gpu-infer-failure',
+]) {
+  test(`automatic runtime handles ${scenario} and reuses the loaded model`, async ({
+    page,
+  }) => {
+    const insights = await setupInsights(page, scenario);
+    await insights
+      .getByRole('button', { name: 'Analyze Passage', exact: true })
+      .click();
+    await expect(
+      insights.getByText('Analysis Complete', { exact: true })
+    ).toBeVisible();
+    const gpu = scenario === 'success';
+    const expectedLoads = scenario.startsWith('gpu-')
+      ? ['auto', 'wasm-cpu']
+      : ['auto'];
+    await expect(
+      insights.getByText(new RegExp(`^${gpu ? 'GPU' : 'CPU'} ·`))
+    ).toBeVisible();
+    expect((await insightsLog(page)).requested).toEqual(expectedLoads);
+    expect((await insightsLog(page)).runtime).toBe(
+      gpu ? 'webllm-gpu' : 'wasm-cpu'
+    );
+    if (scenario.startsWith('gpu-'))
+      await expect(
+        insights.getByText(/Automatically switching to CPU/)
+      ).toBeVisible();
+    await insights
+      .getByRole('button', { name: 'Analyze Passage', exact: true })
+      .click();
+    await expect(
+      insights.getByRole('button', { name: 'Highlight 1 Residues' })
+    ).toBeEnabled();
+    await page.waitForTimeout(350);
+    expect((await insightsLog(page)).requested).toEqual(expectedLoads);
+    await expect(
+      insights.getByRole('button', { name: 'Highlight 1 Residues' })
+    ).toBeEnabled();
+    await expect(insights.getByText(/99.9 Seconds/)).toHaveCount(0);
+  });
+}
+
+test('both runtimes failing stops after one CPU retry', async ({ page }) => {
+  const insights = await setupInsights(page, 'error');
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await expect(insights.getByRole('alert')).toHaveText(
+    'Model initialization failed.'
+  );
+  await page.waitForTimeout(250);
+  expect((await insightsLog(page)).requested).toEqual(['auto', 'wasm-cpu']);
+  expect((await insightsLog(page)).stopped).toBe(2);
+  await expect(
+    insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+  ).toBeEnabled();
+});
+
+test('cancel during automatic CPU fallback ignores results from both workers', async ({
+  page,
+}) => {
+  const insights = await setupInsights(page, 'cancel-fallback');
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await expect(
+    insights.getByText(/Automatically switching to CPU/)
+  ).toBeVisible();
+  await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
+  await page.waitForTimeout(1100);
+  expect((await insightsLog(page)).requested).toEqual(['auto', 'wasm-cpu']);
+  expect((await insightsLog(page)).stopped).toBe(2);
+  await expect(
+    insights.getByText('Analysis Complete', { exact: true })
+  ).toHaveCount(0);
+  await expect(
+    insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+  ).toBeEnabled();
 });
 
 test('changing excerpts cancels inference and ignores late results', async ({

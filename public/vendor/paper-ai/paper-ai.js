@@ -51,6 +51,42 @@ var MODELS = {
   }
 };
 
+// lib/paper-ai-runtime.ts
+async function choosePaperRuntime(gpu, timeoutMs = 8e3) {
+  const cpu = (reason) => ({
+    runtime: "wasm-cpu",
+    reason
+  });
+  if (!gpu) return cpu("WebGPU is unavailable. Using CPU on this device.");
+  let timer;
+  try {
+    const adapter = await Promise.race([
+      gpu.requestAdapter(),
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(Error("GPU detection timed out")),
+          timeoutMs
+        );
+      })
+    ]);
+    if (!adapter)
+      return cpu("No compatible GPU is available. Using CPU on this device.");
+    if (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter)
+      return cpu("Only a software GPU is available. Using CPU on this device.");
+    if (!adapter.features.has("shader-f16"))
+      return cpu(
+        "This GPU does not support the model. Using CPU on this device."
+      );
+    return { runtime: "webllm-gpu", reason: "Using GPU on this device." };
+  } catch {
+    return cpu(
+      "GPU access could not be established. Using CPU on this device."
+    );
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // workers/paper-ai.mjs
 var runtime;
 var engine;
@@ -70,18 +106,18 @@ var progress = (text) => {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
-      runtime = data.runtime;
+      const requested = data.runtime || "auto";
+      if (!["auto", "webllm-gpu", "wasm-cpu"].includes(requested))
+        throw Error("Unsupported runtime");
+      const choice = requested === "wasm-cpu" ? { runtime: "wasm-cpu", reason: "Using CPU on this device." } : await choosePaperRuntime(self.navigator.gpu);
+      runtime = choice.runtime;
+      send("runtime", choice);
       const model = MODELS["0.5B"];
       if (!["webllm-gpu", "wasm-cpu"].includes(runtime))
         throw Error("Unsupported runtime");
       if (!model) throw Error("Unsupported model size");
       const start = now();
       if (runtime === "webllm-gpu") {
-        const adapter = await self.navigator.gpu?.requestAdapter();
-        if (!adapter?.features.has("shader-f16"))
-          throw Error(
-            "This browser does not support the GPU model. Choose CPU instead."
-          );
         const { CreateMLCEngine, prebuiltAppConfig } = await import("./lib-XVLDRA73.js");
         const id = model.mlc;
         const record = prebuiltAppConfig.model_list.find(
@@ -105,6 +141,7 @@ self.onmessage = async ({ data }) => {
           { context_window_size: 2048, temperature: 0 }
         );
         send("loaded", {
+          runtime,
           loadMs: now() - start,
           model: id,
           revision: model.mlcRevision,
@@ -128,6 +165,7 @@ self.onmessage = async ({ data }) => {
         tokenizer = generator.tokenizer;
         streamerClass = TextStreamer;
         send("loaded", {
+          runtime,
           loadMs: now() - start,
           model: model.onnx,
           revision: model.onnxRevision,
@@ -190,6 +228,7 @@ self.onmessage = async ({ data }) => {
         finishReason = tokens >= 256 ? "length" : "stop";
       }
       send("result", {
+        runtime,
         id: data.id,
         text,
         wallMs: now() - start,
@@ -200,6 +239,6 @@ self.onmessage = async ({ data }) => {
       });
     }
   } catch (error) {
-    send("error", { error: error?.message || String(error) });
+    send("error", { runtime, error: error?.message || String(error) });
   }
 };
