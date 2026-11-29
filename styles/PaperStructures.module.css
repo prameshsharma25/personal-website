@@ -821,3 +821,126 @@
     padding: 0.75rem;
   }
 }
+
+.explorer button.proteinName {
+  color: #d0bdff;
+  background: rgba(180, 145, 255, 0.09);
+  border-bottom-color: #b99bea;
+  border-bottom-style: dotted;
+}
+.proteinNameHint {
+  margin: 0 0 1.5rem;
+  color: #cbb8f2;
+  font-size: 0.9rem;
+}
+.proteinSearchDialog {
+  width: min(900px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border: 1px solid #a98cdd;
+  border-top: 4px solid #c1a4ff;
+  border-radius: 22px;
+  color: #dfebfa;
+  background: #091a2a;
+  overflow: auto;
+}
+.proteinSearchDialog::backdrop {
+  background: rgba(0, 5, 15, 0.8);
+}
+.proteinSearchHeader,
+.proteinResultHeading,
+.searchPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.proteinSearchHeader h3 {
+  margin: 0.5rem 0 1rem;
+  font-size: 1.6rem;
+}
+.proteinSearchHeader button {
+  margin-left: auto;
+}
+.proteinSearchDialog p {
+  margin: 1rem 0;
+  line-height: 1.6;
+}
+.proteinSearchForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.proteinSearchForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.proteinSearchForm input {
+  width: 100%;
+  min-width: 0;
+}
+.proteinSearchForm button {
+  grid-column: 1 / -1;
+}
+.searchPassage {
+  margin: 1rem 0;
+}
+.searchPassage blockquote {
+  max-height: 180px;
+  overflow: auto;
+  margin: 1rem 0;
+  padding: 1rem;
+  border-left: 3px solid #c1a4ff;
+  line-height: 1.65;
+}
+.searchCaution {
+  color: #b8cce1;
+  font-size: 0.9rem;
+}
+.proteinSearchResults {
+  display: grid;
+  gap: 1rem;
+}
+.proteinSearchResult {
+  padding: 1.25rem;
+  border: 1px solid #365875;
+  border-radius: 16px;
+  background: #071321;
+  overflow-wrap: anywhere;
+}
+.proteinResultHeading h4 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.searchBadge {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  color: #d0bdff;
+  background: #251f3f;
+  font-size: 0.8rem;
+}
+.searchPagination {
+  margin-top: 1.5rem;
+}
+@media (max-width: 600px) {
+  .proteinSearchForm {
+    grid-template-columns: 1fr;
+  }
+  .proteinSearchDialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    padding: 1rem;
+  }
+  .searchPagination {
+    justify-content: center;
+  }
+  .proteinSearchResult {
+    padding: 1rem;
+  }
+}

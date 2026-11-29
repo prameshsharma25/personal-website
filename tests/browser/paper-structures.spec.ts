@@ -1257,3 +1257,286 @@ test('atom display survives cached switches and a viewer retry without leaving a
   await expect(page.locator('[data-paper-viewer] canvas')).toHaveCount(1);
   expect(await visibleMoleculePixels(page)).toBeGreaterThan(100);
 });
+
+// Protein names open a chooser; they never silently assign a species or variant.
+async function namedPaper(page: Page) {
+  const data = result();
+  data.reading!.blocks.push({
+    id: 'protein-names',
+    kind: 'paragraph',
+    section: 'Discussion',
+    text: 'T. elongatus KaiB and XCL1 were compared with RfaH. A KaiB V83S variant has a different context.',
+    sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/#discussion',
+    mentions: [],
+  });
+  await page.route('**/api/paper-structures?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('kind') === 'paper') return route.fulfill({ json: data });
+    const id = params.get('id')!;
+    return route.fulfill({
+      json: { id, name: `${id}.cif`, text: cif('2OUG') },
+    });
+  });
+  await page.route('**/api/paper-proteins?*', (route) =>
+    route.fulfill({
+      json: nameResults(
+        new URL(route.request().url()).searchParams.get('q') || 'KaiB'
+      ),
+    })
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+}
+function nameResults(query = 'KaiB', start = 0, total = 2) {
+  return {
+    query,
+    organism: '',
+    start,
+    total,
+    partial: false,
+    matches: [
+      {
+        entityId: '5JYT_1',
+        name: 'Circadian clock protein KaiB',
+        organism: 'Thermosynechococcus vestitus BP-1',
+        chains: ['A'],
+        accessions: [],
+        mutation: 'G89A, D91R',
+        structure: { ...card('5JYT'), title: 'KaiB variant', relations: [] },
+      },
+      {
+        entityId: '1R5P_1',
+        name: 'Circadian oscillation regulator',
+        organism: 'Nostoc sp.',
+        chains: ['A'],
+        accessions: [],
+        mutation: null,
+        structure: {
+          ...card('1R5P'),
+          title: 'KaiB archive model',
+          relations: [],
+        },
+      },
+    ],
+  };
+}
+const proteinDialog = (page: Page) =>
+  page.getByRole('dialog', { name: 'Find Related Structures' });
+
+test('KaiB name opens a species and mutation chooser before loading a related model', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  const names = passage(page, 'protein-names');
+  await names
+    .getByRole('button', { name: 'Find Structures For KaiB' })
+    .first()
+    .click();
+  const dialog = proteinDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('G89A, D91R', { exact: false })).toBeVisible();
+  await expect(
+    dialog.getByText('Not specified in the archive record.', { exact: false })
+  ).toBeVisible();
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'View 5JYT In 3D' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 5JYT' })
+  ).toBeVisible();
+  await expect(
+    companion(page).getByText(
+      'This is a related archive result, not a verified reference in this paper.',
+      { exact: false }
+    )
+  ).toBeVisible();
+  await expect(companion(page).locator('blockquote mark')).toHaveText('KaiB');
+  await expect(page).not.toHaveURL(/pdb=5JYT/);
+  await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
+  await expect(
+    names.getByRole('button', { name: 'Find Structures For KaiB' }).first()
+  ).toBeFocused();
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(
+    companion(page).getByText('Found By Name:', { exact: false })
+  ).toHaveCount(0);
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 2LCL' })
+  ).toBeVisible();
+});
+test('protein search can be dismissed with Escape and returns keyboard focus', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  const button = passage(page, 'protein-names').getByRole('button', {
+    name: 'Find Structures For RfaH',
+  });
+  await button.click();
+  await expect(proteinDialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(proteinDialog(page)).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
+test('manual lookup supports accessions, an organism filter, and no-result feedback', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  let received = '';
+  await page.route('**/api/paper-proteins?*', (route) => {
+    received = route.request().url();
+    return route.fulfill({
+      json: {
+        ...nameResults('Q79PF5'),
+        organism: 'Synechococcus',
+        total: 0,
+        matches: [],
+      },
+    });
+  });
+  await page
+    .getByRole('button', { name: 'Find A Protein', exact: true })
+    .click();
+  const dialog = proteinDialog(page);
+  await dialog.getByLabel('Protein Name Or Accession').fill('Q79PF5');
+  await dialog
+    .getByLabel('Organism (Optional)', { exact: true })
+    .fill('Synechococcus');
+  await dialog
+    .getByRole('button', { name: 'Search Structures', exact: true })
+    .click();
+  await expect(
+    dialog.getByText('No Matching Experimental Structures', { exact: false })
+  ).toBeVisible();
+  expect(new URL(received).searchParams.get('organism')).toBe('Synechococcus');
+  expect(new URL(received).searchParams.get('q')).toBe('Q79PF5');
+});
+test('protein search failures are retryable and stale requests cannot replace the latest results', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  let attempts = 0;
+  await page.route('**/api/paper-proteins?*', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q')!;
+    if (++attempts === 1)
+      return route.fulfill({
+        status: 502,
+        json: { error: 'Search temporarily unavailable.' },
+      });
+    if (q === 'KaiB') await new Promise((r) => setTimeout(r, 500));
+    return route.fulfill({ json: nameResults(q) }).catch(() => {});
+  });
+  await passage(page, 'protein-names')
+    .getByRole('button', { name: 'Find Structures For KaiB' })
+    .first()
+    .click();
+  const dialog = proteinDialog(page);
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Search temporarily unavailable'
+  );
+  await dialog.getByRole('button', { name: 'Retry Search' }).click();
+  await dialog.getByLabel('Protein Name Or Accession').fill('XCL1');
+  await dialog
+    .getByRole('button', { name: 'Search Structures', exact: true })
+    .click();
+  await expect(dialog.getByRole('status')).toContainText('XCL1');
+  await page.waitForTimeout(600);
+  await expect(dialog.getByRole('status')).toContainText('XCL1');
+});
+test('protein search pages retain the submitted query and preserve partial-record feedback', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  await page.route('**/api/paper-proteins?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const start = Number(params.get('start'));
+    return route.fulfill({
+      json: {
+        ...nameResults(params.get('q')!, start, 22),
+        partial: start === 20,
+      },
+    });
+  });
+  await passage(page, 'protein-names')
+    .getByRole('button', { name: 'Find Structures For RfaH' })
+    .click();
+  const dialog = proteinDialog(page);
+  await expect(dialog.getByText('Page 1 Of 2')).toBeVisible();
+  await dialog.getByLabel('Protein Name Or Accession').fill('unsubmitted');
+  await dialog.getByRole('button', { name: 'Next Results' }).click();
+  await expect(dialog.getByRole('status')).toContainText('RfaH');
+  await expect(dialog.getByText('Page 2 Of 2')).toBeVisible();
+  await expect(
+    dialog.getByText('Some archive records could not be retrieved.', {
+      exact: false,
+    })
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Next Results' })
+  ).toBeDisabled();
+});
+test('related coordinates can retry without losing the originating protein name or passage', async ({
+  page,
+}) => {
+  await namedPaper(page);
+  let attempts = 0;
+  await page.route('**/api/paper-structures?kind=structure&id=5JYT', (route) =>
+    ++attempts === 1
+      ? route.fulfill({
+          status: 502,
+          json: { error: 'Coordinates temporarily unavailable.' },
+        })
+      : route.fulfill({ json: { id: '5JYT', text: cif('2OUG') } })
+  );
+  await passage(page, 'protein-names')
+    .getByRole('button', { name: 'Find Structures For KaiB' })
+    .nth(1)
+    .click();
+  await proteinDialog(page)
+    .getByRole('button', { name: 'View 5JYT In 3D' })
+    .click();
+  await expect(companion(page).getByRole('alert')).toContainText(
+    'Coordinates temporarily unavailable'
+  );
+  await companion(page)
+    .getByRole('button', { name: 'Retry Structure' })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(companion(page).locator('blockquote mark')).toHaveText('KaiB');
+  await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
+  await expect(
+    passage(page, 'protein-names')
+      .getByRole('button', { name: 'Find Structures For KaiB' })
+      .nth(1)
+  ).toBeFocused();
+});
+test('protein search and chosen structure fit mobile screens with the exact name still reachable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await namedPaper(page);
+  await passage(page, 'protein-names')
+    .getByRole('button', { name: 'Find Structures For KaiB' })
+    .first()
+    .click();
+  const dialog = proteinDialog(page);
+  await expect(
+    dialog.getByRole('button', { name: 'View 5JYT In 3D' })
+  ).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(390);
+  expect(box!.height).toBeLessThanOrEqual(844);
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+  ).toBe(true);
+  await dialog.getByRole('button', { name: 'View 5JYT In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
+  const reference = passage(page, 'protein-names')
+    .getByRole('button', { name: 'Find Structures For KaiB' })
+    .first();
+  await expect(reference).toBeFocused();
+  expect((await reference.boundingBox())!.y).toBeLessThan(
+    (await companion(page).boundingBox())!.y
+  );
+});

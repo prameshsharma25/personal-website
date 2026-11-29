@@ -221,6 +221,47 @@ between 1REP (1,780 displayed atoms) and 2JP1 (930 displayed atoms).
 Browser tests also use archived
 lysozyme 1LYZ/P00698 data to verify residue 35 maps to UniProt position 53.
 
+PROTEIN NAMES IN THE READER
+
+Purple shortcuts for likely protein symbols (such as KaiB, XCL1 and RfaH) open
+an explicit search chooser. These are conservative text-pattern shortcuts, not
+resolved biological identities or an exhaustive protein name detector. PDB links
+retain their existing behavior. Find A Protein accepts other names, genes and
+UniProt accessions, with an optional organism filter.
+
+/api/paper-proteins searches RCSB experimental protein entities by molecule name
+or gene, or by UniProt accession. Each result carries its matching entity's
+organism, author chains, accession, reported mutations, method and entry title.
+No species, mutant or conformation is inferred from a name. Missing mutation
+metadata is not called wild type. Current archive organism names can differ from
+older names used by the publication. Results can include complexes; the model
+shows the deposited first model and the result identifies the matching chains.
+
+Results are paginated in groups of 20. Within a page, structures already linked
+by the paper are shown first. Related archive matches are explicitly separate
+from verified paper references. Choosing one preserves the originating passage
+and the exact clicked name, supports Find In Paper, and reuses the 3D viewer and
+reference annotations. Related matches are not added to the paper's reference
+index or serialized as a falsely verified PDB passage link.
+
+Lookups run only when requested. Successful responses have a bounded 64-entry,
+15-minute memory cache and duplicate in-flight lookups are shared. Provider
+requests have time and response-size limits; partial metadata and failures stay
+retryable. Client requests are cancelled on closing or starting another search,
+and late responses cannot overwrite current results. No new credentials or
+environment variables are needed. This feature does not generate predictions.
+
+Validation includes 13 new unit cases for names, identifier overlaps, query
+bounds, entity provenance, mutation fields, provider failures, caching and API
+input handling. Seven browser cases cover candidate selection, context, keyboard
+focus, organism filtering, pagination, late requests, retry and mobile layout.
+The full unit suite passed 234 tests with two existing credential-dependent Redis
+checks skipped; all 39 publication/preview browser tests passed. Live searches
+returned KaiB, RfaH, XCL1 and Q79PF5 matches, including an organism-filtered KaiB
+query. A real 5JYT model rendered from the live name-search and coordinate APIs
+in Chrome without page errors. Name shortcuts were tested using the supplied
+KaiB/XCL1/RfaH passage context; they are not based on a curated term list.
+
 REPEAT THE CHECKS
 
 npm test

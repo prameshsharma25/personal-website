@@ -1,4 +1,6 @@
 import PaperFigure from './PaperFigure';
+import PaperProteinSearch from './PaperProteinSearch';
+import { proteinNameSpans } from '../lib/paper-protein-search';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -7,14 +9,26 @@ import {
 } from '../lib/paper-annotations';
 import type { Residue } from '../lib/protein-annotations';
 import PaperReferenceAnnotations from './PaperReferenceAnnotations';
-import type { PaperStructures } from '../lib/paper-structures';
+import type { PaperStructure, PaperStructures } from '../lib/paper-structures';
 import type { PaperBlock, PaperMention } from '../lib/paper-reader-types';
 import styles from '../styles/PaperStructures.module.css';
 const Molecule = dynamic(() => import('./PaperMoleculeViewer'), {
   ssr: false,
   loading: () => <p role="status">Opening The 3D View…</p>,
 });
-type Selection = { id: string; blockId: string | null; start: number | null };
+type Span = Pick<PaperMention, 'start' | 'end'>;
+type Selection = {
+  id: string;
+  blockId: string | null;
+  start: number | null;
+  end: number | null;
+  proteinName?: string;
+};
+type NameLookup = {
+  query: string;
+  block: PaperBlock | null;
+  span: Span | null;
+};
 
 export default function PaperReadingRoom({
   data,
@@ -26,6 +40,8 @@ export default function PaperReadingRoom({
   onView: (id: string, passage: string) => void;
 }) {
   const reading = data.reading;
+  const [lookup, setLookup] = useState<NameLookup | null>(null);
+  const [related, setRelated] = useState<PaperStructure | null>(null);
   const blocks = useMemo(() => reading?.blocks || [], [reading]);
   const [selected, setSelected] = useState<Selection | null>(null),
     [loaded, setLoaded] = useState<{
@@ -49,9 +65,12 @@ export default function PaperReadingRoom({
     [blocks]
   );
   const selectedBlock = blocks.find((b) => b.id === selected?.blockId);
-  const selectedMention = selectedBlock?.mentions.find(
-    (m) => m.start === selected?.start
-  );
+  const selectedMention: Span | undefined =
+    selected?.start !== null &&
+    selected?.start !== undefined &&
+    selected.end !== null
+      ? { start: selected.start, end: selected.end }
+      : undefined;
   useEffect(() => {
     const box = quote.current;
     const mark = box?.querySelector('mark');
@@ -64,7 +83,14 @@ export default function PaperReadingRoom({
     (r) =>
       r.block.id === selected?.blockId && r.mention.start === selected?.start
   );
-  const structure = data.structures.find((s) => s.id === selected?.id);
+  const structure =
+    related?.id === selected?.id
+      ? related
+      : data.structures.find((s) => s.id === selected?.id);
+  const nameSpans = useMemo(
+    () => new Map(blocks.map((block) => [block.id, proteinNameSpans(block)])),
+    [blocks]
+  );
   useEffect(
     () => () => {
       ++request.current;
@@ -78,9 +104,16 @@ export default function PaperReadingRoom({
   async function choose(
     id: string,
     block: PaperBlock | null = null,
-    mention: PaperMention | null = null
+    mention: Span | null = null,
+    discovered?: { structure: PaperStructure; query: string }
   ) {
-    if (!data.structures.some((s) => s.id === id)) return;
+    if (
+      !data.structures.some((s) => s.id === id) &&
+      discovered?.structure.id !== id
+    )
+      return;
+    if ((discovered?.structure || null) !== related) setHighlighted([]);
+    setRelated(discovered?.structure || null);
     const generation = ++request.current;
     abort.current?.abort();
     const controller = new AbortController();
@@ -89,9 +122,12 @@ export default function PaperReadingRoom({
       id,
       blockId: block?.id || null,
       start: mention?.start ?? null,
+      end: mention?.end ?? null,
+      proteinName: discovered?.query,
     });
     setError('');
-    onView(id, block?.id || '');
+    // Name search results are not asserted to be explicit article references.
+    onView(discovered ? '' : id, discovered ? '' : block?.id || '');
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
     scrollFrame.current = null;
     if (block) jump(block, mention || undefined);
@@ -177,13 +213,14 @@ export default function PaperReadingRoom({
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
     scrollFrame.current = null;
     setSelected(null);
+    setRelated(null);
     setLoaded(null);
     setHighlighted([]);
     setBusy('');
     setError('');
     onView('', '');
   };
-  function jump(block: PaperBlock, mention?: PaperMention, focus = false) {
+  function jump(block: PaperBlock, mention?: Span, focus = false) {
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
     // Wait for the selected passage and mobile companion to enter the layout.
     scrollFrame.current = requestAnimationFrame(() => {
@@ -227,22 +264,38 @@ export default function PaperReadingRoom({
   function paragraph(block: PaperBlock) {
     const output = [];
     let cursor = 0;
-    for (const mention of block.mentions) {
+    const mentions = [
+      ...block.mentions.map((m) => ({ ...m, name: null as string | null })),
+      ...(nameSpans.get(block.id) || []).map((m) => ({ ...m, id: '' })),
+    ].sort((a, b) => a.start - b.start);
+    for (const mention of mentions) {
       output.push(block.text.slice(cursor, mention.start));
       output.push(
         <button
           key={mention.start}
           data-mention-start={mention.start}
-          className={styles.reference}
-          aria-label={`View ${mention.id} In 3D`}
+          className={`${styles.reference} ${mention.name ? styles.proteinName : ''}`}
+          aria-label={
+            mention.name
+              ? `Find Structures For ${mention.name}`
+              : `View ${mention.id} In 3D`
+          }
           aria-pressed={
             selected?.blockId === block.id && selected?.start === mention.start
           }
-          title={`Open PDB ${mention.id} With This Passage`}
-          onClick={() => void choose(mention.id, block, mention)}
+          title={
+            mention.name
+              ? `Search PDB Structures For ${mention.name}`
+              : `Open PDB ${mention.id} With This Passage`
+          }
+          onClick={() =>
+            mention.name
+              ? setLookup({ query: mention.name, block, span: mention })
+              : void choose(mention.id, block, mention)
+          }
         >
           {block.text.slice(mention.start, mention.end)}
-          <sup aria-hidden="true">3D</sup>
+          <sup aria-hidden="true">{mention.name ? '⌕' : '3D'}</sup>
         </button>
       );
       cursor = mention.end;
@@ -255,6 +308,22 @@ export default function PaperReadingRoom({
     <div
       className={`${styles.readingRoom} ${selected ? styles.hasSelection : ''}`}
     >
+      {lookup && (
+        <PaperProteinSearch
+          initialQuery={lookup.query}
+          passage={lookup.block?.text}
+          cited={data.structures}
+          onClose={() => setLookup(null)}
+          onChoose={(match, query) => {
+            const context = lookup;
+            setLookup(null);
+            void choose(match.structure.id, context.block, context.span, {
+              structure: match.structure,
+              query,
+            });
+          }}
+        />
+      )}
       <div className={styles.readerToolbar}>
         <div>
           <strong>
@@ -266,9 +335,14 @@ export default function PaperReadingRoom({
           </strong>
           <p>
             {references.length} Clickable Structure References · Select Blue
-            Text To Open A Model
+            References To Open A Model
           </p>
         </div>
+        <button
+          onClick={() => setLookup({ query: '', block: null, span: null })}
+        >
+          Find A Protein
+        </button>
         <label>
           Reading Size
           <select
@@ -302,6 +376,10 @@ export default function PaperReadingRoom({
           </label>
         )}
       </div>
+      <p className={styles.proteinNameHint}>
+        Purple name shortcuts search for related structures. Use Find A Protein
+        for any name or accession.
+      </p>
       {reading?.status !== 'full_text' && (
         <div className={styles.notice}>
           <strong>Full Text Is Not Available Here</strong>
@@ -459,6 +537,16 @@ export default function PaperReadingRoom({
             </>
           ) : (
             <>
+              {selected.proteinName && (
+                <p className={styles.notice}>
+                  Found By Name: {selected.proteinName}.{' '}
+                  {data.structures.some((s) => s.id === selected.id)
+                    ? 'This record is also referenced elsewhere in the paper.'
+                    : 'This is a related archive result, not a verified reference in this paper.'}{' '}
+                  The passage does not establish that this is the exact variant
+                  or conformation described.
+                </p>
+              )}
               {busy && (
                 <p className={styles.status} role="status">
                   <span className={styles.loadingDial} aria-hidden="true" />
@@ -473,9 +561,10 @@ export default function PaperReadingRoom({
                       void choose(
                         selected.id,
                         selectedBlock || null,
-                        selectedBlock?.mentions.find(
-                          (m) => m.start === selected.start
-                        ) || null
+                        selectedMention || null,
+                        selected.proteinName && structure
+                          ? { structure, query: selected.proteinName }
+                          : undefined
                       )
                     }
                   >
@@ -565,7 +654,7 @@ export default function PaperReadingRoom({
               </div>
               {structure && loaded?.id === selected.id && (
                 <PaperReferenceAnnotations
-                  key={loaded.id}
+                  key={`${loaded.id}:${JSON.stringify(structure.proteins)}`}
                   input={loaded.input}
                   structure={structure}
                   onHighlight={(residues) => {
