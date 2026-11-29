@@ -128,6 +128,11 @@ unlabeled identifier in a paper. Text mentions must map to a verified PDB record
 
 Coordinate files are limited to 5 MB. The protein parser permits up to 2,000
 residues per chain, 30,000 protein atoms, and 16 chains in the first model.
+mmCIF coordinate and polymer tables are consumed incrementally, one row at a
+time, instead of retaining every token in an NMR ensemble. Later models are not
+merged into the displayed structure. Loop headers are bounded to 512 columns;
+malformed coordinate rows and multiple atom tables still produce explicit errors.
+Missing or incomplete polymer metadata falls back to observed sequence mapping.
 The viewer displays protein coordinates, not every ligand/nucleic acid in an
 entry, and does not generate biological assemblies. Large entries remain linked
 to their RCSB records. Up to four parsed structures are cached in the open reader.
@@ -193,6 +198,15 @@ contained 25 features from UniProt/InterPro; 22 overlapped each chain's 141 obse
 residues. Complete-polymer mapping resolved observed-sequence gap ambiguity, with
 100% identity and observed-chain coverage. A live browser check of the 2012
 RfaH publication loaded 2LCL and 13 mapped features without page errors.
+The 20-model 2JP1 ensemble (3,485,486 bytes) now loads both first-model chains,
+60 residues per chain and 930 non-hydrogen protein atoms, without hitting the old
+650,000-token allocation limit. Both chains retain complete-polymer mappings.
+Live parser checks also passed for 1J9O, 2LCL and 2OUG. The exact 2JP1 reference
+from the CAAT paper opened through the live coordinate API and rendered in Chrome
+without page errors. Deterministic fixtures reproduce the former token-limit
+failure, test metadata after the atom table, preserve coordinate limits, and
+exercise both the publication reader and direct annotator uploads.
+
 Browser tests also use archived
 lysozyme 1LYZ/P00698 data to verify residue 35 maps to UniProt position 53.
 

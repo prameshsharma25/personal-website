@@ -16,8 +16,8 @@ type Atom = {
 };
 
 /** Tokenize CIF 1.x strings, comments, and semicolon text without treating quoted values as syntax. */
-export function cifTokens(text: string): { value: string; quoted: boolean }[] {
-  const tokens: { value: string; quoted: boolean }[] = [];
+export type CifToken = { value: string; quoted: boolean };
+export function* cifTokenStream(text: string): Generator<CifToken> {
   let i = 0;
   while (i < text.length) {
     if (/\s/.test(text[i])) {
@@ -33,7 +33,7 @@ export function cifTokens(text: string): { value: string; quoted: boolean }[] {
       const end = text.indexOf('\n;', i + 1);
       if (end < 0)
         throw new Error('The mmCIF file has an unfinished text field.');
-      tokens.push({ value: text.slice(i + 1, end), quoted: true });
+      yield { value: text.slice(i + 1, end), quoted: true };
       i = end + 2;
     } else if (quote === "'" || quote === '"') {
       const start = ++i;
@@ -47,16 +47,91 @@ export function cifTokens(text: string): { value: string; quoted: boolean }[] {
         i++;
       if (i === text.length)
         throw new Error('The mmCIF file has an unfinished quoted value.');
-      tokens.push({ value: text.slice(start, i++), quoted: true });
+      yield { value: text.slice(start, i++), quoted: true };
     } else {
       const start = i;
       while (i < text.length && !/\s/.test(text[i])) i++;
-      tokens.push({ value: text.slice(start, i), quoted: false });
+      yield { value: text.slice(start, i), quoted: false };
     }
-    if (tokens.length > 650000)
+  }
+}
+
+/** Compatibility helper for callers needing a small materialized token list. */
+export function cifTokens(text: string): CifToken[] {
+  const tokens: CifToken[] = [];
+  for (const token of cifTokenStream(text)) {
+    if (tokens.length >= 650000)
       throw new Error('This mmCIF file is too complex for this preview.');
+    tokens.push(token);
   }
   return tokens;
+}
+const cifBoundary = (token: CifToken) =>
+  !token.quoted && /^(?:_|loop_|stop_|data_|save_)/i.test(token.value);
+
+/** Consume one row at a time. Skipped loops are drained without retaining them.
+ * A caller must consume a loop's rows before requesting the next loop.
+ */
+export function* cifLoops(
+  text: string,
+  category?: string
+): Generator<{ headers: string[]; rows: Generator<CifToken[]> }> {
+  if (
+    new TextEncoder().encode(text).length > ANNOTATION_LIMITS.bytes ||
+    text.includes('\0')
+  )
+    throw new Error('Choose a text structure file up to 5 MB.');
+  const tokens = cifTokenStream(text);
+  let current = tokens.next();
+  while (!current.done) {
+    if (current.value.quoted || current.value.value.toLowerCase() !== 'loop_') {
+      current = tokens.next();
+      continue;
+    }
+    current = tokens.next();
+    const headers: string[] = [];
+    while (
+      !current.done &&
+      !current.value.quoted &&
+      current.value.value.startsWith('_')
+    ) {
+      if (headers.length >= 512)
+        throw new Error(
+          'The mmCIF table has too many columns for this preview.'
+        );
+      headers.push(current.value.value.toLowerCase());
+      current = tokens.next();
+    }
+    if (!headers.length)
+      throw new Error('The mmCIF table is missing its column names.');
+    if (
+      category &&
+      !headers.some((header) => header.startsWith(`${category}.`))
+    ) {
+      // Unused categories may have unsupported layouts. Their values are not
+      // retained or interpreted, and cannot block the selected coordinate table.
+      while (!current.done && !cifBoundary(current.value))
+        current = tokens.next();
+      continue;
+    }
+    const rows = (function* () {
+      while (!current.done && !cifBoundary(current.value)) {
+        const row: CifToken[] = [];
+        for (let column = 0; column < headers.length; column++) {
+          if (current.done || cifBoundary(current.value))
+            throw new Error('The mmCIF table is incomplete.');
+          row.push(current.value);
+          current = tokens.next();
+        }
+        yield row;
+      }
+    })();
+    yield { headers, rows };
+    // Finish any rows the caller skipped before scanning subsequent metadata.
+    while (!rows.next().done) {
+      /* no retained token array */
+    }
+  }
 }
 export function parseProteinStructure(
   text: string,
@@ -106,19 +181,8 @@ export function parseProteinStructure(
       );
     }
   } else if (/\.(cif|mmcif)$/i.test(name)) {
-    const tokens = cifTokens(text);
     let found = false;
-    for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].quoted || tokens[i].value.toLowerCase() !== 'loop_')
-        continue;
-      const headers: string[] = [];
-      let p = i + 1;
-      while (
-        p < tokens.length &&
-        !tokens[p].quoted &&
-        tokens[p].value.startsWith('_')
-      )
-        headers.push(tokens[p++].value.toLowerCase());
+    for (const { headers, rows } of cifLoops(text, '_atom_site')) {
       if (!headers.some((h) => h.startsWith('_atom_site.'))) continue;
       if (found)
         throw new Error('Use a single structure data block per mmCIF file.');
@@ -129,20 +193,7 @@ export function parseProteinStructure(
       if (!['cartn_x', 'cartn_y', 'cartn_z'].every((h) => indexes.has(h)))
         throw new Error('The mmCIF file needs Cartesian atom coordinates.');
       let firstModel: string | undefined;
-      while (
-        p < tokens.length &&
-        (tokens[p].quoted ||
-          !/^(?:_|loop_|stop_|data_|save_)/i.test(tokens[p].value))
-      ) {
-        if (p + headers.length > tokens.length)
-          throw new Error('The mmCIF atom table is incomplete.');
-        const row = tokens.slice(p, p + headers.length);
-        if (
-          row.some(
-            (t) => !t.quoted && /^(?:_|loop_|stop_|data_|save_)/i.test(t.value)
-          )
-        )
-          throw new Error('The mmCIF atom table is incomplete.');
+      for (const row of rows) {
         const value = (...keys: string[]) => {
           for (const key of keys) {
             const index = indexes.get(key);
@@ -169,9 +220,7 @@ export function parseProteinStructure(
             value('group_pdb') || 'ATOM',
             value('label_alt_id')
           );
-        p += headers.length;
       }
-      i = p - 1;
     }
   } else throw new Error('Choose a PDB or mmCIF file.');
   const groups = new Map<string, { residue: Residue; atoms: Atom[] }>();

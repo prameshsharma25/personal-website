@@ -8,7 +8,7 @@ import {
   type Residue,
 } from './protein-annotations';
 import type { PaperStructure } from './paper-structures';
-import { cifTokens, parseProteinStructure } from './protein-input';
+import { cifLoops, parseProteinStructure } from './protein-input';
 
 export type PaperPolymerSequence = { sequence: string; positions: number[] };
 export type PaperProteinInput = ProteinInput & {
@@ -20,37 +20,25 @@ export type PaperProteinInput = ProteinInput & {
  * https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Items/_pdbx_poly_seq_scheme.auth_seq_num.html
  */
 export function paperPolymerSequences(text: string, input: ProteinInput) {
-  const tokens = cifTokens(text);
   const rows: Record<string, string>[] = [];
-  const boundary = (t: { quoted: boolean; value: string }) =>
-    !t.quoted && /^(?:_|loop_|stop_|data_|save_)/i.test(t.value);
-  for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i].quoted || tokens[i].value.toLowerCase() !== 'loop_') continue;
-    const headers: string[] = [];
-    let p = i + 1;
-    while (
-      p < tokens.length &&
-      !tokens[p].quoted &&
-      tokens[p].value.startsWith('_')
-    )
-      headers.push(tokens[p++].value.toLowerCase());
-    if (
-      !headers.length ||
-      !headers.every((h) => h.startsWith('_pdbx_poly_seq_scheme.'))
-    )
-      continue;
-    while (p < tokens.length && !boundary(tokens[p])) {
-      const row = tokens.slice(p, p + headers.length);
-      if (row.length !== headers.length || row.some(boundary)) return {};
-      if (rows.length >= 32000) return {};
-      rows.push(
-        Object.fromEntries(
-          headers.map((h, j) => [h.split('.')[1], row[j].value])
-        )
-      );
-      p += headers.length;
+  try {
+    for (const { headers, rows: tableRows } of cifLoops(
+      text,
+      '_pdbx_poly_seq_scheme'
+    )) {
+      if (!headers.every((h) => h.startsWith('_pdbx_poly_seq_scheme.')))
+        continue;
+      for (const row of tableRows) {
+        if (rows.length >= 32000) return {};
+        rows.push(
+          Object.fromEntries(
+            headers.map((h, j) => [h.split('.')[1], row[j].value])
+          )
+        );
+      }
     }
-    i = p - 1;
+  } catch {
+    return {};
   }
   const result: [string, PaperPolymerSequence][] = [];
   for (const chain of input.chains) {

@@ -1,3 +1,4 @@
+import { cifEnsemble } from '../fixtures/cif-ensemble';
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import type {
@@ -1115,4 +1116,37 @@ test('enlarged figures fit mobile screens above the open structure companion', a
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(391);
+});
+
+test('large NMR ensemble references open the first model without a token limit error', async ({
+  page,
+}) => {
+  const data = result();
+  data.structures[0] = card('2JP1');
+  const block = data.reading!.blocks[1];
+  block.text = block.text.replace('2LCL', '2JP1');
+  block.mentions[0].id = '2JP1';
+  await page.route('**/api/paper-structures?kind=paper&*', (route) =>
+    route.fulfill({ json: data })
+  );
+  await page.route('**/api/paper-structures?kind=structure&id=2JP1', (route) =>
+    route.fulfill({
+      json: { id: '2JP1', name: '2JP1.cif', text: cifEnsemble() },
+    })
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button', { name: 'View 2JP1 In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 2JP1', exact: true })
+  ).toBeVisible();
+  await expect(companion(page)).toContainText('First Deposited Model');
+  await expect(companion(page)).not.toContainText('too complex');
+  await page
+    .getByLabel('Structure Display', { exact: true })
+    .selectOption('Atoms');
+  await expect(
+    page.locator('[data-paper-viewer="ready"] canvas')
+  ).toBeVisible();
 });
