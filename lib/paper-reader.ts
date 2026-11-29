@@ -1,3 +1,4 @@
+import { readFigure } from './paper-figures';
 import { DOMParser, type Node, type Element } from '@xmldom/xmldom';
 import { linkedPdbIds, pdbIdentifier } from './paper-structures';
 import type {
@@ -17,7 +18,6 @@ const SKIP = new Set([
   'media',
   'supplementary-material',
   'sub-article',
-  'floats-group',
 ]);
 const tag = (node: Node) =>
   node.nodeType === 1 ? (node as Element).localName : '';
@@ -172,6 +172,7 @@ export function readArticle(xml: string, sourceUrl: string): PaperReading {
   )
     throw new Error('The article body is unavailable.');
   const blocks: PaperBlock[] = [];
+  const visitedFigures = new Set<Node>();
   let size = 0,
     truncated = false;
   function add(
@@ -214,6 +215,7 @@ export function readArticle(xml: string, sourceUrl: string): PaperReading {
       ),
     });
     size += text.length;
+    return blocks[blocks.length - 1];
   }
   function walk(node: Node, section: string, depth = 0) {
     if (depth > 64)
@@ -233,15 +235,33 @@ export function readArticle(xml: string, sourceUrl: string): PaperReading {
       return;
     }
     if (name === 'fig' || name === 'table-wrap') {
+      if (visitedFigures.has(node)) return;
+      visitedFigures.add(node);
       const label = children(node).find((n) => tag(n) === 'label');
       const caption = children(node).find((n) => tag(n) === 'caption');
+      let block: PaperBlock | undefined;
       if (caption)
-        add(
+        block = add(
           caption,
           'caption',
           section,
           label ? `${flatten(label).text}: ` : ''
         );
+      if (name === 'fig') {
+        const figure = readFigure(node as Element, sourceUrl);
+        if (!block && !caption) {
+          const fallback = document.createElement('caption');
+          fallback.appendChild(document.createTextNode(figure.label));
+          block = add(fallback, 'caption', section);
+          if (block)
+            block.sourceUrl =
+              sourceUrl +
+              ((node as Element).getAttribute('id')
+                ? `#${encodeURIComponent((node as Element).getAttribute('id')!)}`
+                : '');
+        }
+        if (block) block.figure = figure;
+      }
       if (name === 'table-wrap')
         for (const child of children(node))
           if (tag(child) === 'table') add(child, 'table', section);
@@ -276,6 +296,8 @@ export function readArticle(xml: string, sourceUrl: string): PaperReading {
   walk(article.getElementsByTagName('body')[0], 'Introduction');
   const back = children(article).find((n) => tag(n) === 'back');
   if (back) walk(back, 'Additional Information');
+  for (const node of children(article))
+    if (tag(node) === 'floats-group') walk(node, 'Figures');
   const licenseNode = meta?.getElementsByTagName('permissions')[0];
   let license: PaperReading['license'] = null;
   if (licenseNode) {

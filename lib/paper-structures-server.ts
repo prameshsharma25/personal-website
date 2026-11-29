@@ -1,3 +1,4 @@
+import { articlePmcId, resolveFigureImages } from './paper-figures';
 import { readArticle, abstractReading, verifyReading } from './paper-reader';
 import {
   PAPER_STRUCTURE_LIMIT,
@@ -70,9 +71,11 @@ export function createPaperService(request: typeof fetch = fetch) {
       headers: {
         Accept: url.endsWith('/fullTextXML')
           ? 'application/xml'
-          : url.endsWith('.cif')
-            ? 'text/plain'
-            : 'application/json',
+          : url.startsWith('https://pmc.ncbi.nlm.nih.gov/articles/')
+            ? 'text/html'
+            : url.endsWith('.cif')
+              ? 'text/plain'
+              : 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -303,6 +306,18 @@ export function createPaperService(request: typeof fetch = fetch) {
           'Full text lookup is temporarily unavailable. Retry to check structures linked in the article.'
         );
     }
+    // Fetch only the canonical article page, once, while archive metadata loads.
+    // Figure availability never prevents reading the paper or opening structures.
+    const figureReading = reading;
+    const figureLookup =
+      articlePmcId(sourceUrl) &&
+      reading.blocks.some((block) =>
+        block.figure?.images.some((image) => !image.url)
+      )
+        ? text(sourceUrl)
+            .then((html) => resolveFigureImages(figureReading, html))
+            .catch(() => figureReading)
+        : Promise.resolve(figureReading);
     const ids = [...relations.keys()].slice(0, PAPER_STRUCTURE_LIMIT);
     let structures: PaperStructures['structures'] = [],
       unresolved: string[] = [];
@@ -353,6 +368,7 @@ export function createPaperService(request: typeof fetch = fetch) {
         );
       }
     }
+    reading = await figureLookup;
     structures.sort(
       (a, b) =>
         Number(b.relations.some((r) => r.kind === 'primary')) -

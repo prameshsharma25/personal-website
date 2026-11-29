@@ -7,8 +7,8 @@ Install dependencies after pulling this change (npm ci). The server uses
 
 READING EXPERIENCE
 
-Publication text is the main workspace. Article sections, paragraphs, and figure
-captions appear beside a dedicated 3D reading companion. Verified PDB references
+Publication text is the main workspace. Article sections, paragraphs, figures,
+and their captions appear beside a dedicated 3D reading companion. Verified PDB references
 within the text are buttons. Selecting one loads deposited coordinates and quotes
 that exact passage, with links to the original passage and the RCSB record.
 Only the selected inline reference is marked active. Selecting a structure from
@@ -96,9 +96,25 @@ viewer clearly shows an abstract or unavailable-text notice and links to the
 original publication. Accepting a paper link does not guarantee full text or any
 associated structures. There is no paywall bypass, PDF upload, or PDF extraction.
 
-The reading layout is simplified plain text. It includes figure captions and
-links to original figures, not the figure images. Equations, bibliography,
-supplementary material, and unsupported layouts remain in the original source.
+The reading layout preserves prose and shows available publication figures with
+their captions. Enlarge Figure opens a keyboard accessible dialog with Fit Figure
+and Zoom In controls; zoomed images scroll without cropping. Escape or Close
+returns focus to the figure. Caption PDB references still open the 3D companion.
+Images load lazily from the PMC image CDN, with published dimensions when present.
+
+JATS figure graphics are matched to exact image filenames on the canonical PMC
+article page. Extensionless names require a unique matching image. Different
+renditions of one image are not duplicated; separate figure panels stay separate.
+Only HTTPS raster images from the same article's PMC CDN directory are accepted.
+No arbitrary publisher image URLs, embedded HTML, SVG, remote file proxy, or guessed
+image paths are used. The bounded 2 MiB PMC page lookup runs alongside archive
+metadata retrieval and has a 10 second timeout. Image lookup or download failures
+keep the caption and original figure link available. Abstract-only papers do not
+invent figures. Article end figures are included, with a maximum of 16 image
+panels per figure; any omitted panels are explicitly linked back to the source.
+
+Equations, bibliography, supplementary material, and unsupported layouts remain
+in the original source.
 Superscripts and subscripts use explicit ^(...) and _(...) notation so that
 scientific quantities are not silently joined into different numbers. Table text
 is simplified; the original publication remains the authoritative table layout.
@@ -144,7 +160,7 @@ Real archive checks:
 Dr. Lauren Porter's lab, Nature Communications 2023
 Identification of a covert evolutionary pathway between two protein folds
 DOI: 10.1038/s41467-023-38519-0
-137 reading blocks, 6 figure captions, 19 clickable references.
+137 reading blocks, 6 figures with images and captions, 19 clickable references.
 Verified records: 1H0M, 4HF1, 4KFC, 5SXO.
 The source prints 5XSO beside a canonical DOI for 5SXO. That conflict is flagged;
 the printed identifier stays unchanged and unlinked.
@@ -153,7 +169,7 @@ Dr. Lauren Porter's lab, CAAT, Nature Communications 2025
 Large-scale predictions of alternative protein conformations by AlphaFold2-based
 sequence association
 DOI: 10.1038/s41467-025-60759-5
-90 reading blocks, 7 figure captions, 31 clickable references.
+90 reading blocks, 7 figures with images and captions, 31 clickable references.
 16 verified records: 1GJS, 1J9O, 1QB3, 1REP, 2FS1, 2JP1, 2MH8, 2MVX, 2P3V,
 2Z9O, 4JPH, 4TSY, 5F3K, 5F5R, 6RHY, 8E6Y.
 
@@ -161,6 +177,12 @@ AlphaFold2 fails to predict protein fold switching
 PMC9134877; DOI 10.1002/pro.4353; PMID 35634782.
 Europe PMC marks this record as not open access. The reader shows its available
 abstract and a link to the original paper, with no invented structure references.
+
+Figure checks additionally covered PMC4383902, which uses extensionless JATS
+graphic references: all 3 images resolved. All 16 images across the three full
+text papers downloaded successfully from the PMC CDN. Figure browser checks cover
+inline images, caption references, enlargement, zoom, Escape, focus restoration,
+missing images, and mobile sizing above the open structure companion.
 
 These are live observations, not guarantees of future provider availability.
 Downloaded paper XML and browser screenshots used for checks are not committed.

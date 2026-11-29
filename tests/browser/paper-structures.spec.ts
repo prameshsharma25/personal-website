@@ -975,3 +975,144 @@ test('records with no mention in available text do not offer a misleading text j
   ).toHaveCount(0);
   await expect(activeMention(page)).toHaveCount(0);
 });
+
+const FIGURE_URL =
+  'https://cdn.ncbi.nlm.nih.gov/pmc/blobs/abcd/3430373/abc123/figure1.jpg';
+async function withFigure(page: Page, available = true) {
+  const data = result();
+  data.reading!.blocks[3].figure = {
+    label: 'Figure 1',
+    images: [
+      {
+        file: 'figure1.jpg',
+        alt: 'Two alternative protein folds',
+        url: available ? FIGURE_URL : null,
+        width: 700,
+        height: 633,
+      },
+    ],
+  };
+  await page.route('**/api/paper-structures?kind=paper&*', (route) =>
+    route.fulfill({ json: data })
+  );
+  await page.route(FIGURE_URL, (route) =>
+    route.fulfill({
+      contentType: 'image/webp',
+      body: fs.readFileSync('public/images/projects/rfah-2oug.webp'),
+    })
+  );
+}
+test('paper figures load alongside interactive captions, enlarge, zoom and return keyboard focus', async ({
+  page,
+}) => {
+  await withFigure(page);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const figure = passage(page, 'passage-4');
+  const enlarge = figure.getByRole('button', {
+    name: 'Enlarge Figure 1',
+    exact: true,
+  });
+  await enlarge.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      figure
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth)
+    )
+    .toBeGreaterThan(0);
+  await enlarge.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Figure 1', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByText('Figure 1: Structure 2LCL is shown in context.')
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Zoom In', exact: true }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Fit Figure', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() =>
+      dialog
+        .locator('[data-zoom]')
+        .evaluate((e) => e.scrollWidth > e.clientWidth)
+    )
+    .toBe(true);
+  await dialog.getByRole('button', { name: 'Fit Figure', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(enlarge).toBeFocused();
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.overflow))
+    .not.toBe('hidden');
+  await figure.getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+});
+test('failed figure downloads keep the caption and original figure link usable', async ({
+  page,
+}) => {
+  await withFigure(page);
+  await page.route(FIGURE_URL, (route) =>
+    route.fulfill({ status: 404, body: 'Unavailable' })
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const figure = passage(page, 'passage-4');
+  await figure.scrollIntoViewIfNeeded();
+  await expect(
+    figure.getByText('This image is unavailable here.', { exact: false })
+  ).toBeVisible();
+  await expect(
+    figure.getByRole('button', { name: 'Enlarge Figure 1', exact: true })
+  ).toHaveCount(0);
+  await expect(
+    figure.getByRole('link', { name: 'View Figure In Original Publication' })
+  ).toHaveAttribute('href', /PMC3430373\/#fig1$/);
+  await expect(
+    figure.getByRole('button', { name: 'View 2LCL In 3D' })
+  ).toBeVisible();
+});
+test('unresolved figures retain their source and do not render broken images', async ({
+  page,
+}) => {
+  await withFigure(page, false);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const figure = passage(page, 'passage-4');
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator('img')).toHaveCount(0);
+  await expect(
+    figure.getByText('This image is unavailable here.', { exact: false })
+  ).toBeVisible();
+  await expect(figure.locator('figcaption')).toContainText(
+    'Figure 1: Structure 2LCL'
+  );
+});
+test('enlarged figures fit mobile screens above the open structure companion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await withFigure(page);
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await passage(page, 'passage-4')
+    .getByRole('button', { name: 'Enlarge Figure 1', exact: true })
+    .evaluate((button: HTMLButtonElement) => button.click());
+  const dialog = page.getByRole('dialog', { name: 'Figure 1', exact: true });
+  await expect(dialog).toBeVisible();
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  expect(bounds!.height).toBeLessThanOrEqual(844);
+  const close = dialog.getByRole('button', { name: 'Close Enlarged Figure' });
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(companion(page)).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(391);
+});

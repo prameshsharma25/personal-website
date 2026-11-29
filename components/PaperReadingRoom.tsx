@@ -1,3 +1,4 @@
+import PaperFigure from './PaperFigure';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -369,6 +370,8 @@ export default function PaperReadingRoom({
             >
               {block.kind === 'heading' ? (
                 <h3>{block.text}</h3>
+              ) : block.figure ? (
+                <PaperFigure block={block} caption={paragraph(block)} />
               ) : (
                 <>
                   {block.section === 'Abstract' && block.id === 'abstract' && (
@@ -391,14 +394,13 @@ export default function PaperReadingRoom({
           ))}
           <footer className={styles.readingCredit}>
             <p>
-              Text And Captions From The Publication · Layout Simplified For
+              Text And Figures From The Publication · Layout Simplified For
               Reading
             </p>
             <p>
-              Equations, figures, supplementary files, and bibliography are
-              available in the original publication. Blue references link
-              verified PDB records; descriptions below the model quote the
-              selected passage.
+              Equations, supplementary files, and bibliography are available in
+              the original publication. Blue references link verified PDB
+              records; descriptions below the model quote the selected passage.
             </p>
             {reading?.license && (
               <details>

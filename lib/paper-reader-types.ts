@@ -1,3 +1,14 @@
+export type PaperFigure = {
+  label: string;
+  images: {
+    file: string;
+    alt: string;
+    url: string | null;
+    width?: number;
+    height?: number;
+  }[];
+  truncated?: boolean;
+};
 export type PaperMention = {
   id: string;
   start: number;
@@ -11,6 +22,7 @@ export type PaperBlock = {
   section: string;
   sourceUrl: string;
   mentions: PaperMention[];
+  figure?: PaperFigure;
 };
 export type PaperReading = {
   status: 'full_text' | 'abstract' | 'unavailable';

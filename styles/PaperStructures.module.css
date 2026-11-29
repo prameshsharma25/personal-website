@@ -694,3 +694,130 @@
   padding: 0.6rem 0.7rem;
   font-size: 0.75rem;
 }
+
+.paperFigure {
+  margin: 0;
+  min-width: 0;
+}
+.figureImages {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.explorer button.figurePreview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-color: #6489a7;
+  cursor: zoom-in;
+  text-align: left;
+}
+.figurePreview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+.figureEnlarge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1rem;
+  color: #b6e3ff;
+}
+.figureEnlarge span {
+  font-size: 1.3rem;
+}
+.passage p.figureUnavailable {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed #6e88a2;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+}
+.figureDialog {
+  width: min(1200px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  margin: auto;
+  border: 1px solid #80b9e0;
+  border-radius: 1rem;
+  background: #091a2b;
+  color: #e3edfc;
+  overflow: auto;
+}
+.figureDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.figureDialog::backdrop {
+  background: #01060ce6;
+}
+.figureDialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  flex-shrink: 0;
+}
+.passage .figureDialog h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.figureDialogActions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.figureCanvas {
+  overflow: auto;
+  min-height: 6rem;
+  background: #fff;
+  flex-shrink: 1;
+}
+.figureCanvas img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.figureCanvas[data-zoom='true'] img {
+  width: 200%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+.figureDialogCaption {
+  padding: 1rem 1.25rem;
+  max-height: 22dvh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.figureDialogCaption p {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+@media (max-width: 600px) {
+  .figureDialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.75rem;
+  }
+  .figureDialogHeader {
+    padding: 0.75rem;
+    gap: 0.6rem;
+  }
+  .figureDialogHeader button {
+    padding: 0.55rem;
+  }
+  .figureDialogCaption {
+    padding: 0.75rem;
+  }
+}
