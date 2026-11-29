@@ -341,18 +341,95 @@
   font-size: 0.85rem;
 }
 .emptyMolecule {
-  min-height: 180px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  color: #a8c9e5;
-  font-family: var(--font-display), sans-serif;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem 0 0.25rem;
   background: radial-gradient(ellipse, #5e88a51a, transparent 70%);
 }
-.emptyMolecule span {
-  color: #c3afff;
-  font-size: 2rem;
+.emptyMolecule svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+}
+/* One short illustration, then a still image while the reader studies the paper. */
+.previewScan {
+  opacity: 0;
+  animation: companionScan 4.8s ease-in-out both;
+}
+.previewHighlight {
+  animation: companionHighlight 4.8s ease-in-out both;
+}
+.previewSignal {
+  opacity: 0;
+  stroke-dasharray: 12 100;
+  animation: companionSignal 4.8s ease-in-out both;
+}
+.previewProtein {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: companionProtein 4.8s ease-in-out both;
+}
+@keyframes companionScan {
+  0% {
+    opacity: 0;
+    transform: translateY(47px);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(47px);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(110px);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translateY(110px);
+  }
+}
+@keyframes companionHighlight {
+  0%,
+  28% {
+    opacity: 0.45;
+  }
+  42%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes companionSignal {
+  0%,
+  40% {
+    opacity: 0;
+    stroke-dashoffset: 12;
+  }
+  45% {
+    opacity: 1;
+    stroke-dashoffset: 12;
+  }
+  65% {
+    opacity: 1;
+    stroke-dashoffset: -100;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes companionProtein {
+  0%,
+  48% {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+  76%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 .molecule {
   height: clamp(200px, 29dvh, 280px);
@@ -555,7 +632,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loadingDial {
+  .loadingDial,
+  .previewScan,
+  .previewHighlight,
+  .previewSignal,
+  .previewProtein {
     animation: none;
   }
   .passage {

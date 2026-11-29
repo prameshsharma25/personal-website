@@ -532,7 +532,88 @@ export default function PaperReadingRoom({
                 the paper.
               </p>
               <div className={styles.emptyMolecule} aria-hidden="true">
-                Text <span>↗</span> Structure
+                <svg viewBox="0 0 400 210" focusable="false">
+                  <path
+                    d="M45 24h77l28 28v124a10 10 0 0 1-10 10H45a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10Z"
+                    fill="#0d263b"
+                    stroke="#8ed3ff"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M122 24v28h28M52 53h43M52 69h63M52 84h77M52 141h70M52 155h53M52 169h64"
+                    fill="none"
+                    stroke="#7eabc9"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <g className={styles.previewHighlight}>
+                    <rect
+                      x="49"
+                      y="98"
+                      width="87"
+                      height="25"
+                      rx="5"
+                      fill="#c4afff"
+                      fillOpacity="0.15"
+                      stroke="#c4afff"
+                    />
+                    <path
+                      d="M59 110.5h48m7 0h11"
+                      stroke="#ded3ff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                  <g className={styles.previewScan}>
+                    <path
+                      d="M43 0h99"
+                      stroke="#8ed3ff"
+                      strokeWidth="8"
+                      opacity="0.12"
+                    />
+                    <path d="M43 0h99" stroke="#bcecff" strokeWidth="1.5" />
+                  </g>
+                  <path
+                    d="M150 110.5h25c22 0 22-16 44-16h16"
+                    fill="none"
+                    stroke="#675b8c"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 5"
+                  />
+                  <path
+                    className={styles.previewSignal}
+                    d="M150 110.5h25c22 0 22-16 44-16h16"
+                    fill="none"
+                    stroke="#ddccff"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    pathLength="100"
+                  />
+                  <g className={styles.previewProtein}>
+                    <ellipse
+                      cx="299"
+                      cy="187"
+                      rx="59"
+                      ry="8"
+                      fill="#6cbfff"
+                      opacity="0.07"
+                    />
+                    <image
+                      href="/images/projects/rfah-2oug.webp"
+                      x="208"
+                      y="3"
+                      width="185"
+                      height="195"
+                    />
+                    <path
+                      d="M246 39h-13v13m121 109v13h-13"
+                      fill="none"
+                      stroke="#8ed3ff"
+                      strokeWidth="1.5"
+                      opacity="0.65"
+                    />
+                  </g>
+                </svg>
               </div>
             </>
           ) : (
