@@ -13,6 +13,12 @@ loading or inference fails, its worker is terminated and analysis retries once
 on CPU. CPU failure stops with an error instead of looping. The current processor
 is shown in the panel. A loaded CPU model is reused when the same passage is
 analyzed again; changing the passage or structure unloads it.
+The processor dial identifies GPU in violet and CPU in cyan. It shows detection,
+model loading, GPU Active or CPU Active during inference, and Ready after a
+response. Cancellation, unloading or terminal failure returns it to Standby.
+GPU failure switches the dial to CPU with the fallback. The dial indicates
+runtime activity, not a measured utilization percentage. Reduced motion stops
+its rotation without hiding the processor state.
 Malformed or ungrounded model output is not a device failure and does not trigger
 a second model download.
 

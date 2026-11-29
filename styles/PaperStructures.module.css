@@ -1011,6 +1011,33 @@
 .insightsHeading h4 { margin: 0; }
 .insightsHeading > span { padding: 0.3rem 0.65rem; border-radius: 8px; color: #e0cfff; background: #3b2c57; font-size: 0.8rem; }
 .insightsCaution { color: #d8c9e9; line-height: 1.65; margin: 1rem 0 1.5rem; }
+.processorStatus {
+  --processor-color: #a9bbd0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid #47556d;
+  border-radius: 14px;
+  background: #081522;
+}
+.processorStatus[data-processor='gpu'] { --processor-color: #c9a9ff; }
+.processorStatus[data-processor='cpu'] { --processor-color: #80dcf7; }
+.processorDial { position: relative; display: grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; color: var(--processor-color); }
+.processorDial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.processorDial > span { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; }
+.processorTrack { stroke: currentColor; stroke-width: 3; opacity: 0.18; }
+.processorArc { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 42 134; transform-origin: 32px 32px; transform: rotate(-90deg); }
+.processorStatus[data-state='standby'] .processorArc { opacity: 0.4; }
+.processorStatus[data-state='ready'] .processorArc { stroke-dasharray: none; }
+.processorStatus:is([data-state='detecting'], [data-state='loading'], [data-state='active']) .processorArc { animation: processorSpin 1.8s linear infinite; }
+.processorStatus[data-state='active'] .processorArc { animation-duration: 1.1s; filter: drop-shadow(0 0 4px var(--processor-color)); }
+.processorDetails { min-width: 0; }
+.processorDetails strong { display: block; color: var(--processor-color); font-size: 1rem; }
+.processorDetails p { margin: 0.35rem 0 0; color: #bbcade; font-size: 0.82rem; line-height: 1.5; overflow-wrap: anywhere; }
+@keyframes processorSpin { to { transform: rotate(270deg); } }
+@media(prefers-reduced-motion: reduce) { .processorStatus .processorArc { animation: none !important; } }
 .insightsControls { display: grid; gap: 1.2rem; margin-top: 1.5rem; }
 .insightsControls label { display: grid; gap: 0.6rem; }
 .insightsControls select, .insightsControls textarea { width: 100%; min-width: 0; }

@@ -318,10 +318,14 @@ test('refresh drops a removed structure without restoring a stale passage', asyn
   await expect(page.getByRole('region', { name: 'Interactive Publication Viewer', exact: true }).getByRole('alert')).toHaveCount(0);
 });
 
-async function setupInsights(page: Page, scenario = 'success') {
+async function setupInsights(page: Page, scenario = 'success', controlled = false) {
   await page.addInitScript(
-    ({ scenario }) => {
+    ({ scenario, controlled }) => {
       const NativeWorker = window.Worker;
+      const messages: Array<() => void> = [];
+      const deliver = (callback: () => void, delay: number) =>
+        controlled ? messages.push(callback) : setTimeout(callback, delay);
+      window.addEventListener('advance-insights', () => messages.shift()?.());
       const log = {
         started: 0,
         stopped: 0,
@@ -352,7 +356,7 @@ async function setupInsights(page: Page, scenario = 'success') {
                 ? 'wasm-cpu'
                 : 'webllm-gpu';
             log.runtime = this.runtime;
-            this.onmessage?.({
+            const notifyRuntime = () => this.onmessage?.({
               data: {
                 type: 'runtime',
                 runtime: this.runtime,
@@ -362,7 +366,9 @@ async function setupInsights(page: Page, scenario = 'success') {
                     : 'Using GPU on this device.',
               },
             });
-            setTimeout(() => {
+            if (controlled) deliver(notifyRuntime, 0);
+            else notifyRuntime();
+            deliver(() => {
               const failed =
                 scenario === 'error' ||
                 (scenario === 'gpu-load-failure' &&
@@ -391,7 +397,7 @@ async function setupInsights(page: Page, scenario = 'success') {
                 },
               });
               // The old GPU worker must never overwrite a newer CPU result.
-              setTimeout(
+              deliver(
                 () =>
                   this.onmessage?.({
                     data: {
@@ -425,7 +431,7 @@ async function setupInsights(page: Page, scenario = 'success') {
                           ],
                   });
             // Deliberately emit after termination to exercise stale response guards.
-            setTimeout(
+            deliver(
               () =>
                 this.onmessage?.({
                   data: {
@@ -447,7 +453,7 @@ async function setupInsights(page: Page, scenario = 'success') {
           : new NativeWorker(url, options);
       } as unknown as typeof Worker;
     },
-    { scenario }
+    { scenario, controlled }
   );
   const value = result();
   value.structures = [
@@ -553,6 +559,7 @@ test('local insights load only on demand and highlights require an explicit clic
   ).toHaveAttribute('aria-pressed', 'false');
   await insights.getByRole('button', { name: 'Unload Model' }).click();
   await expect(insights.getByText('Model Stopped And Unloaded')).toBeVisible();
+  await expect(insights.getByRole('status', { name: 'Local Processor', exact: true })).toHaveAttribute('data-state', 'standby');
 });
 
 type InsightsLog = {
@@ -565,6 +572,54 @@ const insightsLog = (page: Page) =>
   page.evaluate(
     () => (window as unknown as { insightsLog: InsightsLog }).insightsLog
   );
+
+const advanceInsights = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+
+for (const scenario of ['success', 'no-gpu', 'gpu-load-failure']) {
+  test(`processor dial follows detection, activity and cancellation for ${scenario}`, async ({ page }) => {
+    const insights = await setupInsights(page, scenario, true);
+    const dial = insights.getByRole('status', { name: 'Local Processor', exact: true });
+    await expect(dial).toContainText('Processor Standby');
+    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
+    await expect(dial).toContainText('Detecting Processor');
+    await advanceInsights(page);
+    await expect(dial).toContainText(`${scenario === 'no-gpu' ? 'CPU' : 'GPU'} Loading`);
+    await advanceInsights(page);
+    if (scenario === 'gpu-load-failure') {
+      await expect(dial).toContainText('CPU Loading');
+      await expect(dial).toHaveAttribute('data-processor', 'cpu');
+      await advanceInsights(page);
+      await advanceInsights(page);
+    }
+    const device = scenario === 'success' ? 'GPU' : 'CPU';
+    await expect(dial).toContainText(`${device} Active`);
+    await expect(dial).toHaveAttribute('data-state', 'active');
+    await expect(dial).toHaveAttribute('data-processor', device.toLowerCase());
+    const arc = dial.locator('svg circle').last();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await arc.evaluate((e) => getComputedStyle(e).animationName)).not.toBe('none');
+    await dial.screenshot({ path: `.local/processor-${scenario}-desktop.png` });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await arc.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dial.scrollIntoViewIfNeeded();
+    const bounds = await dial.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+    await dial.screenshot({ path: `.local/processor-${scenario}-mobile.png` });
+    await advanceInsights(page);
+    await expect(dial).toContainText(`${device} Ready`);
+    await expect(dial).toHaveAttribute('data-state', 'ready');
+    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
+    await expect(dial).toContainText(`${device} Active`);
+    await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
+    await expect(dial).toContainText('Processor Standby');
+    await advanceInsights(page);
+    await expect(dial).toHaveAttribute('data-state', 'standby');
+    await expect(dial).toHaveAttribute('data-processor', 'auto');
+  });
+}
 
 for (const scenario of [
   'success',
@@ -626,6 +681,7 @@ test('both runtimes failing stops after one CPU retry', async ({ page }) => {
   await expect(
     insights.getByRole('button', { name: 'Analyze Passage', exact: true })
   ).toBeEnabled();
+  await expect(insights.getByRole('status', { name: 'Local Processor', exact: true })).toContainText('Processor Standby');
 });
 
 test('cancel during automatic CPU fallback ignores results from both workers', async ({

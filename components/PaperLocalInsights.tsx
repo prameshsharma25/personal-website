@@ -55,6 +55,7 @@ export default function PaperLocalInsights({
     'reference'
   );
   const [runtimeNote, setRuntimeNote] = useState('');
+  const [processor, setProcessor] = useState<PaperRuntime | null>(null);
   const activeRuntime = useRef<PaperRuntime | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [status, setStatus] = useState('');
@@ -80,6 +81,7 @@ export default function PaperLocalInsights({
     worker.current?.terminate();
     worker.current = null;
     ready.current = false;
+    activeRuntime.current = null;
     if (timeout.current) clearTimeout(timeout.current);
     timeout.current = null;
   }
@@ -93,6 +95,7 @@ export default function PaperLocalInsights({
     setMetrics('');
     setElapsed(0);
     setRuntimeNote('');
+    setProcessor(null);
     highlight.current([]);
   }
   useEffect(() => () => dispose(), []);
@@ -192,11 +195,14 @@ export default function PaperLocalInsights({
     function startAttempt(mode: 'auto' | 'wasm-cpu', isFallback = false) {
       if (!worker.current) {
         activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
+        setProcessor(activeRuntime.current);
         try {
           worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=2', {
             type: 'module',
           });
         } catch {
+          activeRuntime.current = null;
+          setProcessor(null);
           setPhase('idle');
           setError(
             'This browser could not start local analysis. Try a current desktop browser.'
@@ -215,6 +221,7 @@ export default function PaperLocalInsights({
           activeRuntime.current === 'webllm-gpu' &&
           !isFallback;
         dispose();
+        setProcessor(null);
         if (fallback) {
           setRuntimeNote(
             'GPU analysis could not run. Automatically switching to CPU.'
@@ -252,12 +259,14 @@ export default function PaperLocalInsights({
         if (!isCurrent()) return;
         if (data.type === 'runtime') {
           activeRuntime.current = data.runtime;
+          setProcessor(data.runtime);
           if (!isFallback) setRuntimeNote(String(data.reason));
         }
         if (data.type === 'progress')
           setStatus(String(data.text).slice(0, 250));
         if (data.type === 'loaded') {
           activeRuntime.current = data.runtime;
+          setProcessor(data.runtime);
           ready.current = true;
           infer();
         }
@@ -305,6 +314,15 @@ export default function PaperLocalInsights({
     startAttempt('auto');
   }
 
+  const processorName = processor === 'webllm-gpu' ? 'GPU' : 'CPU';
+  const processorState = !processor
+    ? phase === 'loading' ? 'detecting' : 'standby'
+    : phase === 'analyzing' ? 'active'
+      : phase === 'loading' ? 'loading' : 'ready';
+  const processorLabel = processor
+    ? `${processorName} ${processorState === 'active' ? 'Active' : processorState === 'loading' ? 'Loading' : 'Ready'}`
+    : processorState === 'detecting' ? 'Detecting Processor' : 'Processor Standby';
+
   return (
     <section
       className={styles.localInsights}
@@ -318,6 +336,33 @@ export default function PaperLocalInsights({
         AI suggestions may be incomplete or inaccurate. Check the quoted passage
         and residue mapping before using a highlight.
       </p>
+      <div
+        className={styles.processorStatus}
+        role="status"
+        aria-label="Local Processor"
+        aria-live="polite"
+        aria-atomic="true"
+        data-processor={processor ? processorName.toLowerCase() : 'auto'}
+        data-state={processorState}
+      >
+        <span className={styles.processorDial} aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <circle className={styles.processorTrack} cx="32" cy="32" r="28" />
+            <circle className={styles.processorArc} cx="32" cy="32" r="28" />
+          </svg>
+          <span>{processor ? processorName : 'AI'}</span>
+        </span>
+        <div className={styles.processorDetails}>
+          <strong>{processorLabel}</strong>
+          <p>
+            {processor
+              ? runtimeNote || `Using ${processorName} On This Device`
+              : processorState === 'detecting'
+                ? 'Checking For A Compatible GPU'
+                : 'Selected When You Analyze A Passage'}
+          </p>
+        </div>
+      </div>
       <details>
         <summary>Map A Passage To This Structure</summary>
         <div className={styles.insightsControls}>
@@ -366,11 +411,6 @@ export default function PaperLocalInsights({
               this passage.
             </p>
           )}
-          <p className={styles.caption} aria-live="polite">
-            <strong>Processing: </strong>
-            {runtimeNote ||
-              'Automatically Uses A Compatible GPU, Otherwise CPU'}
-          </p>
           <p className={styles.caption}>
             Runs on your device. The first use downloads several hundred MB of
             model files, which your browser may cache. If GPU processing is
@@ -392,6 +432,8 @@ export default function PaperLocalInsights({
               <button
                 onClick={() => {
                   dispose();
+                  setProcessor(null);
+                  setRuntimeNote('');
                   setPhase('idle');
                   setStatus('Model Stopped And Unloaded');
                 }}
