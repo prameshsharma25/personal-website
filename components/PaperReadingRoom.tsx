@@ -9,6 +9,7 @@ import {
 } from '../lib/paper-annotations';
 import type { Residue } from '../lib/protein-annotations';
 import PaperReferenceAnnotations from './PaperReferenceAnnotations';
+import PaperLocalInsights from './PaperLocalInsights';
 import type { PaperStructure, PaperStructures } from '../lib/paper-structures';
 import type { PaperBlock, PaperMention } from '../lib/paper-reader-types';
 import styles from '../styles/PaperStructures.module.css';
@@ -49,6 +50,9 @@ export default function PaperReadingRoom({
       input: PaperProteinInput;
     } | null>(null);
   const [highlighted, setHighlighted] = useState<Residue[]>([]);
+  const [highlightOwner, setHighlightOwner] = useState<
+    'ai' | 'reference' | null
+  >(null);
   const panel = useRef<HTMLElement>(null);
   const scrollFrame = useRef<number | null>(null);
   const [busy, setBusy] = useState(''),
@@ -112,7 +116,13 @@ export default function PaperReadingRoom({
       discovered?.structure.id !== id
     )
       return;
-    if ((discovered?.structure || null) !== related) setHighlighted([]);
+    if (
+      (discovered?.structure || null) !== related ||
+      highlightOwner === 'ai'
+    ) {
+      setHighlighted([]);
+      setHighlightOwner(null);
+    }
     setRelated(discovered?.structure || null);
     const generation = ++request.current;
     abort.current?.abort();
@@ -734,11 +744,39 @@ export default function PaperReadingRoom({
                 )}
               </div>
               {structure && loaded?.id === selected.id && (
+                <PaperLocalInsights
+                  key={`ai:${loaded.id}:${selectedBlock?.id || ''}`}
+                  input={loaded.input}
+                  structure={structure}
+                  blocks={blocks}
+                  initialBlock={selectedBlock}
+                  active={highlightOwner === 'ai'}
+                  onPassage={(block) => jump(block, undefined, true)}
+                  onHighlight={(residues) => {
+                    if (!residues.length && highlightOwner !== 'ai') return;
+                    setHighlighted(residues);
+                    setHighlightOwner(residues.length ? 'ai' : null);
+                    if (residues.length)
+                      panel.current?.scrollTo({
+                        top: 0,
+                        behavior: matchMedia('(prefers-reduced-motion: reduce)')
+                          .matches
+                          ? 'instant'
+                          : 'smooth',
+                      });
+                  }}
+                />
+              )}
+              {structure && loaded?.id === selected.id && (
                 <PaperReferenceAnnotations
                   key={`${loaded.id}:${JSON.stringify(structure.proteins)}`}
                   input={loaded.input}
                   structure={structure}
+                  active={highlightOwner === 'reference'}
                   onHighlight={(residues) => {
+                    if (!residues.length && highlightOwner !== 'reference')
+                      return;
+                    setHighlightOwner(residues.length ? 'reference' : null);
                     setHighlighted(residues);
                     if (residues.length)
                       panel.current?.scrollTo({

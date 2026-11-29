@@ -1,0 +1,504 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  paperAnnotationChains,
+  type PaperProteinInput,
+} from '../lib/paper-annotations';
+import { mapPaperSite } from '../lib/paper-ai';
+import {
+  parseMentions,
+  type PaperMentionProposal,
+} from '../lib/paper-ai-output';
+import type { PaperBlock } from '../lib/paper-reader-types';
+import type { PaperStructure } from '../lib/paper-structures';
+import type { ReferenceProtein, Residue } from '../lib/protein-annotations';
+import styles from '../styles/PaperStructures.module.css';
+
+type Phase = 'idle' | 'loading' | 'analyzing';
+export default function PaperLocalInsights({
+  input,
+  structure,
+  blocks,
+  initialBlock,
+  active,
+  onHighlight,
+  onPassage,
+}: {
+  input: PaperProteinInput;
+  structure: PaperStructure;
+  blocks: PaperBlock[];
+  initialBlock?: PaperBlock;
+  active: boolean;
+  onHighlight: (residues: Residue[]) => void;
+  onPassage: (block: PaperBlock) => void;
+}) {
+  const passages = useMemo(
+    () => blocks.filter((b) => b.kind !== 'heading' && b.text.trim()),
+    [blocks]
+  );
+  const [blockId, setBlockId] = useState(
+    initialBlock?.id || passages[0]?.id || ''
+  );
+  const block = passages.find((b) => b.id === blockId);
+  const [passage, setPassage] = useState(block?.text || '');
+  const chains = useMemo(
+    () => paperAnnotationChains(input, structure),
+    [input, structure]
+  );
+  const [chainId, setChainId] = useState(chains[0]?.id || '');
+  const chain = chains.find((c) => c.id === chainId);
+  const [chosenAccession, setChosenAccession] = useState('');
+  const accession = chain?.accessions.includes(chosenAccession)
+    ? chosenAccession
+    : chain?.accessions[0];
+  const [numbering, setNumbering] = useState<'reference' | 'author'>(
+    'reference'
+  );
+  const [runtime, setRuntime] = useState('webllm-gpu');
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [proposals, setProposals] = useState<PaperMentionProposal[] | null>(
+    null
+  );
+  const [selected, setSelected] = useState<number | null>(null);
+  const [reference, setReference] = useState<ReferenceProtein | null>(null);
+  const [referenceStatus, setReferenceStatus] = useState('');
+  const [enabled, setEnabled] = useState(false);
+  const [referenceRetry, setReferenceRetry] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [metrics, setMetrics] = useState('');
+  const worker = useRef<Worker | null>(null),
+    ready = useRef(false),
+    sequence = useRef(0);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const highlight = useRef(onHighlight);
+  highlight.current = onHighlight;
+  function dispose() {
+    ++sequence.current;
+    worker.current?.terminate();
+    worker.current = null;
+    ready.current = false;
+    if (timeout.current) clearTimeout(timeout.current);
+    timeout.current = null;
+  }
+  function reset() {
+    dispose();
+    setPhase('idle');
+    setProposals(null);
+    setSelected(null);
+    setStatus('');
+    setError('');
+    setMetrics('');
+    setElapsed(0);
+    highlight.current([]);
+  }
+  useEffect(() => () => dispose(), []);
+  useEffect(() => {
+    if (!active) setSelected(null);
+  }, [active]);
+  useEffect(() => {
+    if (phase === 'idle') return;
+    const start = performance.now();
+    setElapsed(0);
+    const timer = setInterval(
+      () => setElapsed(Math.floor((performance.now() - start) / 1000)),
+      1000
+    );
+    return () => clearInterval(timer);
+  }, [phase]);
+  useEffect(() => {
+    setReference(null);
+    setReferenceStatus('');
+    if (!enabled || !accession) return;
+    let live = true;
+    const controller = new AbortController();
+    setReferenceStatus('Loading The Reference Sequence…');
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/protein-annotations?kind=reference&id=${encodeURIComponent(accession)}`,
+          {
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(25000),
+            ]),
+          }
+        );
+        const data = await response.json();
+        if (
+          !response.ok ||
+          data.accession !== accession ||
+          typeof data.sequence !== 'string' ||
+          !Array.isArray(data.annotations)
+        )
+          throw Error('The reference sequence could not be loaded.');
+        if (live) {
+          setReference(data);
+          setReferenceStatus('');
+        }
+      } catch {
+        if (live)
+          setReferenceStatus(
+            'Reference Loading Failed. Suggestions remain available; reference highlights need a successful mapping.'
+          );
+      }
+    })();
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  }, [enabled, accession, referenceRetry]);
+  const validPassage =
+    !!passage.trim() &&
+    passage.length <= 3000 &&
+    !!block?.text.includes(passage);
+  const results = useMemo(
+    () =>
+      proposals?.map((proposal) => ({
+        proposal,
+        mapping: mapPaperSite({
+          proposal,
+          passage,
+          input,
+          structure,
+          chainId,
+          reference: reference?.accession === accession ? reference : null,
+          numbering,
+        }),
+      })),
+    [
+      proposals,
+      passage,
+      input,
+      structure,
+      chainId,
+      reference,
+      accession,
+      numbering,
+    ]
+  );
+
+  function analyze() {
+    if (!validPassage || phase !== 'idle') return;
+    setEnabled(true);
+    setError('');
+    setProposals(null);
+    setSelected(null);
+    setMetrics('');
+    highlight.current([]);
+    if (!worker.current) {
+      try {
+        worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=1', {
+          type: 'module',
+        });
+      } catch {
+        setError(
+          'This browser could not start local analysis. Try a current desktop browser.'
+        );
+        return;
+      }
+    }
+    const current = worker.current,
+      job = ++sequence.current;
+    const isCurrent = () =>
+      worker.current === current && sequence.current === job;
+    function fail(message: string) {
+      if (!isCurrent()) return;
+      dispose();
+      setPhase('idle');
+      setStatus('');
+      setError(message);
+    }
+    function watchdog(ms: number) {
+      if (timeout.current) clearTimeout(timeout.current);
+      timeout.current = setTimeout(
+        () =>
+          fail(
+            'Local analysis timed out. Try a shorter passage, or switch between GPU and CPU.'
+          ),
+        ms
+      );
+    }
+    function infer() {
+      setPhase('analyzing');
+      setStatus('Reading The Passage On Your Device…');
+      watchdog(180000);
+      current.postMessage({ type: 'infer', id: job, passage });
+    }
+    current.onerror = () =>
+      fail(
+        'The local model could not run. Try the other processing mode or reload the page.'
+      );
+    current.onmessage = ({ data }) => {
+      if (!isCurrent()) return;
+      if (data.type === 'progress') setStatus(String(data.text).slice(0, 250));
+      if (data.type === 'loaded') {
+        ready.current = true;
+        infer();
+      }
+      if (data.type === 'error')
+        fail(String(data.error || 'Local analysis failed.').slice(0, 400));
+      if (data.type === 'result' && data.id === job) {
+        if (timeout.current) clearTimeout(timeout.current);
+        timeout.current = null;
+        try {
+          if (data.finishReason === 'length')
+            throw Error('The response was incomplete. Try a shorter passage.');
+          const parsed = parseMentions(data.text, passage);
+          setProposals(parsed);
+          setStatus('Analysis Complete');
+          setPhase('idle');
+          setMetrics(
+            `${runtime === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${(Number(data.wallMs) / 1000).toFixed(1)} Seconds · Qwen2.5 0.5B`
+          );
+        } catch (e) {
+          fail(
+            e instanceof Error
+              ? e.message
+              : 'The model returned an unreadable response. Try again.'
+          );
+        }
+      }
+    };
+    if (ready.current) infer();
+    else {
+      setPhase('loading');
+      setStatus('Loading The Local Model…');
+      watchdog(900000);
+      current.postMessage({ type: 'load', runtime });
+    }
+  }
+  return (
+    <section
+      className={styles.localInsights}
+      aria-label="Experimental Paper Insights"
+    >
+      <div className={styles.insightsHeading}>
+        <h4>Paper Insights</h4>
+        <span>Experimental</span>
+      </div>
+      <p className={styles.insightsCaution}>
+        AI suggestions may be incomplete or inaccurate. Check the quoted passage
+        and residue mapping before using a highlight.
+      </p>
+      <details>
+        <summary>Map A Passage To This Structure</summary>
+        <div className={styles.insightsControls}>
+          <p className={styles.caption}>
+            Find explicit residue positions, substitutions, and named terminal
+            domains. Suggestions describe the text; they do not predict binding
+            pockets.
+          </p>
+          <label>
+            Passage To Analyze
+            <select
+              value={blockId}
+              onChange={(e) => {
+                reset();
+                setBlockId(e.target.value);
+                setPassage(
+                  passages.find((b) => b.id === e.target.value)?.text || ''
+                );
+              }}
+            >
+              {passages.map((b, i) => (
+                <option key={b.id} value={b.id}>
+                  {i + 1}. {b.section} · {b.text.slice(0, 65)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Passage Excerpt
+            <textarea
+              rows={5}
+              value={passage}
+              onChange={(e) => {
+                reset();
+                setPassage(e.target.value);
+              }}
+            />
+          </label>
+          <p className={styles.caption}>
+            Use up to 3,000 characters from the selected passage. You can
+            shorten it to a continuous excerpt.
+          </p>
+          {!validPassage && (
+            <p className={styles.annotationNotice}>
+              Choose a nonempty, exact excerpt of up to 3,000 characters from
+              this passage.
+            </p>
+          )}
+          <label>
+            Processing Mode
+            <select
+              value={runtime}
+              onChange={(e) => {
+                reset();
+                setRuntime(e.target.value);
+              }}
+            >
+              <option value="webllm-gpu">GPU · WebGPU</option>
+              <option value="wasm-cpu">CPU · WebAssembly</option>
+            </select>
+          </label>
+          <p className={styles.caption}>
+            Runs on your device. The first use downloads several hundred MB of
+            model files, which your browser may cache. CPU analysis is slower.
+            Passage text is not sent to an AI service.
+          </p>
+          <div className={styles.actions}>
+            <button
+              onClick={analyze}
+              disabled={!validPassage || phase !== 'idle'}
+            >
+              {phase === 'idle'
+                ? 'Analyze Passage'
+                : phase === 'loading'
+                  ? 'Loading Model…'
+                  : 'Analyzing…'}
+            </button>
+            {(phase !== 'idle' || ready.current) && (
+              <button
+                onClick={() => {
+                  dispose();
+                  setPhase('idle');
+                  setStatus('Model Stopped And Unloaded');
+                }}
+              >
+                {phase === 'idle' ? 'Unload Model' : 'Cancel Analysis'}
+              </button>
+            )}
+          </div>
+          {status && (
+            <p
+              role="status"
+              className={phase !== 'idle' ? styles.status : styles.caption}
+            >
+              {phase !== 'idle' && (
+                <span className={styles.loadingDial} aria-hidden="true" />
+              )}
+              {status}
+              {phase !== 'idle' && ` · ${elapsed}s`}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className={styles.annotationNotice}>
+              {error}
+            </p>
+          )}
+          {metrics && <p className={styles.caption}>{metrics}</p>}
+          {proposals && (
+            <>
+              <label>
+                Highlight Chain
+                <select
+                  value={chainId}
+                  onChange={(e) => {
+                    setChainId(e.target.value);
+                    setChosenAccession('');
+                    setSelected(null);
+                    highlight.current([]);
+                  }}
+                >
+                  {chains.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Chain {c.id || '(Unnamed)'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!!chain?.accessions.length && (
+                <label>
+                  Mapping Reference
+                  <select
+                    value={accession}
+                    onChange={(e) => {
+                      setChosenAccession(e.target.value);
+                      setSelected(null);
+                      highlight.current([]);
+                    }}
+                  >
+                    {chain.accessions.map((id) => (
+                      <option key={id}>{id}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Residue Numbering In The Passage
+                <select
+                  value={numbering}
+                  onChange={(e) => {
+                    setNumbering(e.target.value as 'reference' | 'author');
+                    setSelected(null);
+                    highlight.current([]);
+                  }}
+                >
+                  <option value="reference">UniProt Reference Positions</option>
+                  <option value="author">PDB Author Residue Numbers</option>
+                </select>
+              </label>
+              <p className={styles.caption}>
+                Check that the paper uses this numbering system and describes
+                this protein and variant. A mapped position does not confirm the
+                biological claim.
+              </p>
+              {referenceStatus && <p role="status">{referenceStatus}</p>}
+              {referenceStatus.startsWith('Reference Loading Failed') && (
+                <button onClick={() => setReferenceRetry((n) => n + 1)}>
+                  Retry Mapping Reference
+                </button>
+              )}
+              {!proposals.length && (
+                <p>
+                  No explicit sites were extracted. The model may have missed
+                  sites; this is not evidence that the passage contains none.
+                </p>
+              )}
+              {results?.map(({ proposal, mapping }, i) => (
+                <div
+                  key={i}
+                  className={styles.insightResult}
+                  data-active={active && selected === i}
+                >
+                  <strong>
+                    {proposal.protein} · {proposal.site}
+                  </strong>
+                  <blockquote>{proposal.evidence}</blockquote>
+                  <p>{mapping.reason}</p>
+                  {!!mapping.missing && (
+                    <p>{mapping.missing} Positions Missing From This Model</p>
+                  )}
+                  <div className={styles.actions}>
+                    <button
+                      disabled={!mapping.residues.length}
+                      aria-pressed={active && selected === i}
+                      onClick={() => {
+                        const next = active && selected === i ? null : i;
+                        setSelected(next);
+                        onHighlight(next === null ? [] : mapping.residues);
+                      }}
+                    >
+                      {active && selected === i
+                        ? 'Clear Highlight'
+                        : `Highlight ${mapping.residues.length || ''} Residues`.replace(
+                            '  ',
+                            ' '
+                          )}
+                    </button>
+                    {block && (
+                      <button onClick={() => onPassage(block)}>
+                        Read Supporting Passage
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </details>
+    </section>
+  );
+}

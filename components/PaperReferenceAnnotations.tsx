@@ -16,10 +16,12 @@ export default function PaperReferenceAnnotations({
   input,
   structure,
   onHighlight,
+  active = true,
 }: {
   input: PaperProteinInput;
   structure: PaperStructure;
   onHighlight: Highlight;
+  active?: boolean;
 }) {
   const chains = useMemo(
     () => paperAnnotationChains(input, structure),
@@ -96,6 +98,7 @@ export default function PaperReferenceAnnotations({
           residues={chain.residues}
           polymer={input.paperSequences?.[chain.id]}
           onHighlight={onHighlight}
+          active={active}
         />
       ) : (
         <p>
@@ -112,11 +115,13 @@ function ReferenceFeatures({
   residues,
   polymer,
   onHighlight,
+  active = true,
 }: {
   accession: string;
   residues: Residue[];
   polymer?: PaperPolymerSequence;
   onHighlight: Highlight;
+  active?: boolean;
 }) {
   const [reference, setReference] = useState<ReferenceProtein | null>(null);
   const [error, setError] = useState(''),
@@ -124,6 +129,9 @@ function ReferenceFeatures({
   const [retry, setRetry] = useState(0),
     [selected, setSelected] = useState<string | null>(null);
   const [category, setCategory] = useState('All');
+  useEffect(() => {
+    if (!active) setSelected(null);
+  }, [active]);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;

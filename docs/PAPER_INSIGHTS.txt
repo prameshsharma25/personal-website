@@ -1,0 +1,56 @@
+Experimental Paper Insights
+
+The publication reader includes an opt-in panel below the selected structure’s
+paper passage. Open Map A Passage To This Structure, choose a passage or exact
+excerpt, select GPU or CPU, then Analyze Passage. The model is not downloaded
+until that action. The visible Experimental notice explains that suggestions
+can be incomplete or inaccurate.
+
+Both modes use pinned Qwen2.5 0.5B models from the earlier benchmark. GPU uses
+WebLLM q4f16 and requires WebGPU with shader-f16. CPU uses Transformers.js q4
+through ONNX WebAssembly. This website does not enable cross-origin isolation,
+so CPU inference normally uses one thread. The isolated benchmark used four;
+its latency is not a promise about this website. First use downloads several
+hundred MB; browsers may cache those files. No inference service or key is used.
+
+Model suggestions must match an exact quote and explicitly named protein/site.
+Nothing is highlighted automatically. Users review the chain, reference, and
+numbering system, then choose a proposal. UniProt positions use the existing
+sequence mapping, including deposited polymer metadata. PDB author numbering
+is a separate explicit option. Unresolved names, ambiguous mappings, missing
+coordinates, mutation identity mismatches, and unknown domain boundaries stay
+unresolved. Mapping does not verify a biological claim, organism, or variant.
+This initial release extracts explicit substitutions, positions, ranges and
+named terminal domains; it does not infer arbitrary binding pockets.
+
+Cancellation terminates the worker. Changing the passage, runtime, or structure
+discards stale responses. Unload Model releases the runtime while keeping the
+current suggestions. Model load timeout is 15 minutes; inference timeout is
+3 minutes. Reference requests time out after 25 seconds and can be retried.
+
+Deployment: no environment variables or server GPU are required. The generated
+public/vendor/paper-ai files are committed so normal Vercel builds need no extra
+install. They load only from the optional worker, not the initial page bundle.
+
+To rebuild after changing workers/paper-ai.mjs or the output contract:
+  npm ci --prefix experiments/paper-mapping
+  node scripts/build-paper-ai.mjs
+
+The standalone reproducible benchmark remains in experiments/paper-mapping.
+Read BENCHMARK_REPORT.txt there for the small evaluation set and observed errors.
+
+Integration verification on November 29, 2026:
+  71 relevant unit tests and 44 publication reader browser tests passed.
+  Real model smoke checks on Apple M2, Chrome, without cross-origin isolation:
+  GPU loaded in 10.8 seconds and generated a response in 1.35 seconds.
+  CPU loaded in 19.0 seconds and generated a response in 38.73 seconds (1 thread).
+  Both extracted the supplied Lysozyme residue 53. These are single smoke checks,
+  with other tests running, not an accuracy evaluation or controlled benchmark.
+  Browser interaction tests use mocked inference to cover failure paths cheaply;
+  the runtime smoke checks used the real downloaded model in both modes.
+
+The deployed worker is specialized for text generation. The build excludes the
+unused Transformers.js image-to-text model registry (not the causal text model
+registry). Public class names in that registry falsely trigger GitHub secret
+scanning. The source transformation is explicit and guarded in the build script;
+no scanner exemptions are requested. Both real runtimes are checked after bundling.

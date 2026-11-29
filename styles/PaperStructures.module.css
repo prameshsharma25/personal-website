@@ -999,3 +999,25 @@
     padding: 1rem;
   }
 }
+
+.localInsights {
+  margin-top: 2rem;
+  padding: 1.4rem;
+  border: 1px solid #776597;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1b1930, #0a1929);
+}
+.insightsHeading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+.insightsHeading h4 { margin: 0; }
+.insightsHeading > span { padding: 0.3rem 0.65rem; border-radius: 8px; color: #e0cfff; background: #3b2c57; font-size: 0.8rem; }
+.insightsCaution { color: #d8c9e9; line-height: 1.65; margin: 1rem 0 1.5rem; }
+.insightsControls { display: grid; gap: 1.2rem; margin-top: 1.5rem; }
+.insightsControls label { display: grid; gap: 0.6rem; }
+.insightsControls select, .insightsControls textarea { width: 100%; min-width: 0; }
+.insightsControls textarea { padding: 0.8rem; border: 1px solid #52718c; border-radius: 12px; background: #081522; color: #e5efff; font: inherit; line-height: 1.6; resize: vertical; }
+.insightsControls p { margin: 0; overflow-wrap: anywhere; }
+.insightResult { padding: 1rem; border: 1px solid #485974; border-radius: 12px; display: grid; gap: 1rem; }
+.insightResult[data-active='true'] { border-color: #ffd17d; }
+.insightResult blockquote { margin: 0; padding: 0.8rem; border-left: 3px solid #ba9aef; line-height: 1.6; max-height: 220px; overflow: auto; }
+.insightsControls button:disabled { opacity: 0.5; cursor: not-allowed; }
+@media(max-width: 600px) { .localInsights { padding: 1rem; } }

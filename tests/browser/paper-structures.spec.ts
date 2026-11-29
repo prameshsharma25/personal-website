@@ -162,6 +162,269 @@ const passage = (page: Page, id = 'passage-2') =>
   page.locator(`[data-passage="${id}"]`);
 const companion = (page: Page) =>
   page.getByRole('complementary', { name: 'Structure Reading Companion' });
+
+async function setupInsights(page: Page, scenario = 'success') {
+  await page.addInitScript(
+    ({ scenario }) => {
+      const NativeWorker = window.Worker;
+      const log = { started: 0, stopped: 0, runtime: '' };
+      (window as unknown as { insightsLog: typeof log }).insightsLog = log;
+      class LocalWorker {
+        onmessage: ((event: { data: unknown }) => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor() {
+          log.started++;
+        }
+        terminate() {
+          log.stopped++;
+        }
+        postMessage(data: {
+          type: string;
+          id?: number;
+          runtime?: string;
+          passage?: string;
+        }) {
+          if (data.type === 'load') {
+            log.runtime = data.runtime!;
+            setTimeout(
+              () =>
+                this.onmessage?.({
+                  data:
+                    scenario === 'error'
+                      ? {
+                          type: 'error',
+                          error: 'GPU unavailable. Choose CPU instead.',
+                        }
+                      : { type: 'loaded' },
+                }),
+              20
+            );
+          } else {
+            const text =
+              scenario === 'malformed'
+                ? 'invalid json'
+                : JSON.stringify({
+                    mentions:
+                      scenario === 'empty'
+                        ? []
+                        : [
+                            {
+                              protein: 'Lysozyme',
+                              site: '53',
+                              evidence:
+                                scenario === 'unsupported'
+                                  ? 'Lysozyme residue 53 was mutated.'
+                                  : data.passage,
+                            },
+                          ],
+                  });
+            // Deliberately emit after termination to exercise stale response guards.
+            setTimeout(
+              () =>
+                this.onmessage?.({
+                  data: {
+                    type: 'result',
+                    id: data.id,
+                    text,
+                    wallMs: 250,
+                    finishReason: 'stop',
+                  },
+                }),
+              scenario === 'late' ? 800 : 20
+            );
+          }
+        }
+      }
+      window.Worker = function (url: string | URL, options?: WorkerOptions) {
+        return String(url).includes('/vendor/paper-ai/')
+          ? new LocalWorker()
+          : new NativeWorker(url, options);
+      } as unknown as typeof Worker;
+    },
+    { scenario }
+  );
+  const value = result();
+  value.structures = [
+    {
+      ...card('2LCL'),
+      proteins: [
+        {
+          name: 'Lysozyme C',
+          chains: ['A'],
+          accessions: ['P00698'],
+          organism: 'Gallus gallus',
+        },
+      ],
+    },
+  ];
+  value.reading!.blocks[1].text = 'Lysozyme residue 53 is discussed in 2LCL.';
+  value.reading!.blocks[1].mentions = [
+    { id: '2LCL', start: 35, end: 39, evidence: 'verified_id' },
+  ];
+  const start = value.reading!.blocks[1].text.indexOf('2LCL');
+  value.reading!.blocks[1].mentions[0].start = start;
+  value.reading!.blocks[1].mentions[0].end = start + 4;
+  await page.route('**/api/paper-structures?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    return route.fulfill({
+      json:
+        params.get('kind') === 'paper'
+          ? value
+          : {
+              id: '2LCL',
+              text: cif(
+                '2LCL',
+                fs.readFileSync(
+                  'public/tools/protein-annotations/1LYZ.pdb',
+                  'utf8'
+                )
+              ),
+            },
+    });
+  });
+  await page.route('**/api/protein-annotations?*', (route) =>
+    route.fulfill({
+      json: JSON.parse(
+        fs.readFileSync('public/tools/protein-annotations/P00698.json', 'utf8')
+      ),
+    })
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  const insights = page.getByRole('region', {
+    name: 'Experimental Paper Insights',
+  });
+  await expect(
+    insights.getByText('Experimental', { exact: true })
+  ).toBeVisible();
+  await insights
+    .getByText('Map A Passage To This Structure', { exact: true })
+    .click();
+  return insights;
+}
+
+test('local insights load only on demand and highlights require an explicit click', async ({
+  page,
+}) => {
+  const insights = await setupInsights(page);
+  await expect(
+    insights.getByText(/AI suggestions may be incomplete or inaccurate/)
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { insightsLog: { started: number } }).insightsLog
+          .started
+    )
+  ).toBe(0);
+  await insights.getByLabel('Processing Mode').selectOption('wasm-cpu');
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await expect(
+    insights.getByRole('button', { name: 'Highlight 1 Residues' })
+  ).toBeEnabled();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await insights.getByRole('button', { name: 'Highlight 1 Residues' }).click();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '1'
+  );
+  await expect(
+    insights.getByRole('button', { name: 'Clear Highlight' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  const reference = page.getByRole('region', { name: 'Structure Annotations' });
+  await reference
+    .getByRole('button', { name: /UniProt · Active site/ })
+    .first()
+    .click();
+  await expect(
+    insights.getByRole('button', { name: 'Highlight 1 Residues' })
+  ).toHaveAttribute('aria-pressed', 'false');
+  await insights.getByRole('button', { name: 'Unload Model' }).click();
+  await expect(insights.getByText('Model Stopped And Unloaded')).toBeVisible();
+});
+
+test('changing excerpts cancels inference and ignores late results', async ({
+  page,
+}) => {
+  const insights = await setupInsights(page, 'late');
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await expect(
+    insights.getByRole('button', { name: 'Cancel Analysis' })
+  ).toBeVisible();
+  await insights.getByLabel('Passage Excerpt').fill('Lysozyme residue 53');
+  await page.waitForTimeout(1100);
+  await expect(
+    insights.getByText('Analysis Complete', { exact: true })
+  ).toHaveCount(0);
+  await expect(
+    insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+  ).toBeEnabled();
+  await insights.getByLabel('Passage Excerpt').fill('Invented source passage.');
+  await expect(
+    insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+  ).toBeDisabled();
+});
+
+test('cancel and closing the structure release the model worker', async ({
+  page,
+}) => {
+  const insights = await setupInsights(page, 'late');
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
+  await page.waitForTimeout(1100);
+  await expect(
+    insights.getByText('Analysis Complete', { exact: true })
+  ).toHaveCount(0);
+  await insights
+    .getByRole('button', { name: 'Analyze Passage', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Close Structure View' }).click();
+  await expect(insights).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { insightsLog: { stopped: number } }).insightsLog
+          .stopped
+    )
+  ).toBeGreaterThanOrEqual(2);
+});
+
+for (const scenario of ['unsupported', 'empty', 'malformed', 'error']) {
+  test(`local insights handle ${scenario} output without applying highlights`, async ({
+    page,
+  }) => {
+    const insights = await setupInsights(page, scenario);
+    await insights
+      .getByRole('button', { name: 'Analyze Passage', exact: true })
+      .click();
+    if (scenario === 'unsupported')
+      await expect(
+        insights.getByRole('button', { name: 'Highlight Residues' })
+      ).toBeDisabled();
+    else if (scenario === 'empty')
+      await expect(
+        insights.getByText(/No explicit sites were extracted/)
+      ).toBeVisible();
+    else await expect(insights.getByRole('alert')).toBeVisible();
+    await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+      'data-highlighted-residues',
+      '0'
+    );
+    await expect(
+      insights.getByRole('button', { name: 'Analyze Passage', exact: true })
+    ).toBeEnabled();
+  });
+}
 test('publication is the main view and its inline references open real coordinates with the exact passage', async ({
   page,
 }) => {
