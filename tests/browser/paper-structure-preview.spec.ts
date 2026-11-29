@@ -14,14 +14,16 @@ test('the paper tool card renders the experimental 3D RfaH model and controls ro
   await page.goto('/tools');
   const preview = page.getByRole('figure', { name: 'RfaH Structure Preview' });
   await preview.scrollIntoViewIfNeeded();
-  const model = preview.locator('[data-molecule="rfahBeta"]');
+  const model = preview.locator('[data-molecule="paperRfah"]');
   await expect(model).toHaveAttribute('data-viewer', 'ready');
   await expect(model.locator('canvas')).toBeVisible();
   await expect(model).toHaveAttribute('data-spinning', 'true');
-  expect(coordinates.some((url) => url.endsWith('/2LCL-CTD.pdb'))).toBe(true);
-  await expect(preview.getByRole('link', { name: 'PDB 2LCL' })).toHaveAttribute(
+  expect(coordinates.some((url) => url.endsWith('/2OUG-chainA.pdb'))).toBe(
+    true
+  );
+  await expect(preview.getByRole('link', { name: 'PDB 2OUG' })).toHaveAttribute(
     'href',
-    'https://www.rcsb.org/structure/2LCL'
+    'https://www.rcsb.org/structure/2OUG'
   );
   await preview.getByRole('button', { name: 'Pause Rotation' }).click();
   await expect(model).toHaveAttribute('data-spinning', 'false');

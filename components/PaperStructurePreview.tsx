@@ -57,29 +57,97 @@ export default function PaperStructurePreview() {
         </svg>
         <span>From The Paper Into 3D</span>
       </div>
-      <div
-        className={styles.model}
-        role="img"
-        aria-label="Experimental 3D structure of the RfaH C terminal domain, beta barrel state, PDB 2LCL, NMR model 1"
-      >
-        <ProjectMolecule
-          model="rfahBeta"
-          enabled={enabled}
-          running={playing && visible && tabVisible}
-        />
+      <div className={styles.illustration}>
+        <svg
+          className={styles.document}
+          viewBox="0 0 150 220"
+          fill="none"
+          role="img"
+          aria-label="Publication With A Highlighted Structure Reference"
+        >
+          <path
+            d="M17 7h91l27 28v168a10 10 0 0 1-10 10H17a10 10 0 0 1-10-10V17A10 10 0 0 1 17 7Z"
+            fill="#102b45"
+            stroke="#8bcfff"
+            strokeWidth="2"
+          />
+          <path
+            d="M108 7v28h27"
+            stroke="#8bcfff"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M27 46h58M27 57h44"
+            stroke="#c8e6ff"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M27 79h86M27 90h78M27 101h86M27 164h86M27 175h68M27 186h80"
+            stroke="#7198b8"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <rect
+            x="23"
+            y="115"
+            width="95"
+            height="31"
+            rx="6"
+            fill="#b7a2ff"
+            fillOpacity="0.16"
+            stroke="#c7b5ff"
+          />
+          <text
+            x="70"
+            y="135"
+            textAnchor="middle"
+            fill="#e2d7ff"
+            fontSize="12"
+            fontFamily="sans-serif"
+          >
+            PDB 2OUG
+          </text>
+        </svg>
+        <svg
+          className={styles.connection}
+          viewBox="0 0 50 28"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 14h40m-9-9 9 9-9 9"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <div
+          className={styles.model}
+          role="img"
+          aria-label="Experimental 3D crystal structure of RfaH, PDB 2OUG, chain A"
+        >
+          <ProjectMolecule
+            model="paperRfah"
+            enabled={enabled}
+            running={playing && visible && tabVisible}
+          />
+        </div>
       </div>
       <figcaption className={styles.caption}>
         <div>
-          <strong>RfaH · β Barrel</strong>
-          <span>Experimental Coordinates · NMR Model 1</span>
+          <strong>RfaH · Crystal Structure</strong>
+          <span>Chain A · Experimental Coordinates · 2.10 Å</span>
         </div>
         <div className={styles.controls}>
           <a
-            href="https://www.rcsb.org/structure/2LCL"
+            href="https://www.rcsb.org/structure/2OUG"
             target="_blank"
             rel="noreferrer"
           >
-            PDB 2LCL ↗
+            PDB 2OUG ↗
           </a>
           <button
             type="button"

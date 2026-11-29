@@ -16,12 +16,29 @@
 .header svg {
   flex-shrink: 0;
 }
-.model {
-  height: clamp(280px, 28vw, 380px);
-  flex: 1 0 auto;
+.illustration {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) 30px minmax(0, 1.45fr);
+  align-items: center;
+  flex: 1;
+  gap: 0.15rem;
   min-width: 0;
-  margin: 0.75rem -1rem;
-  background: radial-gradient(ellipse at center, #aba4ff0c, transparent 65%);
+  margin: 1rem -0.5rem;
+}
+.document {
+  width: 100%;
+  max-height: 270px;
+  filter: drop-shadow(0 8px 20px #0003);
+}
+.connection {
+  width: 100%;
+  color: #c4afff;
+  filter: drop-shadow(0 0 6px #b697ff55);
+}
+.model {
+  height: clamp(270px, 26vw, 340px);
+  min-width: 0;
+  background: radial-gradient(ellipse at center, #70bfff16, transparent 70%);
 }
 .caption {
   display: grid;
@@ -80,7 +97,10 @@
   .preview {
     padding: 1.25rem;
   }
+  .illustration {
+    grid-template-columns: minmax(0, 0.9fr) 25px minmax(0, 1.3fr);
+  }
   .model {
-    height: 300px;
+    height: 250px;
   }
 }
