@@ -1,0 +1,86 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  margin: 0;
+  padding: 1.5rem;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #b9dfff;
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+}
+.header svg {
+  flex-shrink: 0;
+}
+.model {
+  height: clamp(280px, 28vw, 380px);
+  flex: 1 0 auto;
+  min-width: 0;
+  margin: 0.75rem -1rem;
+  background: radial-gradient(ellipse at center, #aba4ff0c, transparent 65%);
+}
+.caption {
+  display: grid;
+  gap: 1rem;
+}
+.caption strong {
+  display: block;
+  font-weight: 500;
+  font-size: 1.1rem;
+  color: #e4efff;
+}
+.caption span {
+  display: block;
+  margin-top: 0.4rem;
+  color: #b4c9de;
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.controls a {
+  color: #a9d9ff;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.controls button {
+  min-height: 44px;
+  border: 1px solid #477599;
+  border-radius: 0.5rem;
+  background: #0c2035;
+  color: #dcecff;
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+}
+.controls button:hover:not(:disabled) {
+  border-color: #93d1ff;
+  background: #193651;
+}
+.controls button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.controls :is(a, button):focus-visible {
+  outline: 2px solid #a1d8ff;
+  outline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .preview {
+    padding: 1.25rem;
+  }
+  .model {
+    height: 300px;
+  }
+}
