@@ -8,8 +8,8 @@ const DOI = '10.1016/j.cell.2012.05.042';
 const pdb = (id: string) =>
   fs.readFileSync(`public/structures/rfah/${id}-CTD.pdb`, 'utf8');
 // Reformat the bundled experimental coordinates as a small mmCIF fixture.
-function cif(id: string) {
-  const lines = pdb(id)
+function cif(id: string, coordinates = pdb(id)) {
+  const lines = coordinates
     .split(/\r?\n/)
     .filter((line) => line.startsWith('ATOM'));
   return (
@@ -187,6 +187,9 @@ test('publication is the main view and its inline references open real coordinat
   await expect(
     page.getByRole('button', { name: 'Load Annotations', exact: true })
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Structure Annotations' })
+  ).toContainText('No supported UniProt reference is linked to this chain');
   expect(annotations).toEqual([]);
   expect(errors).toEqual([]);
   await page.screenshot({ path: '.local/reader-desktop.png', fullPage: true });
@@ -465,4 +468,379 @@ test('keyboard references and independent structure display controls work withou
     'Structure 2LCL illustrates the isolated domain.'
   );
   await expect(panel.locator('blockquote mark')).toHaveText('2LCL');
+});
+
+// Real lysozyme coordinates and archived reference features exercise residue numbering.
+const lysozymePdb = fs.readFileSync(
+  'public/tools/protein-annotations/1LYZ.pdb',
+  'utf8'
+);
+const lysozymeReference = () =>
+  JSON.parse(
+    fs.readFileSync('public/tools/protein-annotations/P00698.json', 'utf8')
+  );
+function annotatedPaper() {
+  const data = result();
+  data.structures[0] = {
+    ...card('1LYZ'),
+    proteins: [
+      {
+        name: 'Lysozyme C',
+        chains: ['A'],
+        accessions: ['P00698'],
+        organism: 'Gallus gallus',
+      },
+    ],
+  };
+  for (const block of data.reading!.blocks) {
+    block.text = block.text.replaceAll('2LCL', '1LYZ');
+    for (const mention of block.mentions)
+      if (mention.id === '2LCL') mention.id = '1LYZ';
+  }
+  return data;
+}
+async function annotationsSetup(
+  page: Page,
+  data = annotatedPaper(),
+  coordinates = cif('1LYZ', lysozymePdb)
+) {
+  await page.route('**/api/paper-structures?*', (route) => {
+    const p = new URL(route.request().url()).searchParams;
+    if (p.get('kind') === 'paper') return route.fulfill({ json: data });
+    const id = p.get('id')!;
+    return route.fulfill({
+      json: { id, text: id === '1LYZ' ? coordinates : cif(id) },
+    });
+  });
+  await page.route('**/api/protein-annotations?*', (route) =>
+    route.fulfill({ json: lysozymeReference() })
+  );
+}
+async function openAnnotated(page: Page) {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+}
+const featuresPanel = (page: Page) =>
+  page.getByRole('region', { name: 'Structure Annotations' });
+const activeSite = (page: Page) =>
+  featuresPanel(page)
+    .getByRole('button', { name: /UniProt · Active site/ })
+    .first();
+
+async function watchViewer(page: Page) {
+  // Instrument the real viewer after its bundle initializes; do not mock WebGL.
+  await page.route('**/vendor/3dmol/3Dmol-3.0.0.min.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body:
+        fs.readFileSync('public/vendor/3dmol/3Dmol-3.0.0.min.js', 'utf8') +
+        `
+;(() => {
+  const library = window.$3Dmol;
+  window.paperStyles = [];
+  window.$3Dmol = { ...library, createViewer(...args) {
+    const scene = library.createViewer(...args);
+    window.paperScene = scene;
+    const setStyle = scene.setStyle;
+    scene.setStyle = function(selection, style) {
+      window.paperStyles.push({ selection, style });
+      return setStyle.call(this, selection, style);
+    };
+    return scene;
+  }};
+})();`,
+    })
+  );
+}
+
+test('annotations load automatically and highlight correctly numbered residues without moving the camera', async ({
+  page,
+}) => {
+  await annotationsSetup(page);
+  await watchViewer(page);
+  await openAnnotated(page);
+  await page.getByRole('button', { name: 'Explore Annotations' }).click();
+  await expect(activeSite(page)).toBeVisible();
+  const camera = await page.evaluate(() =>
+    (window as any).paperScene.getView()
+  );
+  await activeSite(page).click();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '1'
+  );
+  expect(
+    await page.evaluate(() => (window as any).paperStyles.at(-1))
+  ).toMatchObject({
+    selection: { chain: 'A', resi: [35] },
+    style: { stick: { color: '#ffd166' } },
+  });
+  expect(
+    await page.evaluate(() => (window as any).paperScene.getView())
+  ).toEqual(camera);
+  await passage(page, 'passage-4').getByRole('button').click();
+  await expect(companion(page).locator('blockquote')).toContainText('Figure 1');
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '1'
+  );
+  await expect(
+    featuresPanel(page).locator('button[aria-pressed="true"]')
+  ).toHaveCount(1);
+  await passage(page).getByRole('button').click();
+  await expect(
+    featuresPanel(page).locator('button[aria-pressed="true"]')
+  ).toHaveCount(1);
+  await featuresPanel(page)
+    .getByLabel('Feature Type')
+    .selectOption('Disulfide bond');
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await featuresPanel(page)
+    .getByRole('button', { name: /UniProt · Disulfide bond/ })
+    .first()
+    .click();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '2'
+  );
+  await expect(
+    featuresPanel(page).locator('button[aria-pressed="true"]')
+  ).toHaveCount(1);
+  await featuresPanel(page)
+    .getByRole('button', { name: 'Clear Feature Highlight' })
+    .click();
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Structure 1LYZ illustrates the isolated domain.'
+  );
+  await page.screenshot({
+    path: '.local/reader-annotations-desktop.png',
+    fullPage: true,
+  });
+});
+
+test('annotation request failures are retryable and wrong or ambiguous references cannot highlight the structure', async ({
+  page,
+}) => {
+  await annotationsSetup(page);
+  let mode = 'failure';
+  await page.route('**/api/protein-annotations?*', (route) => {
+    const data = lysozymeReference();
+    if (mode === 'failure')
+      return route.fulfill({
+        status: 503,
+        json: { error: 'Provider temporarily unavailable.' },
+      });
+    if (mode === 'wrong') data.accession = 'P0AFW0';
+    if (mode === 'ambiguous') data.sequence += data.sequence;
+    return route.fulfill({ json: data });
+  });
+  await openAnnotated(page);
+  await expect(featuresPanel(page).getByRole('alert')).toContainText(
+    'Provider temporarily unavailable'
+  );
+  mode = 'wrong';
+  await featuresPanel(page)
+    .getByRole('button', { name: 'Retry Annotations' })
+    .click();
+  await expect(featuresPanel(page).getByRole('alert')).toContainText(
+    'did not match'
+  );
+  mode = 'ambiguous';
+  await featuresPanel(page)
+    .getByRole('button', { name: 'Retry Annotations' })
+    .click();
+  await expect(featuresPanel(page)).toContainText(
+    'more than one equally scoring placement'
+  );
+  await expect(
+    featuresPanel(page).getByRole('button', { name: /Highlight In 3D/ })
+  ).toHaveCount(0);
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await expect(page.getByRole('article')).toBeVisible();
+});
+
+test('chain and reference changes clear selection and use the parser display chain, including unmapped chains', async ({
+  page,
+}) => {
+  const data = annotatedPaper();
+  data.structures[0].proteins = [
+    { name: 'Lysozyme', chains: ['Z1'], accessions: ['P00698'], organism: '' },
+    {
+      name: 'Multi Reference Fixture',
+      chains: ['Y2'],
+      accessions: ['P00698', 'P0AFW0'],
+      organism: '',
+    },
+  ];
+  const raw = cif('1LYZ', lysozymePdb);
+  const atoms = raw.split('\n').filter((l) => l.startsWith('ATOM '));
+  const copied = ['Z1', 'Y2', 'X3'].flatMap((chain) =>
+    atoms.map((line) => {
+      const fields = line.split(' ');
+      fields[5] = chain;
+      return fields.join(' ');
+    })
+  );
+  const coordinates =
+    raw.slice(0, raw.indexOf('ATOM ')) + copied.join('\n') + '\n#';
+  await annotationsSetup(page, data, coordinates);
+  await watchViewer(page);
+  await page.route('**/api/protein-annotations?*', (route) => {
+    const ref = lysozymeReference();
+    ref.accession = new URL(route.request().url()).searchParams.get('id');
+    ref.name = `Reference ${ref.accession}`;
+    return route.fulfill({ json: ref });
+  });
+  await openAnnotated(page);
+  await activeSite(page).click();
+  expect(
+    await page.evaluate(
+      () => (window as any).paperStyles.at(-1).selection.chain
+    )
+  ).toBe('A');
+  await featuresPanel(page).getByLabel('Annotation Chain').selectOption('Y2');
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await activeSite(page).click();
+  expect(
+    await page.evaluate(
+      () => (window as any).paperStyles.at(-1).selection.chain
+    )
+  ).toBe('B');
+  await featuresPanel(page)
+    .getByLabel('Reference Protein')
+    .selectOption('P0AFW0');
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+  await expect(
+    featuresPanel(page).getByRole('link', { name: /Reference P0AFW0/ })
+  ).toBeVisible();
+  await featuresPanel(page).getByLabel('Annotation Chain').selectOption('X3');
+  await expect(featuresPanel(page)).toContainText(
+    'No supported UniProt reference'
+  );
+  await expect(
+    featuresPanel(page).getByRole('button', { name: /Highlight In 3D/ })
+  ).toHaveCount(0);
+});
+
+test('a late annotation response cannot appear after selecting a different structure or closing the companion', async ({
+  page,
+}) => {
+  await annotationsSetup(page);
+  let release: () => void;
+  let requested = false;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/protein-annotations?*', async (route) => {
+    requested = true;
+    await pending;
+    await route.fulfill({ json: lysozymeReference() }).catch(() => {});
+  });
+  await openAnnotated(page);
+  await expect.poll(() => requested).toBe(true);
+  await expect(featuresPanel(page).getByRole('status')).toContainText(
+    'Loading Annotations'
+  );
+  await companion(page).getByRole('button', { name: 'Next Reference' }).click();
+  release!();
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 2OUG' })
+  ).toBeVisible();
+  await expect(featuresPanel(page)).toContainText(
+    'No supported UniProt reference'
+  );
+  await expect(
+    featuresPanel(page).getByRole('link', { name: /Lysozyme/ })
+  ).toHaveCount(0);
+  await companion(page)
+    .getByRole('button', { name: 'Close Structure View' })
+    .click();
+  await expect(featuresPanel(page)).toHaveCount(0);
+});
+
+test('partial annotation sources keep available features and can be retried; empty features are explicit', async ({
+  page,
+}) => {
+  await annotationsSetup(page);
+  let partial = true;
+  await page.route('**/api/protein-annotations?*', (route) => {
+    const data = lysozymeReference();
+    if (partial)
+      data.sources = [
+        { name: 'UniProt', status: 'available' },
+        {
+          name: 'InterPro',
+          status: 'unavailable',
+          message: 'InterPro is temporarily unavailable.',
+        },
+      ];
+    else data.annotations = [];
+    return route.fulfill({ json: data });
+  });
+  await openAnnotated(page);
+  await expect(featuresPanel(page)).toContainText(
+    'InterPro is temporarily unavailable'
+  );
+  await activeSite(page).click();
+  partial = false;
+  await featuresPanel(page)
+    .getByRole('button', { name: 'Retry Annotation Sources' })
+    .click();
+  await expect(featuresPanel(page)).toContainText(
+    'No reference features overlap'
+  );
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '0'
+  );
+});
+
+test('mobile annotations support keyboard highlighting and remain inside the dismissible reading companion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await annotationsSetup(page);
+  await openAnnotated(page);
+  await activeSite(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-highlighted-residues',
+    '1'
+  );
+  const model = await page.locator('[data-paper-viewer]').boundingBox();
+  const panel = await companion(page).boundingBox();
+  expect(model!.y).toBeGreaterThan(panel!.y);
+  expect(model!.y).toBeLessThan(844);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true);
+  await page.screenshot({
+    path: '.local/reader-annotations-mobile.png',
+    fullPage: true,
+  });
+  await companion(page)
+    .getByRole('button', { name: 'Close Structure View' })
+    .click();
+  await expect(featuresPanel(page)).toHaveCount(0);
+  await expect(page.getByRole('article')).toBeVisible();
 });

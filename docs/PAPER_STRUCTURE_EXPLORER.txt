@@ -20,10 +20,48 @@ sections, rotate/zoom the model, switch ribbons/atoms, reset the camera, or copy
 a link that reopens the paper with a selected structure and passage. Rotation is
 optional, pauses in a hidden tab, and respects reduced motion.
 
-This is independent of the protein annotator. No annotation lookup, sequence
-alignment, comparison workspace, or generated scientific interpretation is run.
-Descriptions quote the publication. The viewer does not infer residue selections
-from prose, reproduce the authors' analysis, or predict structures.
+The reading companion automatically retrieves UniProt and InterPro annotations
+for archive-linked protein chains through the existing protein annotation API.
+Explore Annotations opens a compact feature list; readers can select a chain or
+reference, filter feature types, inspect evidence, and highlight one feature at a
+time in gold. Clicking a feature returns the companion panel to the model without
+resetting its camera. Moving to another passage about the same structure retains
+its feature selection and camera. Changing chain, reference, feature filter, or structure
+clears the old highlight. The complete protein annotator workspace is not embedded.
+
+The quoted paper passage and reference database annotations are explicitly
+separate. Features are not inferred from prose and are not attributed to the
+paper without evidence. A reference feature can describe another conformation;
+highlighting places its residues, not a new assignment of secondary structure
+in the displayed model. This viewer does not reproduce the authors' analysis,
+generate scientific interpretations, or predict structures.
+
+ANNOTATION MAPPING
+
+Chain references come from exact author-chain associations in the RCSB metadata.
+No accession is guessed from a title, filename, or structural similarity. Multiple
+references on a chain have a selector. Missing references have an explicit state.
+
+Mapping first uses the deposited complete polymer sequence when a consistent
+mmCIF pdbx_poly_seq_scheme is available, including unobserved residues. Every
+observed residue must match that scheme's coordinate numbering, insertion code,
+and amino acid. The full polymer is aligned to the UniProt sequence, then positions
+are projected back to observed residues. Missing, inconsistent, incomplete, or
+unsupported scheme metadata falls back to aligning the observed sequence.
+
+The existing annotation mapping policy requires at least 90% sequence identity
+and coverage and a unique placement. Ambiguous or weak mappings keep the reference
+source available but do not place its features on the structure. Only observed
+residues are highlighted; disulfide bonds select endpoints, not their interiors.
+Original author residue numbers are never treated as viewer array indices.
+The panel reports observed-chain identity/coverage and marks unreviewed references,
+source uncertainty, unavailable/partial providers, and empty feature results.
+UniProt references and complete polymer sequences are limited to 2,000 residues.
+
+Reference fetches are cancelled on chain/structure changes and closing the panel.
+Late responses are ignored. Failures have retry controls and never block the paper
+or the 3D model. Partially available providers retain their successful features.
+No additional credentials, services, dependencies, or environment variables are needed.
 
 PAPER INPUTS AND DISCOVERY
 
@@ -121,6 +159,15 @@ abstract and a link to the original paper, with no invented structure references
 These are live observations, not guarantees of future provider availability.
 Downloaded paper XML and browser screenshots used for checks are not committed.
 
+Annotation check on the deposited RfaH 2OUG structure:
+RCSB links author chains A, B, C, D to UniProt P0AFW0. The downloaded reference
+contained 25 features from UniProt/InterPro; 22 overlapped each chain's 141 observed
+residues. Complete-polymer mapping resolved observed-sequence gap ambiguity, with
+100% identity and observed-chain coverage. A live browser check of the 2012
+RfaH publication loaded 2LCL and 13 mapped features without page errors.
+Browser tests also use archived
+lysozyme 1LYZ/P00698 data to verify residue 35 maps to UniProt position 53.
+
 REPEAT THE CHECKS
 
 npm test
@@ -135,9 +182,17 @@ text/caption order, provenanced references, mismatched identifiers, scientific
 notation, malformed/entity input, size limits, and abstract fallback. Browser
 checks cover inline model loading, exact context, shared links, stale requests,
 retry, mobile layout, keyboard controls, and unavailable text/rendering cases.
+Annotation units cover chain isolation, sequence offsets, missing residues,
+insertion codes, ambiguous/unrelated references, bond endpoints and invalid
+polymer metadata. Browser checks cover automatic loading, actual viewer styles,
+camera preservation, single selection, filters, chain/reference switching, stale
+responses, mismatched references, partial providers, retries and mobile controls.
 
 Provider documentation:
 https://europepmc.org/RestfulWebService
 https://data.rcsb.org/
 https://search.rcsb.org/
 https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+
+Polymer sequence scheme dictionary:
+https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Categories/pdbx_poly_seq_scheme.html

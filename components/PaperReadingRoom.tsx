@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { parseProteinStructure } from '../lib/protein-input';
-import type { ProteinInput } from '../lib/protein-annotations';
+import {
+  parsePaperStructure,
+  type PaperProteinInput,
+} from '../lib/paper-annotations';
+import type { Residue } from '../lib/protein-annotations';
+import PaperReferenceAnnotations from './PaperReferenceAnnotations';
 import type { PaperStructures } from '../lib/paper-structures';
 import type { PaperBlock, PaperMention } from '../lib/paper-reader-types';
 import styles from '../styles/PaperStructures.module.css';
@@ -23,15 +27,18 @@ export default function PaperReadingRoom({
   const reading = data.reading;
   const blocks = useMemo(() => reading?.blocks || [], [reading]);
   const [selected, setSelected] = useState<Selection | null>(null),
-    [loaded, setLoaded] = useState<{ id: string; input: ProteinInput } | null>(
-      null
-    );
+    [loaded, setLoaded] = useState<{
+      id: string;
+      input: PaperProteinInput;
+    } | null>(null);
+  const [highlighted, setHighlighted] = useState<Residue[]>([]);
+  const panel = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(''),
     [error, setError] = useState(''),
     [textSize, setTextSize] = useState('Comfortable');
   const request = useRef(0),
     abort = useRef<AbortController | null>(null),
-    cache = useRef(new Map<string, ProteinInput>()),
+    cache = useRef(new Map<string, PaperProteinInput>()),
     initialized = useRef(false),
     quote = useRef<HTMLQuoteElement>(null);
   const references = useMemo(
@@ -80,14 +87,20 @@ export default function PaperReadingRoom({
       start: mention?.start ?? null,
     });
     setError('');
-    setBusy(`Loading ${id}…`);
-    // A different record's model must never appear under the newly selected passage.
-    setLoaded(null);
     onView(id, block?.id || '');
     if (block && matchMedia('(max-width: 800px)').matches)
       requestAnimationFrame(() =>
         document.getElementById(block.id)?.scrollIntoView({ block: 'start' })
       );
+    // Another passage can refer to the same structure. Keep its camera and feature selection.
+    if (loaded?.id === id) {
+      setBusy('');
+      return;
+    }
+    setBusy(`Loading ${id}…`);
+    // A different record's model must never appear under the newly selected passage.
+    setLoaded(null);
+    setHighlighted([]);
     try {
       let input = cache.current.get(id);
       if (!input) {
@@ -105,7 +118,7 @@ export default function PaperReadingRoom({
           throw new Error(value.error || 'The structure could not be loaded.');
         if (value.id !== id || typeof value.text !== 'string')
           throw new Error('The archive returned a different structure.');
-        input = parseProteinStructure(value.text, `${id}.cif`);
+        input = parsePaperStructure(value.text, `${id}.cif`);
         if (controller.signal.aborted || generation !== request.current) return;
         if (cache.current.size >= 4)
           cache.current.delete(cache.current.keys().next().value!);
@@ -162,6 +175,7 @@ export default function PaperReadingRoom({
     abort.current?.abort();
     setSelected(null);
     setLoaded(null);
+    setHighlighted([]);
     setBusy('');
     setError('');
     onView('', '');
@@ -375,6 +389,7 @@ export default function PaperReadingRoom({
           </footer>
         </article>
         <aside
+          ref={panel}
           className={`${styles.structurePanel} ${selected ? styles.panelOpen : ''}`}
           aria-label="Structure Reading Companion"
         >
@@ -429,7 +444,36 @@ export default function PaperReadingRoom({
                 </div>
               )}
               {loaded?.id === selected.id && (
-                <Molecule input={loaded.input} id={loaded.id} />
+                <>
+                  <Molecule
+                    input={loaded.input}
+                    id={loaded.id}
+                    highlighted={highlighted}
+                  />
+                  <button
+                    className={styles.annotationJump}
+                    onClick={() => {
+                      const element = panel.current;
+                      const annotations = element?.querySelector(
+                        '[aria-label="Structure Annotations"]'
+                      );
+                      if (element && annotations)
+                        element.scrollBy({
+                          top:
+                            annotations.getBoundingClientRect().top -
+                            element.getBoundingClientRect().top -
+                            100,
+                          behavior: matchMedia(
+                            '(prefers-reduced-motion: reduce)'
+                          ).matches
+                            ? 'instant'
+                            : 'smooth',
+                        });
+                    }}
+                  >
+                    Explore Annotations ↓
+                  </button>
+                </>
               )}
               <div className={styles.passageContext}>
                 <p className={styles.eyebrow}>
@@ -475,6 +519,24 @@ export default function PaperReadingRoom({
                   </p>
                 )}
               </div>
+              {structure && loaded?.id === selected.id && (
+                <PaperReferenceAnnotations
+                  key={loaded.id}
+                  input={loaded.input}
+                  structure={structure}
+                  onHighlight={(residues) => {
+                    setHighlighted(residues);
+                    if (residues.length)
+                      panel.current?.scrollTo({
+                        top: 0,
+                        behavior: matchMedia('(prefers-reduced-motion: reduce)')
+                          .matches
+                          ? 'instant'
+                          : 'smooth',
+                      });
+                  }}
+                />
+              )}
               {structure && (
                 <details className={styles.archiveDetails}>
                   <summary>About This Structure</summary>

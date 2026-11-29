@@ -3,15 +3,18 @@ import {
   loadMolecularViewer,
   type MolecularViewer,
 } from '../lib/molecular-viewer';
-import type { ProteinInput } from '../lib/protein-annotations';
+import type { ProteinInput, Residue } from '../lib/protein-annotations';
+import { paperHighlightSelections } from '../lib/paper-annotations';
 import styles from '../styles/PaperStructures.module.css';
 
 export default function PaperMoleculeViewer({
   input,
   id,
+  highlighted,
 }: {
   input: ProteinInput;
   id: string;
+  highlighted: Residue[];
 }) {
   const host = useRef<HTMLDivElement>(null),
     viewer = useRef<MolecularViewer | null>(null),
@@ -94,7 +97,7 @@ export default function PaperMoleculeViewer({
     scene.setStyle({}, {});
     input.chains.forEach((chain, i) =>
       scene.setStyle(
-        { chain: chain.id },
+        { chain: chain.residues[0]?.viewerChain || chain.id },
         representation === 'Ribbons'
           ? {
               cartoon: {
@@ -106,8 +109,17 @@ export default function PaperMoleculeViewer({
           : { stick: { color: colors[i % colors.length], radius: 0.14 } }
       )
     );
+    for (const selection of paperHighlightSelections(highlighted)) {
+      scene.setStyle(selection, {
+        ...(representation === 'Ribbons'
+          ? { cartoon: { color: '#ffd166', arrows: true, thickness: 0.55 } }
+          : {}),
+        stick: { color: '#ffd166', radius: 0.22 },
+        sphere: { color: '#ffd166', scale: 0.24 },
+      });
+    }
     scene.render();
-  }, [state, input, representation]);
+  }, [state, input, representation, highlighted]);
   useEffect(() => {
     viewer.current?.spin(
       state === 'ready' && rotating && visible && !reduced ? 'vy' : false,
@@ -115,7 +127,10 @@ export default function PaperMoleculeViewer({
     );
   }, [state, rotating, visible, reduced]);
   return (
-    <div data-paper-viewer={state}>
+    <div
+      data-paper-viewer={state}
+      data-highlighted-residues={highlighted.length}
+    >
       <div className={styles.molecule}>
         <div
           ref={host}
@@ -168,6 +183,13 @@ export default function PaperMoleculeViewer({
           {rotating && !reduced ? 'Pause Rotation' : 'Rotate'}
         </button>
       </div>
+      {!!highlighted.length && (
+        <p className={styles.highlightCaption} role="status">
+          <span aria-hidden="true">●</span> {highlighted.length}{' '}
+          {highlighted.length === 1 ? 'Residue' : 'Residues'} Highlighted In
+          Gold
+        </p>
+      )}
       <p className={styles.caption}>
         Drag To Rotate · Scroll To Zoom · First Deposited Model
       </p>

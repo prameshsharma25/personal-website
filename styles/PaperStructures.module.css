@@ -596,3 +596,99 @@
     transition: none;
   }
 }
+
+.annotations {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #465776;
+}
+.annotations h4 {
+  color: #d1bdff;
+  font:
+    500 1rem/1.4 var(--font-display),
+    sans-serif;
+  margin: 0 0 0.6rem;
+}
+.annotations > :where(p, label, button, div) {
+  margin-bottom: 0.85rem;
+}
+.annotationNotice {
+  border-left: 2px solid #e8b771;
+  background: #c4983f13;
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+.annotationList {
+  display: grid;
+  gap: 0.7rem;
+  max-height: 330px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0.3rem;
+}
+.annotationList:focus-visible {
+  outline: 2px solid #ade1ff;
+  outline-offset: 2px;
+}
+.annotationItem {
+  min-width: 0;
+  border: 1px solid #365770;
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+  background: #071726;
+  overflow-wrap: anywhere;
+}
+.annotationItem[data-active='true'] {
+  border-color: #ffd166;
+  background: #30291b;
+}
+.explorer .annotationFeature {
+  display: grid;
+  width: 100%;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: transparent;
+  border-color: transparent;
+  text-align: left;
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+.annotationFeature strong {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.annotationFeature[aria-pressed='true'] strong,
+.explorer .highlightCaption {
+  color: #ffda88;
+}
+.featureSource {
+  color: #cab6ff;
+}
+.annotationItem > a,
+.annotationItem details {
+  display: block;
+  margin: 0.6rem 0.5rem 0;
+  font-size: 0.72rem;
+  line-height: 1.7;
+}
+.annotationItem ul {
+  padding-left: 1.1rem;
+}
+.annotations select {
+  font-size: 0.8rem;
+}
+.explorer .highlightCaption {
+  font-size: 0.75rem;
+}
+.highlightCaption span {
+  margin-right: 0.4rem;
+}
+
+.explorer .annotationJump {
+  width: 100%;
+  border-color: #8d79b5;
+  color: #d7c2ff;
+  background: #302440;
+  margin-top: 0.3rem;
+}
