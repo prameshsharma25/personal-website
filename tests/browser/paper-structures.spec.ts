@@ -48,37 +48,24 @@ function cif(id: string) {
     '\n#'
   );
 }
-const card = (id: string, primary = false): PaperStructure => ({
+const card = (id: string): PaperStructure => ({
   id,
-  title: `RfaH ${id} Test Record`,
+  title: `RfaH ${id} Archive Record`,
   methods: ['SOLUTION NMR'],
   resolution: null,
-  proteins: [
-    {
-      name: 'RfaH',
-      chains: ['A'],
-      accessions: ['P0AFW0'],
-      organism: 'Escherichia coli',
-    },
-  ],
-  citation: {
-    title: 'Structure Citation',
-    doi: primary ? DOI : '10.1234/earlier',
-    pmid: null,
-  },
+  proteins: [],
+  citation: { title: 'RfaH', doi: DOI, pmid: null },
   relations: [
     {
-      kind: primary ? 'primary' : 'mentioned',
-      source: primary ? 'RCSB Primary Citation' : 'Europe PMC Full Text Link',
-      url: primary
-        ? `https://www.rcsb.org/structure/${id}`
-        : 'https://europepmc.org/articles/PMC3430373',
+      kind: 'mentioned',
+      source: 'Europe PMC Article Reference',
+      url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/',
     },
   ],
 });
-const result = (ids = ['2LCL', '2OUG']): PaperStructures => ({
+const result = (): PaperStructures => ({
   paper: {
-    title: 'RfaH Paper Fixture',
+    title: 'RfaH Reading Fixture',
     doi: DOI,
     pmid: '22817892',
     pmcid: 'PMC3430373',
@@ -87,376 +74,395 @@ const result = (ids = ['2LCL', '2OUG']): PaperStructures => ({
     year: '2012',
     openAccess: true,
   },
-  structures: ids.map((id, i) => card(id, i === 0)),
-  totalPrimary: ids.length ? 1 : 0,
-  totalMentioned: Math.max(0, ids.length - 1),
+  structures: [card('2LCL'), card('2OUG')],
+  totalPrimary: 0,
+  totalMentioned: 2,
   checks: { primary: 'complete', mentions: 'complete' },
   truncated: false,
   unresolved: [],
   warnings: [],
   retrievedAt: '2026-11-29T00:00:00Z',
+  reading: {
+    status: 'full_text',
+    sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/',
+    license: {
+      text: 'Creative Commons Attribution',
+      url: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+    truncated: false,
+    notes: [],
+    blocks: [
+      {
+        id: 'passage-1',
+        kind: 'heading',
+        text: 'Results',
+        section: 'Results',
+        sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/#results',
+        mentions: [],
+      },
+      {
+        id: 'passage-2',
+        kind: 'paragraph',
+        text: 'Structure 2LCL illustrates the isolated domain.',
+        section: 'Results',
+        sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/#p1',
+        mentions: [
+          { id: '2LCL', start: 10, end: 14, evidence: 'archive_link' },
+        ],
+      },
+      {
+        id: 'passage-3',
+        kind: 'paragraph',
+        text: 'Structure 2OUG shows the earlier conformation.',
+        section: 'Results',
+        sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/#p2',
+        mentions: [{ id: '2OUG', start: 10, end: 14, evidence: 'pdb_label' }],
+      },
+      {
+        id: 'passage-4',
+        kind: 'caption',
+        text: 'Figure 1: Structure 2LCL is shown in context.',
+        section: 'Results',
+        sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3430373/#fig1',
+        mentions: [{ id: '2LCL', start: 20, end: 24, evidence: 'verified_id' }],
+      },
+    ],
+  },
 });
 async function setup(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/api/paper-structures?*', (route) => {
-    const params = new URL(route.request().url()).searchParams;
-    if (params.get('kind') === 'paper')
-      return route.fulfill({ json: result() });
-    const id = params.get('id')!;
+    const p = new URL(route.request().url()).searchParams;
+    if (p.get('kind') === 'paper') return route.fulfill({ json: result() });
+    const id = p.get('id')!;
     return route.fulfill({
       json: {
         id,
         name: `${id}.cif`,
-        text: cif(id === '1ABC' ? '2LCL' : id),
+        text: cif(id),
         source: `https://www.rcsb.org/structure/${id}`,
       },
-    });
-  });
-  await page.route('**/api/protein-annotations?kind=reference&*', (route) => {
-    return route.fulfill({
-      json: JSON.parse(
-        fs.readFileSync(
-          'tests/fixtures/protein-annotations/P0AFW0.json',
-          'utf8'
-        )
-      ),
     });
   });
 }
 test.beforeEach(async ({ page }) => {
   await setup(page);
 });
-async function search(page: Page, id = DOI) {
+async function read(page: Page, id = DOI) {
+  await page.getByLabel('Paper Link Or Identifier').fill(id);
   await page
-    .getByRole('textbox', { name: 'Paper Link Or Identifier' })
-    .fill(id);
-  await page.getByRole('button', { name: 'Find Structures' }).click();
+    .getByRole('button', { name: 'Read Publication', exact: true })
+    .click();
   await expect(
-    page.getByRole('article', { name: 'Paper Details' })
+    page.getByRole('article', { name: 'Publication Text' })
   ).toBeVisible();
 }
-test('paper links normalize before lookup and PMC links survive a shared page reload', async ({
+const passage = (page: Page, id = 'passage-2') =>
+  page.locator(`[data-passage="${id}"]`);
+const companion = (page: Page) =>
+  page.getByRole('complementary', { name: 'Structure Reading Companion' });
+test('publication is the main view and its inline references open real coordinates with the exact passage', async ({
+  page,
+}) => {
+  const errors: string[] = [],
+    annotations: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => {
+    if (r.url().includes('/api/protein-annotations')) annotations.push(r.url());
+  });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await expect(
+    page.getByRole('heading', { name: 'RfaH Reading Fixture' })
+  ).toBeVisible();
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
+  await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Structure 2LCL illustrates the isolated domain.'
+  );
+  await expect(
+    page.locator('button[aria-label="View 2LCL In 3D"][aria-pressed="true"]')
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Load Annotations', exact: true })
+  ).toHaveCount(0);
+  expect(annotations).toEqual([]);
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: '.local/reader-desktop.png', fullPage: true });
+});
+test('next and previous references update the passage and only one inline marker is active', async ({
   page,
 }) => {
   await page.goto('/tools/paper-structures');
-  for (const [input, id] of [
-    ['https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/', 'PMC9134877'],
-    ['https://europepmc.org/article/MED/22817892', '22817892'],
-    [
-      'https://www.nature.com/articles/s41467-023-38519-0?utm_source=test',
-      '10.1038/s41467-023-38519-0',
-    ],
-    [
-      'https://www.biorxiv.org/content/10.1101/123456v1.full.pdf',
-      '10.1101/123456',
-    ],
-  ]) {
-    const request = page.waitForRequest(
-      (req) =>
-        req.url().includes('/api/paper-structures?kind=paper') &&
-        new URL(req.url()).searchParams.get('id') === id
-    );
-    await search(page, input);
-    await request;
-    await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(id);
-    await expect(page).toHaveURL(new RegExp(`paper=${encodeURIComponent(id)}`));
-  }
-  await page.goto('/tools/paper-structures?paper=PMC9134877');
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await companion(page).getByRole('button', { name: 'Next Reference' }).click();
   await expect(
-    page.getByRole('article', { name: 'Paper Details' })
+    companion(page).getByRole('heading', { name: 'PDB 2OUG' })
   ).toBeVisible();
-  await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(
-    'PMC9134877'
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Structure 2OUG shows the earlier conformation.'
+  );
+  await companion(page).getByRole('button', { name: 'Next Reference' }).click();
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Figure 1: Structure 2LCL is shown in context.'
+  );
+  await expect(
+    companion(page).getByRole('button', { name: 'Next Reference' })
+  ).toBeDisabled();
+  await companion(page)
+    .getByRole('button', { name: 'Previous Reference' })
+    .click();
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 2OUG' })
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-passage] button[aria-pressed="true"]')
+  ).toHaveCount(1);
+});
+test('paper and passage links restore the selected reference after reload', async ({
+  page,
+}) => {
+  await page.goto(
+    `/tools/paper-structures?paper=PMC3430373&pdb=2OUG&passage=passage-3`
+  );
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(companion(page).locator('blockquote')).toHaveText(
+    'Structure 2OUG shows the earlier conformation.'
   );
   await page.reload();
-  await expect(
-    page.getByRole('article', { name: 'Paper Details' })
-  ).toBeVisible();
-  await expect(page.getByLabel('Paper Link Or Identifier')).toHaveValue(
-    'PMC9134877'
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(passage(page, 'passage-3').getByRole('button')).toHaveAttribute(
+    'aria-pressed',
+    'true'
   );
 });
-test('PMC only results keep a usable source, retry, and viewer share URL', async ({
+test('invalid shared passages do not fetch an unrelated model', async ({
+  page,
+}) => {
+  let requests = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('kind=structure')) requests++;
+  });
+  await page.goto(
+    '/tools/paper-structures?paper=PMC3430373&pdb=2LCL&passage=passage-3'
+  );
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'This passage' })
+  ).toContainText('passage is no longer available');
+  expect(requests).toBe(0);
+  await expect(
+    page.getByRole('article', { name: 'Publication Text' })
+  ).toBeVisible();
+});
+test('a failed structure keeps the article readable and cannot display the previous model under a new title', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await page.route('**/api/paper-structures?kind=structure&id=2OUG', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Archive unavailable' } })
+  );
+  await passage(page, 'passage-3').getByRole('button').click();
+  await expect(companion(page).getByRole('alert')).toContainText(
+    'Archive unavailable'
+  );
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
+  await expect(
+    page.getByRole('article', { name: 'Publication Text' })
+  ).toBeVisible();
+  await page.unroute('**/api/paper-structures?kind=structure&id=2OUG');
+  await companion(page)
+    .getByRole('button', { name: 'Retry Structure' })
+    .click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+});
+test('late coordinate responses cannot replace the current structure', async ({
+  page,
+}) => {
+  await page.route(
+    '**/api/paper-structures?kind=structure&id=2LCL',
+    async (route) => {
+      await new Promise((r) => setTimeout(r, 300));
+      await route
+        .fulfill({ json: { id: '2LCL', text: cif('2LCL') } })
+        .catch(() => {});
+    }
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await passage(page, 'passage-3').getByRole('button').click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(
+    companion(page).getByRole('heading', { name: 'PDB 2OUG' })
+  ).toBeVisible();
+  await page.waitForTimeout(350);
+  await expect(
+    companion(page).getByRole('img', { name: 'Interactive Structure 2OUG' })
+  ).toBeVisible();
+});
+test('metadata only papers show an explicit abstract view without inventing a full article', async ({
   page,
 }) => {
   await page.route('**/api/paper-structures?kind=paper&*', (route) => {
-    const data = result(['2LCL']);
-    data.paper = { ...data.paper, doi: null, pmid: null, pmcid: 'PMC9134877' };
-    data.checks.primary = 'not_available';
-    data.structures[0].relations = [
+    const r = result();
+    r.reading!.status = 'abstract';
+    r.reading!.blocks = [
       {
-        kind: 'mentioned',
-        source: 'Europe PMC Full Text Link',
-        url: 'https://europepmc.org/articles/PMC9134877',
+        id: 'abstract',
+        kind: 'paragraph',
+        section: 'Abstract',
+        text: 'Available abstract.',
+        sourceUrl: r.reading!.sourceUrl,
+        mentions: [],
       },
     ];
-    data.warnings = [
-      'This PMC record has no DOI or PubMed ID for primary citation matching.',
-    ];
-    return route.fulfill({ json: data });
+    return route.fulfill({ json: r });
   });
   await page.goto('/tools/paper-structures');
-  await search(page, 'PMC9134877');
+  await read(page, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/');
+  await expect(page.getByText('Full Text Is Not Available Here')).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Read The Paper' })
-  ).toHaveAttribute(
-    'href',
-    'https://pmc.ncbi.nlm.nih.gov/articles/PMC9134877/'
-  );
-  const retry = page.waitForRequest(
-    '**/api/paper-structures?kind=paper&id=PMC9134877'
-  );
-  await page.getByRole('button', { name: 'Retry Paper Lookup' }).click();
-  await retry;
-  await page.getByRole('button', { name: 'Open 2LCL In 3D' }).click();
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await expect(page).toHaveURL(/paper=PMC9134877&pdb=2LCL/);
-});
-test('paper discovery opens real coordinates and automatically requests reference annotations', async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/tools/paper-structures');
-  await search(page);
-  await expect(page.locator('[data-paper-structure]')).toHaveCount(2);
+    page.getByRole('article', { name: 'Publication Text' })
+  ).toContainText('Available abstract.');
   await expect(
-    page.getByRole('article', { name: 'Paper Details' })
-  ).toContainText('Dr. Lauren Porter');
-  await page.getByRole('button', { name: 'Open 2LCL In 3D' }).click();
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await expect(
-    page.getByRole('complementary', { name: 'Region Annotations' })
-  ).toContainText('Transcription antitermination protein RfaH');
-  await expect(
-    page.getByRole('button', { name: 'Edit Structures And References' })
-  ).toHaveAttribute('aria-expanded', 'false');
-  await expect(page).toHaveURL(/pdb=2LCL/);
-  await expect(
-    page.getByRole('img', {
-      name: 'Interactive protein structure: 2LCL.cif',
-      exact: true,
-    })
-  ).toBeInViewport({ ratio: 0.9 });
-  expect(errors).toEqual([]);
-});
-test('selected structures compare with linked residue inspection and source export', async ({
-  page,
-}) => {
-  await page.goto('/tools/paper-structures');
-  await search(page);
-  await page.getByLabel('Select 2LCL', { exact: true }).check();
-  await page.getByLabel('Select 2OUG', { exact: true }).check();
-  await page
-    .getByRole('button', { name: 'Compare Selected Structures' })
-    .click();
-  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Inspect Protein 2', exact: true })
-    .click();
-  await expect(
-    page.getByRole('complementary', { name: 'Region Annotations' })
-  ).toContainText('Protein 2');
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download Source Report' }).click();
-  const doc = JSON.parse(
-    fs.readFileSync(await (await download).path(), 'utf8')
-  );
-  expect(doc.schema).toBe('paper-to-structure-1.0');
-  expect(doc.openedStructures).toEqual(['2LCL', '2OUG']);
-  expect(doc.structures[1].relations[0].kind).toBe('mentioned');
-});
-test('guided RfaH states render and a shared comparison link restores the walkthrough', async ({
-  page,
-}) => {
-  await page.goto('/tools/paper-structures');
-  await page
-    .getByRole('button', { name: 'Start The RfaH Walkthrough' })
-    .click();
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await expect(page.getByLabel('RfaH Walkthrough')).toContainText(
-    'earlier reference structure'
-  );
-  await page.getByRole('button', { name: '02 The Beta Barrel State' }).click();
-  await expect(page).toHaveURL(/step=2/);
-  await page.getByRole('button', { name: '03 Compare The Two States' }).click();
-  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
-  await expect(page.getByLabel('RfaH Walkthrough')).toContainText(
-    'does not show a measured folding pathway'
-  );
-  await page.reload();
-  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: '03 Compare The Two States' })
-  ).toHaveAttribute('aria-current', 'step');
-});
-test('deep links restore selected verified structures and reject mismatched IDs', async ({
-  page,
-}) => {
-  await page.goto(
-    `/tools/paper-structures?paper=${encodeURIComponent(DOI)}&pdb=2LCL`
-  );
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await page.goto(
-    `/tools/paper-structures?paper=${encodeURIComponent(DOI)}&pdb=1ABC`
-  );
-  await expect(page.locator('main [role=alert]')).toContainText(
-    'not found among this paper'
-  );
-  await expect(page.locator('[data-annotation-viewer]')).toHaveCount(0);
-});
-test('empty results, partial failures and retry have distinct messages', async ({
-  page,
-}) => {
-  let attempts = 0;
-  await page.route('**/api/paper-structures?kind=paper&*', (route) => {
-    attempts++;
-    return route.fulfill({
-      json:
-        attempts === 1
-          ? {
-              ...result([]),
-              checks: { primary: 'unavailable', mentions: 'complete' },
-              warnings: ['Primary citation matching could not be completed.'],
-            }
-          : result([]),
-    });
-  });
-  await page.goto('/tools/paper-structures');
-  await search(page);
-  await expect(
-    page.getByRole('heading', { name: 'No Structure Links Found' })
+    page.getByRole('heading', { name: 'Results', exact: true })
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Retry Paper Lookup' }).click();
   await expect(
-    page.getByRole('heading', { name: 'No Structure Links Found' })
+    page.getByRole('link', { name: 'Open Original Publication' })
+  ).toHaveAttribute('href', /pmc\.ncbi/);
+});
+test('a paper with no matched structures remains a readable paper', async ({
+  page,
+}) => {
+  await page.route('**/api/paper-structures?kind=paper&*', (route) => {
+    const r = result();
+    r.structures = [];
+    r.reading!.blocks.forEach((b) => (b.mentions = []));
+    return route.fulfill({ json: r });
+  });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await expect(passage(page)).toContainText('Structure 2LCL illustrates');
+  await expect(page.locator('[data-passage] button')).toHaveCount(0);
+});
+test('invalid or interrupted new searches preserve the current reading view', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await page.getByText('Open Another Publication', { exact: true }).click();
+  await page
+    .getByLabel('Paper Link Or Identifier')
+    .fill('https://evil.example/paper');
+  await page
+    .getByRole('button', { name: 'Read Publication', exact: true })
+    .click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'This link' })
+  ).toContainText('supported paper identifier');
+  await expect(
+    page.getByRole('heading', { name: 'RfaH Reading Fixture' })
   ).toBeVisible();
 });
-test('an interrupted lookup cannot replace a newer paper and invalid input cancels pending work', async ({
-  page,
-}) => {
-  let release: () => void = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/api/paper-structures?kind=paper&*', async (route) => {
-    const old = new URL(route.request().url()).searchParams.get('id') === '123';
-    if (old) await gate;
-    const data = result();
-    data.paper.title = old ? 'Stale Paper' : 'Current Paper';
-    await route.fulfill({ json: data }).catch(() => {});
-  });
-  await page.goto('/tools/paper-structures');
-  await page.getByLabel('Paper Link Or Identifier').fill('123');
-  const started = page.waitForRequest(
-    '**/api/paper-structures?kind=paper&id=123'
-  );
-  await page.getByRole('button', { name: 'Find Structures' }).click();
-  await started;
-  await page.getByLabel('Paper Link Or Identifier').fill('invalid');
-  await page.getByRole('button', { name: 'Find Structures' }).click();
-  await expect(page.locator('main [role=alert]')).toContainText('Enter a DOI');
-  await search(page);
-  release();
-  await expect(
-    page.getByRole('article', { name: 'Paper Details' })
-  ).toContainText('Current Paper');
-  await expect(page.getByText('Stale Paper')).toHaveCount(0);
-});
-test('structure download failure preserves the working viewer', async ({
-  page,
-}) => {
-  await page.goto('/tools/paper-structures');
-  await search(page);
-  await page.getByRole('button', { name: 'Open 2LCL In 3D' }).click();
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await page.route('**/api/paper-structures?kind=structure&id=2OUG', (route) =>
-    route.fulfill({
-      status: 413,
-      json: { error: 'The public record exceeds this tool’s size limit.' },
-    })
-  );
-  await page.getByRole('button', { name: 'Open 2OUG In 3D' }).click();
-  await expect(page.locator('main [role=alert]')).toContainText(
-    'previous workspace has been kept'
-  );
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  await expect(page).toHaveURL(/pdb=2LCL/);
-});
-test('filters and the six structure selection limit are explicit', async ({
-  page,
-}) => {
-  await page.route('**/api/paper-structures?kind=paper&*', (route) =>
-    route.fulfill({
-      json: result(['2LCL', '2OUG', '1ABC', '1ABD', '1ABE', '1ABF', '1ABG']),
-    })
-  );
-  await page.goto('/tools/paper-structures');
-  await search(page);
-  for (const id of ['2LCL', '2OUG', '1ABC', '1ABD', '1ABE', '1ABF'])
-    await page.getByLabel(`Select ${id}`, { exact: true }).check();
-  await expect(page.getByLabel('Select 1ABG', { exact: true })).toBeDisabled();
-  await page
-    .getByRole('button', { name: 'Full Text Only', exact: true })
-    .click();
-  await expect(page.locator('[data-paper-structure="2LCL"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear Selection' }).click();
-  await expect(page.getByLabel('Select 1ABG', { exact: true })).toBeEnabled();
-});
-test('mobile controls, paper cards and structure viewer fit without page overflow', async ({
+test('mobile structure panel opens alongside reading, closes cleanly, and never overflows horizontally', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/paper-structures');
-  await search(page);
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  expect(
+    await companion(page).evaluate((el) => getComputedStyle(el).position)
+  ).toBe('fixed');
   expect(
     await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth + 1
+      () => document.documentElement.scrollWidth <= innerWidth + 1
     )
   ).toBe(true);
-  await page.getByRole('button', { name: 'Open 2LCL In 3D' }).click();
-  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth + 1
-    )
-  ).toBe(true);
-});
-test('tools listing and sitemap expose the new route', async ({
-  page,
-  request,
-}) => {
-  await page.goto('/tools');
+  await page.screenshot({ path: '.local/reader-mobile.png' });
+  await companion(page)
+    .getByRole('button', { name: 'Close Structure View' })
+    .click();
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
   await expect(
-    page.getByRole('link', { name: 'Explore A Paper' })
-  ).toHaveAttribute('href', '/tools/paper-structures');
-  expect(await (await request.get('/sitemap.xml')).text()).toContain(
-    '/tools/paper-structures</loc>'
-  );
+    page.locator('[data-passage] button[aria-pressed="true"]')
+  ).toHaveCount(0);
+});
+test('WebGL failure leaves publication text and original source links available', async ({
+  page,
+}) => {
+  await page.route('**/vendor/3dmol/**', (route) => route.abort());
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page).getByRole('button').click();
+  await expect(page.locator('[data-paper-viewer="error"]')).toBeVisible();
+  await expect(
+    page.getByRole('article', { name: 'Publication Text' })
+  ).toBeVisible();
+  await companion(page)
+    .getByText('About This Structure', { exact: true })
+    .click();
+  await expect(
+    companion(page).getByRole('link', { name: 'Coordinate Source: RCSB PDB' })
+  ).toBeVisible();
+});
+test('reader provides section navigation, larger text, license attribution and publisher links', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await page.getByLabel('Reading Size').selectOption('Large');
+  await expect(
+    page.getByRole('article', { name: 'Publication Text' })
+  ).toHaveAttribute('data-size', 'Large');
+  await page.getByLabel('Jump To Section').selectOption('passage-1');
+  await page.getByText('Publication License', { exact: true }).click();
+  await expect(
+    page.getByRole('link', { name: 'License Terms' })
+  ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  await expect(
+    page.getByRole('link', { name: 'View Figure In Original Publication' })
+  ).toHaveAttribute('href', /#fig1$/);
 });
 
-test('three paper structures initialize every comparison slot and its annotations', async ({
+test('keyboard references and independent structure display controls work without annotator state', async ({
   page,
 }) => {
-  await page.route('**/api/paper-structures?kind=paper&*', (route) =>
-    route.fulfill({ json: result(['2LCL', '2OUG', '1ABC']) })
-  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/tools/paper-structures');
-  await search(page);
-  for (const id of ['2LCL', '2OUG', '1ABC'])
-    await page.getByLabel(`Select ${id}`, { exact: true }).check();
-  await page
-    .getByRole('button', { name: 'Compare Selected Structures' })
-    .click();
-  await expect(page.locator('[data-multiple-viewer="ready"]')).toBeVisible();
-  await page
-    .getByRole('group', { name: 'Protein To Inspect', exact: true })
-    .getByRole('button', { name: 'Inspect Protein 3', exact: true })
-    .click();
+  await read(page);
+  const button = passage(page).getByRole('button', { name: 'View 2LCL In 3D' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('complementary', {
+    name: 'Structure Reading Companion',
+  });
+  await expect(panel.locator('[data-paper-viewer]')).toHaveAttribute(
+    'data-paper-viewer',
+    'ready'
+  );
+  await panel
+    .getByRole('combobox', { name: 'Structure Display' })
+    .selectOption('Atoms');
   await expect(
-    page.getByRole('complementary', { name: 'Region Annotations' })
-  ).toContainText('Protein 3');
+    panel.getByRole('combobox', { name: 'Structure Display' })
+  ).toHaveValue('Atoms');
+  await panel.getByRole('button', { name: 'Rotate', exact: true }).click();
   await expect(
-    page.getByRole('complementary', { name: 'Region Annotations' })
-  ).toContainText('Transcription antitermination protein RfaH');
+    panel.getByRole('button', { name: 'Pause Rotation' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: 'Reset View' }).click();
+  await expect(
+    panel.getByRole('button', { name: 'Rotate', exact: true })
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.locator('blockquote')).toHaveText(
+    'Structure 2LCL illustrates the isolated domain.'
+  );
+  await expect(panel.locator('blockquote mark')).toHaveText('2LCL');
 });

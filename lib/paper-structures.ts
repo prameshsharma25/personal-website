@@ -1,3 +1,4 @@
+import type { PaperReading } from './paper-reader-types';
 export type ArchiveEntry = {
   rcsb_id?: string;
   struct?: { title?: string };
@@ -34,6 +35,7 @@ export type Paper = {
   year: string;
   openAccess: boolean;
   fullTextLookupUnavailable?: boolean;
+  abstractText?: string;
 };
 export type PaperRelation = {
   kind: 'primary' | 'mentioned';
@@ -67,6 +69,7 @@ export type PaperStructures = {
   unresolved: string[];
   warnings: string[];
   retrievedAt: string;
+  reading?: PaperReading;
 };
 export function pdbIdentifier(value: string): string | null {
   if (/^[1-9][a-z0-9]{3}$/i.test(value)) return value.toUpperCase();

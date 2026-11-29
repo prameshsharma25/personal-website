@@ -1,3 +1,4 @@
+import { readArticle, abstractReading, verifyReading } from './paper-reader';
 import {
   PAPER_STRUCTURE_LIMIT,
   linkedPdbIds,
@@ -138,6 +139,10 @@ export function createPaperService(request: typeof fetch = fetch) {
           journal: plainText(match.journalInfo?.journal?.title),
           year: String(match.pubYear || ''),
           openAccess: match.isOpenAccess === 'Y',
+          abstractText:
+            typeof match.abstractText === 'string'
+              ? match.abstractText
+              : undefined,
         };
     } catch {
       failed = true;
@@ -170,6 +175,7 @@ export function createPaperService(request: typeof fetch = fetch) {
           year: String(r.published?.['date-parts']?.[0]?.[0] || ''),
           openAccess: false,
           fullTextLookupUnavailable: failed,
+          abstractText: typeof r.abstract === 'string' ? r.abstract : undefined,
         };
       } catch (error) {
         if (!(error instanceof PaperRequestError && error.status === 404))
@@ -187,6 +193,12 @@ export function createPaperService(request: typeof fetch = fetch) {
     input: ReturnType<typeof paperIdentifier>
   ): Promise<PaperStructures> {
     const paper = await metadata(input);
+    const sourceUrl = paper.pmcid
+      ? `https://pmc.ncbi.nlm.nih.gov/articles/${paper.pmcid}/`
+      : paper.doi
+        ? `https://doi.org/${encodeURI(paper.doi)}`
+        : `https://pubmed.ncbi.nlm.nih.gov/${paper.pmid}/`;
+    let reading = abstractReading(paper.abstractText, sourceUrl);
     const hasPrimaryIdentifier = Boolean(paper.doi || paper.pmid);
     const [primary, mentions] = await Promise.allSettled([
       hasPrimaryIdentifier
@@ -251,14 +263,26 @@ export function createPaperService(request: typeof fetch = fetch) {
         /<\/article>/i.test(mentions.value)
       ) {
         checks.mentions = 'complete';
-        const ids = linkedPdbIds(mentions.value);
+        try {
+          reading = readArticle(mentions.value, sourceUrl);
+        } catch {
+          /* Keep the explicitly labeled abstract fallback. */
+        }
+        const ids = [
+          ...new Set([
+            ...linkedPdbIds(mentions.value),
+            ...reading.blocks.flatMap((block) =>
+              block.mentions.map((mention) => mention.id)
+            ),
+          ]),
+        ];
         totalMentioned = ids.length;
         for (const id of ids)
           relations.set(id, [
             ...(relations.get(id) || []),
             {
               kind: 'mentioned',
-              source: 'Europe PMC Full Text Link',
+              source: 'Europe PMC Article Reference',
               url: `https://europepmc.org/articles/${paper.pmcid}`,
             },
           ]);
@@ -347,6 +371,10 @@ export function createPaperService(request: typeof fetch = fetch) {
       unresolved,
       warnings,
       retrievedAt: new Date().toISOString(),
+      reading: verifyReading(
+        reading,
+        structures.map((structure) => structure.id)
+      ),
     };
   }
   return {

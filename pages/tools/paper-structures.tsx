@@ -9,20 +9,20 @@ export default function PaperStructuresPage() {
   return (
     <>
       <Seo
-        title="Paper To Structure Explorer"
-        description="Find protein structures linked to a research paper by article link, DOI, PubMed ID, or PMCID. Explore PDB coordinates in 3D, compare conformations, and follow a guided RfaH walkthrough."
+        title="Interactive Publication Viewer"
+        description="Read research papers with clickable structure references. See real 3D protein models alongside the authors’ text, with source passages and publication context."
         path="/tools/paper-structures"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Tools', path: '/tools' },
           {
-            name: 'Paper To Structure Explorer',
+            name: 'Interactive Publication Viewer',
             path: '/tools/paper-structures',
           },
         ]}
         schema={{
           '@type': 'SoftwareApplication',
-          name: 'Paper To Structure Explorer',
+          name: 'Interactive Publication Viewer',
           applicationCategory: 'ScienceApplication',
           operatingSystem: 'Web Browser',
           isAccessibleForFree: true,
@@ -36,9 +36,9 @@ export default function PaperStructuresPage() {
         </div>
         <PageIntro
           eyebrow="Tools / From Paper To Coordinates"
-          title="Paper To Structure"
-          accent="Explorer."
-          description="Follow a paper into its structures. Find the coordinates, inspect the residues, and compare the conformations behind the research."
+          title="Read The Paper."
+          accent="See The Structure."
+          description="A visual companion for reading research. Open a publication, follow its structure references, and see the coordinates alongside the authors’ words."
         />
         <PaperStructureExplorer />
       </main>

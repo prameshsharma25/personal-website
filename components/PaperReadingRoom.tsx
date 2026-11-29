@@ -1,0 +1,544 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { parseProteinStructure } from '../lib/protein-input';
+import type { ProteinInput } from '../lib/protein-annotations';
+import type { PaperStructures } from '../lib/paper-structures';
+import type { PaperBlock, PaperMention } from '../lib/paper-reader-types';
+import styles from '../styles/PaperStructures.module.css';
+const Molecule = dynamic(() => import('./PaperMoleculeViewer'), {
+  ssr: false,
+  loading: () => <p role="status">Opening The 3D View…</p>,
+});
+type Selection = { id: string; blockId: string | null; start: number | null };
+
+export default function PaperReadingRoom({
+  data,
+  initial,
+  onView,
+}: {
+  data: PaperStructures;
+  initial?: { pdb: string; passage: string };
+  onView: (id: string, passage: string) => void;
+}) {
+  const reading = data.reading;
+  const blocks = useMemo(() => reading?.blocks || [], [reading]);
+  const [selected, setSelected] = useState<Selection | null>(null),
+    [loaded, setLoaded] = useState<{ id: string; input: ProteinInput } | null>(
+      null
+    );
+  const [busy, setBusy] = useState(''),
+    [error, setError] = useState(''),
+    [textSize, setTextSize] = useState('Comfortable');
+  const request = useRef(0),
+    abort = useRef<AbortController | null>(null),
+    cache = useRef(new Map<string, ProteinInput>()),
+    initialized = useRef(false),
+    quote = useRef<HTMLQuoteElement>(null);
+  const references = useMemo(
+    () =>
+      blocks.flatMap((b) => b.mentions.map((m) => ({ block: b, mention: m }))),
+    [blocks]
+  );
+  const selectedBlock = blocks.find((b) => b.id === selected?.blockId);
+  const selectedMention = selectedBlock?.mentions.find(
+    (m) => m.start === selected?.start
+  );
+  useEffect(() => {
+    const box = quote.current;
+    const mark = box?.querySelector('mark');
+    if (box)
+      box.scrollTop = mark
+        ? Math.max(0, mark.offsetTop - box.clientHeight / 2)
+        : 0;
+  }, [selected, loaded]);
+  const current = references.findIndex(
+    (r) =>
+      r.block.id === selected?.blockId && r.mention.start === selected?.start
+  );
+  const structure = data.structures.find((s) => s.id === selected?.id);
+  useEffect(
+    () => () => {
+      ++request.current;
+      abort.current?.abort();
+      initialized.current = false;
+    },
+    []
+  );
+  async function choose(
+    id: string,
+    block: PaperBlock | null = null,
+    mention: PaperMention | null = null
+  ) {
+    if (!data.structures.some((s) => s.id === id)) return;
+    const generation = ++request.current;
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    setSelected({
+      id,
+      blockId: block?.id || null,
+      start: mention?.start ?? null,
+    });
+    setError('');
+    setBusy(`Loading ${id}…`);
+    // A different record's model must never appear under the newly selected passage.
+    setLoaded(null);
+    onView(id, block?.id || '');
+    if (block && matchMedia('(max-width: 800px)').matches)
+      requestAnimationFrame(() =>
+        document.getElementById(block.id)?.scrollIntoView({ block: 'start' })
+      );
+    try {
+      let input = cache.current.get(id);
+      if (!input) {
+        const response = await fetch(
+          `/api/paper-structures?kind=structure&id=${encodeURIComponent(id)}`,
+          {
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(35000),
+            ]),
+          }
+        );
+        const value = await response.json();
+        if (!response.ok)
+          throw new Error(value.error || 'The structure could not be loaded.');
+        if (value.id !== id || typeof value.text !== 'string')
+          throw new Error('The archive returned a different structure.');
+        input = parseProteinStructure(value.text, `${id}.cif`);
+        if (controller.signal.aborted || generation !== request.current) return;
+        if (cache.current.size >= 4)
+          cache.current.delete(cache.current.keys().next().value!);
+        cache.current.set(id, input);
+      }
+      if (generation !== request.current || controller.signal.aborted) return;
+      setLoaded({ id, input });
+      setBusy('');
+    } catch (e) {
+      if (generation === request.current && !controller.signal.aborted) {
+        setBusy('');
+        setError(
+          e instanceof Error ? e.message : 'The structure could not be loaded.'
+        );
+      }
+    }
+  }
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    if (initial?.pdb) {
+      const block = blocks.find(
+        (b) =>
+          b.id === initial.passage &&
+          b.mentions.some((m) => m.id === initial.pdb)
+      );
+      if (initial.passage && !block) {
+        setError(
+          'This passage is no longer available. Choose a highlighted reference in the paper.'
+        );
+        return;
+      }
+      if (!data.structures.some((s) => s.id === initial.pdb)) {
+        setError(
+          'The shared structure was not found in this paper. Choose a highlighted reference.'
+        );
+        return;
+      }
+      void choose(
+        initial.pdb,
+        block || null,
+        block?.mentions.find((m) => m.id === initial.pdb) || null
+      );
+      if (block)
+        requestAnimationFrame(() =>
+          document.getElementById(block.id)?.scrollIntoView({ block: 'center' })
+        );
+    }
+    // A new paper remounts this reading room; later selections are owned here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const close = () => {
+    ++request.current;
+    abort.current?.abort();
+    setSelected(null);
+    setLoaded(null);
+    setBusy('');
+    setError('');
+    onView('', '');
+  };
+  function jump(block: PaperBlock) {
+    document.getElementById(block.id)?.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }
+  function navigate(index: number) {
+    const r = references[index];
+    if (r) {
+      void choose(r.mention.id, r.block, r.mention);
+      jump(r.block);
+    }
+  }
+  function paragraph(block: PaperBlock) {
+    const output = [];
+    let cursor = 0;
+    for (const mention of block.mentions) {
+      output.push(block.text.slice(cursor, mention.start));
+      output.push(
+        <button
+          key={mention.start}
+          className={styles.reference}
+          aria-label={`View ${mention.id} In 3D`}
+          aria-pressed={
+            selected?.blockId === block.id && selected?.start === mention.start
+          }
+          title={`Open PDB ${mention.id} With This Passage`}
+          onClick={() => void choose(mention.id, block, mention)}
+        >
+          {block.text.slice(mention.start, mention.end)}
+          <sup aria-hidden="true">3D</sup>
+        </button>
+      );
+      cursor = mention.end;
+    }
+    output.push(block.text.slice(cursor));
+    return output;
+  }
+  const headings = blocks.filter((b) => b.kind === 'heading');
+  return (
+    <div
+      className={`${styles.readingRoom} ${selected ? styles.hasSelection : ''}`}
+    >
+      <div className={styles.readerToolbar}>
+        <div>
+          <strong>
+            {reading?.status === 'full_text'
+              ? 'Publication Reading View'
+              : reading?.status === 'abstract'
+                ? 'Abstract Reading View'
+                : 'Publication Preview'}
+          </strong>
+          <p>
+            {references.length} Clickable Structure References · Select Blue
+            Text To Open A Model
+          </p>
+        </div>
+        <label>
+          Reading Size
+          <select
+            value={textSize}
+            onChange={(e) => setTextSize(e.target.value)}
+          >
+            <option>Comfortable</option>
+            <option>Large</option>
+          </select>
+        </label>
+        {!!headings.length && (
+          <label>
+            Jump To Section
+            <select
+              aria-label="Jump To Section"
+              defaultValue=""
+              onChange={(e) => {
+                const block = blocks.find((b) => b.id === e.target.value);
+                if (block) jump(block);
+              }}
+            >
+              <option value="" disabled>
+                Choose A Section
+              </option>
+              {headings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.text}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {reading?.status !== 'full_text' && (
+        <div className={styles.notice}>
+          <strong>Full Text Is Not Available Here</strong>
+          <p>
+            {reading?.status === 'abstract'
+              ? 'The available abstract is shown below.'
+              : 'This provider did not return readable article text.'}{' '}
+            Open the original publication for the complete paper. You can still
+            view any verified structures in the side panel.
+          </p>
+          <a
+            href={
+              reading?.sourceUrl ||
+              (data.paper.doi && `https://doi.org/${data.paper.doi}`) ||
+              `https://pubmed.ncbi.nlm.nih.gov/${data.paper.pmid}/`
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open Original Publication ↗
+          </a>
+        </div>
+      )}
+      {data.truncated && (
+        <p className={styles.notice}>
+          This paper has more structure references than the reader can open at
+          once. Only the first 60 verified records are available here. Consult
+          the original publication for the remaining references.
+        </p>
+      )}
+      {reading?.truncated && (
+        <p className={styles.notice}>
+          This article exceeds the reading limit. Some passages are omitted;
+          consult the original publication for the complete text.
+        </p>
+      )}
+      {reading?.notes?.map((note) => (
+        <p key={note} className={styles.notice}>
+          {note}
+        </p>
+      ))}
+      {error && !selected && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      <div className={styles.readingColumns}>
+        <article
+          className={styles.articleBody}
+          aria-label="Publication Text"
+          data-size={textSize}
+        >
+          {!blocks.length && (
+            <p>
+              No publication text was returned. Use the original publication
+              link above.
+            </p>
+          )}
+          {blocks.map((block) => (
+            <div
+              key={block.id}
+              id={block.id}
+              data-passage={block.id}
+              data-kind={block.kind}
+              className={`${styles.passage} ${selected?.blockId === block.id ? styles.activePassage : ''}`}
+            >
+              {block.kind === 'heading' ? (
+                <h3>{block.text}</h3>
+              ) : (
+                <>
+                  {block.section === 'Abstract' && block.id === 'abstract' && (
+                    <h3>Abstract</h3>
+                  )}
+                  <p>{paragraph(block)}</p>
+                  {block.kind === 'caption' && (
+                    <a
+                      className={styles.captionSource}
+                      href={block.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View Figure In Original Publication ↗
+                    </a>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+          <footer className={styles.readingCredit}>
+            <p>
+              Text And Captions From The Publication · Layout Simplified For
+              Reading
+            </p>
+            <p>
+              Equations, figures, supplementary files, and bibliography are
+              available in the original publication. Blue references link
+              verified PDB records; descriptions below the model quote the
+              selected passage.
+            </p>
+            {reading?.license && (
+              <details>
+                <summary>Publication License</summary>
+                <p>{reading.license.text}</p>
+                {reading.license.url && (
+                  <a
+                    href={reading.license.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    License Terms ↗
+                  </a>
+                )}
+              </details>
+            )}
+          </footer>
+        </article>
+        <aside
+          className={`${styles.structurePanel} ${selected ? styles.panelOpen : ''}`}
+          aria-label="Structure Reading Companion"
+        >
+          <div className={styles.panelHeader}>
+            <div>
+              <span className={styles.eyebrow}>Alongside The Paper</span>
+              <h3>
+                {structure ? `PDB ${structure.id}` : 'A Visual Companion'}
+              </h3>
+            </div>
+            {selected && (
+              <button onClick={close} aria-label="Close Structure View">
+                Close
+              </button>
+            )}
+          </div>
+          {!selected ? (
+            <>
+              <p>
+                Click a highlighted structure reference in the article. Its 3D
+                model and the authors’ passage will appear here without leaving
+                the paper.
+              </p>
+              <div className={styles.emptyMolecule} aria-hidden="true">
+                Text <span>↗</span> Structure
+              </div>
+            </>
+          ) : (
+            <>
+              {busy && (
+                <p className={styles.status} role="status">
+                  {busy}
+                </p>
+              )}
+              {error && (
+                <div className={styles.error} role="alert">
+                  <p>{error}</p>
+                  <button
+                    onClick={() =>
+                      void choose(
+                        selected.id,
+                        selectedBlock || null,
+                        selectedBlock?.mentions.find(
+                          (m) => m.start === selected.start
+                        ) || null
+                      )
+                    }
+                  >
+                    Retry Structure
+                  </button>
+                </div>
+              )}
+              {loaded?.id === selected.id && (
+                <Molecule input={loaded.input} id={loaded.id} />
+              )}
+              <div className={styles.passageContext}>
+                <p className={styles.eyebrow}>
+                  {selectedBlock
+                    ? `From The Paper · ${selectedBlock.section}`
+                    : 'Archive Record'}
+                </p>
+                {selectedBlock ? (
+                  <>
+                    <blockquote ref={quote}>
+                      {selectedMention ? (
+                        <>
+                          {selectedBlock.text.slice(0, selectedMention.start)}
+                          <mark>
+                            {selectedBlock.text.slice(
+                              selectedMention.start,
+                              selectedMention.end
+                            )}
+                          </mark>
+                          {selectedBlock.text.slice(selectedMention.end)}
+                        </>
+                      ) : (
+                        selectedBlock.text
+                      )}
+                    </blockquote>
+                    <div className={styles.actions}>
+                      <button onClick={() => jump(selectedBlock)}>
+                        Return To Passage
+                      </button>
+                      <a
+                        href={selectedBlock.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Original Passage ↗
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <p>
+                    This record is linked to the publication. Select a
+                    highlighted reference to see its surrounding passage.
+                  </p>
+                )}
+              </div>
+              {structure && (
+                <details className={styles.archiveDetails}>
+                  <summary>About This Structure</summary>
+                  <strong>{structure.title}</strong>
+                  <p>
+                    {structure.methods.join(' · ')}
+                    {structure.resolution ? ` · ${structure.resolution} Å` : ''}
+                  </p>
+                  <a
+                    href={`https://www.rcsb.org/structure/${structure.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Coordinate Source: RCSB PDB ↗
+                  </a>
+                </details>
+              )}
+              {current >= 0 && (
+                <div className={styles.referenceNavigation}>
+                  <button
+                    disabled={current === 0}
+                    onClick={() => navigate(current - 1)}
+                  >
+                    Previous Reference
+                  </button>
+                  <span>
+                    {current + 1} / {references.length}
+                  </span>
+                  <button
+                    disabled={current === references.length - 1}
+                    onClick={() => navigate(current + 1)}
+                  >
+                    Next Reference
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {!!data.structures.length && (
+            <details className={styles.structureIndex} open={!selected}>
+              <summary>
+                Structures In This Paper ({data.structures.length})
+              </summary>
+              <div className={styles.actions}>
+                {data.structures.map((s) => (
+                  <button
+                    key={s.id}
+                    aria-pressed={selected?.id === s.id}
+                    onClick={() => {
+                      const ref = references.find((r) => r.mention.id === s.id);
+                      void choose(
+                        s.id,
+                        ref?.block || null,
+                        ref?.mention || null
+                      );
+                    }}
+                  >
+                    {s.id}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

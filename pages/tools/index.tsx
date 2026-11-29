@@ -96,10 +96,10 @@ export default function Tools() {
           </div>
           <div className={styles.toolCopy}>
             <p className={styles.kicker}>03 / Free Research Tool</p>
-            <h2>Paper To Structure Explorer</h2>
-            <p>Start with an article link, DOI, PubMed ID, or PMCID. Find linked PDB records, see how each connects to the paper, and open the structures in an interactive workspace.</p>
-            <ul><li>Primary citation matches and links from accessible full text</li><li>Residue annotations and comparisons of multiple structures</li><li>A guided exploration of RfaH’s two observed folds</li><li>Shareable views and downloadable source records</li></ul>
-            <Link href="/tools/paper-structures" className={styles.primary}>Explore A Paper <span aria-hidden="true">↗</span></Link>
+            <h2>Interactive Publication Viewer</h2>
+            <p>Read a publication with its structures alongside the text. Click a highlighted reference to open a 3D model and the passage that describes it.</p>
+            <ul><li>Readable article sections and figure captions</li><li>Clickable structure references within the text</li><li>Real 3D models paired with the authors’ passage</li><li>Shareable paper, passage, and structure views</li></ul>
+            <Link href="/tools/paper-structures" className={styles.primary}>Read A Paper <span aria-hidden="true">↗</span></Link>
             <p className={styles.caption}>Research Papers · Deposited Coordinates · Credited Sources</p>
           </div>
         </article>
