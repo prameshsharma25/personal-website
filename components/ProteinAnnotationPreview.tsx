@@ -94,7 +94,6 @@ export default function ProteinAnnotationPreview() {
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
   const [selected, setSelected] = useState('active');
   const [preview, setPreview] = useState<string | null>(null);
@@ -161,7 +160,7 @@ export default function ProteinAnnotationPreview() {
           <ProjectMolecule
             model="annotationLysozyme"
             enabled={enabled}
-            running={playing && visible && tabVisible && !preview}
+            running={visible && tabVisible && !preview && !reduced}
             layers={detail.layers}
             labels={detail.labels}
           />
@@ -233,18 +232,6 @@ export default function ProteinAnnotationPreview() {
       </div>
       <div className={styles.footer}>
         <p>Hover Or Tap An Annotation</p>
-        <button
-          type="button"
-          disabled={!enabled || reduced}
-          aria-pressed={playing && !reduced}
-          onClick={() => setPlaying((value) => !value)}
-        >
-          {reduced
-            ? 'Rotation Paused'
-            : playing
-              ? 'Pause Rotation'
-              : 'Resume Rotation'}
-        </button>
       </div>
       <p className={styles.fallback}>
         Structure Poster · Interactive Labels Require 3D

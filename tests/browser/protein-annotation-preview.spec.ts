@@ -111,9 +111,7 @@ test('hover and keyboard preview annotations, pause motion, and keep the clicked
   await page.keyboard.press('Tab');
   await expect(bond).toHaveAttribute('aria-pressed', 'true');
   await expect(preview).toHaveAttribute('data-feature', 'disulfide');
-  await preview.getByRole('button', { name: 'Pause Rotation' }).click();
-  await expect(model).toHaveAttribute('data-spinning', 'false');
-  await preview.getByRole('button', { name: 'Resume Rotation' }).click();
+  await expect(preview.getByRole('button', { name: /Rotation/ })).toHaveCount(0);
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-spinning', 'false');
@@ -123,8 +121,8 @@ test('hover and keyboard preview annotations, pause motion, and keep the clicked
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(model).toHaveAttribute('data-spinning', 'false');
   await expect(
-    preview.getByRole('button', { name: 'Rotation Paused' })
-  ).toBeDisabled();
+    preview.getByRole('button', { name: /Rotation/ })
+  ).toHaveCount(0);
 });
 
 test('labels use the latest annotation when it changes during structure loading', async ({

@@ -111,7 +111,6 @@ export default function AmyloidStructurePreview() {
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
   const [selected, setSelected] = useState<Topic>('geometry');
   const [preview, setPreview] = useState<Topic | null>(null);
@@ -175,7 +174,7 @@ export default function AmyloidStructurePreview() {
           <ProjectMolecule
             model="amyloidChainbow"
             enabled={enabled}
-            running={playing && visible && tabVisible && !preview}
+            running={visible && tabVisible && !preview && !reduced}
             layers={detail.layers}
           />
         </div>
@@ -237,18 +236,6 @@ export default function AmyloidStructurePreview() {
       </div>
       <div className={styles.footer}>
         <p>Hover Or Tap To Explore</p>
-        <button
-          type="button"
-          disabled={!enabled || reduced}
-          aria-pressed={playing && !reduced}
-          onClick={() => setPlaying((value) => !value)}
-        >
-          {reduced
-            ? 'Rotation Paused'
-            : playing
-              ? 'Pause Rotation'
-              : 'Resume Rotation'}
-        </button>
       </div>
       <p className={styles.fallback}>
         Structure Poster · Interactive Highlights Require 3D

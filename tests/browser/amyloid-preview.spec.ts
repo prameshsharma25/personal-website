@@ -166,9 +166,7 @@ test('hover previews, keyboard selection, rotation and motion preferences work t
   await page.keyboard.press('Tab');
   await expect(energy).toHaveAttribute('aria-pressed', 'true');
   await expect(preview).toHaveAttribute('data-topic', 'energetics');
-  await preview.getByRole('button', { name: 'Pause Rotation' }).click();
-  await expect(model).toHaveAttribute('data-spinning', 'false');
-  await preview.getByRole('button', { name: 'Resume Rotation' }).click();
+  await expect(preview.getByRole('button', { name: /Rotation/ })).toHaveCount(0);
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await page
     .getByRole('figure', { name: 'Paper To Structure Preview' })
@@ -179,8 +177,8 @@ test('hover previews, keyboard selection, rotation and motion preferences work t
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(model).toHaveAttribute('data-spinning', 'false');
   await expect(
-    preview.getByRole('button', { name: 'Rotation Paused' })
-  ).toBeDisabled();
+    preview.getByRole('button', { name: /Rotation/ })
+  ).toHaveCount(0);
 });
 
 test('a callout selected while the coordinates load is applied to the initial model', async ({

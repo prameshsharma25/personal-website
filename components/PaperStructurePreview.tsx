@@ -60,12 +60,11 @@ export default function PaperStructurePreview() {
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(false);
   // Show one protein from the first frame, including without JavaScript.
   const [phase, setPhase] = useState(1);
   const id = useId();
-  const running = enabled && visible && tabVisible && playing && !reduced;
+  const running = enabled && visible && tabVisible && !reduced;
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -295,33 +294,6 @@ export default function PaperStructurePreview() {
             );
           })}
         </div>
-      </div>
-      <div className={styles.controls}>
-        <button
-          type="button"
-          disabled={!enabled || reduced}
-          onClick={() => setPlaying((value) => !value)}
-          aria-pressed={playing && !reduced}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 14 14"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            {playing && !reduced ? (
-              <path d="M3 2h3v10H3zm5 0h3v10H8z" />
-            ) : (
-              <path d="m4 2 8 5-8 5z" />
-            )}
-          </svg>
-          {reduced
-            ? 'Animation Paused'
-            : playing
-              ? 'Pause Animation'
-              : 'Resume Animation'}
-        </button>
       </div>
     </figure>
   );

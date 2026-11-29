@@ -6,7 +6,7 @@ const preview = (page: Page) =>
 const beamPosition = (page: Page) =>
   preview(page).locator('[data-scan-beam]').getAttribute('transform');
 
-test('the page scan shows exactly one matching protein throughout each cycle and preserves pauses', async ({
+test('the page scan shows exactly one matching protein throughout each cycle without animation controls', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -65,20 +65,7 @@ test('the page scan shows exactly one matching protein throughout each cycle and
     'false'
   );
 
-  await frame.getByRole('button', { name: 'Pause Animation' }).click();
-  await expect(frame).toHaveAttribute('data-scanning', 'false');
-  const paused = await beamPosition(page);
-  const phase = await frame.getAttribute('data-phase');
-  await page.waitForTimeout(600);
-  expect(await beamPosition(page)).toBe(paused);
-  await expect(frame).toHaveAttribute('data-phase', phase!);
-  for (const model of ['rfahAlpha', 'rfahBeta', 'paperKaiB'])
-    await expect(frame.locator(`[data-molecule="${model}"]`)).toHaveAttribute(
-      'data-spinning',
-      'false'
-    );
-  await frame.getByRole('button', { name: 'Resume Animation' }).click();
-  await expect.poll(() => beamPosition(page)).not.toBe(paused);
+  await expect(frame.getByRole('button', { name: /Animation/ })).toHaveCount(0);
   await expect(frame).toHaveAttribute('data-phase', '2', { timeout: 6000 });
   await expect(frame.locator('[data-conformation="2OUG"]')).toHaveAttribute(
     'data-revealed',
@@ -185,8 +172,8 @@ test('scanning and rotation stop offscreen, in a hidden tab and for reduced moti
     frame.locator('[data-conformation][data-revealed="true"]')
   ).toHaveCount(1);
   await expect(
-    frame.getByRole('button', { name: 'Animation Paused' })
-  ).toBeDisabled();
+    frame.getByRole('button', { name: /Animation/ })
+  ).toHaveCount(0);
   for (const model of ['rfahAlpha', 'rfahBeta', 'paperKaiB'])
     await expect(frame.locator(`[data-molecule="${model}"]`)).toHaveAttribute(
       'data-spinning',
