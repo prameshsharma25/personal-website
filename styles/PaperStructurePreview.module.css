@@ -32,19 +32,16 @@
   filter: drop-shadow(0 8px 20px #0003);
 }
 .reference rect {
-  stroke: #55718d;
-  fill: #0a2037;
-  transition:
-    stroke 300ms,
-    fill 300ms;
+  fill: transparent;
+  transition: fill 300ms;
 }
 .reference text {
-  fill: #91a8c0;
+  fill: #aac2da;
+  font-weight: 500;
   transition: fill 300ms;
 }
 .reference[data-revealed='true'] rect {
-  stroke: var(--state-color);
-  fill: color-mix(in srgb, var(--state-color) 13%, #0a2037);
+  fill: color-mix(in srgb, var(--state-color) 16%, transparent);
 }
 .reference[data-revealed='true'] text {
   fill: var(--state-color);

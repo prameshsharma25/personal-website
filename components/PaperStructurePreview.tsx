@@ -9,6 +9,9 @@ const conformations = [
     label: 'RfaH · α CTD',
     name: 'RfaH Alpha Helical CTD',
     color: '#98f5c8',
+    documentName: 'RfaH α',
+    x: 27,
+    width: 61,
     y: 103,
   },
   {
@@ -17,6 +20,9 @@ const conformations = [
     label: 'RfaH · β CTD',
     name: 'RfaH Beta Barrel CTD',
     color: '#c6afff',
+    documentName: 'RfaH β',
+    x: 93,
+    width: 61,
     y: 170,
   },
   {
@@ -25,6 +31,9 @@ const conformations = [
     label: 'KaiB · Variant',
     name: 'KaiB Fold Switch Stabilized Variant, Model 1',
     color: '#ffc67c',
+    documentName: 'KaiB',
+    x: 58,
+    width: 47,
     y: 237,
   },
 ] satisfies {
@@ -33,12 +42,16 @@ const conformations = [
   label: string;
   name: string;
   color: string;
+  documentName: string;
+  x: number;
+  width: number;
   y: number;
 }[];
 const CYCLE_MS = 10000;
 const SCAN_MS = 7600;
 const SCAN_TOP = 32;
 const SCAN_BOTTOM = 284;
+const MENTION_HEIGHT = 22;
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
@@ -93,7 +106,9 @@ export default function PaperStructurePreview() {
       beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
       const next = Math.max(
         1,
-        conformations.filter((conformation) => y >= conformation.y - 17).length
+        conformations.filter(
+          (conformation) => y >= conformation.y - MENTION_HEIGHT / 2
+        ).length
       );
       if (next !== previousPhase) {
         setPhase(next);
@@ -138,7 +153,7 @@ export default function PaperStructurePreview() {
           viewBox="0 0 190 310"
           fill="none"
           role="img"
-          aria-label="Publication scanned from top to bottom, showing one structure at a time: RfaH 2OUG, RfaH 2LCL, then KaiB 5JYT"
+          aria-label="Publication scanned from top to bottom, finding RfaH alpha, RfaH beta, and KaiB mentions in the text and showing one matching structure at a time"
         >
           <defs>
             <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
@@ -168,7 +183,7 @@ export default function PaperStructurePreview() {
             strokeLinecap="round"
           />
           <path
-            d="M30 76h121M30 134h121M30 143h99M30 201h121M30 210h112M30 270h121M30 283h99"
+            d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M119 237h32M30 254h121M30 270h99M30 283h121"
             stroke="#7198b8"
             strokeWidth="3"
             strokeLinecap="round"
@@ -181,20 +196,20 @@ export default function PaperStructurePreview() {
               style={{ '--state-color': conformation.color } as CSSProperties}
             >
               <rect
-                x="25"
-                y={conformation.y - 17}
-                width="132"
-                height="34"
-                rx="6"
+                x={conformation.x}
+                y={conformation.y - MENTION_HEIGHT / 2}
+                width={conformation.width}
+                height={MENTION_HEIGHT}
+                rx="4"
               />
               <text
-                x="91"
-                y={conformation.y + 5}
+                x={conformation.x + conformation.width / 2}
+                y={conformation.y + 4.5}
                 textAnchor="middle"
-                fontSize="14"
+                fontSize="13"
                 fontFamily="sans-serif"
               >
-                PDB {conformation.pdb}
+                {conformation.documentName}
               </text>
             </g>
           ))}
