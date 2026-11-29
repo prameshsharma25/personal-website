@@ -1,4 +1,7 @@
 export type PaperRuntime = 'webllm-gpu' | 'wasm-cpu';
+export const PAPER_RESPONSE_TOKENS = 512;
+export const PAPER_RETRY_TOKENS = 1536;
+export const PAPER_CONTEXT_TOKENS = 4096;
 type Adapter = {
   features: { has: (feature: string) => boolean };
   info?: { isFallbackAdapter?: boolean };

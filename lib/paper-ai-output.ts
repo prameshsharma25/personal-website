@@ -90,10 +90,17 @@ function schemaMentions(text: string): PaperMentionProposal[] {
   }
   return value.mentions;
 }
+export class UnsupportedPaperSiteError extends Error {
+  constructor() {
+    super('The model returned site labels that cannot be mapped to residue numbers yet. Try an excerpt with explicit residue numbers, substitutions, or named terminal domains. No suggestions were applied.');
+    this.name = 'UnsupportedPaperSiteError';
+  }
+}
 export function parseMentions(text: string, passage: string) {
   return schemaMentions(text).map((m) => {
-    if (!m.protein.trim() || !m.evidence.trim() || !canonicalSite(m.site))
-      throw Error('Empty or unrecognized protein site');
+    if (!m.protein.trim() || !m.evidence.trim())
+      throw Error('The model returned a site without a protein name or supporting quote. Try another excerpt.');
+    if (!canonicalSite(m.site)) throw new UnsupportedPaperSiteError();
     return {
       ...m,
       site: canonicalSite(m.site)!,

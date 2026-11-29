@@ -1,4 +1,8 @@
-import type { PaperRuntime } from '../lib/paper-ai-runtime';
+import {
+  PAPER_RESPONSE_TOKENS,
+  PAPER_RETRY_TOKENS,
+  type PaperRuntime,
+} from '../lib/paper-ai-runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   paperAnnotationChains,
@@ -7,6 +11,7 @@ import {
 import { mapPaperSite } from '../lib/paper-ai';
 import {
   parseMentions,
+  UnsupportedPaperSiteError,
   type PaperMentionProposal,
 } from '../lib/paper-ai-output';
 import type { PaperBlock } from '../lib/paper-reader-types';
@@ -197,7 +202,7 @@ export default function PaperLocalInsights({
         activeRuntime.current = mode === 'wasm-cpu' ? 'wasm-cpu' : null;
         setProcessor(activeRuntime.current);
         try {
-          worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=2', {
+          worker.current = new Worker('/vendor/paper-ai/paper-ai.js?v=3', {
             type: 'module',
           });
         } catch {
@@ -212,6 +217,9 @@ export default function PaperLocalInsights({
       }
       const current = worker.current,
         job = ++sequence.current;
+      let outputRetried = false;
+      let inferenceRequest = '';
+      let inferenceMs = 0;
       const isCurrent = () =>
         worker.current === current && sequence.current === job;
       function fail(message: string, runtimeFailure = false) {
@@ -244,11 +252,16 @@ export default function PaperLocalInsights({
           ms
         );
       }
-      function infer() {
+      function infer(maxTokens = PAPER_RESPONSE_TOKENS) {
+        inferenceRequest = `${job}:${maxTokens}`;
         setPhase('analyzing');
-        setStatus('Reading The Passage On Your Device…');
-        watchdog(180000);
-        current.postMessage({ type: 'infer', id: job, passage });
+        setStatus(
+          outputRetried
+            ? 'The Response Was Cut Short. Retrying With More Room…'
+            : 'Reading The Passage On Your Device…'
+        );
+        watchdog(outputRetried ? 360000 : 180000);
+        current.postMessage({ type: 'infer', id: inferenceRequest, passage, maxTokens });
       }
       current.onerror = () =>
         fail(
@@ -275,22 +288,41 @@ export default function PaperLocalInsights({
             String(data.error || 'Local analysis failed.').slice(0, 400),
             true
           );
-        if (data.type === 'result' && data.id === job) {
+        if (data.type === 'result' && data.id === inferenceRequest) {
           if (timeout.current) clearTimeout(timeout.current);
           timeout.current = null;
+          const duration = Number(data.wallMs);
+          if (Number.isFinite(duration) && duration >= 0) inferenceMs += duration;
+          if (data.finishReason === 'length') {
+            if (!outputRetried) {
+              outputRetried = true;
+              infer(PAPER_RETRY_TOKENS);
+              return;
+            }
+            // Output length is not a processor failure. Keep the loaded model
+            // available and never offer an unfinished JSON response to mapping.
+            setPhase('idle');
+            setStatus('');
+            setError(
+              'The model reached its response limit after an automatic retry. No incomplete suggestions were applied. Select a shorter excerpt and try again.'
+            );
+            return;
+          }
           try {
-            if (data.finishReason === 'length')
-              throw Error(
-                'The response was incomplete. Try a shorter passage.'
-              );
             const parsed = parseMentions(data.text, passage);
             setProposals(parsed);
             setStatus('Analysis Complete');
             setPhase('idle');
             setMetrics(
-              `${activeRuntime.current === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${(Number(data.wallMs) / 1000).toFixed(1)} Seconds · Qwen2.5 0.5B`
+              `${activeRuntime.current === 'webllm-gpu' ? 'GPU' : 'CPU'} · ${(inferenceMs / 1000).toFixed(1)} Seconds · Qwen2.5 0.5B`
             );
           } catch (e) {
+            if (e instanceof UnsupportedPaperSiteError) {
+              setPhase('idle');
+              setStatus('');
+              setError(e.message);
+              return;
+            }
             fail(
               e instanceof Error
                 ? e.message

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseProteinStructure } from '../lib/protein-input';
-import { parseMentions } from '../lib/paper-ai-output';
+import { parseMentions, UnsupportedPaperSiteError } from '../lib/paper-ai-output';
 import { mapPaperSite } from '../lib/paper-ai';
 import type { ReferenceProtein } from '../lib/protein-annotations';
 import type { PaperStructure } from '../lib/paper-structures';
@@ -171,5 +171,12 @@ test('structured output rejects malformed or oversized responses and marks unsup
       'Unrelated text'
     )[0].evidenceSupported,
     false
+  );
+});
+test('generic site labels cannot be mistaken for residue numbers, even among valid suggestions', () => {
+  const generic = { protein: 'XCL1', site: 'b2b3.12', evidence: 'XCL1 position b2b3.12 is discussed.' };
+  assert.throws(
+    () => parseMentions(JSON.stringify({ mentions: [base.proposal, generic] }), evidence + generic.evidence),
+    UnsupportedPaperSiteError
   );
 });

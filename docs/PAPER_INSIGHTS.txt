@@ -38,11 +38,26 @@ coordinates, mutation identity mismatches, and unknown domain boundaries stay
 unresolved. Mapping does not verify a biological claim, organism, or variant.
 This initial release extracts explicit substitutions, positions, ranges and
 named terminal domains; it does not infer arbitrary binding pockets.
+Generic site labels such as b2b3.12 are not residue numbers. Such output shows an
+explanation without applying any suggestions, and the loaded model stays ready
+for a different excerpt. No residue number is guessed from this notation.
 
 Cancellation terminates the worker. Changing the passage or structure
 discards stale responses. Unload Model releases the runtime while keeping the
 current suggestions. Model load timeout is 15 minutes; inference timeout is
-3 minutes. Reference requests time out after 25 seconds and can be retried.
+3 minutes for the first response and 6 minutes for an expanded response.
+Reference requests time out after 25 seconds and can be retried.
+
+Generation allows 512 output tokens initially. A response cut off at that limit
+retries once on the same loaded processor with 1,536 tokens, with visible retry
+feedback. GPU context is 4,096 tokens to leave space for the expanded response.
+The retry is a fresh extraction from the same passage, not a continuation of
+unfinished JSON. Incomplete output is never mapped or highlighted. A second
+cutoff stops with a shorter-excerpt message and leaves the model ready. This
+response limit is not treated as a GPU failure and does not trigger CPU fallback.
+Inference requests have distinct IDs so late output from an earlier attempt is
+ignored. Reported generation time includes both attempts. These settings do not
+change the standalone benchmark or its recorded measurements.
 
 Deployment: no environment variables or server GPU are required. The generated
 public/vendor/paper-ai files are committed so normal Vercel builds need no extra
@@ -67,6 +82,17 @@ Integration verification on November 29, 2026:
   not an accuracy evaluation or controlled benchmark.
   Browser interaction tests use mocked inference to cover failure paths cheaply;
   the runtime smoke checks used the real downloaded model in both modes.
+
+Response recovery verification on November 29, 2026:
+  17 relevant unit tests and 19 targeted browser tests passed, including a bounded
+  output retry on GPU and CPU, repeated truncation, cancellation, stale responses,
+  existing runtime fallback, and unsupported site labels without highlights.
+  A real 1,655 character Figure 2 caption from PMC12776252 reproduced the old GPU
+  cutoff at 256 tokens. With the expanded allowance GPU generation finished at
+  301 tokens in 6.64 seconds. CPU generation finished at 251 tokens in 179.36
+  seconds. These are single diagnostic runs, not a performance benchmark.
+  Both complete responses contained unsupported generic site labels and were
+  rejected by the mapper. Completion does not establish extraction accuracy.
 
 The deployed worker is specialized for text generation. The build excludes the
 unused Transformers.js image-to-text model registry (not the causal text model

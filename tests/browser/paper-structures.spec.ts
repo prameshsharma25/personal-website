@@ -331,6 +331,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
         stopped: 0,
         runtime: '',
         requested: [] as string[],
+        inferences: [] as Array<{ id: number | string; maxTokens?: number; runtime: string }>,
       };
       (window as unknown as { insightsLog: typeof log }).insightsLog = log;
       class LocalWorker {
@@ -345,14 +346,15 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
         }
         postMessage(data: {
           type: string;
-          id?: number;
+          id?: number | string;
           runtime?: string;
           passage?: string;
+          maxTokens?: number;
         }) {
           if (data.type === 'load') {
             log.requested.push(data.runtime!);
             this.runtime =
-              scenario === 'no-gpu' || data.runtime === 'wasm-cpu'
+              scenario === 'no-gpu' || scenario === 'truncated-cpu' || data.runtime === 'wasm-cpu'
                 ? 'wasm-cpu'
                 : 'webllm-gpu';
             log.runtime = this.runtime;
@@ -384,6 +386,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
               });
             }, 20);
           } else {
+            log.inferences.push({ id: data.id!, maxTokens: data.maxTokens, runtime: this.runtime });
             if (
               (scenario === 'gpu-infer-failure' ||
                 scenario === 'cancel-fallback') &&
@@ -422,7 +425,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
                         : [
                             {
                               protein: 'Lysozyme',
-                              site: '53',
+                              site: scenario === 'site-label' ? 'b2b3.12' : '53',
                               evidence:
                                 scenario === 'unsupported'
                                   ? 'Lysozyme residue 53 was mutated.'
@@ -430,18 +433,24 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
                             },
                           ],
                   });
+            const truncated = scenario.startsWith('truncated') &&
+              (data.maxTokens === 512 || scenario === 'truncated-exhausted');
             // Deliberately emit after termination to exercise stale response guards.
             deliver(
-              () =>
+              () => {
                 this.onmessage?.({
                   data: {
                     type: 'result',
                     id: data.id,
-                    text,
+                    text: truncated ? '{"mentions":[' : text,
                     wallMs: 250,
-                    finishReason: 'stop',
+                    finishReason: truncated ? 'length' : 'stop',
                   },
-                }),
+                });
+                if (truncated && scenario === 'truncated-late') deliver(() => this.onmessage?.({
+                  data: { type: 'result', id: data.id, text: '{"mentions":[]}', wallMs: 99000, finishReason: 'length' },
+                }), 50);
+              },
               scenario === 'late' || scenario === 'cancel-fallback' ? 800 : 20
             );
           }
@@ -567,6 +576,7 @@ type InsightsLog = {
   stopped: number;
   runtime: string;
   requested: string[];
+  inferences: Array<{ id: number | string; maxTokens?: number; runtime: string }>;
 };
 const insightsLog = (page: Page) =>
   page.evaluate(
@@ -575,6 +585,40 @@ const insightsLog = (page: Page) =>
 
 const advanceInsights = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
+
+for (const scenario of ['truncated-gpu', 'truncated-cpu', 'truncated-late', 'truncated-exhausted', 'truncated-cancel']) {
+  test(`incomplete response recovery handles ${scenario} without changing processors`, async ({ page }) => {
+    const insights = await setupInsights(page, scenario, true);
+    await insights.getByRole('button', { name: 'Analyze Passage', exact: true }).click();
+    await advanceInsights(page); // Detection
+    await advanceInsights(page); // Model ready
+    await advanceInsights(page); // First response is cut short
+    await expect(insights.getByText('The Response Was Cut Short. Retrying With More Room…', { exact: false })).toBeVisible();
+    await expect(insights.getByRole('button', { name: /Highlight .* Residues/ })).toHaveCount(0);
+    const device = scenario === 'truncated-cpu' ? 'CPU' : 'GPU';
+    await expect(insights.getByRole('status', { name: 'Local Processor' })).toContainText(`${device} Active`);
+    if (scenario === 'truncated-cancel') await insights.getByRole('button', { name: 'Cancel Analysis' }).click();
+    await advanceInsights(page); // Retry response
+    if (scenario === 'truncated-late') await advanceInsights(page); // Duplicate old response
+    const log = await insightsLog(page);
+    expect(log.requested).toEqual(['auto']);
+    expect(log.inferences.map(i => i.maxTokens)).toEqual([512, 1536]);
+    expect(log.inferences[0].id).not.toBe(log.inferences[1].id);
+    if (scenario === 'truncated-exhausted') {
+      await expect(insights.getByRole('alert')).toContainText('after an automatic retry');
+      await expect(insights.getByRole('button', { name: 'Unload Model' })).toBeVisible();
+      await expect(insights.getByRole('button', { name: /Highlight .* Residues/ })).toHaveCount(0);
+    } else if (scenario === 'truncated-cancel') {
+      await expect(insights.getByRole('status', { name: 'Local Processor' })).toContainText('Processor Standby');
+      await expect(insights.getByText('Analysis Complete', { exact: true })).toHaveCount(0);
+    } else {
+      await expect(insights.getByText('Analysis Complete', { exact: true })).toBeVisible();
+      await expect(insights.getByText(`${device} · 0.5 Seconds · Qwen2.5 0.5B`, { exact: true })).toBeVisible();
+      await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
+      await expect(insights.getByRole('alert')).toHaveCount(0);
+    }
+  });
+}
 
 for (const scenario of ['success', 'no-gpu', 'gpu-load-failure']) {
   test(`processor dial follows detection, activity and cancellation for ${scenario}`, async ({ page }) => {
@@ -756,7 +800,7 @@ test('cancel and closing the structure release the model worker', async ({
   ).toBeGreaterThanOrEqual(2);
 });
 
-for (const scenario of ['unsupported', 'empty', 'malformed', 'error']) {
+for (const scenario of ['unsupported', 'site-label', 'empty', 'malformed', 'error']) {
   test(`local insights handle ${scenario} output without applying highlights`, async ({
     page,
   }) => {
@@ -768,7 +812,13 @@ for (const scenario of ['unsupported', 'empty', 'malformed', 'error']) {
       await expect(
         insights.getByRole('button', { name: 'Highlight Residues' })
       ).toBeDisabled();
-    else if (scenario === 'empty')
+    else if (scenario === 'site-label') {
+      await expect(insights.getByRole('alert')).toContainText('site labels that cannot be mapped to residue numbers yet');
+      await expect(insights.getByText('GPU Ready', { exact: true })).toBeVisible();
+      const log = await insightsLog(page);
+      expect(log.requested).toEqual(['auto']);
+      expect(log.stopped).toBe(0);
+    } else if (scenario === 'empty')
       await expect(
         insights.getByText(/No explicit sites were extracted/)
       ).toBeVisible();

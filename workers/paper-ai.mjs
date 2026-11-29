@@ -1,6 +1,11 @@
 import { OUTPUT_SCHEMA, messages } from '../lib/paper-ai-output';
 import { MODELS } from '../experiments/paper-mapping/models.mjs';
-import { choosePaperRuntime } from '../lib/paper-ai-runtime';
+import {
+  choosePaperRuntime,
+  PAPER_RESPONSE_TOKENS,
+  PAPER_RETRY_TOKENS,
+  PAPER_CONTEXT_TOKENS,
+} from '../lib/paper-ai-runtime';
 // Both runtimes execute in a dedicated worker. There is no remote inference.
 let runtime, engine, generator, tokenizer, streamerClass, structuredProcessor;
 const now = () => performance.now();
@@ -51,7 +56,7 @@ self.onmessage = async ({ data }) => {
             initProgressCallback: (p) => progress(p.text),
             logLevel: 'WARN',
           },
-          { context_window_size: 2048, temperature: 0 }
+          { context_window_size: PAPER_CONTEXT_TOKENS, temperature: 0 }
         );
         send('loaded', {
           runtime,
@@ -99,6 +104,9 @@ self.onmessage = async ({ data }) => {
         data.passage.length > 3000
       )
         throw Error('Choose a passage of up to 3,000 characters.');
+      const maxTokens = data.maxTokens ?? PAPER_RESPONSE_TOKENS;
+      if (![PAPER_RESPONSE_TOKENS, PAPER_RETRY_TOKENS].includes(maxTokens))
+        throw Error('Unsupported response limit.');
       const prompt = messages(data.passage);
       const start = now();
       let first = null,
@@ -111,7 +119,7 @@ self.onmessage = async ({ data }) => {
         const output = await engine.chat.completions.create({
           messages: prompt,
           temperature: 0,
-          max_tokens: 256,
+          max_tokens: maxTokens,
           response_format: {
             type: 'json_object',
             schema: JSON.stringify(OUTPUT_SCHEMA),
@@ -141,7 +149,7 @@ self.onmessage = async ({ data }) => {
           },
         });
         const result = await generator(prompt, {
-          max_new_tokens: 256,
+          max_new_tokens: maxTokens,
           do_sample: false,
           return_full_text: false,
           streamer,
@@ -155,7 +163,7 @@ self.onmessage = async ({ data }) => {
           typeof generated === 'string'
             ? generated
             : generated?.at(-1)?.content;
-        finishReason = tokens >= 256 ? 'length' : 'stop';
+        finishReason = tokens >= maxTokens ? 'length' : 'stop';
       }
       send('result', {
         runtime,

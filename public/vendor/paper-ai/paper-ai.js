@@ -52,6 +52,9 @@ var MODELS = {
 };
 
 // lib/paper-ai-runtime.ts
+var PAPER_RESPONSE_TOKENS = 512;
+var PAPER_RETRY_TOKENS = 1536;
+var PAPER_CONTEXT_TOKENS = 4096;
 async function choosePaperRuntime(gpu, timeoutMs = 8e3) {
   const cpu = (reason) => ({
     runtime: "wasm-cpu",
@@ -138,7 +141,7 @@ self.onmessage = async ({ data }) => {
             initProgressCallback: (p) => progress(p.text),
             logLevel: "WARN"
           },
-          { context_window_size: 2048, temperature: 0 }
+          { context_window_size: PAPER_CONTEXT_TOKENS, temperature: 0 }
         );
         send("loaded", {
           runtime,
@@ -176,6 +179,9 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === "infer") {
       if (typeof data.passage !== "string" || !data.passage.trim() || data.passage.length > 3e3)
         throw Error("Choose a passage of up to 3,000 characters.");
+      const maxTokens = data.maxTokens ?? PAPER_RESPONSE_TOKENS;
+      if (![PAPER_RESPONSE_TOKENS, PAPER_RETRY_TOKENS].includes(maxTokens))
+        throw Error("Unsupported response limit.");
       const prompt = messages(data.passage);
       const start = now();
       let first = null, text = "", tokens = 0, finishReason = null, usage = null;
@@ -184,7 +190,7 @@ self.onmessage = async ({ data }) => {
         const output = await engine.chat.completions.create({
           messages: prompt,
           temperature: 0,
-          max_tokens: 256,
+          max_tokens: maxTokens,
           response_format: {
             type: "json_object",
             schema: JSON.stringify(OUTPUT_SCHEMA)
@@ -214,7 +220,7 @@ self.onmessage = async ({ data }) => {
           }
         });
         const result = await generator(prompt, {
-          max_new_tokens: 256,
+          max_new_tokens: maxTokens,
           do_sample: false,
           return_full_text: false,
           streamer,
@@ -225,7 +231,7 @@ self.onmessage = async ({ data }) => {
         });
         const generated = result[0]?.generated_text;
         text = typeof generated === "string" ? generated : generated?.at(-1)?.content;
-        finishReason = tokens >= 256 ? "length" : "stop";
+        finishReason = tokens >= maxTokens ? "length" : "stop";
       }
       send("result", {
         runtime,
