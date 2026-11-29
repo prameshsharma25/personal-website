@@ -8,7 +8,13 @@ import styles from '../styles/ResearchProjects.module.css';
 
 export type ProjectStructure = keyof typeof structures;
 export type MolecularStyleLayer = { selection: object; style: object };
+export type MolecularPreviewLabel = {
+  text: string;
+  selection: object;
+  style: object;
+};
 const NO_LAYERS: readonly MolecularStyleLayer[] = [];
+const NO_LABELS: readonly MolecularPreviewLabel[] = [];
 
 function applyStyles(
   scene: MolecularViewer,
@@ -38,11 +44,13 @@ export default function ProjectMolecule({
   enabled,
   running,
   layers = NO_LAYERS,
+  labels = NO_LABELS,
 }: {
   model: ProjectStructure;
   enabled: boolean;
   running: boolean;
   layers?: readonly MolecularStyleLayer[];
+  labels?: readonly MolecularPreviewLabel[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<MolecularViewer | null>(null);
@@ -50,6 +58,8 @@ export default function ProjectMolecule({
   const [motionAllowed, setMotionAllowed] = useState(false);
   const structure = structures[model];
   const latestLayers = useRef(layers);
+  const latestLabels = useRef(labels);
+  const labelHandles = useRef<unknown[]>([]);
   const chains = useRef<string[]>([]);
 
   // Keep an in-flight model load in sync with callouts selected before it finishes.
@@ -60,6 +70,17 @@ export default function ProjectMolecule({
       viewer.current.render();
     }
   }, [layers, structure, state]);
+
+  useEffect(() => {
+    latestLabels.current = labels;
+    if (viewer.current && state === 'ready') {
+      viewer.current.removeLabels(labelHandles.current);
+      labelHandles.current = labels.map(({ text, style, selection }) =>
+        viewer.current!.addLabel(text, { ...style }, selection, true)
+      );
+      viewer.current.render();
+    }
+  }, [labels, state]);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,6 +141,10 @@ export default function ProjectMolecule({
           chains.current,
           latestLayers.current
         );
+        labelHandles.current = latestLabels.current.map(
+          ({ text, style, selection }) =>
+            scene!.addLabel(text, { ...style }, selection, true)
+        );
         scene.zoomTo();
         scene.rotate(structure.rotateY, 'y');
         scene.rotate(structure.rotateX, 'x');
@@ -145,6 +170,8 @@ export default function ProjectMolecule({
       resize?.disconnect();
       element.removeEventListener('webglcontextlost', lost, true);
       scene?.spin(false);
+      scene?.removeLabels(labelHandles.current);
+      labelHandles.current = [];
       scene?.destroy();
       viewer.current = null;
       element.replaceChildren();
@@ -164,7 +191,7 @@ export default function ProjectMolecule({
       data-spinning={spinning}
       aria-hidden="true"
     >
-      {/* The parent SVG provides the accessible name and molecular provenance. */}
+      {/* The parent provides the accessible name and molecular provenance. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={structure.poster}

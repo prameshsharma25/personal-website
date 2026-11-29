@@ -106,29 +106,6 @@
     repeating-linear-gradient(0deg, transparent 0 39px, #63b4ee08 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #63b4ee08 39px 40px);
 }
-.scan {
-  position: absolute;
-  width: 100%;
-  height: 80px;
-  background: linear-gradient(transparent, #68b7f00c);
-  border-bottom: 1px solid #7cc6fb4d;
-  animation: scan 7s ease-in-out infinite;
-  z-index: 2;
-}
-@keyframes scan {
-  0%,
-  100% {
-    top: 0;
-    opacity: 0;
-  }
-  30%,
-  70% {
-    opacity: 1;
-  }
-  80% {
-    top: 75%;
-  }
-}
 .footerNote {
   color: #b0c3da;
   font-size: 0.85rem;
@@ -579,7 +556,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scan,
   .results {
     animation: none;
   }

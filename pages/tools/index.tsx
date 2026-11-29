@@ -3,6 +3,7 @@ import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
+import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -54,15 +55,8 @@ export default function Tools() {
           </div>
         </article>
         <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual} aria-hidden="true">
-            <div className={styles.scan} />
-            <svg viewBox="0 0 500 360" width="100%" height="360" fill="none">
-              <path d="M70 220C40 100 190 65 210 170S340 300 360 170S465 60 435 235" stroke="#3e668b" strokeWidth="28" strokeLinecap="round" />
-              <path d="M70 220C40 100 190 65 210 170S340 300 360 170S465 60 435 235" stroke="#93c7ef" strokeWidth="13" strokeLinecap="round" />
-              <path d="M210 170C230 275 330 280 350 210" stroke="#ffc473" strokeWidth="18" strokeLinecap="round" />
-              <rect x="184" y="158" width="187" height="133" rx="20" stroke="#60dfd3" strokeWidth="2" strokeDasharray="6 7" />
-              <circle cx="277" cy="253" r="10" fill="#ffc473" />
-            </svg>
+          <div className={styles.toolVisual}>
+            <ProteinAnnotationPreview />
           </div>
           <div className={styles.toolCopy}>
             <p className={styles.kicker}>02 / Free Research Tool</p>

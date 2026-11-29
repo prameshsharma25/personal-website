@@ -76,5 +76,17 @@
     "rotateX": 25,
     "rotateY": 45,
     "zoom": 2.2
+  },
+  "annotationLysozyme": {
+    "pdb": "1LYZ",
+    "name": "Hen Egg White Lysozyme, Chain A",
+    "file": "/tools/protein-annotations/1LYZ.pdb",
+    "poster": "/images/projects/lysozyme-1lyz.webp",
+    "colors": [
+      "#78bddb"
+    ],
+    "rotateX": 15,
+    "rotateY": -25,
+    "zoom": 1.9
   }
 }
