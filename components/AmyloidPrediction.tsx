@@ -13,6 +13,10 @@ import {
   type PredictionEngine,
 } from '../lib/amyloid-prediction';
 import styles from '../styles/AmyloidPrediction.module.css';
+import PredictionMsaInput, {
+  msaInputKey,
+  type MsaSelection,
+} from './PredictionMsaInput';
 import type { PredictionGpu } from '../lib/use-prediction-gpu';
 
 const PREDICTION_ENGINES: PredictionEngine[] = [
@@ -45,8 +49,11 @@ export default function AmyloidPrediction({
   const [seed, setSeed] = useState(0);
   const [engine, setEngine] = useState<PredictionEngine | 'all'>('colabfold');
   const [checkpoints, setCheckpoints] = useState('all');
-  const [alignment, setAlignment] = useState('');
-  const [alignmentName, setAlignmentName] = useState('');
+  const [msa, setMsa] = useState<MsaSelection>({
+    ready: false,
+    inputKey: '',
+    alignment: '',
+  });
   const [template, setTemplate] = useState<{
     name: string;
     text: string;
@@ -80,22 +87,15 @@ export default function AmyloidPrediction({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [active]);
-  async function readInput(file: File | undefined, kind: 'msa' | 'template') {
-    if (kind === 'msa') {
-      setAlignment('');
-      setAlignmentName('');
-    } else setTemplate(null);
+  async function readInput(file: File | undefined) {
+    setTemplate(null);
     if (!file) return;
     setError('');
     setLoadingInput(true);
     try {
       if (!file.size || file.size > 5 * 1024 * 1024)
         throw new Error('Choose a nonempty file under 5 MB.');
-      const text = await file.text();
-      if (kind === 'msa') {
-        setAlignment(text);
-        setAlignmentName(file.name);
-      } else setTemplate({ name: file.name, text });
+      setTemplate({ name: file.name, text: await file.text() });
     } catch (problem) {
       setError(
         problem instanceof Error
@@ -118,12 +118,21 @@ export default function AmyloidPrediction({
         engines,
         colabfoldModels:
           checkpoints === 'all' ? [1, 2, 3, 4, 5] : [Number(checkpoints)],
-        alignment: engine === 'esmfold2' ? '' : alignment,
+        alignment: engine === 'esmfold2' ? '' : msa.alignment,
+        alignmentSource:
+          engine === 'esmfold2' ? undefined : msa.alignmentSource,
         template:
           hasTemplate && template
             ? { ...template, chainId: templateChain.trim() }
             : undefined,
       });
+      if (
+        engine !== 'esmfold2' &&
+        (!msa.ready || msa.inputKey !== msaInputKey(sequence, copies))
+      )
+        throw new Error(
+          'Generate or upload an MSA first, or choose Sequence Only.'
+        );
       session.current?.start(config, { af3WeightFiles: weightFiles });
     } catch (problem) {
       setError(
@@ -320,44 +329,18 @@ export default function AmyloidPrediction({
                 <p className={styles.caption}>
                   The sample budget is shared across the selected checkpoints.
                   With all five selected, 25 samples gives five seeds per
-                  checkpoint. This browser port accepts an uploaded MSA; it does
-                  not run the ColabFold search service.
+                  checkpoint. The same MSA is reused across the batch.
                 </p>
               </div>
             )}
             {engine !== 'esmfold2' && (
               <div className={styles.sequence}>
-                <details>
-                  <summary>Add An MSA (Optional)</summary>
-                  <label>
-                    MSA Alignment
-                    <input
-                      type="file"
-                      accept=".a3m"
-                      onChange={(e) =>
-                        void readInput(e.target.files?.[0], 'msa')
-                      }
-                    />
-                  </label>
-                  <p className={styles.caption}>
-                    Upload a monomer or assembly A3M. Without one, prediction
-                    uses only your sequence. AF3 template modes share the same
-                    MSA. ESMFold2 does not use this input.
-                  </p>
-                  {alignmentName && (
-                    <p>
-                      {alignmentName}{' '}
-                      <button
-                        onClick={() => {
-                          setAlignment('');
-                          setAlignmentName('');
-                        }}
-                      >
-                        Remove MSA
-                      </button>
-                    </p>
-                  )}
-                </details>
+                <PredictionMsaInput
+                  sequence={sequence}
+                  copies={copies}
+                  disabled={disabled || loadingInput}
+                  onChange={setMsa}
+                />
               </div>
             )}
             {hasAf3 && (
@@ -421,9 +404,7 @@ export default function AmyloidPrediction({
                   <input
                     type="file"
                     accept=".pdb,.cif,.mmcif"
-                    onChange={(e) =>
-                      void readInput(e.target.files?.[0], 'template')
-                    }
+                    onChange={(e) => void readInput(e.target.files?.[0])}
                   />
                 </label>
                 <label>
@@ -581,7 +562,8 @@ export default function AmyloidPrediction({
       <p className={styles.caption}>
         Hardware GPU required. Public model files download when you generate and
         may be cached. AF3 weights are imported locally. This release supports
-        up to 256 total residues and 25 samples per model. Your sequence stays
+        up to 256 total residues and 25 samples per model. Sequences are sent to
+        ColabFold only when you allow MSA search. Coordinates and inference stay
         on your device.
       </p>
       <p className={styles.notice} data-tone="warning">

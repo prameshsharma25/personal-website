@@ -120,7 +120,12 @@ self.onmessage = async ({ data }) => {
     let setupMs = performance.now() - loadStarted;
     const inputProvenance = {
       msa: {
-        mode: config.alignment ? 'uploaded A3M' : 'single sequence',
+        mode: config.alignment
+          ? config.alignmentSource
+            ? 'ColabFold MMseqs2 search'
+            : 'uploaded A3M'
+          : 'single sequence',
+        ...(config.alignmentSource ? { source: config.alignmentSource } : {}),
         sha256: config.alignment ? await sha256(config.alignment) : null,
       },
       template: usesTemplates
@@ -264,7 +269,7 @@ self.onmessage = async ({ data }) => {
           onProgress: (fraction) =>
             progress(`Folding With ${ENGINE_NAMES[data.engine]}`, fraction),
           remark: [
-            `${ENGINE_NAMES[data.engine].toUpperCase()}; LOCALFOLD WEBGPU; ${config.alignment ? 'UPLOADED MSA' : 'SINGLE SEQUENCE'}; ${usesTemplates ? 'USER TEMPLATE' : 'NO TEMPLATES'}.`,
+            `${ENGINE_NAMES[data.engine].toUpperCase()}; LOCALFOLD WEBGPU; ${config.alignment ? (config.alignmentSource ? 'COLABFOLD MMSEQS2 MSA' : 'UPLOADED MSA') : 'SINGLE SEQUENCE'}; ${usesTemplates ? 'USER TEMPLATE' : 'NO TEMPLATES'}.`,
           ],
         });
         templateCoverage = prediction.templateCoverage ?? [];
@@ -302,7 +307,7 @@ self.onmessage = async ({ data }) => {
         scores,
         provenance: {
           ...inputProvenance,
-          // ESMFold2 never consumes the uploaded MSA.
+          // ESMFold2 never consumes the MSA.
           ...(esm
             ? { msa: { mode: 'not used by ESMFold2', sha256: null } }
             : {}),

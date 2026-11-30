@@ -10,6 +10,7 @@ import {
   CANDIDATE_BUDGETS,
   DEVICE_LIMITS,
   validateDeviceFiles,
+  readDeviceArtifacts,
   type DeviceArtifacts,
   type DeviceMessage,
   type DeviceResult,
@@ -150,7 +151,10 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     id: string;
     blob: Blob;
   } | null>(null);
-  const [opening, setOpening] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [inspectionError, setInspectionError] = useState('');
+  const inspectionRequest = useRef(0);
+  const inspectionChosen = useRef(false);
   const [filterKey, setFilterKey] = useState('all');
   const resultsScroll = useRef<HTMLDivElement | null>(null);
   const filters = useMemo(
@@ -226,17 +230,19 @@ export default function AmyloidDeviceAnalysis(props: Props) {
         result,
         archive: await archive.arrayBuffer(),
         artifacts: Object.fromEntries(
-          Object.entries(artifacts.current).map(([id, inputs]) => [
-            id,
-            inputs.map((input) => ({
-              name: input.name,
-              bytes:
-                input.bytes.byteOffset === 0 &&
-                input.bytes.byteLength === input.bytes.buffer.byteLength
-                  ? input.bytes.buffer
-                  : input.bytes.slice().buffer,
-            })),
-          ])
+          await Promise.all(
+            Object.entries(artifacts.current).map(async ([id, inputs]) => [
+              id,
+              (await readDeviceArtifacts(inputs)).map((input) => ({
+                name: input.name,
+                bytes:
+                  input.bytes.byteOffset === 0 &&
+                  input.bytes.byteLength === input.bytes.buffer.byteLength
+                    ? input.bytes.buffer
+                    : input.bytes.slice().buffer,
+              })),
+            ])
+          )
         ),
         diagnostics: completed.diagnostics,
         checkpointSaved: true,
@@ -354,7 +360,10 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     }
   }
   function restoreInputs(input: CheckpointInput) {
-    setFiles(input.files.map((file) => new File([file.bytes], file.name)));
+    const restoredFiles = input.files.map(
+      (file) => new File([file.bytes], file.name)
+    );
+    setFiles(restoredFiles);
     setConfidence(
       input.confidence
         ? new File([input.confidence], 'saved-confidence.csv', {
@@ -369,6 +378,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     setDescriptorWorkers(input.descriptorWorkers);
     setAlignmentWorkers(input.alignmentWorkers);
     setSaveProgress(true);
+    return restoredFiles;
   }
   async function openSavedRun(run: CheckpointSummary) {
     if (running || storageBusy) return;
@@ -384,6 +394,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     const generation = ++epoch.current;
     setStorageBusy(true);
     setError('');
+    setInspectionError('');
     let release: (() => Promise<void>) | undefined;
     try {
       await terminate();
@@ -665,23 +676,35 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     };
   }, [running]);
 
-  async function inspect(id: string) {
+  async function inspect(id: string, automaticSelection?: number) {
+    const inputs = artifacts.current[id];
+    if (!inputs?.length) return;
     const generation = epoch.current;
-    const selection = callbacks.current.onReset();
-    setOpening(true);
+    const request = ++inspectionRequest.current;
+    if (automaticSelection === undefined) inspectionChosen.current = true;
+    const selection = automaticSelection ?? callbacks.current.onReset();
+    setOpening(id);
+    setInspectionError('');
     try {
-      const inspection = await inspectFiles(artifacts.current[id]);
-      if (generation === epoch.current && callbacks.current.active)
+      // Read coordinates on demand from the original upload while the worker
+      // keeps calculating. Report and coordinate checksums are still verified.
+      const inspection = await inspectFiles(await readDeviceArtifacts(inputs));
+      if (
+        generation === epoch.current &&
+        request === inspectionRequest.current &&
+        callbacks.current.active
+      )
         callbacks.current.onInspect(inspection, selection);
     } catch (problem) {
-      if (generation === epoch.current)
-        setError(
+      if (generation === epoch.current && request === inspectionRequest.current)
+        setInspectionError(
           problem instanceof Error
             ? problem.message
             : 'The report could not be opened.'
         );
     } finally {
-      if (generation === epoch.current) setOpening(false);
+      if (generation === epoch.current && request === inspectionRequest.current)
+        setOpening(null);
     }
   }
   async function select(selected: File[]) {
@@ -692,6 +715,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     if (!selected.length && fileInput.current) fileInput.current.value = '';
     artifacts.current = {};
     setError('');
+    setInspectionError('');
     setProgress('');
     setProgressStep(null);
     setStartedAt(0);
@@ -708,7 +732,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     setArchive(null);
     setPreviousDownload(null);
     setModels([]);
-    setOpening(false);
+    setOpening(null);
     setFiles([]);
     activeCheckpoint.current = null;
     const selection = callbacks.current.onReset();
@@ -739,7 +763,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     const stopped = terminate('failed', message);
     ++epoch.current;
     setRunning(false);
-    setOpening(false);
+    setOpening(null);
     setModels([]);
     artifacts.current = {};
     setProgress('Analysis Stopped');
@@ -772,6 +796,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     if (generation !== epoch.current) return;
     setSelectedRunId(resumeId ?? null);
     setError('');
+    setInspectionError('');
     setResult(null);
     setFilterKey('all');
     setCompletionSaveFailed(false);
@@ -779,7 +804,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     completedRun.current = null;
     setArchive(null);
     setModels([]);
-    setOpening(false);
+    setOpening(null);
     artifacts.current = {};
     setRunning(true);
     setStartedAt(Date.now());
@@ -796,7 +821,8 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     );
     setCheckpointMessage('');
     activeCheckpoint.current = resumeId || null;
-    callbacks.current.onReset();
+    inspectionChosen.current = false;
+    const initialSelection = callbacks.current.onReset();
     try {
       const checkpoint = Boolean(
         resumeId || (saveProgress && checkpointAvailable)
@@ -815,6 +841,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
         releaseCheckpoint.current = release;
         lockRun.current = checkpointId;
       }
+      let sources = files;
       let input: CheckpointInput;
       let reopened: CheckpointSummary | null = null;
       if (resumeId) {
@@ -825,7 +852,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
         setElapsedMs(clock.current.elapsedMs);
         input = (await readCheckpointInputs(resumeId)) as CheckpointInput;
         if (generation !== epoch.current) return;
-        restoreInputs(input);
+        sources = restoreInputs(input);
       } else {
         validateDeviceFiles(files);
         if (!CANDIDATE_BUDGETS.includes(candidateBudget))
@@ -934,8 +961,21 @@ export default function AmyloidDeviceAnalysis(props: Props) {
                 : 300000
           );
         } else if (data.type === 'model') {
+          const source = sources.find((file) => file.name === data.model.filename);
+          if (data.model.state === 'complete' && data.artifacts?.length && source) {
+            artifacts.current[data.model.id] = [
+              ...data.artifacts.map((input) => ({
+                name: input.name,
+                bytes: new Uint8Array(input.bytes),
+              })),
+              source,
+            ];
+          }
           setModels((current) =>
-            [...current, data.model].sort((a, b) => a.id.localeCompare(b.id))
+            [
+              ...current.filter((model) => model.id !== data.model.id),
+              data.model,
+            ].sort((a, b) => a.id.localeCompare(b.id))
           );
         } else if (data.type === 'error') {
           fail(data.message);
@@ -997,7 +1037,10 @@ export default function AmyloidDeviceAnalysis(props: Props) {
             data.result.structures,
             data.result.groups ?? []
           );
-          if (first && callbacks.current.active) void inspect(first.model.id);
+          // Keep a structure the reader explicitly opened during this run.
+          // The parent selection token also protects newer examples or Clear Files.
+          if (first && !inspectionChosen.current && callbacks.current.active)
+            void inspect(first.model.id, initialSelection);
         }
       };
       watchdog(180000);
@@ -1028,12 +1071,13 @@ export default function AmyloidDeviceAnalysis(props: Props) {
     ++epoch.current;
     const stopped = terminate('paused');
     setRunning(false);
-    setOpening(false);
+    setOpening(null);
     setModels([]);
     setResult(null);
     setFilterKey('all');
     setArchive(null);
     setError('');
+    setInspectionError('');
     artifacts.current = {};
     setProgress(
       activeCheckpoint.current
@@ -1677,6 +1721,18 @@ export default function AmyloidDeviceAnalysis(props: Props) {
               </div>
             )}
           </div>
+          {running && (
+            <p className={styles.caption}>
+              Inspect a finished assessment while the rest of the batch runs.
+              Clusters and candidate rankings appear after comparisons finish.
+            </p>
+          )}
+          {inspectionError && (
+            <p className={styles.error} role="alert">
+              Could Not Open Structure: {inspectionError} Your calculations are
+              unaffected.
+            </p>
+          )}
           {firstInspection && (
             <section
               className={styles.clusterRepresentative}
@@ -1693,12 +1749,12 @@ export default function AmyloidDeviceAnalysis(props: Props) {
                   {firstInspection.shortlisted
                     ? `Group ${firstInspection.groupIndex! + 1} · Shortlist #${firstInspection.rank}. Selected by ranking and diversity within this group. Groups are ranked separately.`
                     : result?.groups?.length
-                      ? 'No shortlisted candidate is available to inspect. The viewer opens the first calculated structure. Check the selection reasons below.'
-                      : 'The viewer opens the first calculated structure. No diversity shortlist was calculated for this run.'}
+                      ? 'No shortlisted candidate is available to inspect. Inspect the first calculated structure below. Check the selection reasons below.'
+                      : 'Inspect the first calculated structure below. No diversity shortlist was calculated for this run.'}
                 </p>
               </div>
               <button
-                disabled={opening}
+                disabled={opening === firstInspection.model.id}
                 onClick={() => void inspect(firstInspection.model.id)}
               >
                 {firstInspection.shortlisted
@@ -1795,7 +1851,10 @@ export default function AmyloidDeviceAnalysis(props: Props) {
                     </p>
                   </div>
                   <button
-                    disabled={!representative.files || opening}
+                    disabled={
+                      !artifacts.current[representative.id]?.length ||
+                      opening === representative.id
+                    }
                     onClick={() => void inspect(representative.id)}
                   >
                     Inspect Representative
@@ -1904,10 +1963,13 @@ export default function AmyloidDeviceAnalysis(props: Props) {
                       )}
                       <td>
                         <button
-                          disabled={!result || !model.files || opening}
+                          disabled={
+                            !artifacts.current[model.id]?.length ||
+                            opening === model.id
+                          }
                           onClick={() => void inspect(model.id)}
                         >
-                          Inspect
+                          {opening === model.id ? 'Opening…' : 'Inspect'}
                         </button>
                       </td>
                     </tr>

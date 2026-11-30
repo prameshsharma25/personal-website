@@ -53,6 +53,19 @@ function progress(stage, completed, total, filename = '', phase = 'setup') {
   postMessage({ type: 'progress', stage, completed, total, filename, phase });
   diagnostics?.emit();
 }
+// Publish only the completed report and manifest. The UI already owns the
+// original File, so inspecting a running batch need not duplicate coordinates.
+// Do not transfer these buffers: descriptor merging and checkpoints still use them.
+function publishModel(model, readFile) {
+  const artifacts =
+    model.state === 'complete' && model.files
+      ? [model.files.report, model.files.manifest].map((path) => ({
+          name: path.split('/').pop(),
+          bytes: readFile(path),
+        }))
+      : [];
+  postMessage({ type: 'model', model, artifacts });
+}
 self.onmessage = async ({ data }) => {
   if (data.type === 'alignment-reply' || data.type === 'descriptor-reply') {
     const request = requests.get(data.requestId);
@@ -308,7 +321,10 @@ self.onmessage = async ({ data }) => {
           id: entries[index].id,
           elapsed_seconds: output.elapsedMs / 1000,
         });
-        postMessage({ type: 'model', model: output.model });
+        publishModel(
+          output.model,
+          (path) => output.artifacts.find((file) => file.path === path).bytes
+        );
       }
       if (pending.length) {
         progress('Starting Descriptor Workers', 0, 0);
@@ -370,7 +386,11 @@ self.onmessage = async ({ data }) => {
                 entries[index].filename,
                 'descriptors'
               );
-              postMessage({ type: 'model', model: output.model });
+              publishModel(
+                output.model,
+                (path) =>
+                  output.artifacts.find((file) => file.path === path).bytes
+              );
             }
           );
           descriptorExecution.calculation_seconds =
@@ -540,7 +560,11 @@ self.onmessage = async ({ data }) => {
             entries[index].filename,
             'descriptors'
           );
-          postMessage({ type: 'model', model });
+          publishModel(
+            model,
+            (path) =>
+              python.FS.readFile(`/device/artifacts/${path}`).slice().buffer
+          );
           continue;
         }
         const operationStarted = performance.now();
@@ -578,7 +602,11 @@ self.onmessage = async ({ data }) => {
         });
         diagnostics.operation(elapsedMs, { failed: model.state === 'failed' });
         diagnostics.emit();
-        postMessage({ type: 'model', model });
+        publishModel(
+          model,
+          (path) =>
+            python.FS.readFile(`/device/artifacts/${path}`).slice().buffer
+        );
       }
       descriptorExecution.calculation_seconds =
         (performance.now() - descriptorsStarted) / 1000;

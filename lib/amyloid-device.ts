@@ -84,7 +84,11 @@ export type DeviceMessage =
       filename: string;
       phase: string;
     }
-  | { type: 'model'; model: AnalysisModel }
+  | {
+      type: 'model';
+      model: AnalysisModel;
+      artifacts?: { name: string; bytes: ArrayBuffer }[];
+    }
   | { type: 'error'; message: string }
   | {
       type: 'complete';
@@ -95,7 +99,20 @@ export type DeviceMessage =
       checkpointFailure?: CheckpointFailure;
       diagnostics?: DeviceDiagnostics;
     };
-export type DeviceArtifacts = Record<string, InputFile[]>;
+export type DeviceArtifacts = Record<string, (InputFile | File)[]>;
+
+// Uploaded File objects keep their bytes outside the JS heap until inspected.
+export async function readDeviceArtifacts(
+  inputs: (InputFile | File)[]
+): Promise<InputFile[]> {
+  return Promise.all(
+    inputs.map(async (input) =>
+      'arrayBuffer' in input
+        ? { name: input.name, bytes: new Uint8Array(await input.arrayBuffer()) }
+        : input
+    )
+  );
+}
 
 export function validateDeviceFiles(files: Pick<File, 'name' | 'size'>[]) {
   if (!files.length || files.length > DEVICE_LIMITS.files)

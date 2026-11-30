@@ -96,6 +96,14 @@ test('invalid input never starts inference and GPU errors retain exportable samp
     path: testInfo.outputPath('gpu-prediction-mobile.png'),
   });
   await page.getByLabel('Protein Sequence', { exact: true }).fill('INVALID!');
+  if (
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .count()
+  )
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
   await page
     .getByRole('button', { name: 'Generate Structures', exact: true })
     .click();
@@ -114,6 +122,14 @@ test('invalid input never starts inference and GPU errors retain exportable samp
     .getByLabel('Prediction Model', { exact: true })
     .selectOption('colabfold');
   await page.getByLabel('Samples Per Model', { exact: true }).fill('2');
+  if (
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .count()
+  )
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
   await page
     .getByRole('button', { name: 'Generate Structures', exact: true })
     .click();
@@ -217,6 +233,14 @@ test('generate, pause, resume, export and hand over a batch without a page reloa
     })
     .click();
   await page.getByLabel('Samples Per Model', { exact: true }).fill('4');
+  if (
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .count()
+  )
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
   await page
     .getByRole('button', { name: 'Generate Structures', exact: true })
     .click();
@@ -362,6 +386,14 @@ test('GPU retry gates the choice cards and ESMFold2 can hand off a sample', asyn
     .getByLabel('Prediction Model', { exact: true })
     .selectOption('esmfold2');
   await page.getByLabel('Samples Per Model', { exact: true }).fill('1');
+  if (
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .count()
+  )
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
   await page
     .getByRole('button', { name: 'Generate Structures', exact: true })
     .click();

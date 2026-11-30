@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { validateDeviceFiles, DEVICE_LIMITS } from '../lib/amyloid-device';
+import {
+  readDeviceArtifacts,
+  validateDeviceFiles,
+  DEVICE_LIMITS,
+} from '../lib/amyloid-device';
 import { PACKAGE_COMMIT } from '../lib/amyloid-inspector';
 import { scienceDigest } from '../public/tools/amyloid-device/v1/checkpoints.mjs';
 
@@ -83,4 +87,16 @@ test('candidate budget release preserves scientific identity and prior saved run
         entry.science === science
     )
   );
+});
+
+// Live reports reuse the original upload while final results already own bytes.
+test('live inspection reads mixed report bytes and original coordinate Files without consuming either', async () => {
+  const report = { name: 'model.gates.json', bytes: new Uint8Array([1, 2, 3]) };
+  const structure = new File(['ATOM  test\n'], 'uploaded.cif');
+  const first = await readDeviceArtifacts([report, structure]);
+  assert.equal(first[0], report);
+  assert.equal(first[1].name, 'uploaded.cif');
+  assert.equal(new TextDecoder().decode(first[1].bytes), 'ATOM  test\n');
+  assert.deepEqual(await readDeviceArtifacts([report, structure]), first);
+  assert.equal(await structure.text(), 'ATOM  test\n');
 });
