@@ -1,0 +1,238 @@
+.preview {
+  --feature-color: #ffd07b;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: clamp(1.125rem, 2.3vw, 1.75rem);
+  margin: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.eyebrow {
+  display: block;
+  color: #abc7df;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.5rem;
+}
+.header strong {
+  font-size: 1.4rem;
+  color: #e3efff;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.header strong span {
+  color: #6d99ba;
+  margin: 0 0.25rem;
+}
+.header a {
+  font-size: 0.7rem;
+  color: #a2d9ff;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.scene {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 330px;
+  margin: 0.75rem -0.5rem 0;
+  background: radial-gradient(ellipse, #82caff16, transparent 68%);
+}
+.model {
+  position: absolute;
+  inset: 0;
+}
+.modelTag {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.6rem;
+  color: #adc7da;
+  pointer-events: none;
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.features button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.25rem;
+  min-width: 0;
+  border: 1px solid #38617f;
+  border-radius: 0.65rem;
+  background: #091a2c;
+  color: #c8d9eb;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+.features svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke: var(--feature-color);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.features strong {
+  display: block;
+  font-size: 0.67rem;
+  font-weight: 500;
+}
+.features small {
+  display: block;
+  font-size: 0.55rem;
+  margin-top: 0.35rem;
+  color: #adbed0;
+}
+.features button[data-active='true'] {
+  color: var(--feature-color);
+  border-color: var(--feature-color);
+  background: #142b40;
+  transform: translateY(-3px);
+}
+.detail {
+  border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
+  border-radius: 0.85rem;
+  padding: 1rem 1.125rem;
+  background: linear-gradient(120deg, #102a40f2, #081727f2);
+  margin-top: 0.75rem;
+  min-height: 205px;
+}
+.detailContent {
+  animation: appear 180ms ease-out;
+}
+.detailHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+.detail h3 {
+  margin: 0;
+  color: var(--feature-color);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.detailHeader > span {
+  color: #c1d8ec;
+  background: #25425d;
+  border-radius: 4px;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.58rem;
+}
+.detail p {
+  margin: 0;
+  color: #c3d7e9;
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+.detail .mapping {
+  margin: 0.7rem 0 0.5rem;
+  font-size: 0.6rem;
+  color: #a9c2d8;
+}
+.mapping > span:not(.srOnly) {
+  color: var(--feature-color);
+  margin: 0 0.2rem;
+}
+.detail a {
+  display: inline-block;
+  color: #a3d7fa;
+  font-size: 0.63rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  padding-block: 0.35rem;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.footer p {
+  margin: 0;
+  color: #acc4da;
+  font-size: 0.6rem;
+}
+.preview :is(button, a):focus-visible {
+  outline: 2px solid #e7f4ff;
+  outline-offset: 4px;
+}
+.fallback {
+  display: none;
+  color: #b2c9db;
+  font-size: 0.6rem;
+  line-height: 1.6;
+  margin: 0.75rem 0 0;
+}
+.preview:has([data-viewer='poster']) .fallback {
+  display: block;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 420px) {
+  .scene {
+    min-height: 290px;
+  }
+  .features strong {
+    font-size: 0.62rem;
+  }
+  .features small {
+    font-size: 0.52rem;
+  }
+  .detail {
+    min-height: 250px;
+    padding: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detailContent {
+    animation: none;
+  }
+  .features button {
+    transition: none;
+  }
+  .features button[data-active='true'] {
+    transform: none;
+  }
+}

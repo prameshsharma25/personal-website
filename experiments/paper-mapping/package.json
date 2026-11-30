@@ -1,0 +1,20 @@
+{
+  "name": "paper-mapping-benchmark",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "benchmark": "node run.mjs",
+    "test": "node --test mapping.test.mjs",
+    "preview": "node server.mjs",
+    "test:browser": "node --test ui.test.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@huggingface/transformers-structured-output": "4.3.2",
+    "@mlc-ai/web-llm": "0.2.89"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.0",
+    "esbuild": "0.28.2"
+  }
+}

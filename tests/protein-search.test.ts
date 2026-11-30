@@ -4,7 +4,10 @@ import {
   normalizeProteinSearch,
   proteinSearchQuery,
 } from '../lib/protein-search';
-import { createAnnotationService } from '../lib/protein-annotations-server';
+import {
+  AnnotationRequestError,
+  createAnnotationService,
+} from '../lib/protein-annotations-server';
 import handler from '../pages/api/protein-annotations';
 
 const entry = {
@@ -130,7 +133,10 @@ test('invalid queries never contact a provider', async () => {
     return response();
   }) as typeof fetch);
   for (const q of ['a', 'x'.repeat(121), '\0FUBP1'])
-    await assert.rejects(service.search(q), (error) => error.status === 400);
+    await assert.rejects(
+      service.search(q),
+      (error) => error instanceof AnnotationRequestError && error.status === 400
+    );
   assert.equal(requests, 0);
 });
 test('unavailable and malformed search responses are not cached and retry can recover', async () => {
@@ -145,6 +151,7 @@ test('unavailable and malformed search responses are not cached and retry can re
     await assert.rejects(
       service.search('FUBP1'),
       (error) =>
+        error instanceof AnnotationRequestError &&
         error.status === 502 &&
         /search is temporarily unavailable/.test(error.message)
     );
@@ -168,7 +175,7 @@ test('oversized provider streams stop instead of buffering unbounded data', asyn
   );
   await assert.rejects(
     service.search('FUBP1'),
-    (error) => error.status === 502
+    (error) => error instanceof AnnotationRequestError && error.status === 502
   );
   assert.equal(cancelled, true);
 });

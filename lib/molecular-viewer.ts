@@ -2,6 +2,8 @@
 export type MolecularViewer = {
   addModel: (data: string, format: string, options?: object) => unknown;
   removeAllModels: () => void;
+  addLabel: (text: string, style: object, selection?: object, noShow?: boolean) => unknown;
+  removeLabels: (labels: unknown[]) => void;
   setStyle: (selection: object, style: object) => void;
   setProjection: (projection: string) => void;
   zoomTo: (selection?: object) => void;

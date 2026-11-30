@@ -1,3 +1,4 @@
+import { cifEnsemble } from '../fixtures/cif-ensemble';
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { parseProteinStructure } from '../../lib/protein-input';
@@ -82,13 +83,11 @@ test('mode cards and independent sources preserve drafts, loaded proteins, and a
     'aria-pressed',
     'true'
   );
-  await page
-    .getByLabel('Comparison Structure', { exact: true })
-    .setInputFiles({
-      name: 'second.pdb',
-      mimeType: 'text/plain',
-      buffer: Buffer.from(pdb),
-    });
+  await page.getByLabel('Comparison Structure', { exact: true }).setInputFiles({
+    name: 'second.pdb',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(pdb),
+  });
   await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
   await source(page, 2, 'UniProt Accession').click();
   await page.getByLabel('UniProt Accession For Protein 2').fill('P12345');
@@ -144,13 +143,11 @@ test('switching the source cancels an in-flight accession load without replacing
     await expect(
       page.getByLabel('Upload Protein', { exact: true })
     ).toBeEnabled();
-    await page
-      .getByLabel('Upload Protein', { exact: true })
-      .setInputFiles({
-        name: 'newest.pdb',
-        mimeType: 'text/plain',
-        buffer: Buffer.from(pdb),
-      });
+    await page.getByLabel('Upload Protein', { exact: true }).setInputFiles({
+      name: 'newest.pdb',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(pdb),
+    });
     await expect(
       page.getByRole('heading', { name: 'newest.pdb', exact: true })
     ).toBeVisible();
@@ -166,4 +163,40 @@ test('switching the source cancels an in-flight accession load without replacing
   } finally {
     release();
   }
+});
+
+test('uploaded mmCIF ensembles retain both first-model chains in annotation mode', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tools/protein-annotations');
+  await page.getByLabel('Upload Protein', { exact: true }).setInputFiles({
+    name: 'ensemble.cif',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(cifEnsemble()),
+  });
+  await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible();
+  const chain = page.getByRole('combobox', {
+    name: 'Primary Chain',
+    exact: true,
+  });
+  await expect(chain.locator('option')).toHaveText([
+    'A · 60 Residues',
+    'B · 60 Residues',
+  ]);
+  await expect(
+    page.getByLabel('Protein Sequence', { exact: true }).getByRole('button')
+  ).toHaveCount(60);
+  await chain.selectOption('B');
+  await expect(
+    page.getByLabel('Protein Sequence', { exact: true }).getByRole('button')
+  ).toHaveCount(60);
+  await expect(
+    page.getByRole('button', { name: 'ALA 1, B', exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText('This mmCIF file is too complex for this preview.', {
+      exact: true,
+    })
+  ).toHaveCount(0);
 });

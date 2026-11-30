@@ -1,0 +1,300 @@
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
+import styles from '../styles/PaperStructurePreview.module.css';
+
+const conformations = [
+  {
+    model: 'rfahAlpha',
+    pdb: '2OUG',
+    label: 'RfaH · α CTD',
+    name: 'RfaH Alpha Helical CTD',
+    color: '#98f5c8',
+    documentName: 'RfaH α',
+    x: 27,
+    width: 61,
+    y: 103,
+  },
+  {
+    model: 'rfahBeta',
+    pdb: '2LCL',
+    label: 'RfaH · β CTD',
+    name: 'RfaH Beta Barrel CTD',
+    color: '#c6afff',
+    documentName: 'RfaH β',
+    x: 93,
+    width: 61,
+    y: 170,
+  },
+  {
+    model: 'paperKaiB',
+    pdb: '5JYT',
+    label: 'KaiB · Variant',
+    name: 'KaiB Fold Switch Stabilized Variant, Model 1',
+    color: '#ffc67c',
+    documentName: 'KaiB',
+    x: 58,
+    width: 47,
+    y: 237,
+  },
+] satisfies {
+  model: ProjectStructure;
+  pdb: string;
+  label: string;
+  name: string;
+  color: string;
+  documentName: string;
+  x: number;
+  width: number;
+  y: number;
+}[];
+const CYCLE_MS = 10000;
+const SCAN_MS = 7600;
+const SCAN_TOP = 32;
+const SCAN_BOTTOM = 284;
+const MENTION_HEIGHT = 22;
+
+export default function PaperStructurePreview() {
+  const frame = useRef<HTMLElement>(null);
+  const beam = useRef<SVGGElement>(null);
+  const elapsed = useRef(0);
+  const [enabled, setEnabled] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [reduced, setReduced] = useState(false);
+  // Show one protein from the first frame, including without JavaScript.
+  const [phase, setPhase] = useState(1);
+  const id = useId();
+  const running = enabled && visible && tabVisible && !reduced;
+
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const motion = () => setReduced(preference.matches);
+    const visibility = () => setTabVisible(!document.hidden);
+    motion();
+    visibility();
+    preference.addEventListener('change', motion);
+    document.addEventListener('visibilitychange', visibility);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setEnabled(true);
+      },
+      { threshold: 0.15 }
+    );
+    if (frame.current) observer.observe(frame.current);
+    return () => {
+      observer.disconnect();
+      preference.removeEventListener('change', motion);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
+    let request = 0;
+    let previous: number | null = null;
+    let previousPhase: number | null = null;
+    const tick = (now: number) => {
+      if (previous !== null) elapsed.current += now - previous;
+      previous = now;
+      const cycleTime = elapsed.current % CYCLE_MS;
+      const y =
+        SCAN_TOP + Math.min(cycleTime / SCAN_MS, 1) * (SCAN_BOTTOM - SCAN_TOP);
+      // One clock drives the beam and active protein. Keep the current protein
+      // until the beam enters the next reference, with no blank start or end.
+      beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
+      const next = Math.max(
+        1,
+        conformations.filter(
+          (conformation) => y >= conformation.y - MENTION_HEIGHT / 2
+        ).length
+      );
+      if (next !== previousPhase) {
+        setPhase(next);
+        previousPhase = next;
+      }
+      request = requestAnimationFrame(tick);
+    };
+    request = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(request);
+  }, [running]);
+
+  return (
+    <figure
+      ref={frame}
+      className={styles.preview}
+      aria-label="Paper To Structure Preview"
+      data-phase={phase}
+      data-scanning={running}
+      data-reduced-motion={reduced}
+    >
+      <figcaption className={styles.header}>
+        <svg
+          width="24"
+          height="28"
+          viewBox="0 0 24 28"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 2h9l5 5v18H5zM14 2v6h5M8 12h8M8 16h8M8 20h5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span>From The Paper Into 3D</span>
+      </figcaption>
+      <div className={styles.illustration}>
+        <svg
+          className={styles.document}
+          viewBox="0 0 190 310"
+          fill="none"
+          role="img"
+          aria-label="Publication scanned from top to bottom, finding RfaH alpha, RfaH beta, and KaiB mentions in the text and showing one matching structure at a time"
+        >
+          <defs>
+            <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
+              <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
+            </linearGradient>
+            <clipPath id={`${id}-page`}>
+              <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
+            </clipPath>
+          </defs>
+          <path
+            d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
+            fill="#102b45"
+            stroke="#8bcfff"
+            strokeWidth="2"
+          />
+          <path
+            d="M138 8v37h37"
+            stroke="#8bcfff"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M30 43h73M30 56h53"
+            stroke="#c8e6ff"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M119 237h32M30 254h121M30 270h99M30 283h121"
+            stroke="#7198b8"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          {conformations.map((conformation, index) => (
+            <g
+              key={conformation.pdb}
+              className={styles.reference}
+              data-revealed={phase === index + 1}
+              style={{ '--state-color': conformation.color } as CSSProperties}
+            >
+              <rect
+                x={conformation.x}
+                y={conformation.y - MENTION_HEIGHT / 2}
+                width={conformation.width}
+                height={MENTION_HEIGHT}
+                rx="4"
+              />
+              <text
+                x={conformation.x + conformation.width / 2}
+                y={conformation.y + 4.5}
+                textAnchor="middle"
+                fontSize="13"
+                fontFamily="sans-serif"
+              >
+                {conformation.documentName}
+              </text>
+            </g>
+          ))}
+          <g clipPath={`url(#${id}-page)`} className={styles.scan}>
+            <g ref={beam} data-scan-beam transform={`translate(0 ${SCAN_TOP})`}>
+              <rect
+                x="11"
+                y="-48"
+                width="163"
+                height="48"
+                fill={`url(#${id}-scan)`}
+              />
+              <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
+              <circle cx="14" r="3" fill="#e8fbff" />
+              <circle cx="171" r="3" fill="#e8fbff" />
+            </g>
+          </g>
+        </svg>
+        <svg
+          className={styles.connections}
+          viewBox="0 0 40 400"
+          preserveAspectRatio="none"
+          fill="none"
+          aria-hidden="true"
+        >
+          {conformations.map((conformation, index) => {
+            const target = ((index + 0.5) / conformations.length) * 400;
+            const source = 155 + index * 55;
+            const path = `M2 ${source}C18 ${source} 17 ${target} 34 ${target}`;
+            return (
+              <g
+                key={conformation.pdb}
+                data-revealed={phase === index + 1}
+                style={{ '--state-color': conformation.color } as CSSProperties}
+              >
+                <path d={`${path}m-7-5 7 5-7 5`} />
+                <path className={styles.signal} d={path} />
+              </g>
+            );
+          })}
+        </svg>
+        <div className={styles.models}>
+          {conformations.map((conformation, index) => {
+            const revealed = phase === index + 1;
+            return (
+              <div
+                key={conformation.model}
+                className={styles.conformation}
+                data-revealed={revealed}
+                data-conformation={conformation.pdb}
+                style={
+                  {
+                    '--state-color': conformation.color,
+                    visibility: revealed ? 'visible' : 'hidden',
+                  } as CSSProperties
+                }
+              >
+                <div className={styles.structure} aria-hidden={!revealed}>
+                  <div
+                    className={styles.model}
+                    role="img"
+                    aria-label={`${conformation.name}, experimental coordinates from PDB ${conformation.pdb}`}
+                  >
+                    <ProjectMolecule
+                      model={conformation.model}
+                      enabled={enabled}
+                      running={running && revealed}
+                    />
+                  </div>
+                  <a
+                    className={styles.stateLabel}
+                    href={`https://www.rcsb.org/structure/${conformation.pdb}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={revealed ? 0 : -1}
+                    aria-label={`PDB ${conformation.pdb}, ${conformation.name}`}
+                  >
+                    <strong>{conformation.pdb} ↗</strong>
+                    <span>{conformation.label}</span>
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </figure>
+  );
+}

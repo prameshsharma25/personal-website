@@ -8,13 +8,13 @@ import resource from '../styles/Resources.module.css';
 
 export default function Home() {
   return <>
-    <Seo title="Computational Biologist" description="I study protein structure and fold switching at NIH. Here I share my research, experiences moving from software into biology, and advice on finding a lab." path="/" schema={{ '@type': 'Person', name: 'Pramesh Sharma', url: 'https://prameshsharma.com', jobTitle: 'Computational biologist', alumniOf: { '@type': 'CollegeOrUniversity', name: 'University of California, Davis' }, sameAs: ['https://github.com/prameshsharma25'] }} />
+    <Seo title="Computational Biologist" description="I study protein structure and fold switching at the NIH. Here I share my research, experiences moving from software into biology, and advice on finding a lab." path="/" schema={{ '@type': 'Person', name: 'Pramesh Sharma', url: 'https://prameshsharma.com', jobTitle: 'Computational biologist', alumniOf: { '@type': 'CollegeOrUniversity', name: 'University of California, Davis' }, sameAs: ['https://github.com/prameshsharma25'] }} />
     <main className={styles.home}>
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
         <p className={resource.eyebrow}>COMPUTATIONAL BIOLOGIST</p>
         <h1 className={styles.heroTitle}><span>Hi, I’m</span>{' '}<span className={styles.name}>Pramesh.</span></h1>
-        <p className={styles.description}>At NIH, I study proteins that can switch between different shapes. My work uses code and machine learning to understand these changes and the limits of protein structure prediction.</p>
+        <p className={styles.description}>At the NIH, I study proteins that can switch between different shapes. My work uses code and machine learning to understand these changes and the limits of protein structure prediction.</p>
         <p className={styles.description}>Getting here took a few changes of direction. I’ve shared what helped me find a lab, reach out to mentors, and move from software engineering into research.</p>
         <div className={resource.actions}>
           <ActionLink href="/resources/lab-search-tracker" event="tracker_invitation_click" source="home" className={resource.primaryButton}>Get The Free Lab-Search Tracker →</ActionLink>

@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
+import PaperStructurePreview from '../../components/PaperStructurePreview';
+import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
+import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -24,28 +27,10 @@ export default function Tools() {
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
         />
         <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual} aria-hidden="true">
-            <div className={styles.scan} />
-            {Array.from({ length: 7 }, (_, i) => (
-              <div
-                key={i}
-                className={styles.strand}
-                style={{
-                  transform: `translateY(${i * 24}px) rotate(-18deg)`,
-                  opacity: 1 - i * 0.07,
-                }}
-              >
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
-            ))}
-            <span>Analyze → Compare → Cluster → Rank</span>
+          <div className={styles.toolVisual}>
+            <AmyloidStructurePreview />
           </div>
           <div className={styles.toolCopy}>
-            <p className={styles.kicker}>01 / Free Research Tool</p>
             <h2>Amyloid Structure Analysis</h2>
             <p>
               Bring your predicted assemblies together in one analysis pipeline.
@@ -69,24 +54,27 @@ export default function Tools() {
           </div>
         </article>
         <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual} aria-hidden="true">
-            <div className={styles.scan} />
-            <svg viewBox="0 0 500 360" width="100%" height="360" fill="none">
-              <path d="M70 220C40 100 190 65 210 170S340 300 360 170S465 60 435 235" stroke="#3e668b" strokeWidth="28" strokeLinecap="round" />
-              <path d="M70 220C40 100 190 65 210 170S340 300 360 170S465 60 435 235" stroke="#93c7ef" strokeWidth="13" strokeLinecap="round" />
-              <path d="M210 170C230 275 330 280 350 210" stroke="#ffc473" strokeWidth="18" strokeLinecap="round" />
-              <rect x="184" y="158" width="187" height="133" rx="20" stroke="#60dfd3" strokeWidth="2" strokeDasharray="6 7" />
-              <circle cx="277" cy="253" r="10" fill="#ffc473" />
-            </svg>
-            <span>Select → Map → Annotate → Explore</span>
+          <div className={styles.toolVisual}>
+            <ProteinAnnotationPreview />
           </div>
           <div className={styles.toolCopy}>
-            <p className={styles.kicker}>02 / Free Research Tool</p>
             <h2>Protein Annotation Explorer</h2>
             <p>Highlight a protein region or compare multiple conformations. Explore structural differences alongside reference annotations and supporting evidence.</p>
             <ul><li>Linked residue selection in sequence and 3D</li><li>Aligned structure overlays and residue difference charts</li><li>UniProt features and InterPro domains</li><li>Reference mapping, research notes, and downloadable reviews</li></ul>
             <Link href="/tools/protein-annotations" className={styles.primary}>Open Annotation Explorer <span aria-hidden="true">↗</span></Link>
             <p className={styles.caption}>Your Protein · Public Annotations · Traceable Evidence</p>
+          </div>
+        </article>
+        <article data-reveal className={styles.toolCard}>
+          <div className={styles.toolVisual}>
+            <PaperStructurePreview />
+          </div>
+          <div className={styles.toolCopy}>
+            <h2>Interactive Publication Viewer</h2>
+            <p>Read a publication with its structures alongside the text. Click a highlighted reference to open a 3D model and the passage that describes it.</p>
+            <ul><li>Readable article sections and figure captions</li><li>Clickable structure references within the text</li><li>Real 3D models paired with the authors’ passage</li><li>Shareable paper, passage, and structure views</li></ul>
+            <Link href="/tools/paper-structures" className={styles.primary}>Read A Paper <span aria-hidden="true">↗</span></Link>
+            <p className={styles.caption}>Research Papers · Deposited Coordinates · Credited Sources</p>
           </div>
         </article>
         <p className={styles.footerNote}>

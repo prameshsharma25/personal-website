@@ -7,22 +7,82 @@ import {
 import styles from '../styles/ResearchProjects.module.css';
 
 export type ProjectStructure = keyof typeof structures;
+export type MolecularStyleLayer = { selection: object; style: object };
+export type MolecularPreviewLabel = {
+  text: string;
+  selection: object;
+  style: object;
+};
+const NO_LAYERS: readonly MolecularStyleLayer[] = [];
+const NO_LABELS: readonly MolecularPreviewLabel[] = [];
+
+function applyStyles(
+  scene: MolecularViewer,
+  colors: string[],
+  chains: string[],
+  overlays: readonly MolecularStyleLayer[]
+) {
+  scene.setStyle({}, {});
+  chains.forEach((chain, i) =>
+    scene.setStyle(
+      { chain },
+      {
+        cartoon: {
+          color: colors[i % colors.length],
+          colorscheme:
+            colors[i % colors.length] === 'spectrum' ? 'roygb' : undefined,
+          thickness: 0.5,
+          arrows: true,
+        },
+      }
+    )
+  );
+  overlays.forEach(({ selection, style }) => scene.setStyle(selection, style));
+}
 
 /** A shaded, locally rendered poster is available before JS, WebGL, or PDB loading. */
 export default function ProjectMolecule({
   model,
   enabled,
   running,
+  layers = NO_LAYERS,
+  labels = NO_LABELS,
 }: {
   model: ProjectStructure;
   enabled: boolean;
   running: boolean;
+  layers?: readonly MolecularStyleLayer[];
+  labels?: readonly MolecularPreviewLabel[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<MolecularViewer | null>(null);
   const [state, setState] = useState<'poster' | 'loading' | 'ready'>('poster');
   const [motionAllowed, setMotionAllowed] = useState(false);
   const structure = structures[model];
+  const latestLayers = useRef(layers);
+  const latestLabels = useRef(labels);
+  const labelHandles = useRef<unknown[]>([]);
+  const chains = useRef<string[]>([]);
+
+  // Keep an in-flight model load in sync with callouts selected before it finishes.
+  useEffect(() => {
+    latestLayers.current = layers;
+    if (viewer.current && state === 'ready') {
+      applyStyles(viewer.current, structure.colors, chains.current, layers);
+      viewer.current.render();
+    }
+  }, [layers, structure, state]);
+
+  useEffect(() => {
+    latestLabels.current = labels;
+    if (viewer.current && state === 'ready') {
+      viewer.current.removeLabels(labelHandles.current);
+      labelHandles.current = labels.map(({ text, style, selection }) =>
+        viewer.current!.addLabel(text, { ...style }, selection, true)
+      );
+      viewer.current.render();
+    }
+  }, [labels, state]);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,7 +129,7 @@ export default function ProjectMolecule({
         viewer.current = scene;
         scene.setProjection('orthographic');
         scene.addModel(pdb, 'pdb', { keepH: false });
-        const chains = [
+        chains.current = [
           ...new Set(
             pdb
               .split('\n')
@@ -77,17 +137,15 @@ export default function ProjectMolecule({
               .map((line) => line[21])
           ),
         ];
-        chains.forEach((chain, i) =>
-          scene?.setStyle(
-            { chain },
-            {
-              cartoon: {
-                color: structure.colors[i % structure.colors.length],
-                thickness: 0.5,
-                arrows: true,
-              },
-            }
-          )
+        applyStyles(
+          scene,
+          structure.colors,
+          chains.current,
+          latestLayers.current
+        );
+        labelHandles.current = latestLabels.current.map(
+          ({ text, style, selection }) =>
+            scene!.addLabel(text, { ...style }, selection, true)
         );
         scene.zoomTo();
         scene.rotate(structure.rotateY, 'y');
@@ -114,6 +172,8 @@ export default function ProjectMolecule({
       resize?.disconnect();
       element.removeEventListener('webglcontextlost', lost, true);
       scene?.spin(false);
+      scene?.removeLabels(labelHandles.current);
+      labelHandles.current = [];
       scene?.destroy();
       viewer.current = null;
       element.replaceChildren();
@@ -133,7 +193,7 @@ export default function ProjectMolecule({
       data-spinning={spinning}
       aria-hidden="true"
     >
-      {/* The parent SVG provides the accessible name and molecular provenance. */}
+      {/* The parent provides the accessible name and molecular provenance. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={structure.poster}

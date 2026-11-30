@@ -1,0 +1,17 @@
+RfaH / PDB 2OUG / Chain A
+Source: https://files.rcsb.org/download/2OUG.pdb
+Archive record: https://www.rcsb.org/structure/2OUG
+PDB DOI: https://doi.org/10.2210/pdb2OUG/pdb
+Retrieved: 2026-11-29
+Original file SHA256: 5eda0c0343c0a36c127c3d868b6ff45f1d3a99ad15c1d3294f90d1bc9a3f31b8
+
+Method: X-ray diffraction, 2.10 angstrom resolution.
+Selected observed ATOM records from chain A, with blank or A alternate locations.
+Coordinates and residue numbers are unchanged. Waters, other chains, and
+nonprotein records are excluded. Missing residues are not reconstructed.
+1126 atoms; 141 observed residues.
+
+Primary citation: Belogurov et al. (2007), Molecular Cell 26:117-129.
+DOI: 10.1016/j.molcel.2007.02.021
+
+The WebP poster is rendered from these coordinates with the site's 3Dmol renderer.

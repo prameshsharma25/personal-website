@@ -1,0 +1,316 @@
+INTERACTIVE PUBLICATION VIEWER
+
+Route: /tools/paper-structures
+No new environment variables, API keys, database, model service, or GPU required.
+Install dependencies after pulling this change (npm ci). The server uses
+@xmldom/xmldom to read article XML; it is not sent to the browser bundle.
+
+READING EXPERIENCE
+
+Publication text is the main workspace. Article sections, paragraphs, figures,
+and their captions appear beside a dedicated 3D reading companion. Verified PDB references
+within the text are buttons. Selecting one loads deposited coordinates and quotes
+that exact passage, with links to the original passage and the RCSB record.
+Only the selected inline reference is marked active. Selecting a structure from
+text or the structure index scrolls to its exact mention, including within long
+paragraphs. Find In Paper beside the structure title and Return To Passage beneath
+the quote return to that mention. Previous/next controls move between references.
+On mobile the selected mention is positioned above the companion panel. Reduced
+motion uses an immediate scroll. Records with no mention in the available text
+show an explicit message instead of inventing a passage. Shared structure links
+without a passage select the first available mention.
+
+Desktop uses a sticky side panel. Mobile opens a dismissible bottom panel and
+moves the selected passage above it. Readers can enlarge text, jump between
+sections, rotate/zoom the model, switch ribbons/atoms, reset the camera, or copy
+a link that reopens the paper with a selected structure and passage. Rotation is
+optional, pauses in a hidden tab, and respects reduced motion.
+
+The reading companion automatically retrieves UniProt and InterPro annotations
+for archive-linked protein chains through the existing protein annotation API.
+The Annotations tab opens a compact feature list; readers can select a chain or
+reference, filter feature types, inspect evidence, and highlight one feature at a
+time in gold. Clicking a feature returns the companion panel to the model without
+resetting its camera. Moving to another passage about the same structure retains
+its feature selection and camera. Changing chain, reference, feature filter, or structure
+clears the old highlight. The complete protein annotator workspace is not embedded.
+
+The quoted paper passage and reference database annotations are explicitly
+separate. Features are not inferred from prose and are not attributed to the
+paper without evidence. A reference feature can describe another conformation;
+highlighting places its residues, not a new assignment of secondary structure
+in the displayed model. This viewer does not reproduce the authors' analysis,
+generate scientific interpretations, or predict structures.
+
+ANNOTATION MAPPING
+
+Chain references come from exact author-chain associations in the RCSB metadata.
+No accession is guessed from a title, filename, or structural similarity. Multiple
+references on a chain have a selector. Missing references have an explicit state.
+
+Mapping first uses the deposited complete polymer sequence when a consistent
+mmCIF pdbx_poly_seq_scheme is available, including unobserved residues. Every
+observed residue must match that scheme's coordinate numbering, insertion code,
+and amino acid. The full polymer is aligned to the UniProt sequence, then positions
+are projected back to observed residues. Missing, inconsistent, incomplete, or
+unsupported scheme metadata falls back to aligning the observed sequence.
+
+The existing annotation mapping policy requires at least 90% sequence identity
+and coverage and a unique placement. Ambiguous or weak mappings keep the reference
+source available but do not place its features on the structure. Only observed
+residues are highlighted; disulfide bonds select endpoints, not their interiors.
+Original author residue numbers are never treated as viewer array indices.
+Each new 3D scene receives its chain colors and current representation before its
+first rendered frame. Returning to a cached structure does not depend on React
+committing a separate loading state. Same-structure passage navigation continues
+to preserve the camera and selected annotation.
+
+The panel reports observed-chain identity/coverage and marks unreviewed references,
+source uncertainty, unavailable/partial providers, and empty feature results.
+UniProt references and complete polymer sequences are limited to 2,000 residues.
+
+Reference fetches are cancelled on chain/structure changes and closing the panel.
+Late responses are ignored. Failures have retry controls and never block the paper
+or the 3D model. Partially available providers retain their successful features.
+No additional credentials, services, dependencies, or environment variables are needed.
+
+PAPER INPUTS AND DISCOVERY
+
+1. Accept a DOI, PubMed ID, PMCID, or a supported paper link. PMC (including legacy
+   NCBI and PDF URLs), PubMed, and Europe PMC links resolve their record IDs.
+   Supported article paths for Nature, Science, PNAS, Wiley, Springer, PLOS, ACS,
+   ASM, Taylor & Francis, Royal Society, eLife, bioRxiv, and medRxiv resolve DOIs
+   locally. Tracking parameters and fragments are ignored. Preprint version/view
+   suffixes resolve the registered DOI, not a particular version or later paper.
+   Arbitrary/shortened URLs and opaque publisher paths such as ScienceDirect PII
+   need a DOI or repository ID. A PDF URL identifies a paper; PDF text is not read.
+2. Resolve exact metadata through Europe PMC, with Crossref fallback for DOIs.
+3. Search RCSB primary citations. Read accessible open access JATS article XML
+   from Europe PMC, preserving prose order and separating nested figure captions.
+4. Find explicit PDB links, PDB DOIs, and explicitly labeled PDB identifiers outside
+   the bibliography. Verify those records against RCSB. Repeated occurrences of
+   verified identifiers then become clickable throughout the reading text.
+5. Keep archive linkage separate from scientific claims. A mentioned record is
+   not automatically a new deposit. Conflicting printed IDs beside canonical PDB
+   DOIs stay unlinked with an explanatory note; the words are not silently changed.
+
+TEXT AVAILABILITY AND LIMITS
+
+Full text requires accessible open access XML from Europe PMC. Otherwise, the
+viewer clearly shows an abstract or unavailable-text notice and links to the
+original publication. Accepting a paper link does not guarantee full text or any
+associated structures. There is no paywall bypass, PDF upload, or PDF extraction.
+
+The reading layout preserves prose and shows available publication figures with
+their captions. Enlarge Figure opens a keyboard accessible dialog with Fit Figure
+and Zoom In controls; zoomed images scroll without cropping. Escape or Close
+returns focus to the figure. Caption PDB references still open the 3D companion.
+Images load lazily from the PMC image CDN, with published dimensions when present.
+
+JATS figure graphics are matched to exact image filenames on the canonical PMC
+article page. Extensionless names require a unique matching image. Different
+renditions of one image are not duplicated; separate figure panels stay separate.
+Only HTTPS raster images from the same article's PMC CDN directory are accepted.
+No arbitrary publisher image URLs, embedded HTML, SVG, remote file proxy, or guessed
+image paths are used. The bounded 2 MiB PMC page lookup runs alongside archive
+metadata retrieval and has a 10 second timeout. Image lookup or download failures
+keep the caption and original figure link available. Abstract-only papers do not
+invent figures. Article end figures are included, with a maximum of 16 image
+panels per figure; any omitted panels are explicitly linked back to the source.
+
+Equations, bibliography, supplementary material, and unsupported layouts remain
+in the original source.
+Superscripts and subscripts use explicit ^(...) and _(...) notation so that
+scientific quantities are not silently joined into different numbers. Table text
+is simplified; the original publication remains the authoritative table layout.
+Publication licensing and source links are retained when provided by the archive.
+
+The reader caps article XML at 4 MiB, text at 250,000 characters, blocks at 600,
+and each block at 16,000 characters. Any skipped content due to those limits is
+announced. Structure discovery caps at 60 records and is labeled when truncated.
+The reader does not promise exhaustive identification of every protein name or
+unlabeled identifier in a paper. Text mentions must map to a verified PDB record.
+
+Coordinate files are limited to 5 MB. The protein parser permits up to 2,000
+residues per chain, 30,000 protein atoms, and 16 chains in the first model.
+mmCIF coordinate and polymer tables are consumed incrementally, one row at a
+time, instead of retaining every token in an NMR ensemble. Later models are not
+merged into the displayed structure. Loop headers are bounded to 512 columns;
+malformed coordinate rows and multiple atom tables still produce explicit errors.
+Missing or incomplete polymer metadata falls back to observed sequence mapping.
+The viewer displays protein coordinates, not every ligand/nucleic acid in an
+entry, and does not generate biological assemblies. Large entries remain linked
+to their RCSB records. Up to four parsed structures are cached in the open reader.
+
+FAILURE AND DATA HANDLING
+
+A failed or cancelled new paper search leaves the current paper open. A failed
+structure load never displays the previous protein under the new caption.
+Requests are cancelled when replaced or closed, and stale responses are ignored.
+Structure failures have a retry control. Rendering failures leave the paper and
+source links available. Invalid shared passage/model pairings do not load an
+unrelated structure. Shared links preserve a paper, structure and passage only;
+no camera state or personal notes are persisted.
+
+Publication markup is parsed on the server and returned as plain text with
+validated reference offsets. Publisher HTML is never injected. Scripts, embeds,
+external entity declarations, oversized documents, excessive nesting, and
+malformed XML are excluded or rejected. Fixed public provider hosts, bounded
+response sizes, timeouts and no-followed-redirect requests remain in place.
+
+Complete discoveries share a bounded one-hour in-process cache and concurrent
+lookups are coalesced. Partial provider results are labeled and not cached as a
+successful discovery. The API has a 60 second duration setting; external providers
+may take tens of seconds or be unavailable. No private account connection is used.
+
+Refresh Paper bypasses both the discovery cache and HTTP caching. Concurrent
+refreshes share their fresh request, and an older lookup cannot replace its result.
+Reading links and refreshes preserve the full-text PMCID when available, followed
+by PMID and DOI. When a DOI record has no PMCID, the official PMC identifier
+converter can locate an archive counterpart. Both its mapping and the retrieved
+archive record must match the exact DOI; unavailable or mismatched records are
+never substituted. A converter failure leaves the discovery retryable.
+
+Refresh shows its loading state, a cancel control and completion feedback. An
+error, cancellation or temporary loss of full text preserves the current reading
+view and structure. A successful refresh restores the selected structure and
+matching passage when they still exist, including when passage IDs have shifted.
+Removed structures are cleared rather than restored under an unrelated passage.
+
+VALIDATION ON NOVEMBER 29, 2026
+
+Real archive checks:
+
+AlphaFold reveals but sometimes distorts an organizational principle of protein folding
+DOI: 10.64898/2025.12.30.697132; PMID 41509248; PMCID PMC12776252.
+The DOI search returned an abstract-only preprint record without its PMCID. Exact
+PMC identifier conversion recovered the full-text record. A real Chrome check
+loaded 68 reading blocks and 4 verified structures through the DOI, then refreshed
+using PMC12776252. Both responses contained full text; refresh returned no-store.
+Regression checks cover cache bypass, concurrent requests, archive identity,
+failure recovery, cancellation, abstract feedback and passage restoration.
+
+Dr. Lauren Porter's lab, Nature Communications 2023
+Identification of a covert evolutionary pathway between two protein folds
+DOI: 10.1038/s41467-023-38519-0
+137 reading blocks, 6 figures with images and captions, 19 clickable references.
+Verified records: 1H0M, 4HF1, 4KFC, 5SXO.
+The source prints 5XSO beside a canonical DOI for 5SXO. That conflict is flagged;
+the printed identifier stays unchanged and unlinked.
+
+Dr. Lauren Porter's lab, CAAT, Nature Communications 2025
+Large-scale predictions of alternative protein conformations by AlphaFold2-based
+sequence association
+DOI: 10.1038/s41467-025-60759-5
+90 reading blocks, 7 figures with images and captions, 31 clickable references.
+16 verified records: 1GJS, 1J9O, 1QB3, 1REP, 2FS1, 2JP1, 2MH8, 2MVX, 2P3V,
+2Z9O, 4JPH, 4TSY, 5F3K, 5F5R, 6RHY, 8E6Y.
+
+AlphaFold2 fails to predict protein fold switching
+PMC9134877; DOI 10.1002/pro.4353; PMID 35634782.
+Europe PMC marks this record as not open access. The reader shows its available
+abstract and a link to the original paper, with no invented structure references.
+
+Figure checks additionally covered PMC4383902, which uses extensionless JATS
+graphic references: all 3 images resolved. All 16 images across the three full
+text papers downloaded successfully from the PMC CDN. Figure browser checks cover
+inline images, caption references, enlargement, zoom, Escape, focus restoration,
+missing images, and mobile sizing above the open structure companion.
+
+These are live observations, not guarantees of future provider availability.
+Downloaded paper XML and browser screenshots used for checks are not committed.
+
+Annotation check on the deposited RfaH 2OUG structure:
+RCSB links author chains A, B, C, D to UniProt P0AFW0. The downloaded reference
+contained 25 features from UniProt/InterPro; 22 overlapped each chain's 141 observed
+residues. Complete-polymer mapping resolved observed-sequence gap ambiguity, with
+100% identity and observed-chain coverage. A live browser check of the 2012
+RfaH publication loaded 2LCL and 13 mapped features without page errors.
+The 20-model 2JP1 ensemble (3,485,486 bytes) now loads both first-model chains,
+60 residues per chain and 930 non-hydrogen protein atoms, without hitting the old
+650,000-token allocation limit. Both chains retain complete-polymer mappings.
+Live parser checks also passed for 1J9O, 2LCL and 2OUG. The exact 2JP1 reference
+from the CAAT paper opened through the live coordinate API and rendered in Chrome
+without page errors. Deterministic fixtures reproduce the former token-limit
+failure, test metadata after the atom table, preserve coordinate limits, and
+exercise both the publication reader and direct annotator uploads.
+
+A second regression reproduces the blank-canvas issue when switching back to
+cached coordinates: before the fix the scene reported ready without its ribbon
+styles. Browser tests now inspect actual atom styles and screenshot pixels for
+both ribbons and atoms, including WebGL retry. Live checks repeatedly switched
+between 1REP (1,780 displayed atoms) and 2JP1 (930 displayed atoms).
+
+Browser tests also use archived
+lysozyme 1LYZ/P00698 data to verify residue 35 maps to UniProt position 53.
+
+PROTEIN NAMES IN THE READER
+
+Purple shortcuts for likely protein symbols (such as KaiB, XCL1 and RfaH) open
+an explicit search chooser. These are conservative text-pattern shortcuts, not
+resolved biological identities or an exhaustive protein name detector. PDB links
+retain their existing behavior. Find A Protein accepts other names, genes and
+UniProt accessions, with an optional organism filter.
+
+/api/paper-proteins searches RCSB experimental protein entities by molecule name
+or gene, or by UniProt accession. Each result carries its matching entity's
+organism, author chains, accession, reported mutations, method and entry title.
+No species, mutant or conformation is inferred from a name. Missing mutation
+metadata is not called wild type. Current archive organism names can differ from
+older names used by the publication. Results can include complexes; the model
+shows the deposited first model and the result identifies the matching chains.
+
+Results are paginated in groups of 20. Within a page, structures already linked
+by the paper are shown first. Related archive matches are explicitly separate
+from verified paper references. Choosing one preserves the originating passage
+and the exact clicked name, supports Find In Paper, and reuses the 3D viewer and
+reference annotations. Related matches are not added to the paper's reference
+index or serialized as a falsely verified PDB passage link.
+
+Lookups run only when requested. Successful responses have a bounded 64-entry,
+15-minute memory cache and duplicate in-flight lookups are shared. Provider
+requests have time and response-size limits; partial metadata and failures stay
+retryable. Client requests are cancelled on closing or starting another search,
+and late responses cannot overwrite current results. No new credentials or
+environment variables are needed. This feature does not generate predictions.
+
+Validation includes 13 new unit cases for names, identifier overlaps, query
+bounds, entity provenance, mutation fields, provider failures, caching and API
+input handling. Seven browser cases cover candidate selection, context, keyboard
+focus, organism filtering, pagination, late requests, retry and mobile layout.
+The full unit suite passed 234 tests with two existing credential-dependent Redis
+checks skipped; all 39 publication/preview browser tests passed. Live searches
+returned KaiB, RfaH, XCL1 and Q79PF5 matches, including an organism-filtered KaiB
+query. A real 5JYT model rendered from the live name-search and coordinate APIs
+in Chrome without page errors. Name shortcuts were tested using the supplied
+KaiB/XCL1/RfaH passage context; they are not based on a curated term list.
+
+REPEAT THE CHECKS
+
+npm test
+npm run typecheck
+npm run build
+TEST_BASE_URL=http://127.0.0.1:3883 npm run test:browser -- tests/browser/paper-structures.spec.ts tests/browser/paper-structure-preview.spec.ts
+node --import tsx scripts/check-paper-structures.ts
+
+The final command makes public API requests and is separate from deterministic
+CI. Optional paper identifiers replace its default set. Reader units cover JATS
+text/caption order, provenanced references, mismatched identifiers, scientific
+notation, malformed/entity input, size limits, and abstract fallback. Browser
+checks cover inline model loading, exact context, shared links, stale requests,
+retry, mobile layout, keyboard controls, and unavailable text/rendering cases.
+Annotation units cover chain isolation, sequence offsets, missing residues,
+insertion codes, ambiguous/unrelated references, bond endpoints and invalid
+polymer metadata. Browser checks cover automatic loading, actual viewer styles,
+camera preservation, single selection, filters, chain/reference switching, stale
+responses, mismatched references, partial providers, retries and mobile controls.
+
+Provider documentation:
+https://europepmc.org/RestfulWebService
+https://pmc.ncbi.nlm.nih.gov/tools/id-converter-api/
+https://data.rcsb.org/
+https://search.rcsb.org/
+https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+
+Polymer sequence scheme dictionary:
+https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Categories/pdbx_poly_seq_scheme.html

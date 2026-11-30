@@ -1,5 +1,5 @@
 // Reproduce the checked-in posters from local PDB files; no AI-generated geometry.
-// node scripts/render-project-structures.mjs (requires Playwright Chromium or CHROME_PATH).
+// node scripts/render-project-structures.mjs [modelKey] (requires Playwright Chromium or CHROME_PATH).
 import { chromium } from '@playwright/test';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,6 +9,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const structures = JSON.parse(
   await readFile(path.join(root, 'data/project-structures.json'), 'utf8')
 );
+const selectedModel = process.argv[2];
+if (selectedModel && !structures[selectedModel])
+  throw new Error(`Unknown model: ${selectedModel}`);
+const models = selectedModel
+  ? [structures[selectedModel]]
+  : Object.values(structures);
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
 });
@@ -20,7 +26,7 @@ try {
   await page.addScriptTag({
     path: path.join(root, 'public/vendor/3dmol/3Dmol-3.0.0.min.js'),
   });
-  for (const structure of Object.values(structures)) {
+  for (const structure of models) {
     const pdb = await readFile(
       path.join(root, 'public', structure.file),
       'utf8'
@@ -52,6 +58,10 @@ try {
             {
               cartoon: {
                 color: structure.colors[i % structure.colors.length],
+                colorscheme:
+                  structure.colors[i % structure.colors.length] === 'spectrum'
+                    ? 'roygb'
+                    : undefined,
                 thickness: 0.5,
                 arrows: true,
               },

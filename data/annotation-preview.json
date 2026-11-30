@@ -1,0 +1,48 @@
+{
+  "pdb": "1LYZ",
+  "chain": "A",
+  "accession": "P00698",
+  "referenceVersion": "253",
+  "referenceFile": "/tools/protein-annotations/P00698.json",
+  "structureSource": "https://www.rcsb.org/structure/1LYZ",
+  "annotationSource": "https://www.uniprot.org/uniprotkb/P00698/entry",
+  "mapping": "1LYZ chain A residues 1 to 129 correspond to UniProt P00698 residues 19 to 147, confirmed by DBREF and exact sequence alignment.",
+  "features": [
+    {
+      "id": "active",
+      "label": "Active Site",
+      "title": "The Catalytic Pair",
+      "description": "Glu35 and Asp52 are annotated active site residues. Their side chains are highlighted in gold within the protein fold.",
+      "color": "#ffd07b",
+      "category": "Active site",
+      "residues": [35, 52],
+      "referencePositions": [53, 70],
+      "names": ["Glu35", "Asp52"],
+      "referenceIds": ["uniprot:3", "uniprot:4"]
+    },
+    {
+      "id": "binding",
+      "label": "Binding Site",
+      "title": "A Substrate Contact",
+      "description": "Asp101 is annotated as a residue involved in substrate binding. Its side chain is highlighted in teal.",
+      "color": "#75e5ce",
+      "category": "Binding site",
+      "residues": [101],
+      "referencePositions": [119],
+      "names": ["Asp101"],
+      "referenceIds": ["uniprot:5"]
+    },
+    {
+      "id": "disulfide",
+      "label": "Disulfide Bond",
+      "title": "A Covalent Connection",
+      "description": "Cys6 and Cys127 form one of lysozyme’s four disulfide bonds, connecting distant parts of its sequence. Both cysteines are highlighted in violet.",
+      "color": "#c5afff",
+      "category": "Disulfide bond",
+      "residues": [6, 127],
+      "referencePositions": [24, 145],
+      "names": ["Cys6", "Cys127"],
+      "referenceIds": ["uniprot:6"]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+Local Paper To Structure Mapping Benchmark
+November 29, 2026
+
+Question
+Can a browser-local language model extract protein sites from paper passages
+quickly and reliably enough to propose structural highlights?
+
+Test machine
+Apple M2 MacBook Air, 16 GiB RAM, 8 CPU cores and 10 GPU cores.
+Chrome 157 in headless mode. WebGPU reported the actual Apple Metal adapter,
+not a software renderer. The CPU path used four WASM threads in a dedicated
+worker. The structure renderer was not running during timing measurements.
+GPU ran before CPU; power and thermal state were not controlled or measured.
+
+Final configuration
+WebLLM 0.2.89 with MLC Qwen2.5-Instruct q4f16_1 on WebGPU.
+Transformers.js 4.3.2 with ONNX Qwen2.5-Instruct q4 on CPU/WASM.
+StructuredOutputProcessor 4.3.2 on the CPU path; WebLLM JSON schema constraints
+on the GPU path. Model revisions, prompts, schema and raw responses are in
+the accompanying JSON files. No paid API or remote inference was used.
+
+Method
+Twelve diagnostic passages, each run twice in reversed order on round two.
+Eight authored controls and four real excerpts from two papers involving
+Dr. Lauren Porter. One warmup generation per runtime is excluded from the
+reported latency. Prompts were refined after initial failures, so this is
+an exploratory comparison on a reused set, not held-out scientific validation.
+The exact-match score requires the expected protein/site set and verbatim
+supporting evidence. Repeating the same passage is not an independent example.
+
+Measured results
+Runtime / Model | Median Generation | First Text | Strict Accepted Extractions (trials)
+webllm-gpu / 0.5B | 0.77 s | 0.18 s | 10/24
+onnx-cpu / 0.5B | 15.45 s | 2.54 s | 4/24
+webllm-gpu / 1.5B | 0.76 s | 0.55 s | 10/24
+
+The 1.5B model returned an empty list in 16/24 trials, so its median latency
+mostly reflects short empty answers. It passed all 8 negative-control trials
+but only 2/16 positive-site trials. The 0.5B GPU model passed 10/16 positive
+trials and 0/8 negative trials; CPU passed 4/16 positive and 0/8 negative.
+Matching overall pass counts therefore conceal different failure patterns.
+
+Loading and memory
+webllm-gpu / 0.5B: first load 9.82 s; cached new-worker load 0.57 s.
+  Peak sampled Chrome process-tree RSS: 1.82 GiB.
+  Largest observed main-thread timer delay: 1.15 ms.
+onnx-cpu / 0.5B: first load 378.61 s; cached new-worker load 18.10 s.
+  Peak sampled Chrome process-tree RSS: 4.15 GiB.
+  Largest observed main-thread timer delay: 10.07 ms.
+webllm-gpu / 1.5B: first load 17.63 s; cached new-worker load 1.18 s.
+  Peak sampled Chrome process-tree RSS: 2.53 GiB.
+  Largest observed main-thread timer delay: 2.27 ms.
+First load includes network transfers and runtime initialization. The slow
+CPU download is not included in generation latency. Cache reload includes
+model deserialization and session initialization, not just reading files.
+RSS includes browser overhead and may double-count shared memory. It does
+not measure GPU memory. The page-level network log excludes worker traffic;
+it must not be interpreted as total download size or bandwidth.
+
+Accuracy by passage type
+webllm-gpu / 0.5B:
+  synthetic: 8/16 exact trials.
+  paper: 2/8 exact trials.
+  JSON: 24/24; schema: 24/24; usable site syntax: 14/24.
+  Unsupported quoted evidence: 10 mentions among parseable responses.
+onnx-cpu / 0.5B:
+  synthetic: 4/16 exact trials.
+  paper: 0/8 exact trials.
+  JSON: 24/24; schema: 24/24; usable site syntax: 10/24.
+  Unsupported quoted evidence: 10 mentions among parseable responses.
+webllm-gpu / 1.5B:
+  synthetic: 8/16 exact trials.
+  paper: 2/8 exact trials.
+  JSON: 24/24; schema: 24/24; usable site syntax: 20/24.
+  Unsupported quoted evidence: 2 mentions among parseable responses.
+
+Limits and failures
+The 1.5B CPU model could not initialize. Transformers.js 3.8.1 surfaced a
+numeric exception; retesting on 4.3.2 reported std::bad_alloc while creating
+the ONNX session. This is a failure of this tested browser/model/runtime
+configuration, not proof that every 1.5B CPU implementation is impossible.
+See structured-load-check-1.5b.json for the explicit allocation error.
+
+The original prompt and unconstrained output failed all strict end-to-end
+cases on the smaller model. On the larger GPU model, many sites were sensible
+but evidence fields were omitted or explanatory prose broke the format.
+Schema constraints removed that formatting obstacle; they do not guarantee
+correct protein identity, residue interpretation or faithful quotations.
+These strict checks also reject capitalization changes in quotations and
+unrecognized site syntax. A failed trial does not always mean the protein
+or residue was biologically wrong; consult its raw output and error.
+Examples of substantive errors include confusing amino-acid counts with
+residue positions, misassigning sites between proteins and inventing supporting text.
+
+The GPU and CPU representations are different quantizations and execution
+engines. Any timing ratio is an application comparison, not an isolated
+hardware speedup. The optional ONNX WebGPU control is implemented but was
+not included in these measurements. This test does not establish mobile
+compatibility, long-document performance, or accuracy across scientific fields.
+
+Recommendation
+Keep this as an explicit, local experiment. GPU inference is the more
+responsive path on this Mac; CPU can run the smaller model but is slower.
+Neither format constraints nor an exact quote establish a biological claim.
+Do not enable automatic scientific highlights in the production reader based
+on these results alone. A production implementation needs broader held-out
+paper tests, verified protein identity and reference numbering, and visible
+review of each proposed passage-to-residue link.
+
+Prototype behavior
+Choose CPU or GPU, load a model, and extract sites from a short passage.
+Supported evidence exposes an action to check against actual RfaH 2OUG chain A
+coordinates. The demo uses this structure's exact author residue numbers.
+It reports missing coordinates and rejects another protein, ambiguous mapping,
+unmatched residue identity and named domains without verified boundaries.
+Highlighting locates a site and does not assert its functional role.
+The public website does not import the experiment or download its models.
+
+Reproduction
+See README.txt for install, preview and benchmark commands. The results JSON
+files retain raw outputs and individual timings. cases.json records source
+DOIs, attribution and expected labels. The final source includes the revised
+prompt and schema; baseline records retain their original prompts and versions.
+
+Verification
+Nine unit checks and six browser interaction checks passed. Browser checks
+use controlled model responses and real 2OUG rendering; they are separate
+from the real-model inference benchmarks. Website TypeScript checking passed.
