@@ -1,0 +1,66 @@
+.popup {
+  position: fixed;
+  z-index: 150;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem;
+  border: 1px solid #91daca;
+  border-radius: 16px;
+  background: #0b1d2c;
+  color: #e3edfc;
+  box-shadow: 0 16px 50px #0009;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.heading strong {
+  color: #a6eedc;
+  font-size: 1.1rem;
+}
+.heading span,
+.label {
+  font-size: 0.72rem;
+  color: #b7cadf;
+}
+.title {
+  margin: 0.55rem 0 0.9rem;
+  font-weight: 600;
+}
+.popup blockquote {
+  margin: 0.5rem 0 1rem;
+  padding-left: 0.8rem;
+  border-left: 2px solid #c4afff;
+}
+.inspect {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #96e1cf;
+  border-radius: 10px;
+  background: #a5ead7;
+  color: #092520;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.inspect:hover {
+  background: #c1f8e8;
+}
+.hint {
+  margin-top: 0.65rem;
+  font-size: 0.72rem;
+  color: #b7cadf;
+}

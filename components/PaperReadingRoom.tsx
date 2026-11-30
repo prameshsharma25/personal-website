@@ -1,3 +1,7 @@
+import PaperStructureReference from './PaperStructureReference';
+import PaperStructureChanges, {
+  type InvestigationSite,
+} from './PaperStructureChanges';
 import PaperFigure from './PaperFigure';
 import PaperProteinSearch from './PaperProteinSearch';
 import { proteinNameSpans } from '../lib/paper-protein-search';
@@ -54,14 +58,33 @@ export default function PaperReadingRoom({
     'ai' | 'reference' | null
   >(null);
   const tabsId = useId();
-  const [detailsTab, setDetailsTab] = useState<'annotations' | 'insights'>(
+  const [detailsTab, setDetailsTab] = useState<'annotations' | 'investigate'>(
     'annotations'
   );
+  const [sitesOpen, setSitesOpen] = useState(true);
+  const [comparisonView, setComparisonView] = useState<{
+    key: string;
+    ready: boolean;
+  } | null>(null);
+  const investigationPanel = useRef<HTMLDivElement>(null);
+  const [viewerHost, setViewerHost] = useState<HTMLDivElement | null>(null);
+  const pendingInspection = useRef<Selection | null>(null);
   const [insightsActivity, setInsightsActivity] = useState<{
     key: string;
     state: InsightActivity;
   } | null>(null);
-  const insightsKey = `${selected?.id || ''}:${selected?.blockId || ''}:${selected?.start ?? ''}`;
+  const [selectedText, setSelectedText] = useState<{
+    block: PaperBlock;
+    excerpt: string;
+    version: number;
+  } | null>(null);
+  const [textToAnalyze, setTextToAnalyze] = useState<typeof selectedText>(null);
+  const [investigation, setInvestigation] = useState<{
+    source: string;
+    version: number;
+    site: InvestigationSite;
+  } | null>(null);
+  const insightsKey = `${selected?.id || ''}:${selected?.blockId || ''}:${selected?.start ?? ''}:${textToAnalyze?.version || 0}`;
   const activity =
     insightsActivity?.key === insightsKey ? insightsActivity.state : 'idle';
   const activityText = {
@@ -72,10 +95,13 @@ export default function PaperReadingRoom({
     cached: 'Cached',
     error: 'Needs Review',
   }[activity];
-  const selectTab = (tab: 'annotations' | 'insights') => {
+  const selectTab = (tab: 'annotations' | 'investigate') => {
     setDetailsTab(tab);
     setHighlighted([]);
     setHighlightOwner(null);
+    requestAnimationFrame(() =>
+      panel.current?.scrollTo({ top: 0, behavior: 'instant' })
+    );
   };
   const panel = useRef<HTMLElement>(null);
   const scrollFrame = useRef<number | null>(null);
@@ -107,6 +133,21 @@ export default function PaperReadingRoom({
         ? Math.max(0, mark.offsetTop - box.clientHeight / 2)
         : 0;
   }, [selected, loaded]);
+  useEffect(() => {
+    const pending = pendingInspection.current;
+    if (
+      !pending ||
+      loaded?.id !== pending.id ||
+      selected?.id !== pending.id ||
+      selected?.blockId !== pending.blockId ||
+      selected?.start !== pending.start ||
+      detailsTab !== 'investigate'
+    )
+      return;
+    pendingInspection.current = null;
+    investigationPanel.current?.focus({ preventScroll: true });
+    panel.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [loaded, selected, detailsTab]);
   const current = references.findIndex(
     (r) =>
       r.block.id === selected?.blockId && r.mention.start === selected?.start
@@ -115,6 +156,31 @@ export default function PaperReadingRoom({
     related?.id === selected?.id
       ? related
       : data.structures.find((s) => s.id === selected?.id);
+  function capturePassageSelection() {
+    const selection = window.getSelection();
+    const text = selection?.toString().trim() || '';
+    const element = (node: Node | null | undefined) =>
+      node instanceof Element ? node : node?.parentElement;
+    const start = element(selection?.anchorNode)?.closest('[data-passage]');
+    const end = element(selection?.focusNode)?.closest('[data-passage]');
+    const block = blocks.find(
+      (b) => b.id === start?.getAttribute('data-passage')
+    );
+    if (
+      !text ||
+      text.length > 3000 ||
+      start !== end ||
+      !block?.text.includes(text)
+    ) {
+      setSelectedText(null);
+      return;
+    }
+    setSelectedText((old) => ({
+      block,
+      excerpt: text,
+      version: (old?.version || 0) + 1,
+    }));
+  }
   const nameSpans = useMemo(
     () => new Map(blocks.map((block) => [block.id, proteinNameSpans(block)])),
     [blocks]
@@ -147,7 +213,10 @@ export default function PaperReadingRoom({
       setHighlighted([]);
       setHighlightOwner(null);
     }
+    setSelectedText(null);
+    setTextToAnalyze(null);
     setRelated(discovered?.structure || null);
+    pendingInspection.current = null;
     const generation = ++request.current;
     abort.current?.abort();
     const controller = new AbortController();
@@ -242,6 +311,7 @@ export default function PaperReadingRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const close = () => {
+    pendingInspection.current = null;
     ++request.current;
     abort.current?.abort();
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
@@ -305,32 +375,48 @@ export default function PaperReadingRoom({
     for (const mention of mentions) {
       output.push(block.text.slice(cursor, mention.start));
       output.push(
-        <button
-          key={mention.start}
-          data-mention-start={mention.start}
-          className={`${styles.reference} ${mention.name ? styles.proteinName : ''}`}
-          aria-label={
-            mention.name
-              ? `Find Structures For ${mention.name}`
-              : `View ${mention.id} In 3D`
-          }
-          aria-pressed={
-            selected?.blockId === block.id && selected?.start === mention.start
-          }
-          title={
-            mention.name
-              ? `Search PDB Structures For ${mention.name}`
-              : `Open PDB ${mention.id} With This Passage`
-          }
-          onClick={() =>
-            mention.name
-              ? setLookup({ query: mention.name, block, span: mention })
-              : void choose(mention.id, block, mention)
-          }
-        >
-          {block.text.slice(mention.start, mention.end)}
-          <sup aria-hidden="true">{mention.name ? '⌕' : '3D'}</sup>
-        </button>
+        mention.name ? (
+          <button
+            key={mention.start}
+            data-mention-start={mention.start}
+            className={`${styles.reference} ${styles.proteinName}`}
+            aria-label={`Find Structures For ${mention.name}`}
+            aria-pressed={
+              selected?.blockId === block.id &&
+              selected?.start === mention.start
+            }
+            title={`Search PDB Structures For ${mention.name}`}
+            onClick={() =>
+              setLookup({ query: mention.name!, block, span: mention })
+            }
+          >
+            {block.text.slice(mention.start, mention.end)}
+            <sup aria-hidden="true">⌕</sup>
+          </button>
+        ) : (
+          <PaperStructureReference
+            key={mention.start}
+            block={block}
+            mention={mention}
+            structure={data.structures.find((entry) => entry.id === mention.id)}
+            selected={
+              selected?.blockId === block.id &&
+              selected?.start === mention.start
+            }
+            onView={() => void choose(mention.id, block, mention)}
+            onInspect={() => {
+              selectTab('investigate');
+              setSitesOpen(true);
+              void choose(mention.id, block, mention);
+              pendingInspection.current = {
+                id: mention.id,
+                blockId: block.id,
+                start: mention.start,
+                end: mention.end,
+              };
+            }}
+          />
+        )
       );
       cursor = mention.end;
     }
@@ -467,6 +553,17 @@ export default function PaperReadingRoom({
           className={styles.articleBody}
           aria-label="Publication Text"
           data-size={textSize}
+          onPointerUp={(event) => {
+            if (
+              !(event.target as HTMLElement).closest(
+                'button,a,input,select,textarea'
+              )
+            )
+              capturePassageSelection();
+          }}
+          onKeyUp={(event) => {
+            if (event.key === 'Shift') capturePassageSelection();
+          }}
         >
           {!blocks.length && (
             <p>
@@ -503,6 +600,36 @@ export default function PaperReadingRoom({
                     </a>
                   )}
                 </>
+              )}
+              {selectedText?.block.id === block.id && (
+                <div
+                  className={styles.selectedPassageActions}
+                  role="region"
+                  aria-label="Selected Passage"
+                >
+                  <span>{selectedText.excerpt.length} Characters Selected</span>
+                  <button
+                    disabled={!loaded || loaded.id !== selected?.id}
+                    onClick={() => {
+                      setTextToAnalyze({
+                        ...selectedText,
+                        version: Date.now(),
+                      });
+                      setSitesOpen(true);
+                      selectTab('investigate');
+                      panel.current?.scrollTo({ top: 0, behavior: 'instant' });
+                      panel.current?.scrollIntoView({ block: 'nearest' });
+                    }}
+                  >
+                    Analyze Highlighted Passage
+                  </button>
+                  {(!loaded || loaded.id !== selected?.id) && (
+                    <span>
+                      Open a structure reference first, then highlight a passage
+                      to investigate it.
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -689,13 +816,18 @@ export default function PaperReadingRoom({
                   </button>
                 </div>
               )}
-              {loaded?.id === selected.id && (
-                <Molecule
-                  input={loaded.input}
-                  id={loaded.id}
-                  highlighted={highlighted}
-                />
-              )}
+              <div ref={setViewerHost} data-investigation-viewer />
+              {loaded?.id === selected.id &&
+                (detailsTab !== 'investigate' ||
+                  comparisonView?.key !== insightsKey ||
+                  !comparisonView.ready ||
+                  highlightOwner === 'ai') && (
+                  <Molecule
+                    input={loaded.input}
+                    id={loaded.id}
+                    highlighted={highlighted}
+                  />
+                )}
               {structure && loaded?.id === selected.id && (
                 <div className={styles.companionDetails}>
                   <div
@@ -710,14 +842,15 @@ export default function PaperReadingRoom({
                       )
                         return;
                       event.preventDefault();
+                      const tabs = ['annotations', 'investigate'] as const;
                       const next =
-                        event.key === 'Home'
-                          ? 'annotations'
-                          : event.key === 'End'
-                            ? 'insights'
-                            : detailsTab === 'annotations'
-                              ? 'insights'
-                              : 'annotations';
+                        tabs[
+                          event.key === 'Home'
+                            ? 0
+                            : event.key === 'End'
+                              ? 1
+                              : (tabs.indexOf(detailsTab) + 1) % 2
+                        ];
                       selectTab(next);
                       document.getElementById(`${tabsId}-${next}-tab`)?.focus();
                     }}
@@ -736,14 +869,15 @@ export default function PaperReadingRoom({
                     </button>
                     <button
                       role="tab"
-                      id={`${tabsId}-insights-tab`}
-                      aria-label="Experimental Insights"
-                      aria-controls={`${tabsId}-insights-panel`}
-                      aria-selected={detailsTab === 'insights'}
-                      tabIndex={detailsTab === 'insights' ? 0 : -1}
-                      onClick={() => selectTab('insights')}
+                      id={`${tabsId}-investigate-tab`}
+                      aria-label="Investigate"
+                      aria-controls={`${tabsId}-investigate-panel`}
+                      aria-selected={detailsTab === 'investigate'}
+                      tabIndex={detailsTab === 'investigate' ? 0 : -1}
+                      onClick={() => selectTab('investigate')}
                     >
-                      <span>Experimental Insights</span>
+                      <span>Investigate</span>
+                      <small>Reported Changes · Structure Comparison</small>
                       <small data-activity={activity}>
                         {['loading', 'analyzing'].includes(activity) && (
                           <span
@@ -763,7 +897,7 @@ export default function PaperReadingRoom({
                         : activity === 'ready'
                           ? 'Experimental Insights Are Ready.'
                           : activity === 'error'
-                            ? 'Experimental Insights Need Review. Open The Tab For Details.'
+                            ? 'Experimental Insights Need Review. Open Investigate For Details.'
                             : 'Insights use your device and start when a protein with a passage opens.'}
                   </p>
                   <div
@@ -801,48 +935,128 @@ export default function PaperReadingRoom({
                   </div>
                   <div
                     role="tabpanel"
-                    id={`${tabsId}-insights-panel`}
-                    aria-labelledby={`${tabsId}-insights-tab`}
+                    ref={investigationPanel}
+                    id={`${tabsId}-investigate-panel`}
+                    aria-labelledby={`${tabsId}-investigate-tab`}
                     className={styles.detailsPanel}
-                    hidden={detailsTab !== 'insights'}
+                    hidden={detailsTab !== 'investigate'}
                     tabIndex={0}
                   >
-                    <PaperLocalInsights
-                      key={`ai:${insightsKey}`}
-                      paperId={
-                        data.paper.doi ||
-                        data.paper.pmid ||
-                        data.paper.pmcid ||
-                        reading?.sourceUrl ||
-                        data.paper.title
-                      }
-                      onActivity={(state) =>
-                        setInsightsActivity({ key: insightsKey, state })
-                      }
-                      mentionStart={selectedMention?.start}
-                      input={loaded.input}
-                      structure={structure}
-                      blocks={blocks}
-                      initialBlock={selectedBlock}
-                      active={
-                        detailsTab === 'insights' && highlightOwner === 'ai'
-                      }
-                      onPassage={(block) => jump(block, undefined, true)}
-                      onHighlight={(residues) => {
-                        if (!residues.length && highlightOwner !== 'ai') return;
-                        setHighlighted(residues);
-                        setHighlightOwner(residues.length ? 'ai' : null);
-                        if (residues.length)
+                    <p className={styles.investigationIntro}>
+                      Read the change described in the paper, then inspect its
+                      structural context against an appropriate reference.
+                    </p>
+                    <details
+                      className={styles.siteSuggestions}
+                      open={sitesOpen}
+                      onToggle={(event) => {
+                        setSitesOpen(event.currentTarget.open);
+                        if (
+                          !event.currentTarget.open &&
+                          highlightOwner === 'ai'
+                        ) {
+                          setHighlighted([]);
+                          setHighlightOwner(null);
+                        }
+                      }}
+                    >
+                      <summary>
+                        Changes And Sites From This Passage{' '}
+                        <span>Experimental AI · {activityText}</span>
+                      </summary>
+                      <PaperLocalInsights
+                        key={`ai:${insightsKey}`}
+                        paperId={
+                          data.paper.doi ||
+                          data.paper.pmid ||
+                          data.paper.pmcid ||
+                          reading?.sourceUrl ||
+                          data.paper.title
+                        }
+                        onActivity={(state) =>
+                          setInsightsActivity({ key: insightsKey, state })
+                        }
+                        mentionStart={selectedMention?.start}
+                        input={loaded.input}
+                        structure={structure}
+                        blocks={blocks}
+                        initialBlock={textToAnalyze?.block || selectedBlock}
+                        initialExcerpt={textToAnalyze?.excerpt}
+                        onInvestigate={(site) => {
+                          setInvestigation((old) => ({
+                            source: insightsKey,
+                            version: (old?.version || 0) + 1,
+                            site,
+                          }));
+                          selectTab('investigate');
+                          setSitesOpen(false);
+                          requestAnimationFrame(() =>
+                            panel.current?.scrollTo({
+                              top: 0,
+                              behavior: 'instant',
+                            })
+                          );
+                        }}
+                        active={
+                          detailsTab === 'investigate' &&
+                          sitesOpen &&
+                          highlightOwner === 'ai'
+                        }
+                        onPassage={(block) => jump(block, undefined, true)}
+                        onHighlight={(residues) => {
+                          if (!residues.length && highlightOwner !== 'ai')
+                            return;
+                          setHighlighted(residues);
+                          setHighlightOwner(residues.length ? 'ai' : null);
+                          if (residues.length)
+                            panel.current?.scrollTo({
+                              top: 0,
+                              behavior: matchMedia(
+                                '(prefers-reduced-motion: reduce)'
+                              ).matches
+                                ? 'instant'
+                                : 'smooth',
+                            });
+                        }}
+                      />
+                    </details>
+                    <div className={styles.comparisonSection}>
+                      <PaperStructureChanges
+                        key={`${insightsKey}:${investigation?.source === insightsKey ? investigation.version : 0}`}
+                        input={loaded.input}
+                        structureId={loaded.id}
+                        data={data}
+                        block={textToAnalyze?.block || selectedBlock}
+                        seed={
+                          investigation?.source === insightsKey
+                            ? investigation.site
+                            : undefined
+                        }
+                        active={detailsTab === 'investigate'}
+                        viewerHost={viewerHost}
+                        showViewer={
+                          detailsTab === 'investigate' &&
+                          highlightOwner !== 'ai'
+                        }
+                        onFocusViewer={() =>
                           panel.current?.scrollTo({
                             top: 0,
-                            behavior: matchMedia(
-                              '(prefers-reduced-motion: reduce)'
-                            ).matches
-                              ? 'instant'
-                              : 'smooth',
-                          });
-                      }}
-                    />
+                            behavior: 'instant',
+                          })
+                        }
+                        onComparisonReady={(ready) => {
+                          setComparisonView({ key: insightsKey, ready });
+                          if (ready)
+                            requestAnimationFrame(() =>
+                              panel.current?.scrollTo({
+                                top: 0,
+                                behavior: 'instant',
+                              })
+                            );
+                        }}
+                        onPassage={(block) => jump(block, undefined, true)}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -854,7 +1068,7 @@ export default function PaperReadingRoom({
                 </p>
                 {selectedBlock ? (
                   <>
-                    <blockquote ref={quote}>
+                    <blockquote ref={quote} aria-label="Selected Paper Passage">
                       {selectedMention ? (
                         <>
                           {selectedBlock.text.slice(0, selectedMention.start)}

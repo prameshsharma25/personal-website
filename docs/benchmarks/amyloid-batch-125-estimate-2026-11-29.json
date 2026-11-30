@@ -1,0 +1,842 @@
+{
+  "date": "2026-11-29",
+  "status": "Estimate requested by user; long baseline stopped",
+  "hardware": {
+    "cpu": "Apple M2",
+    "logicalCores": 8,
+    "ramGiB": 16
+  },
+  "browser": "157.0.8103.79",
+  "dataset": {
+    "name": "2MXU mixed-method predictions",
+    "structures": 125,
+    "bytes": 29795320
+  },
+  "workers": {
+    "descriptor": 4,
+    "alignment": 4
+  },
+  "measured": {
+    "baseline_descriptor_seconds_approx": 743.7605,
+    "baseline_pre_alignment_seconds": 758.5045,
+    "alignment_jobs_finished": 2261,
+    "alignment_jobs_total": 15625,
+    "alignment_elapsed_seconds": 407.2622999999969,
+    "recent_alignment_jobs_per_second": 5.233929341527196
+  },
+  "estimated_alignment_seconds": 2960.602081255154,
+  "projections": {
+    "original": {
+      "estimated_descriptor_seconds": 743.7605,
+      "estimated_full_seconds_excluding_final_export": 3719.106581255154
+    },
+    "cpu-js": {
+      "estimated_descriptor_seconds": 263.57854748691193,
+      "estimated_full_seconds_excluding_final_export": 3238.924628742066
+    },
+    "gpu": {
+      "estimated_descriptor_seconds": 257.34357754786646,
+      "estimated_full_seconds_excluding_final_export": 3232.689658803021
+    }
+  },
+  "pilot": [
+    {
+      "mode": "gpu",
+      "elapsed_seconds": 26.8895,
+      "acceleration": [
+        {
+          "type": "benchmark-acceleration",
+          "backend": "gpu",
+          "gpu": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false
+          },
+          "gpu_setup_ms": 3.9000000059604645,
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "gpu",
+          "gpu": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false
+          },
+          "gpu_setup_ms": 3,
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "gpu",
+          "gpu": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false
+          },
+          "gpu_setup_ms": 2.4000000059604645,
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "gpu",
+          "gpu": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false
+          },
+          "gpu_setup_ms": 2.2999999970197678,
+          "jspi": true
+        }
+      ],
+      "descriptor_seconds": 11.24310000000894,
+      "alignment_seconds": 3.4573999999910594
+    },
+    {
+      "mode": "cpu-js",
+      "elapsed_seconds": 25.78809999999404,
+      "acceleration": [
+        {
+          "type": "benchmark-acceleration",
+          "backend": "cpu-js",
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "cpu-js",
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "cpu-js",
+          "jspi": true
+        },
+        {
+          "type": "benchmark-acceleration",
+          "backend": "cpu-js",
+          "jspi": true
+        }
+      ],
+      "descriptor_seconds": 11.5155,
+      "alignment_seconds": 3.4255999999940396
+    },
+    {
+      "mode": "original",
+      "elapsed_seconds": 46.79020000000298,
+      "acceleration": [],
+      "descriptor_seconds": 32.494200000002984,
+      "alignment_seconds": 3.4525
+    }
+  ],
+  "pilot_parity": {
+    "baseline_verified_files": 153,
+    "scientific_components": 144,
+    "comparisons": [
+      {
+        "candidate": "cpu-js.zip",
+        "verified_files": 153,
+        "changed_scientific_files": 0,
+        "changed_files": [],
+        "changed_energy_models": [],
+        "changed_file_types": {},
+        "structures_identical": true,
+        "group_results_identical": true,
+        "same_distance_matrices": true,
+        "same_cluster_reports": true,
+        "same_ranked_candidates": true
+      },
+      {
+        "candidate": "gpu.zip",
+        "verified_files": 153,
+        "changed_scientific_files": 11,
+        "changed_files": [
+          "group-001/scored_members.csv",
+          "model-002/model-002.atom_energy.csv",
+          "model-002/model-002.chain_energy.csv",
+          "model-002/model-002.energy.json",
+          "model-002/model-002.gates.json",
+          "model-002/model-002.residue_energy.csv",
+          "model-004/model-004.atom_energy.csv",
+          "model-004/model-004.chain_energy.csv",
+          "model-004/model-004.energy.json",
+          "model-004/model-004.gates.json",
+          "model-004/model-004.residue_energy.csv"
+        ],
+        "changed_energy_models": [
+          "model-002",
+          "model-004"
+        ],
+        "changed_file_types": {
+          "csv": 1,
+          "atom_energy.csv": 2,
+          "chain_energy.csv": 2,
+          "energy.json": 2,
+          "gates.json": 2,
+          "residue_energy.csv": 2
+        },
+        "structures_identical": true,
+        "group_results_identical": true,
+        "same_distance_matrices": true,
+        "same_cluster_reports": true,
+        "same_ranked_candidates": true
+      }
+    ]
+  },
+  "method": "All 125 original descriptor sets measured. Alignment time extrapolated from the observed throughput after 1000 comparisons. CPU-JS and GPU descriptor times extrapolated using five-structure pilot speed ratios with four workers. Unchanged alignment time applied to all modes. Final clustering/report ZIP time omitted from projection. No complete 125-structure accelerated pipeline was measured.",
+  "limitations": [
+    "One machine and one pilot per mode; no statistical confidence interval.",
+    "The ordered subset of alignment pairs might not represent remaining pairs.",
+    "No browser IndexedDB checkpoint persistence or UI rendering in benchmark.",
+    "GPU prototype accelerates only surface calculation, not geometry, packing, MM-align, HDBSCAN, or ranking.",
+    "GPU prototype changes some energy values; CPU pilot matches original scientific outputs after timestamp/checksum normalization.",
+    "Neither accelerator is enabled in production."
+  ],
+  "input_hashes": [
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-000.pdb",
+      "bytes": 229411,
+      "sha256": "c8a21e187acea665032b814e42aad9c53b24db17f3dc18cd287dd9bb5b633f5a"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-001.pdb",
+      "bytes": 229411,
+      "sha256": "7c75b7d5c9eefa8e27bfbe6af3628d1b7ca2c9d07ea4e074df164450d0e5f51a"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-002.pdb",
+      "bytes": 229411,
+      "sha256": "21516ee1218081de6ca4cb909f2208f45fdfcd7605944371026f0364534d8bbc"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-003.pdb",
+      "bytes": 229411,
+      "sha256": "548bea6ed56ffb13d7a97c971434cc849f70f789de987343f68f7387560a3a47"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-004.pdb",
+      "bytes": 229411,
+      "sha256": "0350d7815ecfe6fe563b3880854628715209111349ab8917ddd256593b3714cf"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-005.pdb",
+      "bytes": 229411,
+      "sha256": "2d24f393de24b5a1a171197a15aa43fa73fdc611e5d1005f00d5f332ca34dd90"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-006.pdb",
+      "bytes": 229411,
+      "sha256": "9195d6397e2ddb166b3daacbd5108fa70a470337ff4c9372b10389e4239669e7"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-007.pdb",
+      "bytes": 229411,
+      "sha256": "0527baae73a98ee8a83da2c2d4af5088d6cf75c7f1d649b3db7ebdd8c8e5ccbe"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-008.pdb",
+      "bytes": 229411,
+      "sha256": "45e783bd7d968f89c661eaed64d7288f2fe50e0374fa98601faabe92d5b4bbd4"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-009.pdb",
+      "bytes": 229411,
+      "sha256": "e29d8aa5e06c6588ede3d7df201aa0e8cca2e9d13292215dc4dc99e474c1b5f5"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-010.pdb",
+      "bytes": 229411,
+      "sha256": "301cde3ac8c13c9a6ba7a868303462a200c1a1bee08e3c92be3f541c1b3d1505"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-011.pdb",
+      "bytes": 229411,
+      "sha256": "5de9049637e3333b8ce9f4c935f73f23b2bdd4161b5144ebdbd2ce5dc9e8cbd8"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-012.pdb",
+      "bytes": 229411,
+      "sha256": "4b50e3684a5f70ee583907fd996e1b7f23b054b2f205a43230e6a0cd827e6098"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-013.pdb",
+      "bytes": 229411,
+      "sha256": "be2a600210ba3e9cf0af6faa948b4de91fad771f358ff164e8bf2053bd242e91"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-014.pdb",
+      "bytes": 229411,
+      "sha256": "56b6d1a9ccb071570a7737cb4a91db33786d6e79a33ea30b01fda9d6ae10f5d9"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-015.pdb",
+      "bytes": 229411,
+      "sha256": "537b683b6ad10e93e92b9e2bd970c1d7eade57c5614ce3c26dabc7f9de7dc134"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-016.pdb",
+      "bytes": 229411,
+      "sha256": "85154e8abc71b284dc228cb845385f836c8f6d26801f485013ee414c6feb4544"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-017.pdb",
+      "bytes": 229411,
+      "sha256": "efdad6bed5e3bcd77234a176be824375585e7e2bcc2ed5c2d57cbab36237b30e"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-018.pdb",
+      "bytes": 229411,
+      "sha256": "4970a3df2e09d33d9e08f6ca1f456ba1776562801b30141b48abdf1392777075"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-019.pdb",
+      "bytes": 229411,
+      "sha256": "48b0266191be717a8ca25aace834efd243ead0156b32140b288d0b16d5e0c8c7"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-020.pdb",
+      "bytes": 229411,
+      "sha256": "bb2d89f679de39e125008d09d738e5cf7cb057d27ff926e525bf7563e6f59b96"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-021.pdb",
+      "bytes": 229411,
+      "sha256": "d52778a889bcc0ae96634ec537160d484976c45b73e61a9ecf2250ce6e6547dd"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-022.pdb",
+      "bytes": 229411,
+      "sha256": "4a0e27f9c6592b5e0490a617546f1f50e20401c887d00354b86f98cc58c995fb"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-023.pdb",
+      "bytes": 229411,
+      "sha256": "b8c5abf225bf9df741cac15c9be77d8246f21c3f923d1bebe83fac69d2ac45e7"
+    },
+    {
+      "name": "2mxu-AF3-no-templates-pdb-coord-rank-024.pdb",
+      "bytes": 229411,
+      "sha256": "ca717d77d66bd48da0f5d5a01610e2fcc4127a7088b148e73341363f799eb817"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-000.pdb",
+      "bytes": 229411,
+      "sha256": "c6d61bdc424524449bd3930d50271781767f4e39a5d33ed1c9792f77ac9148bb"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-001.pdb",
+      "bytes": 229411,
+      "sha256": "d96c1d369ab8d8ef1f0fc25d2910f3d2729ddc5ee63ab4fa93a4e8766cdd4d92"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-002.pdb",
+      "bytes": 229411,
+      "sha256": "de8b11f7beb7be4cab3226b3ddfb3f4d5f0c84b217c70a7f1e289add2569fdf3"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-003.pdb",
+      "bytes": 229411,
+      "sha256": "cecf06694470c6e4ea1b3abc6b58f4fa05fec82a845bd03c709edab0ca858495"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-004.pdb",
+      "bytes": 229411,
+      "sha256": "4953eb72345bbb60494a18c2e299fe54c82362ce35cc9d21fa9c635945bdfbfe"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-005.pdb",
+      "bytes": 229411,
+      "sha256": "a39483101fb3ce7387e8f10e797fd7890dce401ef7d333326f28018b3abf27ca"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-006.pdb",
+      "bytes": 229411,
+      "sha256": "50c7fc15bb63abe23396ae58866de3316cc1a3cc6d57d831e04663068ee2ceb5"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-007.pdb",
+      "bytes": 229411,
+      "sha256": "61a9965effa59f9b6d2512e65d07300c3c074cd4156b5f0dca070e3ee1272645"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-008.pdb",
+      "bytes": 229411,
+      "sha256": "ad58aa47e0140a19866b17cc5d59a6dc0fb2fa1e17ec8825d432b302417c937e"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-009.pdb",
+      "bytes": 229411,
+      "sha256": "ffa9e824564a0ad86b186c11ae6f145bd4103d4f54e16a5e0b849cd660a8d080"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-010.pdb",
+      "bytes": 229411,
+      "sha256": "43f794a584867d5f2ee3229daeae55bcb939a3cf78e63e355f7d004e4b040fad"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-011.pdb",
+      "bytes": 229411,
+      "sha256": "862bf8cf5ce9ffc6479ce8a8931fa4930bb3164b11b4fc8c7569038abbe655be"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-012.pdb",
+      "bytes": 229411,
+      "sha256": "4e45f3d9963ee1366578dcc3b4f6f5d76167375a68292960fd2ee48323e629d0"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-013.pdb",
+      "bytes": 229411,
+      "sha256": "046d5e45ef22b8871aec6c99b15107bec57ca64020c399344d90a22ed8c23d93"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-014.pdb",
+      "bytes": 229411,
+      "sha256": "2fb43a50ba635fa36254264143c411ab50a6b3fde7d13e5fece94e6da919ea71"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-015.pdb",
+      "bytes": 229411,
+      "sha256": "e7763e3c91256f4f2127c09a53165905dc1757ebd514d897e45a7a1733a801d5"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-016.pdb",
+      "bytes": 229411,
+      "sha256": "0f8c249dd1e60ea18025d751322638586a34b7259b8acc763e2891b21da00371"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-017.pdb",
+      "bytes": 229411,
+      "sha256": "ad8439d53910b2ca2061469de6c2afb876414c5c38bf9a1e1e3c39635dc78e19"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-018.pdb",
+      "bytes": 229411,
+      "sha256": "5b88453d5a343d2380896bdcf751d2a6d36251ac10c5e4dda5cbe691d9d8f675"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-019.pdb",
+      "bytes": 229411,
+      "sha256": "5ca10ea728cafef6f2c75e622f4f69f84c76757e07d5474891b03a592cc7fc3c"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-020.pdb",
+      "bytes": 229411,
+      "sha256": "8c46553b2a0fac35c81235f97dc1819d4ceb63987d327a09bb862ec6351f4a39"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-021.pdb",
+      "bytes": 229411,
+      "sha256": "673d6b7ee2530db4fbf43bacb2a93c9f2ec0e4203185cb492b3f2f2cc61e7bc5"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-022.pdb",
+      "bytes": 229411,
+      "sha256": "f1c10cd19d345e0cde6ffcdb1e4f1cf91002d28fbb1c5518427fa046fb6e15ae"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-023.pdb",
+      "bytes": 229411,
+      "sha256": "6284fc7cd8bfc8ea00228a9b0f6d19e518dc1c773c3e7d8323b57c4366a0867b"
+    },
+    {
+      "name": "2mxu-AF3-templates-pdb-coord-rank-024.pdb",
+      "bytes": 229411,
+      "sha256": "9984c37c35ba8945da98071df1e1fb58e6986177eb56f4a8055c7400fc13b4b3"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-000.pdb",
+      "bytes": 228500,
+      "sha256": "7a360a341b8646e2246ef06341709c91d7451213af8c84c7813f9661b31b3627"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-001.pdb",
+      "bytes": 228500,
+      "sha256": "f489d9a97a4fcdba843b349e74145c62d3b3df8c727cc55b7ce8db5f0c64dd90"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-002.pdb",
+      "bytes": 228500,
+      "sha256": "16a47bfc097c1305a8ee42bd726a246418bd350f56beee46ec52eb5c7fac3a61"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-003.pdb",
+      "bytes": 228500,
+      "sha256": "e34d3d7d6fec69a12b28e02834721d2e2832b1256c9b8f8ab28ca03d3aa6bc0c"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-004.pdb",
+      "bytes": 228500,
+      "sha256": "82c0f585230b37fbcced2ba2d52b47ffb7dfaf3c268fc6383d6c2d83e90d353c"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-005.pdb",
+      "bytes": 228500,
+      "sha256": "fc9c77a172144c81858d7b7779bff0fafcca47b5955ce8a769a9e220f1163353"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-006.pdb",
+      "bytes": 228500,
+      "sha256": "c36b810c5a221b57b93bb7e7db226105897f3516062477063886c56eb0a3bac4"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-007.pdb",
+      "bytes": 228500,
+      "sha256": "3cc20cb49308d82667f096212e57c13078f51d7e0ad9eb4c3d89f7ffc58072e2"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-008.pdb",
+      "bytes": 228500,
+      "sha256": "75efe8c0d55979558e6a3c4baccad3c285b2ea913f66ee1adf917db2873854d0"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-009.pdb",
+      "bytes": 228500,
+      "sha256": "38e1e67665657feee39bcbc7400f1c94f3eb671da8a0320f6569f3be0467ea9b"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-010.pdb",
+      "bytes": 228500,
+      "sha256": "58e7503c5c6708db30d437d4ab26bc36c5f6c05d4ec1a79158c46469620ca2ed"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-011.pdb",
+      "bytes": 228500,
+      "sha256": "9bdbff0249d0281360beb0bfa2a820ea2a2b654a82381872636e53becc5d34cd"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-012.pdb",
+      "bytes": 228500,
+      "sha256": "aa747e572c19a1dff7a8ed0c19a8b497825d4235d1f57462e6df7d5bdd3efd40"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-013.pdb",
+      "bytes": 228500,
+      "sha256": "10567272bc206efef76ead46e96c66a4c7a25efb46683656b46690dd304d5ab7"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-014.pdb",
+      "bytes": 228500,
+      "sha256": "458b6f284f085aa6065d926f4bb2703b7dc0be609f47c2aa108861ba78d7bbd2"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-015.pdb",
+      "bytes": 228500,
+      "sha256": "ff2ffeac3911373d3c7f796c15f17ac5785402431cfef94b9f1706bb38d9522a"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-016.pdb",
+      "bytes": 228500,
+      "sha256": "b390bdeea215283302b19e1097b8e292b97f2369ad90df5e949bf0c9396d2d14"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-017.pdb",
+      "bytes": 228500,
+      "sha256": "eb994385bff81a38e210dcba6e49e03b2f24b078fe793a40e9485a3ca00d7e1d"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-018.pdb",
+      "bytes": 228500,
+      "sha256": "cbaef6360084b0592cca60d49cfa5b7b66087f4724dcd1c9c528d446f35b3ce5"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-019.pdb",
+      "bytes": 228500,
+      "sha256": "83a4d1fc7f854ef7839ecad0f81d64caf7204f4b7f464a28d9e8bb9f898fb8e8"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-020.pdb",
+      "bytes": 228500,
+      "sha256": "df51fb34ddadb037405d4674d5f92ba9fb1695f68702da8270b9df1ca317b661"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-021.pdb",
+      "bytes": 228500,
+      "sha256": "fc64e8945c8bea7cd507c7b9ce5217419863ff1ea087a5a34e33d354bf07fe9f"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-022.pdb",
+      "bytes": 228500,
+      "sha256": "a8d5bcbaedec0dc211d44ea0921e652db3fb937eb89f30dd8e952966d732c680"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-023.pdb",
+      "bytes": 228500,
+      "sha256": "decbc8ee4a13ea292f7d0dadc04391984bb25ecac1622a0a2f0e22c5c54b53b8"
+    },
+    {
+      "name": "2mxu-Boltz2-pdb-coord-balanced25-rank-024.pdb",
+      "bytes": 228500,
+      "sha256": "59bae80ca160c23e852d42739a1eb8ff66cf70b807f9bbcd5067db7029ed12a2"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-001.pdb",
+      "bytes": 465607,
+      "sha256": "f16fe1e71d6d8934a4d5dcf9a5afe344ca497b2c3b29c1528d7a97a65708d3e0"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-002.pdb",
+      "bytes": 465607,
+      "sha256": "be84a51ca7f60b22e6d231e481e43b0c5ec9667fde52639ad4ea0553b4c463b4"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-003.pdb",
+      "bytes": 465607,
+      "sha256": "84dd5800254b188494751e4649a6684a472b808e1d5836641814a024ea8fd996"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-004.pdb",
+      "bytes": 465607,
+      "sha256": "ab312e02f9f6eebb66995fe1bc571abb562b14c50bcf680eab1a0cfd6ceeb60c"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-005.pdb",
+      "bytes": 465607,
+      "sha256": "f14794865bfee1f39e6047db6a87245eeb9c61e4b1d4e026adc56a416d365c3b"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-006.pdb",
+      "bytes": 228663,
+      "sha256": "a9b4c305a3dbedaea78227268da01ce5cb0e0928ec8175fba9428816013b03e5"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-007.pdb",
+      "bytes": 228663,
+      "sha256": "d58c001d27e621f06fe4f2283291da582134e74efad3dc5d372aa0a4bd5955af"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-008.pdb",
+      "bytes": 228663,
+      "sha256": "bce961a5fa8080dfbe41f6d333be6a264df4f65e0855d4102378cb2568252c63"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-009.pdb",
+      "bytes": 228663,
+      "sha256": "a389dbb6b94a733452622d5d6b085b05d85362db666331cfe0715e77a59a493f"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-010.pdb",
+      "bytes": 228663,
+      "sha256": "d6f8777bbd648df69cf73c853a0c3caa2138b54a986978e27968a3b9b81d9a47"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-011.pdb",
+      "bytes": 228663,
+      "sha256": "d871be20c431065b063886a236423308360db3ee1a8860e590780de48c12ce45"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-012.pdb",
+      "bytes": 228663,
+      "sha256": "245bd2343af5338462de40f4d537a377b179eed860c6abdc8ac55aa9b997062a"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-013.pdb",
+      "bytes": 228663,
+      "sha256": "031edd5458c8fe3ce958783a16cd24fb7f78631ed5098063c139b8cba93b50b6"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-014.pdb",
+      "bytes": 228663,
+      "sha256": "7ea9c810319f5e60a6dbe745103dedb6e8677c64b3917761c306c7e74e3b7364"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-015.pdb",
+      "bytes": 228663,
+      "sha256": "03ff01237cdb75d80f55304d0eb9300cb30ac6b28c1a6a926e820c6a14b08143"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-016.pdb",
+      "bytes": 228663,
+      "sha256": "83e085eafa1aec7dec65e87feb632a847f3f69c91ac22a1d36f0fbdf4454c2b3"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-017.pdb",
+      "bytes": 228663,
+      "sha256": "15328a8999abb802aec3f51deb8956e9889733b12df236838a8abaac6ab0e5c1"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-018.pdb",
+      "bytes": 228663,
+      "sha256": "64a936a73a62c9a717e6b854ceda5500e9f3ae2e6fd7e29877993f6c33c6e4c4"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-019.pdb",
+      "bytes": 228663,
+      "sha256": "d852a2e04ea1ac2a0c2c57c98198b09db0167b10c2492e9209078e0ca4d1af66"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-020.pdb",
+      "bytes": 228663,
+      "sha256": "85b99e2296a0cc188fb72c779ba68078a442f737c4804f750474c6befa98936d"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-021.pdb",
+      "bytes": 228663,
+      "sha256": "7f89e07bf4d2bd3a8e7fa37acc87d8985f7bfb598cfc1c8adffa475c9d5af8c7"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-022.pdb",
+      "bytes": 228663,
+      "sha256": "4b75b93840e0410dd47c363c1bb4e44d0e7c632851bbf29869120f108143a07b"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-023.pdb",
+      "bytes": 228663,
+      "sha256": "7614af0bb84e59b4652506b712976ff74041ee27208baf06c6aa8c40b6faca9d"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-024.pdb",
+      "bytes": 228663,
+      "sha256": "3988ce435c517419f11eee88a96385ef431908e47e289fe17b0b49695701090c"
+    },
+    {
+      "name": "2mxu-ColabFold-pdb-coord-balanced25-rank-025.pdb",
+      "bytes": 228663,
+      "sha256": "5af9363a617cd8283b20c622c6a9875af426d79a069bd1e928b61c279f1c1931"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-000.pdb",
+      "bytes": 228439,
+      "sha256": "718bb67813d5bda6fe0d5c21fa8b7e4f961c8cd5e48069e47d7ef0a154824b04"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-001.pdb",
+      "bytes": 228439,
+      "sha256": "323df7e531d13dcfdeb08016321757e5b32eb5e3582ab277dce8cadd1d6559b3"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-002.pdb",
+      "bytes": 228439,
+      "sha256": "87d80d9b52b2566356e1232054b5af8e7985d3d8970f5b7279a958dcff769998"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-003.pdb",
+      "bytes": 228439,
+      "sha256": "1d69d064a70ae0592e0d897ebad07ce6550751e6b9875fbceaa9342b6816f762"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-004.pdb",
+      "bytes": 228439,
+      "sha256": "2857cb5984515b3883e9a062a9fd3e2f3205164e360caba3d47fb3420e0e58a7"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-005.pdb",
+      "bytes": 228439,
+      "sha256": "ab0edf87422937d50373403ca4f7c56a0b6534d5a59a38d252f7d29ab4629732"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-006.pdb",
+      "bytes": 228439,
+      "sha256": "1300890a985b4e796b9e8610117552b88170b6a9700521c09982ac427a995939"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-007.pdb",
+      "bytes": 228439,
+      "sha256": "86a9c2fdacc3af2fb4cd93aa286c7b4a09d6b0e6284ac1abc9e2f2bdb77fbda0"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-008.pdb",
+      "bytes": 228439,
+      "sha256": "0ceac58db59792622b08f09851227c465fab2d1f953e6ffbc25fb5b88816f508"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-009.pdb",
+      "bytes": 228439,
+      "sha256": "67954450c447c5ecd0f89903e9e3b3ccfd0135c7e7d32044882ef8cb21ff0f76"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-010.pdb",
+      "bytes": 228439,
+      "sha256": "94ea6fa0cbb8ab7a8c93d5e0fb9ffc7de44ac16a34636ae4eef482967bf82756"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-011.pdb",
+      "bytes": 228439,
+      "sha256": "59747578a6eab740bf1fd6f5ccf90d93ad9712639a9cc4735b2c72fa27a70ef9"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-012.pdb",
+      "bytes": 228439,
+      "sha256": "1d8e279ab6ff8d04324d2ad5be0b8239497ac7a6eee588343e61eb4317faf81d"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-013.pdb",
+      "bytes": 228439,
+      "sha256": "8f075cbf35f85f9821bf2559994b6f5515fe19335f88ce52cab7f62c60ca0975"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-014.pdb",
+      "bytes": 228439,
+      "sha256": "14eae4f2892fd266c1f07265db0dbc63c34c101593a5c38cd4211286fdd50cec"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-015.pdb",
+      "bytes": 228439,
+      "sha256": "9991b0a7bd48b9e6f9be69682137838cf6780e78b0e76795f2338502d6917d90"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-016.pdb",
+      "bytes": 228439,
+      "sha256": "b580b4e2397fd29e53bdc85a08b598788465775cd06f0f2f451b1ddddb513b4f"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-017.pdb",
+      "bytes": 228439,
+      "sha256": "ad0d434f5f6041856907f59bf3bc680b5d0b717ab0f16c47d33173636cc3aae8"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-018.pdb",
+      "bytes": 228439,
+      "sha256": "11834457bd32c1d50bca6374f9f184c757644539079f4e8c776bd7ef0c27cf12"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-019.pdb",
+      "bytes": 228439,
+      "sha256": "321c1a627d85c54b4c9a1c9847f0269197176f953e250ed04364b03ced527d5c"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-020.pdb",
+      "bytes": 228439,
+      "sha256": "ff1395541f91cb9ec049506c6c4b3577046b912fb63067c41c313f5736295345"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-021.pdb",
+      "bytes": 228439,
+      "sha256": "bbe837cd1500401d67b0e83088dda7e736f6eeeed78fc7b304fb00287670e9b5"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-022.pdb",
+      "bytes": 228439,
+      "sha256": "d3b3b4e0f0a8fef4120e8ca1d61d878ebed62d6e28033b24d6685635fe01591c"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-023.pdb",
+      "bytes": 228439,
+      "sha256": "852aae73642186a57e23cc458d157666be4e63414b63ef9c4b676141c0875644"
+    },
+    {
+      "name": "2mxu-ESMFold2-pdb-coord-balanced25-rank-024.pdb",
+      "bytes": 228439,
+      "sha256": "a84f8960dd10050908a5c00da3fbca080ff9ecffd8e5cf2b1acdd6bcb1ec8dae"
+    }
+  ],
+  "source_hashes": {
+    "experiments/amyloid-batch/run.mjs": "4bae141a3f5c7eada6022696a4ed0466c2cd99d07cbac2c77b44127f14d2a8f7",
+    "experiments/amyloid-batch/client.mjs": "d3190b9fd95199259712b5bd16ebe873d33e4c7146375f966af9ef931c355f77",
+    "experiments/amyloid-batch/accelerator.mjs": "a1df5856449a364359d6d3a55c3289030639d258b69f8add76fd3ba7e722cbdf",
+    "experiments/amyloid-batch/accelerator.py": "dedcd5bc493822a7cf158bcaa5e6faa32d3efff1cf4732d16cd3d23e584dcd26",
+    "experiments/amyloid-gpu/surface.mjs": "76549c5c16fbd2566436710d3d16fb5fdd49752e8d8a07238c466a063c650ff2",
+    "experiments/amyloid-gpu/surface.wgsl": "0e1f297ff1c3814280255715ef00cbab9dbc6748871e02ed917393fd58eadb02",
+    "public/tools/amyloid-device/v1/worker.mjs": "f1c37be1a239a197b7de41f35c5b0647da213f9e0c635a078be01352999a61be",
+    "public/tools/amyloid-device/v1/descriptor-worker.mjs": "61113ddda6645943a4c5bce2461cdb17e184533ee1787e10e2756901d11ee8a9",
+    "public/tools/amyloid-device/v1/engine.json": "e1ad2e75da4d45cd37115fd98ecaf4b0293459889a6b253fa552af8ecde5e2b0",
+    "lib/amyloid-descriptor-pool.ts": "a54e3cce6dec29d2180a4cc80e53e9b1c78a7039996c231eb42716889ba0aa93",
+    "lib/amyloid-alignment-pool.ts": "710c6c3aa8e631e38d78d728e0db0ed6f5a0a47fcd48775442a290ea22d9ce9e"
+  }
+}

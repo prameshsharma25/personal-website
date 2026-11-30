@@ -1,0 +1,77 @@
+Amyloid Browser Acceleration Benchmark | November 29, 2026
+
+Recommendation: optimize the energetics surface loop on CPU first. It offers
+a substantial measured improvement without requiring a GPU. A GPU surface
+backend is a possible second step; migrating the whole pipeline is not
+justified by these measurements.
+
+Hardware: Apple M2; 8 logical cores; 16 GiB RAM.
+Browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36
+GPU: {"available": true, "info": {"vendor": "apple", "architecture": "metal-3", "device": "", "description": "", "isFallbackAdapter": false}, "setup_ms": 3.3999999910593033}
+CPU runtime setup: 2.63 s (excluded below).
+
+MEASURED COMPLETE DESCRIPTOR RUNS (median of three trials, one CPU worker)
+Includes parsing, all descriptor stages, warnings, and component report files.
+Excludes startup, ZIP packaging, UI, pairwise MM-align, and HDBSCAN.
+
+Fixture            Energy Atoms   Current CPU   Optimized CPU   Speedup
+2beg-predicted          900         4.294s          1.206s      3.56x
+6qjh-predicted         1302         6.368s          2.146s      2.97x
+2LMN-deposited         2856        12.996s          4.106s      3.16x
+
+SURFACE CALCULATION (median; milliseconds)
+GPU includes allocation, upload, dispatch, synchronization, and readback.
+Neighbor construction and Python/JS transfer must be added to both kernels.
+
+Fixture             Original Surface   JS Kernel   GPU Round Trip   Prepare/Transfer
+2beg-predicted               3200.10       57.50             4.00              56.20
+6qjh-predicted               4377.60       79.90             5.00              73.00
+2LMN-deposited               9264.90      165.60             9.50             168.50
+
+PROJECTED GPU DESCRIPTOR TIMES (estimates, NOT measured integrated runs)
+2beg-predicted: 1.155 s; 4.3% less than the measured optimized CPU run.
+6qjh-predicted: 2.068 s; 3.6% less than the measured optimized CPU run.
+2LMN-deposited: 3.909 s; 4.8% less than the measured optimized CPU run.
+Formula: current total - current surface + prepare/transfer + GPU round trip.
+The async integration and final result transfer into Python have not been
+implemented for GPU. These figures are feasibility estimates, not promised
+website timings. GPU initialization is separate and reduces gains on short runs.
+
+NUMERICAL VALIDATION
+All 9 optimized CPU runs matched all original component JSON/CSV
+fingerprints after excluding energy timestamps and their derived checksums.
+No scientific numeric differences were ignored or rounded. Manifest operational
+metadata was excluded; exported scientific component files were compared.
+Real structure GPU point-count discrepancies across all trials: 0.
+Synthetic GPU stress cases with discrepancies: 4.
+  coincident: {"differentStates": 2, "differentAtoms": 2, "maxPointDelta": 4}
+  boundary_0_-1e-08: {"differentStates": 1, "differentAtoms": 1, "maxPointDelta": 1}
+  boundary_100000_1e-08: {"differentStates": 1, "differentAtoms": 1, "maxPointDelta": 1}
+  boundary_100000_1e-06: {"differentStates": 1, "differentAtoms": 1, "maxPointDelta": 1}
+All CPU numerical stress cases matched. The missing-WebGPU path selected CPU.
+GPU float32 coordinates and cutoff decisions require precision handling and
+more validation before use in scoring. Agreement on three structures is not
+proof that rankings and thresholds will remain unchanged on other inputs.
+
+METHOD AND LIMITATIONS
+Three public structures: two predicted-coordinate package fixtures (2BEG and
+6QJH) and one deposited 2LMN fibril model. Energy atoms exclude hydrogens.
+One unmeasured warmup. Three measured trials per structure; rotated fixture
+order. Three kernel repeats per trial with alternating CPU/GPU order. Each
+original full descriptor run precedes its optimized CPU run. Measurements
+were serial, not concurrent. Raw variability is included in the JSON file.
+The identical 1,000 sphere points, radii, neighbor ordering, local shielding
+predicates, and float64 area arithmetic are retained. Only point visibility
+was ported. The current pinned package remains unchanged in the website.
+
+This does not benchmark a 125-structure batch or four CPU workers against a
+shared GPU. It does not accelerate or validate GPU MM-align, HDBSCAN, or
+candidate selection. Pairwise comparisons can dominate large batches, so
+descriptor speedups must not be presented as whole-batch speedups.
+Only this Mac and browser were tested. Other GPUs, phones, operating systems,
+and device-loss behavior need separate testing before production deployment.
+
+Reproduce: node experiments/amyloid-gpu/run.mjs
+Summarize: python3 experiments/amyloid-gpu/summarize.py <raw-json> <report-txt>
+See experiments/amyloid-gpu/README.txt for scope and attribution.
+No production routes, scientific code, runtime assets, or settings changed.

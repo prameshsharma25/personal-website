@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
 import styles from '../styles/PaperStructurePreview.module.css';
 
@@ -61,8 +62,8 @@ export default function PaperStructurePreview() {
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
-  // Show one protein from the first frame, including without JavaScript.
-  const [phase, setPhase] = useState(1);
+  // Nothing is revealed until its full mention has passed under the scanner.
+  const [phase, setPhase] = useState(0);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced;
 
@@ -90,6 +91,13 @@ export default function PaperStructurePreview() {
   }, []);
 
   useEffect(() => {
+    if (reduced) {
+      // A static, already scanned example remains available for reduced motion.
+      const y = conformations[0].y + MENTION_HEIGHT / 2;
+      elapsed.current = ((y - SCAN_TOP) / (SCAN_BOTTOM - SCAN_TOP)) * SCAN_MS;
+      beam.current?.setAttribute('transform', `translate(0 ${y})`);
+      setPhase(1);
+    }
     if (!running) return;
     let request = 0;
     let previous: number | null = null;
@@ -100,24 +108,24 @@ export default function PaperStructurePreview() {
       const cycleTime = elapsed.current % CYCLE_MS;
       const y =
         SCAN_TOP + Math.min(cycleTime / SCAN_MS, 1) * (SCAN_BOTTOM - SCAN_TOP);
-      // One clock drives the beam and active protein. Keep the current protein
-      // until the beam enters the next reference, with no blank start or end.
-      beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
-      const next = Math.max(
-        1,
-        conformations.filter(
-          (conformation) => y >= conformation.y - MENTION_HEIGHT / 2
-        ).length
-      );
+      // One clock drives the beam and active protein. Reveal only after reading
+      // the full label, and clear the previous cycle before scanning again.
+      const next = conformations.filter(
+        (conformation) => y >= conformation.y + MENTION_HEIGHT / 2
+      ).length;
       if (next !== previousPhase) {
-        setPhase(next);
+        // Commit visibility before moving the beam across a phase boundary.
+        // A deferred React update can otherwise leave the previous protein
+        // visible for a frame after the scanner returns to the page top.
+        flushSync(() => setPhase(next));
         previousPhase = next;
       }
+      beam.current?.setAttribute('transform', `translate(0 ${y.toFixed(2)})`);
       request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [running]);
+  }, [running, reduced]);
 
   return (
     <figure
@@ -128,6 +136,15 @@ export default function PaperStructurePreview() {
       data-scanning={running}
       data-reduced-motion={reduced}
     >
+      <noscript>
+        <style>{`
+          .${styles.preview} .${styles.scan} { display: none; }
+          .${styles.preview} [data-conformation="2OUG"],
+          .${styles.preview} [data-conformation="2OUG"] .${styles.structure} {
+            visibility: visible !important; opacity: 1; pointer-events: auto;
+          }
+        `}</style>
+      </noscript>
       <figcaption className={styles.header}>
         <svg
           width="24"
@@ -266,7 +283,7 @@ export default function PaperStructurePreview() {
                   } as CSSProperties
                 }
               >
-                <div className={styles.structure} aria-hidden={!revealed}>
+                <div className={styles.structure}>
                   <div
                     className={styles.model}
                     role="img"
@@ -283,7 +300,6 @@ export default function PaperStructurePreview() {
                     href={`https://www.rcsb.org/structure/${conformation.pdb}`}
                     target="_blank"
                     rel="noreferrer"
-                    tabIndex={revealed ? 0 : -1}
                     aria-label={`PDB ${conformation.pdb}, ${conformation.name}`}
                   >
                     <strong>{conformation.pdb} ↗</strong>

@@ -1,0 +1,2089 @@
+{
+  "date": "2026-11-29T23:11:05.527Z",
+  "hardware": {
+    "cpu": "Apple M2",
+    "logicalCores": 8,
+    "ramGiB": 16
+  },
+  "settings": {
+    "repeats": 3,
+    "kernelRepeats": 3,
+    "fixtures": [
+      {
+        "id": "2beg-predicted",
+        "path": "tools/amyloid-example/2beg.pdb",
+        "sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133"
+      },
+      {
+        "id": "6qjh-predicted",
+        "path": "tools/amyloid-example/6qjh.pdb",
+        "sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58"
+      },
+      {
+        "id": "2LMN-deposited",
+        "path": "structures/amyloid/2LMN-model1.pdb",
+        "sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c"
+      }
+    ]
+  },
+  "hashes": {
+    "profile.py": "baef1592cf9c134d0b48abf05414301c3a7189bbce6b1f8beb3fe6f910a2a7ca",
+    "surface.mjs": "76549c5c16fbd2566436710d3d16fb5fdd49752e8d8a07238c466a063c650ff2",
+    "surface.wgsl": "0e1f297ff1c3814280255715ef00cbab9dbc6748871e02ed917393fd58eadb02",
+    "worker.mjs": "6022ea745e8ebd2c248e3770f9533ce00a3d0c0872b3b8f2859f02d26b95fa01",
+    "run.mjs": "ecb22795ce7ce49aae7fd57c9184737549436560fef2905fac749ea5d1abb07d"
+  },
+  "trials": [
+    {
+      "fixture": {
+        "id": "2beg-predicted",
+        "path": "tools/amyloid-example/2beg.pdb",
+        "sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133"
+      },
+      "trial": 0,
+      "profile": {
+        "total_ms": 4287.200000000001,
+        "stages": {
+          "contacts_ms": 32.70000000000017,
+          "quality_ms": 166.90000000000003,
+          "geometry_ms": 319.1999999999995,
+          "packing_ms": 225.6999999999998,
+          "surface_ms": 3190.899999999999,
+          "energetics_ms": 3209.2000000000007
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2beg-predicted-0",
+          "filename": "2beg-predicted.pdb",
+          "state": "complete",
+          "classification": "amyloid_like_high_support",
+          "qc_status": "pass",
+          "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2beg-predicted-0/2beg-predicted-0.gates.json",
+            "manifest": "2beg-predicted-0/2beg-predicted-0.manifest.json",
+            "structure": "2beg-predicted-0/2beg-predicted-0.pdb"
+          }
+        }
+      },
+      "preparation_ms": 50.0999999999987,
+      "prepare_and_transfer_ms": 56,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 900,
+          "spherePoints": 1000,
+          "neighborPairs": 35430,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 57.29999999701977,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 4.0999999940395355,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 3.7000000029802322,
+                "upload_enqueue_ms": 0.09999999403953552,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 57.69999998807907,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 57.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 3.9000000059604645,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 1202.300000000001,
+          "stages": {
+            "contacts_ms": 31.400000000001427,
+            "quality_ms": 164.7999999999996,
+            "geometry_ms": 317.9999999999996,
+            "packing_ms": 224.49999999999903,
+            "surface_ms": 112.60000000000048,
+            "energetics_ms": 132.69999999999982
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2beg-predicted-0",
+            "filename": "2beg-predicted.pdb",
+            "state": "complete",
+            "classification": "amyloid_like_high_support",
+            "qc_status": "pass",
+            "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2beg-predicted-0/2beg-predicted-0.gates.json",
+              "manifest": "2beg-predicted-0/2beg-predicted-0.manifest.json",
+              "structure": "2beg-predicted-0/2beg-predicted-0.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2beg-predicted-0.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-0.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-0.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-0.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-0.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-0.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-0.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-0.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-0.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-0.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-0.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-0.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-0.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-0.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-0.energy.json": "3ae8a03cda3cf2f12efeccbc04245f3e28a5e020149be7628c5bc05667aa585e",
+          "2beg-predicted-0.gates.json": "5dd4d420062781a61f4444951da2668d03cdef4bcff0eb4822660f3ffc402905",
+          "2beg-predicted-0.geometry.json": "19c5f668193b92688321d6e612b238a741679656c0ae6ca00cf841f81bcafa5c",
+          "2beg-predicted-0.layers.json": "9c547a5440255080e6f96422e2b14376aa480f8f5c808ae97b31842b0aa36187",
+          "2beg-predicted-0.packing.json": "82439582202743a0b3c58610b3ef6aa5c3da9bf2b3b91c8272f525d7452abc40",
+          "2beg-predicted-0.qc.json": "60374eff21c41578da03a3410e1de47a13715f46240a0ec865482936b238b9ba"
+        },
+        "originalFingerprints": {
+          "2beg-predicted-0.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-0.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-0.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-0.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-0.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-0.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-0.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-0.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-0.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-0.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-0.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-0.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-0.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-0.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-0.energy.json": "3ae8a03cda3cf2f12efeccbc04245f3e28a5e020149be7628c5bc05667aa585e",
+          "2beg-predicted-0.gates.json": "5dd4d420062781a61f4444951da2668d03cdef4bcff0eb4822660f3ffc402905",
+          "2beg-predicted-0.geometry.json": "19c5f668193b92688321d6e612b238a741679656c0ae6ca00cf841f81bcafa5c",
+          "2beg-predicted-0.layers.json": "9c547a5440255080e6f96422e2b14376aa480f8f5c808ae97b31842b0aa36187",
+          "2beg-predicted-0.packing.json": "82439582202743a0b3c58610b3ef6aa5c3da9bf2b3b91c8272f525d7452abc40",
+          "2beg-predicted-0.qc.json": "60374eff21c41578da03a3410e1de47a13715f46240a0ec865482936b238b9ba"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "6qjh-predicted",
+        "path": "tools/amyloid-example/6qjh.pdb",
+        "sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58"
+      },
+      "trial": 0,
+      "profile": {
+        "total_ms": 6367.600000000001,
+        "stages": {
+          "contacts_ms": 31.499999999999417,
+          "quality_ms": 219.19999999999897,
+          "geometry_ms": 637.0000000000005,
+          "packing_ms": 554.3999999999993,
+          "surface_ms": 4377.600000000001,
+          "energetics_ms": 4404.9
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "6qjh-predicted-0",
+          "filename": "6qjh-predicted.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "6qjh-predicted-0/6qjh-predicted-0.gates.json",
+            "manifest": "6qjh-predicted-0/6qjh-predicted-0.manifest.json",
+            "structure": "6qjh-predicted-0/6qjh-predicted-0.pdb"
+          }
+        }
+      },
+      "preparation_ms": 64.89999999999796,
+      "prepare_and_transfer_ms": 72.5,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 1302,
+          "spherePoints": 1000,
+          "neighborPairs": 48510,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 79.90000000596046,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 5.0999999940395355,
+                "upload_enqueue_ms": 0.19999998807907104,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 4.799999997019768,
+                "upload_enqueue_ms": 0.29999999701976776,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 98.1000000089407,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 116.69999998807907,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 5,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 2136.6999999999975,
+          "stages": {
+            "contacts_ms": 31.00000000000236,
+            "quality_ms": 216.59999999999968,
+            "geometry_ms": 632.5000000000002,
+            "packing_ms": 555.7000000000016,
+            "surface_ms": 150.39999999999765,
+            "energetics_ms": 177.90000000000106
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "6qjh-predicted-0",
+            "filename": "6qjh-predicted.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "6qjh-predicted-0/6qjh-predicted-0.gates.json",
+              "manifest": "6qjh-predicted-0/6qjh-predicted-0.manifest.json",
+              "structure": "6qjh-predicted-0/6qjh-predicted-0.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "6qjh-predicted-0.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-0.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-0.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-0.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-0.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-0.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-0.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-0.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-0.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-0.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-0.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-0.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-0.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-0.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-0.energy.json": "53c37f12c900c5c43f823a857d507e9b67171aa9d845f6a219f83fbb1fd186e4",
+          "6qjh-predicted-0.gates.json": "1929e2f02fcc4a2d29af40b2a3b3312235bfbe24b78824920d04b718879bf054",
+          "6qjh-predicted-0.geometry.json": "29e902cd778b6900492ba0b5b4f76a0b4c048a15d6b74fe51f646bd2df70ef97",
+          "6qjh-predicted-0.layers.json": "e029827117dac0564d48fde2971f99c25754bbf93ee76c317358fdbd24ab1739",
+          "6qjh-predicted-0.packing.json": "4d826c4ff71e1da9a82bdc4a3eae2bb6d178ecfdddbe4c761b3d7607f2f564be",
+          "6qjh-predicted-0.qc.json": "98b4fa38e0519a7fe5b18e00f998ff77d7717b35acf1f652fef547b18926753e"
+        },
+        "originalFingerprints": {
+          "6qjh-predicted-0.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-0.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-0.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-0.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-0.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-0.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-0.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-0.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-0.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-0.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-0.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-0.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-0.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-0.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-0.energy.json": "53c37f12c900c5c43f823a857d507e9b67171aa9d845f6a219f83fbb1fd186e4",
+          "6qjh-predicted-0.gates.json": "1929e2f02fcc4a2d29af40b2a3b3312235bfbe24b78824920d04b718879bf054",
+          "6qjh-predicted-0.geometry.json": "29e902cd778b6900492ba0b5b4f76a0b4c048a15d6b74fe51f646bd2df70ef97",
+          "6qjh-predicted-0.layers.json": "e029827117dac0564d48fde2971f99c25754bbf93ee76c317358fdbd24ab1739",
+          "6qjh-predicted-0.packing.json": "4d826c4ff71e1da9a82bdc4a3eae2bb6d178ecfdddbe4c761b3d7607f2f564be",
+          "6qjh-predicted-0.qc.json": "98b4fa38e0519a7fe5b18e00f998ff77d7717b35acf1f652fef547b18926753e"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "2LMN-deposited",
+        "path": "structures/amyloid/2LMN-model1.pdb",
+        "sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c"
+      },
+      "trial": 0,
+      "profile": {
+        "total_ms": 12995.9,
+        "stages": {
+          "contacts_ms": 278.7999999999862,
+          "quality_ms": 1035.9000000000017,
+          "geometry_ms": 1679.400000000001,
+          "packing_ms": 271.39999999999986,
+          "surface_ms": 9264.899999999998,
+          "energetics_ms": 9320.500000000002
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2LMN-deposited-0",
+          "filename": "2LMN-deposited.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2LMN-deposited-0/2LMN-deposited-0.gates.json",
+            "manifest": "2LMN-deposited-0/2LMN-deposited-0.manifest.json",
+            "structure": "2LMN-deposited-0/2LMN-deposited-0.pdb"
+          }
+        }
+      },
+      "preparation_ms": 152.9999999999987,
+      "prepare_and_transfer_ms": 167.09999999403954,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 2856,
+          "spherePoints": 1000,
+          "neighborPairs": 103292,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 165,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 9.700000002980232,
+                "upload_enqueue_ms": 0.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 9.200000002980232,
+                "upload_enqueue_ms": 0.4000000059604645,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 165.40000000596046,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 165.20000000298023,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 8.700000002980232,
+                "upload_enqueue_ms": 0.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 4076.999999999998,
+          "stages": {
+            "contacts_ms": 277.79999999997784,
+            "quality_ms": 1041.499999999999,
+            "geometry_ms": 1686.300000000003,
+            "packing_ms": 271.20000000000033,
+            "surface_ms": 332.9000000000022,
+            "energetics_ms": 390.7999999999987
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2LMN-deposited-0",
+            "filename": "2LMN-deposited.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2LMN-deposited-0/2LMN-deposited-0.gates.json",
+              "manifest": "2LMN-deposited-0/2LMN-deposited-0.manifest.json",
+              "structure": "2LMN-deposited-0/2LMN-deposited-0.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2LMN-deposited-0.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-0.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-0.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-0.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-0.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-0.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-0.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-0.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-0.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-0.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-0.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-0.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-0.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-0.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-0.energy.json": "64aaac38231c35624525106e019a8ac83270fa2a952c2c3a80cc2522c9c25978",
+          "2LMN-deposited-0.gates.json": "36426f169b7886a224d014dddd044f9307bf2c883d64cbfaaa4b58703b8d80e5",
+          "2LMN-deposited-0.geometry.json": "d66f5048f5f711f52be3da18f57f81b905fed1c6b6bec4e14303fdb8fba0aa0a",
+          "2LMN-deposited-0.layers.json": "e85e1417d811da915dda6e27b776ee40761b93ffe5a4f373f9fba28caea7fc38",
+          "2LMN-deposited-0.packing.json": "bcb04870ccec3af71030b32269dda37e9cad7b11026ec7b88a2db9b24a1a9342",
+          "2LMN-deposited-0.qc.json": "4c0e0516ba6f0730a19fb5956c9ecd32ad0626cc7dfd4a2d24bcd07a2616549c"
+        },
+        "originalFingerprints": {
+          "2LMN-deposited-0.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-0.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-0.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-0.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-0.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-0.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-0.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-0.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-0.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-0.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-0.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-0.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-0.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-0.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-0.energy.json": "64aaac38231c35624525106e019a8ac83270fa2a952c2c3a80cc2522c9c25978",
+          "2LMN-deposited-0.gates.json": "36426f169b7886a224d014dddd044f9307bf2c883d64cbfaaa4b58703b8d80e5",
+          "2LMN-deposited-0.geometry.json": "d66f5048f5f711f52be3da18f57f81b905fed1c6b6bec4e14303fdb8fba0aa0a",
+          "2LMN-deposited-0.layers.json": "e85e1417d811da915dda6e27b776ee40761b93ffe5a4f373f9fba28caea7fc38",
+          "2LMN-deposited-0.packing.json": "bcb04870ccec3af71030b32269dda37e9cad7b11026ec7b88a2db9b24a1a9342",
+          "2LMN-deposited-0.qc.json": "4c0e0516ba6f0730a19fb5956c9ecd32ad0626cc7dfd4a2d24bcd07a2616549c"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "6qjh-predicted",
+        "path": "tools/amyloid-example/6qjh.pdb",
+        "sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58"
+      },
+      "trial": 1,
+      "profile": {
+        "total_ms": 6364.899999999999,
+        "stages": {
+          "contacts_ms": 31.19999999999834,
+          "quality_ms": 217.59999999999735,
+          "geometry_ms": 635.8000000000033,
+          "packing_ms": 559.2000000000041,
+          "surface_ms": 4369.500000000002,
+          "energetics_ms": 4397.099999999995
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "6qjh-predicted-1",
+          "filename": "6qjh-predicted.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "6qjh-predicted-1/6qjh-predicted-1.gates.json",
+            "manifest": "6qjh-predicted-1/6qjh-predicted-1.manifest.json",
+            "structure": "6qjh-predicted-1/6qjh-predicted-1.pdb"
+          }
+        }
+      },
+      "preparation_ms": 65.79999999999586,
+      "prepare_and_transfer_ms": 73.20000000298023,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 1302,
+          "spherePoints": 1000,
+          "neighborPairs": 48510,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "gpu": {
+                "total_ms": 5.200000002980232,
+                "upload_enqueue_ms": 0.29999999701976776,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 80.79999999701977,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 81.69999998807907,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 5,
+                "upload_enqueue_ms": 0.30000001192092896,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 4.700000002980232,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 77.79999999701977,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 2159.5999999999976,
+          "stages": {
+            "contacts_ms": 30.600000000006844,
+            "quality_ms": 215.69999999999823,
+            "geometry_ms": 657.5000000000059,
+            "packing_ms": 557.2000000000016,
+            "surface_ms": 150.1000000000019,
+            "energetics_ms": 177.09999999999582
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "6qjh-predicted-1",
+            "filename": "6qjh-predicted.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "6qjh-predicted-1/6qjh-predicted-1.gates.json",
+              "manifest": "6qjh-predicted-1/6qjh-predicted-1.manifest.json",
+              "structure": "6qjh-predicted-1/6qjh-predicted-1.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "6qjh-predicted-1.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-1.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-1.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-1.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-1.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-1.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-1.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-1.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-1.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-1.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-1.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-1.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-1.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-1.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-1.energy.json": "b7986094190b40fbcf60e6c619c0d0fdf14999bbea215c7b5f36c2b8e0c86ab8",
+          "6qjh-predicted-1.gates.json": "6cff5ab036c8b8f823e8aff40f643f7b6daffe090679e59c9c9c8270206b4229",
+          "6qjh-predicted-1.geometry.json": "a39eb29d02eef26308d8b272817c01d26d26807b553443f16264971e42a2f188",
+          "6qjh-predicted-1.layers.json": "ea9f9437dbcac0e847cb45076b0696af1f13cf6403c5d8b3b2370d84c5399eae",
+          "6qjh-predicted-1.packing.json": "581daecda8d05c042d3c8822bdb80be5c08ab9b4b8f919d659693f9689387352",
+          "6qjh-predicted-1.qc.json": "01816a187988c32b821cf537daada5cdcf869dafd0293a1f45d5c62609beaf71"
+        },
+        "originalFingerprints": {
+          "6qjh-predicted-1.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-1.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-1.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-1.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-1.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-1.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-1.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-1.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-1.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-1.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-1.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-1.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-1.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-1.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-1.energy.json": "b7986094190b40fbcf60e6c619c0d0fdf14999bbea215c7b5f36c2b8e0c86ab8",
+          "6qjh-predicted-1.gates.json": "6cff5ab036c8b8f823e8aff40f643f7b6daffe090679e59c9c9c8270206b4229",
+          "6qjh-predicted-1.geometry.json": "a39eb29d02eef26308d8b272817c01d26d26807b553443f16264971e42a2f188",
+          "6qjh-predicted-1.layers.json": "ea9f9437dbcac0e847cb45076b0696af1f13cf6403c5d8b3b2370d84c5399eae",
+          "6qjh-predicted-1.packing.json": "581daecda8d05c042d3c8822bdb80be5c08ab9b4b8f919d659693f9689387352",
+          "6qjh-predicted-1.qc.json": "01816a187988c32b821cf537daada5cdcf869dafd0293a1f45d5c62609beaf71"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "2LMN-deposited",
+        "path": "structures/amyloid/2LMN-model1.pdb",
+        "sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c"
+      },
+      "trial": 1,
+      "profile": {
+        "total_ms": 12947.499999999998,
+        "stages": {
+          "contacts_ms": 278.99999999998215,
+          "quality_ms": 1038.2000000000035,
+          "geometry_ms": 1671.4999999999945,
+          "packing_ms": 270.69999999999794,
+          "surface_ms": 9217.500000000002,
+          "energetics_ms": 9273.3
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2LMN-deposited-1",
+          "filename": "2LMN-deposited.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2LMN-deposited-1/2LMN-deposited-1.gates.json",
+            "manifest": "2LMN-deposited-1/2LMN-deposited-1.manifest.json",
+            "structure": "2LMN-deposited-1/2LMN-deposited-1.pdb"
+          }
+        }
+      },
+      "preparation_ms": 154.29999999999922,
+      "prepare_and_transfer_ms": 168.69999998807907,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 2856,
+          "spherePoints": 1000,
+          "neighborPairs": 103292,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "gpu": {
+                "total_ms": 9.600000008940697,
+                "upload_enqueue_ms": 0.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 165.59999999403954,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 190.20000000298023,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 9.700000002980232,
+                "upload_enqueue_ms": 0.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 9.200000002980232,
+                "upload_enqueue_ms": 0.4000000059604645,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 169.70000000298023,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 4138.900000000007,
+          "stages": {
+            "contacts_ms": 278.8000000000679,
+            "quality_ms": 1052.1999999999991,
+            "geometry_ms": 1701.7999999999915,
+            "packing_ms": 274.19999999999334,
+            "surface_ms": 337.0000000000033,
+            "energetics_ms": 393.6999999999955
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2LMN-deposited-1",
+            "filename": "2LMN-deposited.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2LMN-deposited-1/2LMN-deposited-1.gates.json",
+              "manifest": "2LMN-deposited-1/2LMN-deposited-1.manifest.json",
+              "structure": "2LMN-deposited-1/2LMN-deposited-1.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2LMN-deposited-1.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-1.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-1.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-1.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-1.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-1.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-1.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-1.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-1.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-1.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-1.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-1.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-1.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-1.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-1.energy.json": "dc08744fe6ed51ecfa97b94c69bb83189ad9e3be6774c6d32d5c74e2ed582433",
+          "2LMN-deposited-1.gates.json": "23aa038c5bf6589610098735f0212afa8ae35000529576ca28dd935b4db0784b",
+          "2LMN-deposited-1.geometry.json": "de3f882911c84343d4f7a368a27c0c85ff8321e36550086be6fd420a00ba16eb",
+          "2LMN-deposited-1.layers.json": "412f9f430a29825dc8fddba767dc28fc7b4695da764b1ad1dc2d0976b687ed33",
+          "2LMN-deposited-1.packing.json": "9853581c59c0bead51fc790e35bbc779af0e3dab5d69ccce0e5ac76abab1f037",
+          "2LMN-deposited-1.qc.json": "b719293b2aa114fb61cfe2d2b8e07ff0f0e60d0c6a13dca0bed959eaa7f01f94"
+        },
+        "originalFingerprints": {
+          "2LMN-deposited-1.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-1.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-1.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-1.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-1.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-1.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-1.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-1.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-1.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-1.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-1.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-1.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-1.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-1.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-1.energy.json": "dc08744fe6ed51ecfa97b94c69bb83189ad9e3be6774c6d32d5c74e2ed582433",
+          "2LMN-deposited-1.gates.json": "23aa038c5bf6589610098735f0212afa8ae35000529576ca28dd935b4db0784b",
+          "2LMN-deposited-1.geometry.json": "de3f882911c84343d4f7a368a27c0c85ff8321e36550086be6fd420a00ba16eb",
+          "2LMN-deposited-1.layers.json": "412f9f430a29825dc8fddba767dc28fc7b4695da764b1ad1dc2d0976b687ed33",
+          "2LMN-deposited-1.packing.json": "9853581c59c0bead51fc790e35bbc779af0e3dab5d69ccce0e5ac76abab1f037",
+          "2LMN-deposited-1.qc.json": "b719293b2aa114fb61cfe2d2b8e07ff0f0e60d0c6a13dca0bed959eaa7f01f94"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "2beg-predicted",
+        "path": "tools/amyloid-example/2beg.pdb",
+        "sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133"
+      },
+      "trial": 1,
+      "profile": {
+        "total_ms": 4352.800000000002,
+        "stages": {
+          "contacts_ms": 31.39999999999077,
+          "quality_ms": 164.7000000000105,
+          "geometry_ms": 321.700000000007,
+          "packing_ms": 224.49999999999193,
+          "surface_ms": 3259.5000000000027,
+          "energetics_ms": 3277.999999999992
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2beg-predicted-1",
+          "filename": "2beg-predicted.pdb",
+          "state": "complete",
+          "classification": "amyloid_like_high_support",
+          "qc_status": "pass",
+          "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2beg-predicted-1/2beg-predicted-1.gates.json",
+            "manifest": "2beg-predicted-1/2beg-predicted-1.manifest.json",
+            "structure": "2beg-predicted-1/2beg-predicted-1.pdb"
+          }
+        }
+      },
+      "preparation_ms": 50.800000000009504,
+      "prepare_and_transfer_ms": 56.6000000089407,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 900,
+          "spherePoints": 1000,
+          "neighborPairs": 35430,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "gpu": {
+                "total_ms": 4.799999997019768,
+                "upload_enqueue_ms": 0.29999999701976776,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 57.8999999910593,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 57.400000005960464,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 3.7999999970197678,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 3.8999999910593033,
+                "upload_enqueue_ms": 0.19999998807907104,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 57.3999999910593,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 1207.7000000000025,
+          "stages": {
+            "contacts_ms": 30.900000000002592,
+            "quality_ms": 164.0999999999906,
+            "geometry_ms": 316.40000000000157,
+            "packing_ms": 226.1000000000024,
+            "surface_ms": 112.7000000000038,
+            "energetics_ms": 136.29999999999143
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2beg-predicted-1",
+            "filename": "2beg-predicted.pdb",
+            "state": "complete",
+            "classification": "amyloid_like_high_support",
+            "qc_status": "pass",
+            "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2beg-predicted-1/2beg-predicted-1.gates.json",
+              "manifest": "2beg-predicted-1/2beg-predicted-1.manifest.json",
+              "structure": "2beg-predicted-1/2beg-predicted-1.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2beg-predicted-1.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-1.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-1.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-1.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-1.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-1.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-1.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-1.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-1.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-1.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-1.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-1.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-1.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-1.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-1.energy.json": "100259e833d9560272acc9ff4a56ce642e3c39f80065fc4815429a6d2b769386",
+          "2beg-predicted-1.gates.json": "a700c7b0ffc13f9c75a35db2a26cdad2e3869a5726907d29975ebb77d985202e",
+          "2beg-predicted-1.geometry.json": "b22d29b6f8ad10a8bf50cf121d87e5b4224495a731bfead0e1be0930cc887e8a",
+          "2beg-predicted-1.layers.json": "fe3635b6ca66399f242f14e5f0a2681f858ceb412ce75b729fa6251835b96267",
+          "2beg-predicted-1.packing.json": "2bdeeec069784bbb9cc1f4413446c06853c8c2d29d389ab6640630d5a769431d",
+          "2beg-predicted-1.qc.json": "835c1c55249595d9ff40b26c5e9823403696e1469bdb7c967ee5694b7e6668d3"
+        },
+        "originalFingerprints": {
+          "2beg-predicted-1.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-1.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-1.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-1.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-1.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-1.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-1.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-1.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-1.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-1.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-1.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-1.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-1.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-1.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-1.energy.json": "100259e833d9560272acc9ff4a56ce642e3c39f80065fc4815429a6d2b769386",
+          "2beg-predicted-1.gates.json": "a700c7b0ffc13f9c75a35db2a26cdad2e3869a5726907d29975ebb77d985202e",
+          "2beg-predicted-1.geometry.json": "b22d29b6f8ad10a8bf50cf121d87e5b4224495a731bfead0e1be0930cc887e8a",
+          "2beg-predicted-1.layers.json": "fe3635b6ca66399f242f14e5f0a2681f858ceb412ce75b729fa6251835b96267",
+          "2beg-predicted-1.packing.json": "2bdeeec069784bbb9cc1f4413446c06853c8c2d29d389ab6640630d5a769431d",
+          "2beg-predicted-1.qc.json": "835c1c55249595d9ff40b26c5e9823403696e1469bdb7c967ee5694b7e6668d3"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "2LMN-deposited",
+        "path": "structures/amyloid/2LMN-model1.pdb",
+        "sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c"
+      },
+      "trial": 2,
+      "profile": {
+        "total_ms": 13043.499999999995,
+        "stages": {
+          "contacts_ms": 278.39999999997644,
+          "quality_ms": 1039.0999999999906,
+          "geometry_ms": 1686.1999999999994,
+          "packing_ms": 271.90000000000225,
+          "surface_ms": 9307.500000000004,
+          "energetics_ms": 9369.799999999997
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2LMN-deposited-2",
+          "filename": "2LMN-deposited.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2LMN-deposited-2/2LMN-deposited-2.gates.json",
+            "manifest": "2LMN-deposited-2/2LMN-deposited-2.manifest.json",
+            "structure": "2LMN-deposited-2/2LMN-deposited-2.pdb"
+          }
+        }
+      },
+      "preparation_ms": 154.09999999999968,
+      "prepare_and_transfer_ms": 168.5,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 2856,
+          "spherePoints": 1000,
+          "neighborPairs": 103292,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 164.80000001192093,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 9.599999994039536,
+                "upload_enqueue_ms": 0.5999999940395355,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 4.9000000059604645,
+                "upload_enqueue_ms": 0.4000000059604645,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 165.69999998807907,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 165.6000000089407,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 9.5,
+                "upload_enqueue_ms": 0.5,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 4106.499999999997,
+          "stages": {
+            "contacts_ms": 277.7000000000527,
+            "quality_ms": 1041.399999999996,
+            "geometry_ms": 1678.8999999999987,
+            "packing_ms": 292.6000000000073,
+            "surface_ms": 347.5999999999999,
+            "energetics_ms": 406.90000000000737
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2LMN-deposited-2",
+            "filename": "2LMN-deposited.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "e1474df16d8c3e2b03bfc02b4747c1953143e91551da39cca1d207352b25ed9c",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2LMN-deposited-2/2LMN-deposited-2.gates.json",
+              "manifest": "2LMN-deposited-2/2LMN-deposited-2.manifest.json",
+              "structure": "2LMN-deposited-2/2LMN-deposited-2.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2LMN-deposited-2.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-2.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-2.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-2.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-2.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-2.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-2.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-2.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-2.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-2.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-2.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-2.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-2.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-2.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-2.energy.json": "36aebd1dbc55b7519925d4d0de710d61ea8da1a17fe88e1fd0503f600378c913",
+          "2LMN-deposited-2.gates.json": "eb203e8eca59294dac5fcb7e5e647c76d07be808f3c110da8f2e7fd577dc9c86",
+          "2LMN-deposited-2.geometry.json": "14756de3f49b50af4d1b0eb536dab88af5fc790b7f474e03de186186c6062d27",
+          "2LMN-deposited-2.layers.json": "dfdfd3e75816e7bde3090929e233c073f59450ce0078a6ddf6a25350fdc0bbad",
+          "2LMN-deposited-2.packing.json": "6611b25d0b663843f0a6a13cacb173d480857d28d714fb9f64bd8c45722febde",
+          "2LMN-deposited-2.qc.json": "bd441eb8c773571a87329fc4e414ee13a39ef877c9dc21eff2a53c789a763cb4"
+        },
+        "originalFingerprints": {
+          "2LMN-deposited-2.atom_burial.csv": "4015ff61ecd6b5679e80552c0a18fb16b3372820c729656b719fb86f8700f12f",
+          "2LMN-deposited-2.atom_energy.csv": "1034f7bd0c1d34b9b8cd168f0e8e5ff8457b264ba037f1cfba2b3c31cd6490f9",
+          "2LMN-deposited-2.chain_edges.csv": "d58144a60d1a8a520112aafb99273e17700f8a1564900b5003d232e4738fd455",
+          "2LMN-deposited-2.chain_energy.csv": "d3c33e5c4ba765c1a9e1494b048e23034dad4f863735db623e4d63adc6ccfff2",
+          "2LMN-deposited-2.chains.csv": "c6b44c97fdd27463e92d7beeeb94ad86d2cad6649fac7bcf2faeab6c5aafb38d",
+          "2LMN-deposited-2.extensions.csv": "82b7f45e475f448d451b5b9bfa3ea6632ed5f884d7133d99e34f801c9abf677d",
+          "2LMN-deposited-2.hydrogen_bonds.csv": "9165604b6dfeed7a1e52169bf97748315b3bd0ace9e8f5ab69bba0ee0c39e21a",
+          "2LMN-deposited-2.interface_sasa.csv": "ee2bf57c249989a2f23d41b0a75668e993495e71748a8e4b5ffded52c14ed1f8",
+          "2LMN-deposited-2.pairs.csv": "19bbd8d3ad6778b9c651db80e2dc35a53fbfe554d64f6cbad6700f58bea05498",
+          "2LMN-deposited-2.polar_satisfaction.csv": "1b9fbafe2e21c4ad50a8fea6d12db47e2b44d108407bdf12f62d8dccc664cd57",
+          "2LMN-deposited-2.residue_burial.csv": "fbb4703253dead64bf73e90c037d733c6bf30e7ab55023564939c8cb13408f80",
+          "2LMN-deposited-2.residue_energy.csv": "91f5e3170bfd3be19800af4ff67965d7ecf5c8f95deaa71b434efd7d2f403c13",
+          "2LMN-deposited-2.residue_map.csv": "6151efcb751e7d3e048ce93203dc4e9853d833ec35c82be00312bcd8dfb2a385",
+          "2LMN-deposited-2.transforms.csv": "a5668917f654acf0a45388a594df16c76d0625f14356a3132c0d8d11c390bfee",
+          "2LMN-deposited-2.energy.json": "36aebd1dbc55b7519925d4d0de710d61ea8da1a17fe88e1fd0503f600378c913",
+          "2LMN-deposited-2.gates.json": "eb203e8eca59294dac5fcb7e5e647c76d07be808f3c110da8f2e7fd577dc9c86",
+          "2LMN-deposited-2.geometry.json": "14756de3f49b50af4d1b0eb536dab88af5fc790b7f474e03de186186c6062d27",
+          "2LMN-deposited-2.layers.json": "dfdfd3e75816e7bde3090929e233c073f59450ce0078a6ddf6a25350fdc0bbad",
+          "2LMN-deposited-2.packing.json": "6611b25d0b663843f0a6a13cacb173d480857d28d714fb9f64bd8c45722febde",
+          "2LMN-deposited-2.qc.json": "bd441eb8c773571a87329fc4e414ee13a39ef877c9dc21eff2a53c789a763cb4"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "2beg-predicted",
+        "path": "tools/amyloid-example/2beg.pdb",
+        "sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133"
+      },
+      "trial": 2,
+      "profile": {
+        "total_ms": 4294.499999999999,
+        "stages": {
+          "contacts_ms": 31.700000000000728,
+          "quality_ms": 164.7999999999996,
+          "geometry_ms": 314.9999999999977,
+          "packing_ms": 227.00000000000387,
+          "surface_ms": 3200.1000000000063,
+          "energetics_ms": 3219.0999999999976
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "2beg-predicted-2",
+          "filename": "2beg-predicted.pdb",
+          "state": "complete",
+          "classification": "amyloid_like_high_support",
+          "qc_status": "pass",
+          "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "2beg-predicted-2/2beg-predicted-2.gates.json",
+            "manifest": "2beg-predicted-2/2beg-predicted-2.manifest.json",
+            "structure": "2beg-predicted-2/2beg-predicted-2.pdb"
+          }
+        }
+      },
+      "preparation_ms": 50.10000000000048,
+      "prepare_and_transfer_ms": 56.20000000298023,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 900,
+          "spherePoints": 1000,
+          "neighborPairs": 35430,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 57.79999999701977,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 4.200000002980232,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 4,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 59.900000005960464,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 57.400000005960464,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 4.0999999940395355,
+                "upload_enqueue_ms": 0.29999999701976776,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 1206.3999999999878,
+          "stages": {
+            "contacts_ms": 30.900000000002592,
+            "quality_ms": 163.10000000000002,
+            "geometry_ms": 319.20000000000925,
+            "packing_ms": 226.79999999999723,
+            "surface_ms": 112.7999999999929,
+            "energetics_ms": 133.199999999988
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "2beg-predicted-2",
+            "filename": "2beg-predicted.pdb",
+            "state": "complete",
+            "classification": "amyloid_like_high_support",
+            "qc_status": "pass",
+            "source_sha256": "1103ec2c044e588ade1909b5ec58950aa68cbf7f1d875ce6ca1518c0da691133",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "2beg-predicted-2/2beg-predicted-2.gates.json",
+              "manifest": "2beg-predicted-2/2beg-predicted-2.manifest.json",
+              "structure": "2beg-predicted-2/2beg-predicted-2.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "2beg-predicted-2.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-2.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-2.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-2.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-2.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-2.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-2.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-2.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-2.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-2.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-2.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-2.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-2.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-2.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-2.energy.json": "f99b8b2d0e6db1017802a2a6f744f7cd4fbf791114df0b2c79b6d1b6d76948c7",
+          "2beg-predicted-2.gates.json": "8fa8c548f428cf9152646b10300f10565dfefb213a46553def55ec61de9c3e7c",
+          "2beg-predicted-2.geometry.json": "fc015101c8b856fe546c0d67ff57324e0f79c95f6fd98edbccf44cb8d55c33ca",
+          "2beg-predicted-2.layers.json": "b9e8c38dfe9e6e54444a2c14af2b18da67db17f852777721118cca21db787167",
+          "2beg-predicted-2.packing.json": "04a0508b5188ea5cc6bc79afa536c971cd4bb56d909728e5758943a75100a5b8",
+          "2beg-predicted-2.qc.json": "b7bb1d72f29112116e3949fed26718b7bf206c648ae229952ea42b0be8573457"
+        },
+        "originalFingerprints": {
+          "2beg-predicted-2.atom_burial.csv": "7813252ba29e7acc96ae02b3f39450c471e9b2c39baab11c29af10db54c3e465",
+          "2beg-predicted-2.atom_energy.csv": "2259723c564da010829d30792e1c4a6474f9664d2d83e102cd919bc9851f5b3b",
+          "2beg-predicted-2.chain_edges.csv": "127af8fb66e5ee26882215040893d8bca1d60e5c0c353d140ed7ef8c21cd555e",
+          "2beg-predicted-2.chain_energy.csv": "c397e88b03ca962c51598942457548569c100a09c00f85cead9d2d7b3552c5eb",
+          "2beg-predicted-2.chains.csv": "116a47d05eb3945099d8074c59cc22441bc3cc5ad838c24d762737949a28e41a",
+          "2beg-predicted-2.extensions.csv": "0e6e642ac30ab259a330184086f0db01599b8d4df86de66833a0ce6ea13c9673",
+          "2beg-predicted-2.hydrogen_bonds.csv": "c5a23b9a2582f63ad74b533cc1ba261b7db2af54bdbd69b945445b8cb0464fd5",
+          "2beg-predicted-2.interface_sasa.csv": "760e7381ce639d33957ebe923befa047d210e624d80a2789efd93207ac9ebdd9",
+          "2beg-predicted-2.pairs.csv": "c543f6ddbf948627abb9336360b0a3108fc4b74ecb65c6175d485514f57d0cbd",
+          "2beg-predicted-2.polar_satisfaction.csv": "6cc3aac2ffd2dc45b07239dcebb58125ccc381c9b920de0f2f69ff0382ec52cc",
+          "2beg-predicted-2.residue_burial.csv": "6e238395741bc5d6b56e0aba39a402172ad131cc5f107a5c1d5d8591e875183e",
+          "2beg-predicted-2.residue_energy.csv": "893d09e72749f7e398c849e863c970a29659af915be6797fd6f93585bbf240ca",
+          "2beg-predicted-2.residue_map.csv": "308f2f4e8ae780936abe2783e977c8528d22ed3cb390968836fc121555f7954a",
+          "2beg-predicted-2.transforms.csv": "83b17fc629b755df32b3bfc007defbdcb40f1059bd7cbfd74b889bfcb363ecb8",
+          "2beg-predicted-2.energy.json": "f99b8b2d0e6db1017802a2a6f744f7cd4fbf791114df0b2c79b6d1b6d76948c7",
+          "2beg-predicted-2.gates.json": "8fa8c548f428cf9152646b10300f10565dfefb213a46553def55ec61de9c3e7c",
+          "2beg-predicted-2.geometry.json": "fc015101c8b856fe546c0d67ff57324e0f79c95f6fd98edbccf44cb8d55c33ca",
+          "2beg-predicted-2.layers.json": "b9e8c38dfe9e6e54444a2c14af2b18da67db17f852777721118cca21db787167",
+          "2beg-predicted-2.packing.json": "04a0508b5188ea5cc6bc79afa536c971cd4bb56d909728e5758943a75100a5b8",
+          "2beg-predicted-2.qc.json": "b7bb1d72f29112116e3949fed26718b7bf206c648ae229952ea42b0be8573457"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": "6qjh-predicted",
+        "path": "tools/amyloid-example/6qjh.pdb",
+        "sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58"
+      },
+      "trial": 2,
+      "profile": {
+        "total_ms": 6461.200000000005,
+        "stages": {
+          "contacts_ms": 31.49999999999409,
+          "quality_ms": 219.99999999999886,
+          "geometry_ms": 642.3000000000059,
+          "packing_ms": 570.3000000000031,
+          "surface_ms": 4447.999999999994,
+          "energetics_ms": 4475.200000000001
+        },
+        "surface_calls": 1,
+        "result": {
+          "id": "6qjh-predicted-2",
+          "filename": "6qjh-predicted.pdb",
+          "state": "complete",
+          "classification": "geometry_not_directly_assessable",
+          "qc_status": "pass",
+          "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "6qjh-predicted-2/6qjh-predicted-2.gates.json",
+            "manifest": "6qjh-predicted-2/6qjh-predicted-2.manifest.json",
+            "structure": "6qjh-predicted-2/6qjh-predicted-2.pdb"
+          }
+        }
+      },
+      "preparation_ms": 65.3999999999968,
+      "prepare_and_transfer_ms": 73,
+      "surfaces": [
+        {
+          "surfaceIndex": 0,
+          "atoms": 1302,
+          "spherePoints": 1000,
+          "neighborPairs": 48510,
+          "config": {
+            "mode": "sawaya_compat",
+            "ph": 7,
+            "probe_radius": 1.4,
+            "sphere_points": 1000,
+            "terminal_policy": "explicit_only",
+            "n_termini": [],
+            "c_termini": [],
+            "unsupported_policy": "error",
+            "freesasa_algorithm": "shrake_rupley",
+            "threads": 1,
+            "calculate_central_layer_convergence": true,
+            "convergence_relative_tolerance": null
+          },
+          "measurements": [
+            {
+              "js": {
+                "total_ms": 77.6000000089407,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 4.899999991059303,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "gpu": {
+                "total_ms": 4.700000002980232,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "js": {
+                "total_ms": 77.29999999701977,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            },
+            {
+              "js": {
+                "total_ms": 77.59999999403954,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              },
+              "gpu": {
+                "total_ms": 5,
+                "upload_enqueue_ms": 0.20000000298023224,
+                "parity": {
+                  "differentStates": 0,
+                  "differentAtoms": 0,
+                  "maxPointDelta": 0
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "optimized_cpu": {
+        "profile": {
+          "total_ms": 2145.6000000000017,
+          "stages": {
+            "contacts_ms": 30.799999999999272,
+            "quality_ms": 216.700000000003,
+            "geometry_ms": 636.7000000000047,
+            "packing_ms": 563.4000000000015,
+            "surface_ms": 149.5000000000033,
+            "energetics_ms": 177.10000000001003
+          },
+          "surface_calls": 0,
+          "result": {
+            "id": "6qjh-predicted-2",
+            "filename": "6qjh-predicted.pdb",
+            "state": "complete",
+            "classification": "geometry_not_directly_assessable",
+            "qc_status": "pass",
+            "source_sha256": "95258f475d3410761f4bca7deff2ee104dfe947bf63aaeaad7fbcd16ad919a58",
+            "model_index": 0,
+            "models_in_source": 1,
+            "files": {
+              "report": "6qjh-predicted-2/6qjh-predicted-2.gates.json",
+              "manifest": "6qjh-predicted-2/6qjh-predicted-2.manifest.json",
+              "structure": "6qjh-predicted-2/6qjh-predicted-2.pdb"
+            }
+          }
+        },
+        "mismatchedFiles": [],
+        "fingerprints": {
+          "6qjh-predicted-2.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-2.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-2.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-2.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-2.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-2.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-2.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-2.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-2.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-2.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-2.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-2.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-2.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-2.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-2.energy.json": "19f2698a9d75a3774849c9af1f552531d5aaee9272daab625b25ba3b7c445eec",
+          "6qjh-predicted-2.gates.json": "8b56b0b0cf41bfa9ed6ca50e44fcc86dfc00460f5f085449c68c756cce7c7e02",
+          "6qjh-predicted-2.geometry.json": "838ec495fbca0434e560c60e47341108caf5cfa7fe8f0cabf20a07aedcbd453b",
+          "6qjh-predicted-2.layers.json": "0385718d51897eb371902039a24ea6d85a42d946244f02a261aa4ea4bf8639f9",
+          "6qjh-predicted-2.packing.json": "434e88b6180636fc4ab1c87df2833f27e7e899af725ce440e717febe003b9373",
+          "6qjh-predicted-2.qc.json": "a0a0900c680c9b86cc938d4d164b3f9c7458c6161853b0c1cc24496f6fb2bfe0"
+        },
+        "originalFingerprints": {
+          "6qjh-predicted-2.atom_burial.csv": "5ffb4af96ce8063951c5ca2c1f8309ce2612952d2314de019f39d6a60f9df125",
+          "6qjh-predicted-2.atom_energy.csv": "9ee59c55a39d34a6b97d5700d3af0e71fcfc2e358fbe8e2d24d9982982190be9",
+          "6qjh-predicted-2.chain_edges.csv": "4e129505b44931582ea6ede19dece0c1e04dc568cb1453e441916dbe0dc53cc3",
+          "6qjh-predicted-2.chain_energy.csv": "5c60dace5b83468556d59deabbb4f7d8562bdd73f496c3ae48b5178dc6528415",
+          "6qjh-predicted-2.chains.csv": "1bce6ddbaf5d7a6346fea21ba2854300e7b31ba90726ec5674f685ba7fb6a1b4",
+          "6qjh-predicted-2.extensions.csv": "2986c055ed116b492838c7078bb1d4ac39d6324d0f43e8a3c200b14afb535b84",
+          "6qjh-predicted-2.hydrogen_bonds.csv": "4fbd562320da73ebd825ff2db1ede971b671b7d260fab384024de95ec619eab1",
+          "6qjh-predicted-2.interface_sasa.csv": "c538b63a2a65d74fe3e5069adb96460b4a3c0d3478961a094294d2ae0d9c91b2",
+          "6qjh-predicted-2.pairs.csv": "f4e3227fea64a1ef0173357a3ad248810af0e014c6b48c11b4f4a71a4d35c9f3",
+          "6qjh-predicted-2.polar_satisfaction.csv": "166adcfd4cd95570f523947fffa4a30bd370a2289b04112dd47c5999735df7f6",
+          "6qjh-predicted-2.residue_burial.csv": "291c0c927b66e21c4d950c0c6a43b9c50c6d34677c5729222195592dabceedef",
+          "6qjh-predicted-2.residue_energy.csv": "5ca8a00f1dd9ad81d1c0c1256fdec4f0b9a906501693c474457349a8100f9aa3",
+          "6qjh-predicted-2.residue_map.csv": "52477df0ca1c290989eb1e88df9ae285998449c043aad14a3093239b0819b1e3",
+          "6qjh-predicted-2.transforms.csv": "68d689f885a5356f1d2a64785821921caf8f7525eed4813dfed7b7814b3d2cb5",
+          "6qjh-predicted-2.energy.json": "19f2698a9d75a3774849c9af1f552531d5aaee9272daab625b25ba3b7c445eec",
+          "6qjh-predicted-2.gates.json": "8b56b0b0cf41bfa9ed6ca50e44fcc86dfc00460f5f085449c68c756cce7c7e02",
+          "6qjh-predicted-2.geometry.json": "838ec495fbca0434e560c60e47341108caf5cfa7fe8f0cabf20a07aedcbd453b",
+          "6qjh-predicted-2.layers.json": "0385718d51897eb371902039a24ea6d85a42d946244f02a261aa4ea4bf8639f9",
+          "6qjh-predicted-2.packing.json": "434e88b6180636fc4ab1c87df2833f27e7e899af725ce440e717febe003b9373",
+          "6qjh-predicted-2.qc.json": "a0a0900c680c9b86cc938d4d164b3f9c7458c6161853b0c1cc24496f6fb2bfe0"
+        }
+      }
+    }
+  ],
+  "validations": [
+    {
+      "name": "isolated",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "coincident",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 2,
+        "differentAtoms": 2,
+        "maxPointDelta": 4
+      }
+    },
+    {
+      "name": "local_neighbors",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_0_-1e-06",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_0_-1e-08",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 1,
+        "differentAtoms": 1,
+        "maxPointDelta": 1
+      }
+    },
+    {
+      "name": "boundary_0_0",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_0_1e-08",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_0_1e-06",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_100000_-1e-06",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_100000_-1e-08",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_100000_0",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    },
+    {
+      "name": "boundary_100000_1e-08",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 1,
+        "differentAtoms": 1,
+        "maxPointDelta": 1
+      }
+    },
+    {
+      "name": "boundary_100000_1e-06",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      },
+      "gpu": {
+        "differentStates": 1,
+        "differentAtoms": 1,
+        "maxPointDelta": 1
+      }
+    },
+    {
+      "name": "no_webgpu_cpu_fallback",
+      "selected": "cpu",
+      "js": {
+        "differentStates": 0,
+        "differentAtoms": 0,
+        "maxPointDelta": 0
+      }
+    }
+  ],
+  "metadata": {
+    "runtime_setup_ms": 2626.2999999970198,
+    "engine": {
+      "checkpoint_compatible_engines": [
+        {
+          "engine": "acca2062d11b6d058bf29861264436255671ab7e369757137b03a5825cb13104",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "d41a5f7743f755ac61cc5c39be21efb72f9aa3d7c3e9d7ee2deb8156fa7e8cec",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "bb4f296c5bc18f600aa417aba2a47ad34d7ca070b37932dc87303d88dff813e5",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "7f5fbe2ccfb8663a4e1e2fc4348697aecdb8c3446761e46da103e97fec721e85",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "38e645a34acd3a6777055c23b7489b72c96f135ba65280d359b45aa8cd8f314b",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "0427832ac7516fb2f03fd4cd8d6caaa5a92e401f8e0f68b93517446bba5fdff3",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "c79b7bb0e356ceaed13c6ab248b7781bab62d03126d4373274964e618b5ebd1f",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        }
+      ],
+      "schema_version": "amyloid-device-engine-1.0",
+      "package_commit": "1c85221ea38ffbaa1695eeb0a2962997abf94563",
+      "package_url": "https://github.com/DevlinaC/Amyloid_Candidates",
+      "pyodide": "314.0.8",
+      "runtime_url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "biopython": "1.87",
+        "freesasa": "2.2.1"
+      },
+      "batch_dependencies": {
+        "pandas": "3.0.2",
+        "scikit-learn": "1.8.0",
+        "scipy": "1.18.0"
+      },
+      "limits": {
+        "max_files": 125,
+        "max_file_bytes": 10485760,
+        "max_total_bytes": 104857600,
+        "max_atoms": 20000,
+        "max_chains": 32
+      },
+      "files": {
+        "package.zip": "50c75cfea6969606660745c423836eb1b85a00573583278774e1c4526559dd08",
+        "analysis.py": "a40daef99ead5d5f2cc5b47019920accec9b726e2e55f16c043697b6c7622ed8",
+        "run-report.py": "226b8f822e230926bc16192794cd813e4b2875770ba5423f5043662786a32893",
+        "worker.mjs": "f1c37be1a239a197b7de41f35c5b0647da213f9e0c635a078be01352999a61be",
+        "checkpoints.mjs": "c55cd9d255e4c4a2fed35f07fc2ac4ce4daffe765b134ab01415f91ae9c61398",
+        "pipeline.zip": "da55461a9397708ae736bd1596c0c55722481c4799cb2bfe620bdac52b33cef4",
+        "batch.py": "919442b38420844a8da98f3345f444549549d5df9cc6ee40534c52f8a948bea0",
+        "run-mmalign.mjs": "9c8691dced10f6f9ac348a11614ea5d1f0838a8e1a2b46b27dd09f1822da2eea",
+        "diagnostics.mjs": "402c8c4e7fd50c0691025e007aa86d7fc749c15b6f1117fbb0fbf339451f087b",
+        "alignment-worker.mjs": "e587f1bd3ae33b343cc50b7111703498186967c618b7fed89a79eba5c71466a8",
+        "descriptor-worker.mjs": "61113ddda6645943a4c5bce2461cdb17e184533ee1787e10e2756901d11ee8a9",
+        "descriptor-scheduler.mjs": "81ef2dd5ad7fef01bf529eb46b4ba4fc6c9b6afcc7542bbede98f03db1110b81",
+        "alignment-scheduler.mjs": "bef75d2bf367fce1b97b134637dd4f308e8ec9a21d873374301ee2725c25df5b",
+        "mmalign/mmalign.mjs": "e6c6b39e5f667234771b148f631c8b753b776ba25804e40a9778e489eb539754",
+        "mmalign/mmalign.wasm": "0684c4f614263988fdf3a0656507fe30f9b40a0bb05c2f6954a7035077a72683",
+        "mmalign/LICENSE.txt": "5bb88694391d0e0fef49ee8b60cd9208ce755d90213584c117bd8a21837bcdca",
+        "mmalign/build.json": "2452fcf629a93c1b95ef042a4a1462c1a8d1a67721ece18a15658ef7090f9fd9"
+      },
+      "pipeline_files": {
+        "analysis/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "analysis/alignment.py": "42d3009a5ec596fa90037836b8c1668c0b8c3d29f6038bcb6f83056d269865c2",
+        "analysis/browser_clustering.py": "8ef7679ba7218359c6172714ae08d13c065374598abd4628135dc787eeef18a1",
+        "analysis/inputs.py": "0492839494c2daf49060c5baa3b99bcef68d2c129a392c16408e46bae5cfd7dd",
+        "analysis/pool.py": "e6316c178d835236b56fd3586335cf37a976de7846dd20ff371a229336593db9",
+        "analysis/selection.py": "9ddb3d702f919c0a8d26a3daf94ec6be77de23eea7af8228186e49f2bf9c3af6"
+      },
+      "source_files": {
+        "amyloid_candidates-0.1.0.dev0.dist-info/METADATA": "4977394970d3ecb0fb4f91ec2f3f5fe15cfe163989b8244a78a70372a285a6c4",
+        "amyloid_cross_check/common/__init__.py": "547513f1172eec42d4378998d137eec2f23a7aa5efbd3e9d601a2099a9cf5a0b",
+        "amyloid_cross_check/common/__main__.py": "76fa916e93e0ae1a6c1bb51dcc0bcf289c014e9f760a47165f8a84401ccf41d7",
+        "amyloid_cross_check/common/adapters.py": "e89a56ee5a27aec307771df8924c474ee33233a55bc69c875d6241a29f40ec92",
+        "amyloid_cross_check/common/alignment.py": "bbf5b83302b777b0a82f7b3cca043ea6e76c2dfbc53c2240041b02f49141e72b",
+        "amyloid_cross_check/common/cli.py": "9857484e9d9fa7e0b8f437aa628225ebf4c5b0c0d68b8cbbfae5a7e831ed32e4",
+        "amyloid_cross_check/common/contacts.py": "eede7d883528e2ea7dede7d242bba3dadcc62061f1ac21b8bbbb26cd1ad22753",
+        "amyloid_cross_check/common/io.py": "161b01a324c398fed4540fb55a24f88137d42f8ee01f7fd099f691e545b33fa3",
+        "amyloid_cross_check/common/layers.py": "5917937bbdae1b8a641b14de0f31e5aa19af9318db120e78c6a4c0ac9fc3f172",
+        "amyloid_cross_check/common/model.py": "fcac74971f49c0dd5bea7a824ac041fb76433643b9143009b5379a1b0f6e1eb5",
+        "amyloid_cross_check/common/orchestrator.py": "e8903863c31fa7f4ac7c0aa09867f026494e715c2bda21368d6a2903b30f2185",
+        "amyloid_cross_check/common/output.py": "4178b6deaba3bfd666c0fe3267b7a6c2d42cfd00186df2cf920eabd24073801b",
+        "amyloid_cross_check/common/pdb.py": "6d8ab15ea8013a60e2f6ecef7a4f596a33b95c99da00b65aed9c1071cb7969e6",
+        "amyloid_cross_check/common/pipeline.py": "69d95fb4fd7f4b13b78ea4c39b686d57fbf38c60bddf5be665fd4dc2504be143",
+        "amyloid_cross_check/common/qc.py": "6f2282f9d095a2a755a0572b1ef58e5aa7dd34767a2131042513f104c3b2b400",
+        "amyloid_cross_check/energetics/__init__.py": "d16eec77e87e718642b2ae587106c31a2f88298c1d547214d9a1e73a01c48c8c",
+        "amyloid_cross_check/energetics/chemistry.py": "bef176381b40f7c7117f46a2ebc26fb12855a36950aff31c190515e363091729",
+        "amyloid_cross_check/energetics/io.py": "bfc050af2b197a74b7bbc725a544808c7445930b1a13250177072fe7a1bc31af",
+        "amyloid_cross_check/energetics/model.py": "8cb40612953b08e92b17301fe35bf46e5ca7651d8e2a4fb5032ca5f9242f2700",
+        "amyloid_cross_check/energetics/parameters.py": "69ce63b242a784652719fd1e9aa209988bfe6bba599feac3add43c07abc64384",
+        "amyloid_cross_check/energetics/score_sawaya.py": "c72dfb7604ca8842ffcd9cbb395947e6dbdcd749b19880be180211b6ac7ce193",
+        "amyloid_cross_check/energetics/scoring.py": "5efe07704233750416de5ccba7249c2c1e6715542d2e009e4afb1b4396c97253",
+        "amyloid_cross_check/energetics/surface.py": "4a728ffc5856f7c1dc9c2083fe7adcf652aa8cbe9cfbf8a94f471a9cc9f7141b",
+        "amyloid_cross_check/geometry/__init__.py": "24813e5ffacf52f4b6a2c505d51adb0b418141189c4f7dcc295cd23bcc48e61c",
+        "amyloid_cross_check/geometry/score_geometry.py": "c709e9b520e7f098ada649f89d0b602970e5b960533b0ecff2ea62867e3837c2",
+        "amyloid_cross_check/interface_dryness/__init__.py": "925f969ac7a773e82c12ccbf2e87b6d8aaecbc119e18f3d63c6ddb46cb3bbe4b",
+        "amyloid_cross_check/interface_dryness/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+        "amyloid_cross_check/interface_dryness/cli.py": "acbbf50408317124503405bb79fa0cd8ad06e7f7ebe5262b5b10864bd62ee373",
+        "amyloid_cross_check/interface_dryness/interactions.py": "c4903351d72951957cc2bb22fee2ef2cf216107a8c8836954891f3a5d9b0d9b5",
+        "amyloid_cross_check/interface_dryness/model.py": "e70065357a05ef4f89e3541d7156b125e914840757e36df6fc7b2d22c3b827b2",
+        "amyloid_cross_check/interface_dryness/output.py": "c7e75a12d8ea3d680c6159191f1611efd3a5687f579ffa8aebd200dc26c95849",
+        "amyloid_cross_check/interface_dryness/pipeline.py": "77945179f9258438f1afdca1a5ca87d88d5959bb8b52491f18c9007a58086299",
+        "amyloid_cross_check/interface_dryness/sasa.py": "d85081e326f0e6964e2581255aecaa263f69a24fb80a3b008fe9853df2b48836",
+        "amyloid_cross_check/interface_dryness/score_interface.py": "f894057bbba7de4d6019f7e6c671e6eaac0a570dcdc5cd9d8c49c4bf5f5575ed",
+        "amyloid_cross_check/scoring_calibration/__init__.py": "849bad247b0608ea4aadef655b4176d1adf40d2019fdd0b91d925b17828205da",
+        "amyloid_cross_check/scoring_calibration/features.py": "a934291b27bf6433eb97c8f6a016d8904b4a43b05d2cb3dca9fc046c3985cb09",
+        "amyloid_cross_check/scoring_calibration/gates_cli.py": "49d86d7c0c6fd7fe657061aaa21d503874afffe25047ed9ef0a3e95aa29c5460",
+        "amyloid_cross_check/scoring_calibration/model.py": "987d7d2be5aaddabef8cb6c459ecd2952e12c26fc0633e350debc33ed72a0462",
+        "amyloid_cross_check/scoring_calibration/qc.py": "45f985b630b8c2b2b927a8cd228fb8e000289af5d767a2710a4a9387448c941d",
+        "amyloid_cross_check/scoring_calibration/reference_gates.py": "e46771f3b6f4ed24ebabdf5710afb8995bf1a07cb8d168abae29a92e44b609ad",
+        "licenses/ATTRIBUTION.md": "2c8d7749e49e109abb43b701617df242be1fd93f13366509df94d22eab9dca8b",
+        "licenses/LICENSE": "12eef3f23a3754f277babb57baeeb82ac12f5148ed9a575d33ea029b52860138"
+      }
+    },
+    "gpu": {
+      "available": true,
+      "info": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "setup_ms": 3.3999999910593033
+    },
+    "cores": 8,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36"
+  },
+  "complete": true,
+  "website_commit": "9c072150f09699b7725981e5360cddb4318f6c50"
+}

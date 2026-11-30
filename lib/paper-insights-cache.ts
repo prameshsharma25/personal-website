@@ -1,4 +1,4 @@
-import { parseMentions } from './paper-ai-output';
+import { parsePaperInsights } from './paper-ai-output';
 import {
   PAPER_OUTPUT_MAX_CHARACTERS,
   type PaperRuntime,
@@ -7,7 +7,7 @@ import type { PaperBlock } from './paper-reader-types';
 
 // Bump when the model, prompt, or extraction contract changes. Coordinates and
 // reference mappings are never cached: proposals are mapped against the open model.
-export const INSIGHTS_CACHE_VERSION = 'qwen25-05b-sites-v1';
+export const INSIGHTS_CACHE_VERSION = 'qwen25-05b-changes-v2';
 export const INSIGHTS_CACHE_STORAGE = 'paper-insights-results-v1';
 export const INSIGHTS_CACHE_LIMIT = 10;
 export const INSIGHTS_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -63,7 +63,7 @@ export class PaperInsightsCache {
         identity[3].length > 3000
       )
         return false;
-      parseMentions(entry.text, identity[3]);
+      parsePaperInsights(entry.text, identity[3]);
       return true;
     } catch {
       return false;

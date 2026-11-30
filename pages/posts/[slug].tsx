@@ -17,8 +17,11 @@ export default function PostPage({ post, source, headings, readingMinutes }: Pro
   const career = post.category === 'Research careers';
   return <>
     <Seo title={post.seoTitle || post.title} description={post.description} path={`/posts/${post.slug}`} date={post.date} article noindex={post.draft} image={`/images/social/posts-${post.slug}.png`} breadcrumbs={[{name:'Home',path:'/'},{name:'Posts',path:'/posts'},{name:post.title,path:`/posts/${post.slug}`}]} />
-    <main className={styles.container}><div className={styles.postsList}>
-      <nav className={resource.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/posts">Posts</Link><span>/ {labelCase(post.category)}</span></nav>
+    <main id="post-top" tabIndex={-1} className={`${styles.container} ${styles.articlePage}`}><div className={styles.postsList}>
+      <div className={styles.postNavigation}>
+        <nav className={resource.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/posts">Posts</Link><span>/ {labelCase(post.category)}</span></nav>
+        <a href="#post-top" className={styles.backToTop}>Back To Top <span aria-hidden="true">↑</span></a>
+      </div>
       <article>
         {post.draft && <p className={styles.draftNotice}>Draft Preview</p>}
         <header className={styles.postHeader}><p className={resource.badge}>{labelCase(post.category)}</p><h1 className={styles.title}>{post.title}</h1><p className={styles.postDescription}>{post.description}</p>

@@ -7,6 +7,157 @@ import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview'
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
+type CapabilityIcon =
+  | 'inspect'
+  | 'compare'
+  | 'export'
+  | 'read'
+  | 'structure'
+  | 'share';
+
+function CapabilitySymbol({ name }: { name: CapabilityIcon }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {name === 'inspect' && (
+        <>
+          <circle cx="10" cy="10" r="6" />
+          <path d="m14.5 14.5 5 5M10 7v6M7 10h6" />
+        </>
+      )}
+      {name === 'compare' && (
+        <>
+          <path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5" />
+        </>
+      )}
+      {name === 'export' && (
+        <>
+          <path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5" />
+        </>
+      )}
+      {name === 'read' && (
+        <>
+          <path d="M5 3h10l4 4v14H5V3Zm9 0v5h5M8 12h8M8 16h6" />
+        </>
+      )}
+      {name === 'structure' && (
+        <>
+          <circle cx="6" cy="7" r="3" />
+          <circle cx="18" cy="6" r="2" />
+          <circle cx="15" cy="18" r="3" />
+          <path d="m9 7 7-1M8 9l5 7m4-8-1 7" />
+        </>
+      )}
+      {name === 'share' && (
+        <>
+          <path d="m10 14 4-4m-6 1-2 2a3.5 3.5 0 0 0 5 5l2-2m-2-8 2-2a3.5 3.5 0 0 1 5 5l-2 2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const tools = [
+  {
+    id: 'amyloid',
+    Preview: AmyloidStructurePreview,
+    title: 'Amyloid Structure Analysis',
+    description:
+      'Bring your predicted assemblies into one analysis. Inspect individual structures, compare the batch, and find candidates worth a closer look.',
+    capabilities: [
+      {
+        icon: 'inspect',
+        title: 'Inspect Each Assembly',
+        description:
+          'Check geometry, packing, and energetics with warnings tied to each structure.',
+      },
+      {
+        icon: 'compare',
+        title: 'Find Diverse Candidates',
+        description:
+          'Compare conformations with MM-align, explore HDBSCAN clusters, and review ranked representatives.',
+      },
+      {
+        icon: 'export',
+        title: 'Keep Your Results',
+        description:
+          'Download reports and representative structures. Save progress on your device to return to a run.',
+      },
+    ],
+    input: 'PDB Or mmCIF Files',
+    href: '/tools/amyloid-inspector',
+    action: 'Open Analysis',
+  },
+  {
+    id: 'annotations',
+    Preview: ProteinAnnotationPreview,
+    title: 'Protein Annotation Explorer',
+    description:
+      'Explore what is known about a protein region, or compare multiple conformations. Keep the structure, sequence, and supporting evidence together.',
+    capabilities: [
+      {
+        icon: 'inspect',
+        title: 'Explore A Region',
+        description:
+          'Select residues in the sequence or 3D view to see the annotations that map to them.',
+      },
+      {
+        icon: 'compare',
+        title: 'Compare Conformations',
+        description:
+          'Overlay multiple proteins and examine residue differences against your chosen reference.',
+      },
+      {
+        icon: 'export',
+        title: 'Follow The Evidence',
+        description:
+          'Review UniProt features and InterPro domains with their sources, then export your notes and findings.',
+      },
+    ],
+    input: 'Structure, Sequence Or UniProt',
+    href: '/tools/protein-annotations',
+    action: 'Open Annotation Explorer',
+  },
+  {
+    id: 'papers',
+    Preview: PaperStructurePreview,
+    title: 'Interactive Publication Viewer',
+    description:
+      'Read a paper with its structures alongside the text. Move between a passage and its 3D model without losing your place.',
+    capabilities: [
+      {
+        icon: 'read',
+        title: 'Read In Context',
+        description:
+          'Keep article sections, available figures, and captions in view as you read.',
+      },
+      {
+        icon: 'structure',
+        title: 'See What The Paper Describes',
+        description:
+          'Click a highlighted structure reference to open its 3D model beside the authors’ passage.',
+      },
+      {
+        icon: 'share',
+        title: 'Return To Any Passage',
+        description:
+          'Jump from a structure back to its mention in the paper, or share a link to that view.',
+      },
+    ],
+    input: 'DOI, PubMed Or Paper Link',
+    href: '/tools/paper-structures',
+    action: 'Read A Paper',
+  },
+] satisfies {
+  id: string;
+  Preview: typeof AmyloidStructurePreview;
+  title: string;
+  description: string;
+  capabilities: { icon: CapabilityIcon; title: string; description: string }[];
+  input: string;
+  href: string;
+  action: string;
+}[];
+
 export default function Tools() {
   return (
     <>
@@ -26,62 +177,64 @@ export default function Tools() {
           accent="Your Structures."
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
         />
-        <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual}>
-            <AmyloidStructurePreview />
-          </div>
-          <div className={styles.toolCopy}>
-            <h2>Amyloid Structure Analysis</h2>
-            <p>
-              Bring your predicted assemblies together in one analysis pipeline.
-              Calculate structural descriptors, compare conformations, and
-              explore clusters and ranked candidates on your own device.
-            </p>
-            <ul>
-              <li>Geometry, packing, energetics, and warning reports</li>
-              <li>MM-align comparisons and HDBSCAN clustering</li>
-              <li>
-                Interactive structures, cluster representatives, and candidate
-                ranking
-              </li>
-            </ul>
-            <Link href="/tools/amyloid-inspector" className={styles.primary}>
-              Open Analysis <span aria-hidden="true">↗</span>
-            </Link>
-            <p className={styles.caption}>
-              Post-Prediction Analysis & Downloadable Reports
-            </p>
-          </div>
-        </article>
-        <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual}>
-            <ProteinAnnotationPreview />
-          </div>
-          <div className={styles.toolCopy}>
-            <h2>Protein Annotation Explorer</h2>
-            <p>Highlight a protein region or compare multiple conformations. Explore structural differences alongside reference annotations and supporting evidence.</p>
-            <ul><li>Linked residue selection in sequence and 3D</li><li>Aligned structure overlays and residue difference charts</li><li>UniProt features and InterPro domains</li><li>Reference mapping, research notes, and downloadable reviews</li></ul>
-            <Link href="/tools/protein-annotations" className={styles.primary}>Open Annotation Explorer <span aria-hidden="true">↗</span></Link>
-            <p className={styles.caption}>Your Protein · Public Annotations · Traceable Evidence</p>
-          </div>
-        </article>
-        <article data-reveal className={styles.toolCard}>
-          <div className={styles.toolVisual}>
-            <PaperStructurePreview />
-          </div>
-          <div className={styles.toolCopy}>
-            <h2>Interactive Publication Viewer</h2>
-            <p>Read a publication with its structures alongside the text. Click a highlighted reference to open a 3D model and the passage that describes it.</p>
-            <ul><li>Readable article sections and figure captions</li><li>Clickable structure references within the text</li><li>Real 3D models paired with the authors’ passage</li><li>Shareable paper, passage, and structure views</li></ul>
-            <Link href="/tools/paper-structures" className={styles.primary}>Read A Paper <span aria-hidden="true">↗</span></Link>
-            <p className={styles.caption}>Research Papers · Deposited Coordinates · Credited Sources</p>
-          </div>
-        </article>
+        {tools.map(
+          ({
+            id,
+            Preview,
+            title,
+            description,
+            capabilities,
+            input,
+            href,
+            action,
+          }) => (
+            <article
+              key={id}
+              data-reveal
+              data-tool={id}
+              aria-labelledby={`${id}-title`}
+              className={styles.toolCard}
+            >
+              <div className={styles.toolVisual}>
+                <Preview />
+              </div>
+              <div className={styles.toolCopy}>
+                <header className={styles.toolIntroduction}>
+                  <h2 id={`${id}-title`}>{title}</h2>
+                  <p>{description}</p>
+                </header>
+                <ul className={styles.toolCapabilities}>
+                  {capabilities.map((capability) => (
+                    <li key={capability.title}>
+                      <span className={styles.capabilitySymbol}>
+                        <CapabilitySymbol name={capability.icon} />
+                      </span>
+                      <div>
+                        <h3>{capability.title}</h3>
+                        <p>{capability.description}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <footer className={styles.toolLaunch}>
+                  <p>
+                    <span>Start With</span>
+                    <span>{input}</span>
+                  </p>
+                  <Link href={href} className={styles.primary}>
+                    {action} <span aria-hidden="true">↗</span>
+                  </Link>
+                </footer>
+              </div>
+            </article>
+          )
+        )}
         <p className={styles.footerNote}>
           Developed alongside my{' '}
           <Link href="/experience#projects">ongoing research</Link>. Scientific
-          calculations in Amyloid Structure Analysis come from the Amyloid Candidates package.
-          The annotation explorer connects your proteins to credited public resources.
+          calculations in Amyloid Structure Analysis come from the Amyloid
+          Candidates package. The annotation explorer connects your proteins to
+          credited public resources.
         </p>
       </main>
     </>

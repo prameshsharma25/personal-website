@@ -1,6 +1,6 @@
 import type { PaperRuntime } from './paper-ai-runtime';
 
-export const PAPER_WORKER_URL = '/vendor/paper-ai/paper-ai.js?v=4';
+export const PAPER_WORKER_URL = '/vendor/paper-ai/paper-ai.js?v=5';
 type Phase = 'idle' | 'detecting' | 'loading' | 'ready' | 'error' | 'claimed';
 export type PreparationState = {
   phase: Phase;

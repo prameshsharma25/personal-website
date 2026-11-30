@@ -332,3 +332,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+.paperViewer .canvas {
+  height: clamp(220px, 28vw, 280px);
+}

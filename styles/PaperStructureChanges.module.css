@@ -1,0 +1,189 @@
+.root {
+  min-width: 0;
+  display: grid;
+  gap: 1.3rem;
+  padding-top: 0.5rem;
+}
+.root h4 {
+  font-size: 1.4rem;
+  margin: 0.4rem 0 0.75rem;
+}
+.root p {
+  margin: 0;
+  line-height: 1.7;
+}
+.eyebrow {
+  color: #92e0cc;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+.evidence {
+  padding: 1rem;
+  border: 1px solid #4a6978;
+  border-radius: 12px;
+  background: #0b1e2b;
+}
+.evidence strong {
+  color: #b9e7db;
+  font-size: 0.85rem;
+}
+.evidence blockquote {
+  margin: 0.8rem 0 1rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid #bca6ed;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  max-height: 180px;
+  overflow: auto;
+}
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+.root label {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+.root input,
+.root select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.root button {
+  white-space: normal;
+}
+.pair {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  padding: 1rem;
+  border: 1px solid #487181;
+  border-radius: 12px;
+}
+.pair strong {
+  color: #9cdef5;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.counts div {
+  display: grid;
+  gap: 0.5rem;
+  background: #0a202c;
+  padding: 1rem;
+  border: 1px solid #345868;
+  border-radius: 12px;
+}
+.counts strong {
+  font-size: 1.7rem;
+  color: #9be5cf;
+}
+.counts span {
+  font-size: 0.75rem;
+}
+.contacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.8rem;
+  max-height: 440px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0.2rem;
+}
+.root .contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 0.8rem;
+  padding: 1rem;
+  line-height: 1.6;
+}
+.root .contact:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.contactStatus {
+  color: #9be5cf;
+}
+.contactStatus[data-status='Only In Protein 1'] {
+  color: #91d3ff;
+}
+.contactStatus[data-status='Only In Protein 2'] {
+  color: #ffbd83;
+}
+.contactStatus[data-status='Not Comparable'] {
+  color: #e9d49b;
+}
+.contact small {
+  font-size: 0.75rem;
+  color: #d5cba9;
+}
+.warning {
+  padding: 0.9rem;
+  border-left: 3px solid #e4be78;
+  background: #b0945220;
+}
+.methods {
+  font-size: 0.8rem;
+}
+.methods p {
+  margin-top: 0.8rem;
+}
+.fine {
+  font-size: 0.75rem !important;
+  color: #b1c3d5;
+}
+.loaded {
+  overflow-wrap: anywhere;
+}
+
+.setup {
+  padding: 1rem;
+  border: 1px solid #3a6077;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.setup .fields {
+  margin-top: 1.25rem;
+}
+.siteControls {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.evidence summary {
+  color: #b9e7db;
+  font-size: 0.85rem;
+}
+@media (max-width: 600px) {
+  .siteControls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.topViewer {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  padding-bottom: 1rem;
+}
+.referenceQuote {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-left: 3px solid #bca6ed;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}

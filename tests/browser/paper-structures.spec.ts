@@ -218,7 +218,7 @@ test('refresh keeps the PMC record, retrieves fresh text, and restores a moved p
     page.getByRole('heading', { name: 'Refreshed Full Paper' })
   ).toBeVisible();
   await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 2LCL illustrates the isolated domain.'
   );
   await expect(page).toHaveURL(/passage=passage-20/);
@@ -268,7 +268,7 @@ for (const scenario of ['failure', 'abstract', 'cancel']) {
       page.getByRole('heading', { name: 'RfaH Reading Fixture' })
     ).toBeVisible();
     await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
-    await expect(companion(page).locator('blockquote')).toHaveText(
+    await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
       'Structure 2LCL illustrates the isolated domain.'
     );
     await expect(
@@ -443,8 +443,17 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
               scenario === 'malformed'
                 ? 'invalid json'
                 : JSON.stringify({
+                    changes: scenario.startsWith('change-') ? [{
+                      protein: scenario === 'change-other-protein' ? 'KaiB' : 'Lysozyme',
+                      site: scenario === 'change-no-site' ? '' : '53',
+                      description: 'loses a close contact',
+                      evidence: scenario === 'change-bad-quote' ? 'Lysozyme residue 53 binds more strongly.' : data.passage,
+                      referenceId: scenario === 'change-no-reference' ? '' : '1LYZ',
+                      referenceKind: scenario === 'change-no-reference' ? 'unspecified' : 'native',
+                      referenceEvidence: scenario === 'change-no-reference' ? '' : 'Native Lysozyme (1LYZ) was the reference.',
+                    }] : [],
                     mentions:
-                      scenario === 'empty'
+                      scenario === 'empty' || scenario === 'change-no-site'
                         ? []
                         : [
                             {
@@ -506,6 +515,10 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
   value.reading!.blocks[1].mentions = [
     { id: '2LCL', start: 35, end: 39, evidence: 'verified_id' },
   ];
+  if (scenario.startsWith('change-')) value.reading!.blocks[1].text =
+    scenario === 'change-no-site'
+      ? 'Lysozyme in 2LCL loses a close contact. Native Lysozyme (1LYZ) was the reference.'
+      : 'Lysozyme residue 53 in 2LCL loses a close contact. Native Lysozyme (1LYZ) was the reference.';
   const start = value.reading!.blocks[1].text.indexOf('2LCL');
   value.reading!.blocks[1].mentions[0].start = start;
   value.reading!.blocks[1].mentions[0].end = start + 4;
@@ -542,7 +555,7 @@ async function setupInsights(page: Page, scenario = 'success', controlled = fals
     name: 'Experimental Paper Insights',
   });
   if (openTab) {
-    await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+    await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
     await expect(insights.getByText('Experimental', { exact: true })).toBeVisible();
   }
   return insights;
@@ -580,7 +593,7 @@ test('stopping preparation leaves the paper usable and a later structure can sta
   });
   await expect(page.getByText('GPU Ready', { exact: true })).toHaveCount(0);
   await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
-  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
   const insights = page.getByRole('region', { name: 'Experimental Paper Insights' });
   for (let i = 0; i < 3; i++) {
     await page.evaluate(() => window.dispatchEvent(new Event('advance-insights')));
@@ -635,7 +648,7 @@ test('local insights start in the background and highlights require an explicit 
     .getByRole('button', { name: /UniProt · Active site/ })
     .first()
     .click();
-  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
   await expect(
     insights.getByRole('button', { name: 'Highlight 1 Residues' })
   ).toHaveAttribute('aria-pressed', 'false');
@@ -662,7 +675,7 @@ const advanceInsights = (page: Page) =>
 test('companion tabs keep inference running behind annotations and support keyboard navigation', async ({ page }) => {
   const insights = await setupInsights(page, 'success', true, false);
   const annotations = page.getByRole('tab', { name: 'Annotations', exact: true });
-  const experimental = page.getByRole('tab', { name: 'Experimental Insights', exact: true });
+  const experimental = page.getByRole('tab', { name: 'Investigate', exact: true });
   await expect(annotations).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Structure Annotations' })).toBeVisible();
   await expect(insights).toBeHidden();
@@ -681,6 +694,11 @@ test('companion tabs keep inference running behind annotations and support keybo
   expect((await insightsLog(page)).inferences).toHaveLength(1);
   expect((await insightsLog(page)).stopped).toBe(0);
   await page.keyboard.press('End');
+  await expect(page.getByRole('tab', { name: 'Investigate', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(annotations).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(experimental).toBeFocused();
   await expect(insights.getByRole('button', { name: 'Highlight 1 Residues' })).toBeEnabled();
   await expect(page.locator('[data-paper-viewer]')).toHaveAttribute('data-highlighted-residues', '0');
   for (const width of [1440, 390]) {
@@ -699,11 +717,11 @@ test('completed insights persist through closing, reopening and reloading withou
   await expect(insights.getByText('Saved On This Device', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close Structure View' }).click();
   await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
-  await expect(page.getByRole('tab', { name: 'Experimental Insights', exact: true })).toContainText('Cached');
+  await expect(page.getByRole('tab', { name: 'Investigate', exact: true })).toContainText('Cached');
   expect((await insightsLog(page)).started).toBe(1);
   await page.reload();
-  await expect(page.getByRole('tab', { name: 'Experimental Insights', exact: true })).toContainText('Cached');
-  await page.getByRole('tab', { name: 'Experimental Insights', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Investigate', exact: true })).toContainText('Cached');
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
   insights = page.getByRole('region', { name: 'Experimental Paper Insights' });
   await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
   await expect(insights.getByText('Processor Standby', { exact: true })).toBeVisible();
@@ -995,7 +1013,7 @@ test('publication is the main view and its inline references open real coordinat
   await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
   await passage(page).getByRole('button', { name: 'View 2LCL In 3D' }).click();
   await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 2LCL illustrates the isolated domain.'
   );
   await expect(
@@ -1021,11 +1039,11 @@ test('next and previous references update the passage and only one inline marker
   await expect(
     companion(page).getByRole('heading', { name: 'PDB 2OUG' })
   ).toBeVisible();
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 2OUG shows the earlier conformation.'
   );
   await companion(page).getByRole('button', { name: 'Next Reference' }).click();
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Figure 1: Structure 2LCL is shown in context.'
   );
   await expect(
@@ -1048,7 +1066,7 @@ test('paper and passage links restore the selected reference after reload', asyn
     `/tools/paper-structures?paper=PMC3430373&pdb=2OUG&passage=passage-3`
   );
   await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 2OUG shows the earlier conformation.'
   );
   await page.reload();
@@ -1281,10 +1299,10 @@ test('keyboard references and independent structure display controls work withou
   await expect(
     panel.getByRole('button', { name: 'Rotate', exact: true })
   ).toHaveAttribute('aria-pressed', 'false');
-  await expect(panel.locator('blockquote')).toHaveText(
+  await expect(panel.getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 2LCL illustrates the isolated domain.'
   );
-  await expect(panel.locator('blockquote mark')).toHaveText('2LCL');
+  await expect(panel.getByLabel('Selected Paper Passage').locator('mark')).toHaveText('2LCL');
 });
 
 // Real lysozyme coordinates and archived reference features exercise residue numbering.
@@ -1398,7 +1416,7 @@ test('annotations load automatically and highlight correctly numbered residues w
     await page.evaluate(() => (window as any).paperScene.getView())
   ).toEqual(camera);
   await passage(page, 'passage-4').getByRole('button').click();
-  await expect(companion(page).locator('blockquote')).toContainText('Figure 1');
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toContainText('Figure 1');
   await expect(page.locator('[data-paper-viewer]')).toHaveAttribute(
     'data-highlighted-residues',
     '1'
@@ -1435,7 +1453,7 @@ test('annotations load automatically and highlight correctly numbered residues w
     'data-highlighted-residues',
     '0'
   );
-  await expect(companion(page).locator('blockquote')).toHaveText(
+  await expect(companion(page).getByLabel('Selected Paper Passage')).toHaveText(
     'Structure 1LYZ illustrates the isolated domain.'
   );
   await page.screenshot({
@@ -2167,7 +2185,7 @@ test('KaiB name opens a species and mutation chooser before loading a related mo
       { exact: false }
     )
   ).toBeVisible();
-  await expect(companion(page).locator('blockquote mark')).toHaveText('KaiB');
+  await expect(companion(page).getByLabel('Selected Paper Passage').locator('mark')).toHaveText('KaiB');
   await expect(page).not.toHaveURL(/pdb=5JYT/);
   await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
   await expect(
@@ -2318,7 +2336,7 @@ test('related coordinates can retry without losing the originating protein name 
     .getByRole('button', { name: 'Retry Structure' })
     .click();
   await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
-  await expect(companion(page).locator('blockquote mark')).toHaveText('KaiB');
+  await expect(companion(page).getByLabel('Selected Paper Passage').locator('mark')).toHaveText('KaiB');
   await companion(page).getByRole('button', { name: 'Find In Paper' }).click();
   await expect(
     passage(page, 'protein-names')
@@ -2356,3 +2374,404 @@ test('protein search and chosen structure fit mobile screens with the exact name
     (await companion(page).boundingBox())!.y
   );
 });
+
+test('hover previews show the source passage and open one combined investigation panel', async ({ page }) => {
+  const structureRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/paper-structures?kind=structure')) structureRequests.push(request.url());
+  });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const first = passage(page, 'passage-3').getByRole('button', { name: 'View 2OUG In 3D' });
+  await first.hover();
+  const preview = page.getByRole('dialog', { name: 'Inspect 2OUG', exact: true });
+  await expect(preview).toContainText('Structure 2OUG shows the earlier conformation.');
+  expect(structureRequests).toEqual([]);
+  await preview.getByRole('button', { name: 'Inspect This' }).hover();
+  await expect(preview).toBeVisible();
+  await preview.getByRole('button', { name: 'Inspect This' }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Investigate', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tablist', { name: 'Structure Details' }).getByRole('tab')).toHaveCount(2);
+  const investigation = page.getByRole('tabpanel', { name: 'Investigate', exact: true });
+  await expect(investigation).toBeFocused();
+  await expect(investigation.getByRole('region', { name: 'Experimental Paper Insights' })).toBeVisible();
+  await expect(investigation.getByRole('region', { name: 'Structure Investigation' })).toBeVisible();
+  await expect(investigation.getByLabel('Passage Excerpt')).toHaveValue('Structure 2OUG shows the earlier conformation.');
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Close Structure View' }).click();
+  // The same structure can have a different description in a figure caption.
+  await passage(page, 'passage-4').getByRole('button', { name: 'View 2LCL In 3D' }).hover();
+  const captionPreview = page.getByRole('dialog', { name: 'Inspect 2LCL', exact: true });
+  await expect(captionPreview).toContainText('Figure 1: Structure 2LCL is shown in context.');
+  await captionPreview.getByRole('button', { name: 'Inspect This' }).click();
+  await expect(investigation.getByLabel('Passage Excerpt')).toHaveValue('Figure 1: Structure 2LCL is shown in context.');
+});
+
+test('structure previews support keyboard dismissal and stay within small screens', async ({ page }) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const reference = passage(page).getByRole('button', { name: 'View 2LCL In 3D' });
+  const preview = page.getByRole('dialog', { name: 'Inspect 2LCL', exact: true });
+  await reference.focus();
+  await expect(preview).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(preview.getByRole('button', { name: 'Inspect This' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+  await expect(reference).toBeFocused();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.getByLabel('Reading Size').focus();
+    await page.mouse.move(0, 0);
+    await reference.hover();
+    await expect(preview).toBeVisible();
+    const box = (await preview.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(800);
+    await preview.screenshot({ path: `.local/structure-reference-preview-${width}.png` });
+    await page.keyboard.press('Escape');
+  }
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(preview).toHaveCount(0);
+});
+
+test('a bare reference provides inspection without inventing a description or requiring hover', async ({ page }) => {
+  await page.route('**/api/paper-structures?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('kind') !== 'paper') return route.fallback();
+    const paper = result();
+    paper.reading!.blocks[1] = { ...paper.reading!.blocks[1], text: '2LCL', mentions: [{ id: '2LCL', start: 0, end: 4, evidence: 'verified_id' }] };
+    return route.fulfill({ json: paper });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  const reference = passage(page).getByRole('button', { name: 'View 2LCL In 3D' });
+  await reference.dispatchEvent('pointerenter', { pointerType: 'touch' });
+  await expect(page.getByRole('dialog', { name: 'Inspect 2LCL', exact: true })).toHaveCount(0);
+  await reference.focus();
+  const preview = page.getByRole('dialog', { name: 'Inspect 2LCL', exact: true });
+  await expect(preview).toContainText('No descriptive passage accompanies this reference.');
+  await expect(preview.locator('blockquote')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await reference.click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Structure Investigation' })).toBeVisible();
+});
+
+test('structure investigation compares real coordinates, highlights neighbors, and exports reproducible evidence', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page, 'passage-3')
+    .getByRole('button', { name: 'View 2OUG In 3D' })
+    .click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
+  const investigation = page.getByRole('region', {
+    name: 'Structure Investigation',
+  });
+  await expect(investigation.getByRole('combobox', { name: 'Protein 2 Structure', exact: true })).toHaveValue('');
+  await investigation.getByRole('combobox', { name: 'Protein 2 Structure', exact: true }).selectOption('2LCL');
+  await investigation
+    .getByRole('button', { name: 'Load Comparison', exact: true })
+    .click();
+  await expect(
+    investigation.getByRole('button', { name: 'Download Investigation' })
+  ).toBeVisible({ timeout: 20000 });
+  await expect(
+    companion(page).locator('[data-comparison-viewer="ready"]')
+  ).toBeVisible();
+  const neighbor = investigation
+    .getByRole('button')
+    .filter({ has: page.locator('[data-status]') })
+    .first();
+  await neighbor.click();
+  await expect(neighbor).toHaveAttribute('aria-pressed', 'true');
+  const downloaded = page.waitForEvent('download');
+  await investigation
+    .getByRole('button', { name: 'Download Investigation' })
+    .click();
+  const download = await downloaded;
+  const saved = await download.path();
+  const report = JSON.parse(fs.readFileSync(saved!, 'utf8'));
+  expect(report.schema).toBe('paper-structure-investigation/1.0');
+  expect(report.passage.text).toContain('2OUG');
+  expect(report.structures).toHaveLength(2);
+  expect(report.structures[0].sha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(report.structures[0].pdb).toContain('ATOM');
+  expect(report.environment.contacts.length).toBeGreaterThan(0);
+  expect(report.alignment.mode).toBe('sequence');
+  await investigation.getByLabel('Contact Threshold').selectOption('6');
+  await expect(
+    investigation.getByText('Observed neighbors within 6.0 Å.', {
+      exact: false,
+    })
+  ).toBeVisible();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await companion(page)
+      .getByRole('img', { name: 'Aligned Protein Structures' })
+      .scrollIntoViewIfNeeded();
+    const box = await investigation.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    expect(
+      await investigation.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+    ).toBe(true);
+    await companion(page).screenshot({
+      path: `.local/structure-investigation-${width}.png`,
+    });
+    const contacts = investigation.getByLabel('Contact Measurements');
+    await contacts.scrollIntoViewIfNeeded();
+    await companion(page).screenshot({
+      path: `.local/contact-measurements-${width}.png`,
+    });
+    const layout = await contacts.evaluate((list) => {
+      const cards = Array.from(list.querySelectorAll('button'));
+      return {
+        scrolls: list.scrollHeight > list.clientHeight,
+        fitsWidth: list.scrollWidth <= list.clientWidth + 1,
+        cards: cards.map((card, index) => {
+          const box = card.getBoundingClientRect();
+          const next = cards[index + 1]?.getBoundingClientRect();
+          return {
+            separated: !next || next.top >= box.bottom + 8,
+            textContained: Array.from(card.children).every((child) => {
+              const text = child.getBoundingClientRect();
+              return (
+                text.top >= box.top && text.bottom <= box.bottom &&
+                text.left >= box.left && text.right <= box.right
+              );
+            }),
+          };
+        }),
+      };
+    });
+    expect(layout.scrolls).toBe(true);
+    expect(layout.fitsWidth).toBe(true);
+    expect(layout.cards.length).toBeGreaterThan(1);
+    for (const card of layout.cards) {
+      expect(card.separated).toBe(true);
+      expect(card.textContained).toBe(true);
+    }
+    const last = contacts.getByRole('button').last();
+    await last.scrollIntoViewIfNeeded();
+    expect(await contacts.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('investigation rejects bad accessions, accepts a local file, and resets when the primary changes', async ({
+  page,
+}) => {
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page, 'passage-3')
+    .getByRole('button', { name: 'View 2OUG In 3D' })
+    .click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
+  const investigation = page.getByRole('region', {
+    name: 'Structure Investigation',
+  });
+  await investigation.getByLabel('Comparison Source').selectOption('pdb');
+  await investigation
+    .getByLabel('Protein 2 Structure', { exact: true })
+    .fill('bad');
+  await investigation
+    .getByRole('button', { name: 'Load Comparison', exact: true })
+    .click();
+  await expect(investigation.getByRole('alert')).toContainText('valid PDB');
+  await investigation.getByLabel('Comparison Source').selectOption('file');
+  await investigation
+    .getByLabel('Comparison Structure File')
+    .setInputFiles('public/structures/rfah/2LCL-CTD.pdb');
+  await expect(
+    investigation.getByRole('button', { name: 'Download Investigation' })
+  ).toBeVisible({ timeout: 15000 });
+  await passage(page, 'passage-2')
+    .getByRole('button', { name: 'View 2LCL In 3D' })
+    .click();
+  await expect(
+    investigation.getByRole('button', { name: 'Download Investigation' })
+  ).toHaveCount(0);
+  await expect(investigation.getByLabel('Comparison Source')).toHaveValue(
+    'paper'
+  );
+});
+
+test('AI site investigations retain exact passage evidence and reader selection is sent to insights', async ({
+  page,
+}) => {
+  const insights = await setupInsights(page);
+  await expect(
+    insights.getByRole('button', { name: 'Inspect This Site' })
+  ).toBeEnabled();
+  await insights.getByRole('button', { name: 'Inspect This Site' }).click();
+  const investigation = page.getByRole('region', {
+    name: 'Structure Investigation',
+  });
+  await expect(
+    investigation.getByText('Site Suggested By Experimental AI')
+  ).toBeVisible();
+  await expect(
+    investigation.getByLabel('Site To Inspect').locator('option:checked')
+  ).toContainText('35'); // UniProt position 53 maps to observed author residue 35.
+  await investigation
+    .locator('summary')
+    .filter({ hasText: 'Site Suggested By Experimental AI' })
+    .click();
+  await expect(investigation.locator('blockquote')).toContainText('residue 53');
+  await passage(page)
+    .locator('p')
+    .evaluate((el) => {
+      const node = el.firstChild!;
+      const range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, 19);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  await passage(page).dispatchEvent('pointerup');
+  await page
+    .getByRole('button', { name: 'Analyze Highlighted Passage' })
+    .click();
+  await expect(insights.getByLabel('Passage Excerpt')).toHaveValue(
+    'Lysozyme residue 53'
+  );
+});
+
+test('a cancelled remote comparison cannot overwrite a later local structure', async ({
+  page,
+}) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/api/paper-structures?kind=structure&id=2LCL',
+    async (route) => {
+      await pending;
+      await route.fulfill({ json: { id: '2LCL', text: cif('2LCL') } });
+    }
+  );
+  await page.goto('/tools/paper-structures');
+  await read(page);
+  await passage(page, 'passage-3')
+    .getByRole('button', { name: 'View 2OUG In 3D' })
+    .click();
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
+  const investigation = page.getByRole('region', {
+    name: 'Structure Investigation',
+  });
+  await investigation.getByRole('combobox', { name: 'Protein 2 Structure', exact: true }).selectOption('2LCL');
+  await investigation
+    .getByRole('button', { name: 'Load Comparison', exact: true })
+    .click();
+  await expect(investigation.getByRole('status')).toContainText(
+    'Loading Comparison'
+  );
+  await investigation.getByLabel('Comparison Source').selectOption('file');
+  await investigation
+    .getByLabel('Comparison Structure File')
+    .setInputFiles('public/structures/rfah/2OUG-CTD.pdb');
+  await expect(
+    investigation.getByRole('button', { name: 'Download Investigation' })
+  ).toBeVisible();
+  release();
+  await expect(
+    investigation.locator('summary').filter({ hasText: 'Comparison:' })
+  ).toContainText('2OUG-CTD.pdb');
+  const downloaded = page.waitForEvent('download');
+  await investigation
+    .getByRole('button', { name: 'Download Investigation' })
+    .click();
+  const report = JSON.parse(
+    fs.readFileSync((await (await downloaded).path())!, 'utf8')
+  );
+  expect(report.structures[1].source).toBe('Local File: 2OUG-CTD.pdb');
+  expect(report.environment.counts['Only In Protein 1']).toBe(0);
+  expect(report.environment.counts['Only In Protein 2']).toBe(0);
+});
+
+
+test('reported changes carry quoted native references into an investigation with the viewer on top', async ({ page }) => {
+  const insights = await setupInsights(page, 'change-native');
+  const changes = insights.getByRole('region', { name: 'Changes Reported In The Paper' });
+  await expect(changes).toContainText('loses a close contact');
+  await expect(changes).toContainText('Suggested Native Reference: 1LYZ');
+  await expect(insights.getByText('Use up to 3,000 characters', { exact: false })).toHaveCount(0);
+  await expect(insights.getByText('The model prepares while your paper loads', { exact: false })).toHaveCount(0);
+  await expect(changes.getByRole('button', { name: 'Inspect This Change' })).toBeEnabled();
+  await changes.getByRole('button', { name: 'Inspect This Change' }).click();
+  const investigation = page.getByRole('region', { name: 'Structure Investigation' });
+  await expect(investigation.getByLabel('Protein 2 Structure', { exact: true })).toHaveValue('1LYZ');
+  await expect(investigation.getByLabel('Reported Change')).toContainText('loses a close contact');
+  await investigation.getByRole('button', { name: 'Load Comparison', exact: true }).click();
+  const viewer = companion(page).locator('[data-comparison-viewer="ready"]');
+  await expect(viewer).toBeVisible({ timeout: 20000 });
+  const topViewer = companion(page).locator('[data-investigation-viewer]');
+  expect(await topViewer.evaluate(el => !!(el.compareDocumentPosition(document.querySelector('[role="tablist"][aria-label="Structure Details"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(topViewer.locator('[data-comparison-viewer]')).toHaveCount(1);
+  await expect(page.locator('[data-paper-viewer]')).toHaveCount(0);
+  const downloaded = page.waitForEvent('download');
+  await investigation.getByRole('button', { name: 'Download Investigation' }).click();
+  const report = JSON.parse(fs.readFileSync((await (await downloaded).path())!, 'utf8'));
+  expect(report.reportedChange.description).toContain('loses a close contact');
+  expect(report.comparisonReference).toMatchObject({ id: '1LYZ', role: 'native', basis: 'Native Lysozyme (1LYZ) was the reference.' });
+  await page.getByRole('tab', { name: 'Annotations', exact: true }).click();
+  await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+  await expect(viewer).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Investigate', exact: true }).click();
+  await expect(viewer).toBeVisible();
+  await expect.poll(() => companion(page).evaluate(el => el.scrollTop)).toBe(0);
+  await companion(page).screenshot({ path: '.local/reported-change-top-viewer.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await topViewer.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await companion(page).screenshot({ path: '.local/reported-change-top-viewer-mobile.png' });
+});
+
+test('changes without residue numbers require an explicit site and changes without a reference never select an arbitrary PDB', async ({ page }) => {
+  const insights = await setupInsights(page, 'change-no-site');
+  const changes = insights.getByRole('region', { name: 'Changes Reported In The Paper' });
+  await expect(changes.getByRole('button', { name: 'Inspect This Change' })).toBeEnabled();
+  await changes.getByRole('button', { name: 'Inspect This Change' }).click();
+  const investigation = page.getByRole('region', { name: 'Structure Investigation' });
+  await expect(investigation.getByLabel('Site To Inspect')).toHaveValue('');
+  await investigation.getByRole('button', { name: 'Load Comparison', exact: true }).click();
+  await expect(investigation.getByText('1LYZ.cif', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-comparison-viewer]')).toHaveCount(0);
+  await investigation.getByLabel('Site To Inspect').selectOption({ index: 1 });
+  await expect(page.locator('[data-comparison-viewer="ready"]')).toBeVisible();
+});
+
+test('unidentified references stay unassigned and completed change reports survive a reload', async ({ page }) => {
+  const insights = await setupInsights(page, 'change-no-reference');
+  await expect(insights.getByText('Reference Not Identified.', { exact: false })).toBeVisible();
+  await expect(insights.getByRole('button', { name: 'Inspect This Change' })).toBeEnabled();
+  await page.reload();
+  const tab = page.getByRole('tab', { name: 'Investigate', exact: true });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(insights.getByText('Cached Insights Ready', { exact: true })).toBeVisible();
+  await expect(insights.getByText('loses a close contact', { exact: true })).toBeVisible();
+  await insights.getByRole('button', { name: 'Inspect This Change' }).click();
+  const investigation = page.getByRole('region', { name: 'Structure Investigation' });
+  await expect(investigation.getByRole('combobox', { name: 'Protein 2 Structure', exact: true })).toHaveValue('');
+  await expect(investigation.getByRole('button', { name: 'Load Comparison', exact: true })).toBeDisabled();
+});
+
+for (const scenario of ['change-other-protein', 'change-bad-quote']) {
+  test(`unsupported change cannot seed the selected structure: ${scenario}`, async ({ page }) => {
+    const insights = await setupInsights(page, scenario);
+    await expect(insights.getByRole('button', { name: 'Inspect This Change' })).toBeDisabled();
+    await expect(insights.getByText('supporting quote could not be verified', { exact: false })).toBeVisible();
+  });
+}

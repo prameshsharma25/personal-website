@@ -12,7 +12,7 @@ test('mentorship paths update the discussion plan and calendar loads only when o
     });
   });
   await page.goto('/mentorship');
-  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.getByTitle('Calendly Scheduling')).toHaveCount(0);
   expect(calendarRequests).toEqual([]);
   const choices = page.getByRole('group', { name: 'Choose A Mentorship Path' });
   const panel = page.locator('#mentorship-path-details');
@@ -46,7 +46,7 @@ test('mentorship paths update the discussion plan and calendar loads only when o
   await expect(page.getByTitle('Calendly Scheduling')).toBeVisible();
   await expect.poll(() => calendarRequests.length).toBe(1);
   await page.getByRole('button', { name: 'Hide Calendar' }).click();
-  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.getByTitle('Calendly Scheduling')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Show Available Times' })
   ).toBeFocused();

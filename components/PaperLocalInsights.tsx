@@ -1,3 +1,4 @@
+import type { InvestigationSite } from './PaperStructureChanges';
 import {
   PAPER_RESPONSE_TOKENS,
   PAPER_GENERATION_STALL_MS,
@@ -11,7 +12,9 @@ import {
 } from '../lib/paper-annotations';
 import { mapPaperSite } from '../lib/paper-ai';
 import {
-  parseMentions,
+  parsePaperInsights,
+  suggestedChangeReference,
+  type PaperChangeProposal,
   UnsupportedPaperSiteError,
   type PaperMentionProposal,
 } from '../lib/paper-ai-output';
@@ -44,6 +47,8 @@ export default function PaperLocalInsights({
   blocks,
   initialBlock,
   mentionStart,
+  initialExcerpt,
+  onInvestigate,
   onActivity,
   active,
   onHighlight,
@@ -55,6 +60,8 @@ export default function PaperLocalInsights({
   blocks: PaperBlock[];
   initialBlock?: PaperBlock;
   mentionStart?: number;
+  initialExcerpt?: string;
+  onInvestigate?: (site: InvestigationSite) => void;
   onActivity: (activity: InsightActivity) => void;
   active: boolean;
   onHighlight: (residues: Residue[]) => void;
@@ -70,8 +77,8 @@ export default function PaperLocalInsights({
       ''
   );
   const block = passages.find((b) => b.id === blockId);
-  const [passage, setPassage] = useState(() =>
-    insightExcerpt(block, structure.id, mentionStart)
+  const [passage, setPassage] = useState(
+    () => initialExcerpt || insightExcerpt(block, structure.id, mentionStart)
   );
   const chains = useMemo(
     () => paperAnnotationChains(input, structure),
@@ -95,6 +102,8 @@ export default function PaperLocalInsights({
   const [proposals, setProposals] = useState<PaperMentionProposal[] | null>(
     null
   );
+  const [siteWarning, setSiteWarning] = useState('');
+  const [changes, setChanges] = useState<PaperChangeProposal[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [reference, setReference] = useState<ReferenceProtein | null>(null);
   const [referenceStatus, setReferenceStatus] = useState('');
@@ -126,6 +135,8 @@ export default function PaperLocalInsights({
     dispose();
     setPhase('idle');
     setProposals(null);
+    setChanges([]);
+    setSiteWarning('');
     setSelected(null);
     setStatus('');
     setError('');
@@ -241,6 +252,8 @@ export default function PaperLocalInsights({
     setEnabled(true);
     setError('');
     setProposals(null);
+    setChanges([]);
+    setSiteWarning('');
     setSelected(null);
     setMetrics('');
     setCacheNote('');
@@ -249,7 +262,10 @@ export default function PaperLocalInsights({
     if (!force) {
       const cached = paperInsightsCache.get(cacheKey);
       if (cached) {
-        setProposals(parseMentions(cached.text, passage));
+        const parsed = parsePaperInsights(cached.text, passage);
+        setProposals(parsed.mentions);
+        setChanges(parsed.changes);
+        setSiteWarning(parsed.siteWarning);
         setFromCache(true);
         setStatus('Cached Insights Ready');
         setCacheNote(
@@ -403,8 +419,10 @@ export default function PaperLocalInsights({
             return;
           }
           try {
-            const parsed = parseMentions(data.text, passage);
-            setProposals(parsed);
+            const parsed = parsePaperInsights(data.text, passage);
+            setProposals(parsed.mentions);
+            setChanges(parsed.changes);
+            setSiteWarning(parsed.siteWarning);
             const persistent = paperInsightsCache.set({
               key: cacheKey,
               text: data.text,
@@ -520,11 +538,144 @@ export default function PaperLocalInsights({
           </p>
         </div>
       </div>
+      {proposals && (
+        <section
+          className={styles.reportedChanges}
+          aria-label="Changes Reported In The Paper"
+        >
+          <h4>What Changed In The Paper</h4>
+          {!changes.length && (
+            <p>
+              No change was extracted from this excerpt. This does not establish
+              that the structures are identical.
+            </p>
+          )}
+          {changes.map((change, i) => {
+            const names = structure.proteins
+              .filter((p) => p.chains.includes(chainId))
+              .flatMap((p) => [p.name, ...p.accessions]);
+            if (reference && chain?.accessions.includes(reference.accession))
+              names.push(reference.name);
+            const words = (s: string) =>
+              s
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim();
+            const proteinMatches =
+              words(change.protein).length >= 3 &&
+              !/^(protein|domain|chain|enzyme|receptor)$/.test(
+                words(change.protein)
+              ) &&
+              names.some((name) =>
+                ` ${words(name)} `.includes(` ${words(change.protein)} `)
+              );
+            const mapped = change.site
+              ? mapPaperSite({
+                  proposal: change,
+                  passage,
+                  input,
+                  structure,
+                  chainId,
+                  reference:
+                    reference?.accession === accession ? reference : null,
+                  numbering,
+                })
+              : null;
+            const canInspect =
+              change.evidenceSupported &&
+              proteinMatches &&
+              (!change.site || !!mapped?.residues.length);
+            const referenceId = suggestedChangeReference(change, structure.id);
+            return (
+              <article key={i} className={styles.insightResult}>
+                <strong>
+                  {change.protein}
+                  {change.site ? ` · ${change.site}` : ''}
+                </strong>
+                <p>
+                  {change.evidenceSupported
+                    ? change.description
+                    : 'A suggested change could not be verified against this excerpt.'}
+                </p>
+                <small>Experimental AI Extraction From The Passage</small>
+                <blockquote>{change.evidence}</blockquote>
+                {!change.evidenceSupported && (
+                  <p className={styles.annotationNotice}>
+                    The supporting quote could not be verified. Inspection is
+                    unavailable.
+                  </p>
+                )}
+                {change.referenceSupported ? (
+                  <>
+                    <p>
+                      Suggested{' '}
+                      {change.referenceKind === 'wild_type'
+                        ? 'Wild Type'
+                        : change.referenceKind === 'native'
+                          ? 'Native'
+                          : 'Comparison'}{' '}
+                      Reference: {change.referenceId}
+                    </p>
+                    <blockquote>{change.referenceEvidence}</blockquote>
+                    <p className={styles.caption}>
+                      Confirm the protein, construct and conditions in the paper
+                      before comparing.
+                    </p>
+                    {!referenceId && (
+                      <p>
+                        This is the reference already in view. Open the other
+                        state to compare it against this reference.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p>
+                    Reference Not Identified. Choose the paper’s wild type or
+                    native structure when available. A comparison structure is
+                    not automatically a native state.
+                  </p>
+                )}
+                {!proteinMatches && (
+                  <p>
+                    Open the structure for {change.protein} to inspect this
+                    change.
+                  </p>
+                )}
+                {proteinMatches && mapped && !mapped.residues.length && (
+                  <p>{mapped.reason}</p>
+                )}
+                <div className={styles.actions}>
+                  {block && onInvestigate && (
+                    <button
+                      disabled={!canInspect}
+                      onClick={() =>
+                        onInvestigate({
+                          residues: mapped?.residues || [],
+                          evidence: change.evidence,
+                          block,
+                          origin: 'ai',
+                          reportedChange: change,
+                        })
+                      }
+                    >
+                      Inspect This Change
+                    </button>
+                  )}
+                  {block && (
+                    <button onClick={() => onPassage(block)}>
+                      Read Supporting Passage
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
       <div className={styles.insightsControls}>
         <p className={styles.caption}>
-          Find explicit residue positions, substitutions, and named terminal
-          domains. Suggestions describe the text; they do not predict binding
-          pockets.
+          Read what changed according to the paper, then inspect the relevant
+          residues against a reference structure.
         </p>
         <label>
           Passage To Analyze
@@ -562,26 +713,12 @@ export default function PaperLocalInsights({
             }}
           />
         </label>
-        <p className={styles.caption}>
-          Use up to 3,000 characters from the selected passage. You can shorten
-          it to a continuous excerpt. Responses allow up to 8,192 tokens and
-          stop when the model finishes.
-        </p>
         {!validPassage && (
           <p className={styles.annotationNotice}>
             Choose a nonempty, exact excerpt of up to 3,000 characters from this
             passage.
           </p>
         )}
-        <p className={styles.caption}>
-          The model prepares while your paper loads. Passage analysis starts
-          when you open a protein. Runs on your device. The first use downloads
-          several hundred MB of model files, which your browser may cache. If
-          GPU processing is unavailable or fails, analysis continues on CPU
-          automatically. CPU analysis is slower. Passage text is not sent to an
-          AI service. Completed results are cached on this device for up to
-          seven days.
-        </p>
         <div className={styles.actions}>
           <button
             onClick={() => analyze(!!proposals)}
@@ -613,6 +750,8 @@ export default function PaperLocalInsights({
               onClick={() => {
                 const removed = paperInsightsCache.remove(cacheKey);
                 setProposals(null);
+                setChanges([]);
+                setSiteWarning('');
                 setSelected(null);
                 setCacheNote('');
                 setFromCache(false);
@@ -645,6 +784,9 @@ export default function PaperLocalInsights({
           <p role="alert" className={styles.annotationNotice}>
             {error}
           </p>
+        )}
+        {siteWarning && (
+          <p className={styles.annotationNotice}>{siteWarning}</p>
         )}
         {metrics && <p className={styles.caption}>{metrics}</p>}
         {cacheNote && <p className={styles.caption}>{cacheNote}</p>}
@@ -747,6 +889,21 @@ export default function PaperLocalInsights({
                           ' '
                         )}
                   </button>
+                  {block && onInvestigate && (
+                    <button
+                      disabled={!mapping.residues.length}
+                      onClick={() =>
+                        onInvestigate({
+                          residues: mapping.residues,
+                          evidence: proposal.evidence,
+                          block,
+                          origin: 'ai',
+                        })
+                      }
+                    >
+                      Inspect This Site
+                    </button>
+                  )}
                   {block && (
                     <button onClick={() => onPassage(block)}>
                       Read Supporting Passage
