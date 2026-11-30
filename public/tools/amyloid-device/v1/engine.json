@@ -27,6 +27,10 @@
     {
       "engine": "c79b7bb0e356ceaed13c6ab248b7781bab62d03126d4373274964e618b5ebd1f",
       "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+    },
+    {
+      "engine": "129f93ce9bde5c73ba18e871cdf32c3b4b813b68f62fa863ad9fc0521124fe85",
+      "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
     }
   ],
   "schema_version": "amyloid-device-engine-1.0",
@@ -55,7 +59,7 @@
     "package.zip": "50c75cfea6969606660745c423836eb1b85a00573583278774e1c4526559dd08",
     "analysis.py": "a40daef99ead5d5f2cc5b47019920accec9b726e2e55f16c043697b6c7622ed8",
     "run-report.py": "226b8f822e230926bc16192794cd813e4b2875770ba5423f5043662786a32893",
-    "worker.mjs": "f1c37be1a239a197b7de41f35c5b0647da213f9e0c635a078be01352999a61be",
+    "worker.mjs": "c8e86964c1b0e1c74d012b8511eff101b9f481197f41ed260098efcb80cf028f",
     "checkpoints.mjs": "c55cd9d255e4c4a2fed35f07fc2ac4ce4daffe765b134ab01415f91ae9c61398",
     "pipeline.zip": "da55461a9397708ae736bd1596c0c55722481c4799cb2bfe620bdac52b33cef4",
     "batch.py": "919442b38420844a8da98f3345f444549549d5df9cc6ee40534c52f8a948bea0",
