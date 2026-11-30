@@ -1,0 +1,929 @@
+{
+  "date": "2026-11-29",
+  "timezone": "America/New_York",
+  "startedAt": "2026-11-30T04:06:08.879Z",
+  "finishedAt": "2026-11-30T04:21:59.484Z",
+  "hardware": {
+    "device": "MacBook Air",
+    "chip": "Apple M2",
+    "memoryGiB": 16,
+    "gpuCores": 10,
+    "cpuCores": 8,
+    "os": "macOS 26.7.3 arm64"
+  },
+  "validation": {
+    "validatedAt": "2026-11-30T04:22:30.960Z",
+    "config": {
+      "sequence": "LVFFAEDVGSNKGAIIGLMVGGVVIA",
+      "copies": 5,
+      "samples": 25,
+      "seed": 0,
+      "engines": [
+        "multimer",
+        "boltz2"
+      ]
+    },
+    "totalResidues": 130,
+    "runtime": {
+      "source": "https://github.com/sokrypton/localfold",
+      "revision": "f98fc0083d0fe9dc475180a176509d5e16b811f7",
+      "sha256": "00d260796a9041ffc33664c2f0c43bf9d52f9a844e499ebbc9e6d3313deddbb9",
+      "esbuild": "0.28.2",
+      "modifications": [
+        "Bundle for a module worker; window is bound to globalThis. No inference kernel changes."
+      ],
+      "engines": {
+        "multimer": {
+          "model": "model_1_multimer_v3",
+          "weightsRevision": "b61b5a3ed56470025daeac7986f884bb5451d2fd",
+          "license": "CC BY 4.0"
+        },
+        "boltz2": {
+          "model": "boltz2",
+          "weightsRevision": "651a25ba8a57c6d18caacf50ab7180b255eb5a82",
+          "license": "MIT"
+        }
+      },
+      "precision": "LocalFold int5 bundles"
+    },
+    "browser": "157.0.8103.79",
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "wallSeconds": 950.605,
+    "networkWrites": [],
+    "errors": [],
+    "engines": {
+      "multimer": {
+        "samples": 25,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "distinctCoordinateFiles": 25,
+        "setupSeconds": 5.0876000000089405,
+        "seconds": {
+          "total": 150.64560000002385,
+          "mean": 6.025824000000954,
+          "min": 5.971,
+          "max": 6.088800000011921
+        },
+        "meanPlddt": {
+          "average": 33.17715015998253,
+          "min": 31.521931516207182,
+          "max": 34.38224023672251
+        }
+      },
+      "boltz2": {
+        "samples": 25,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "distinctCoordinateFiles": 25,
+        "setupSeconds": 7.441300000011921,
+        "seconds": {
+          "total": 786.2363999999466,
+          "mean": 31.449455999997863,
+          "min": 25.47720000000298,
+          "max": 37.90079999999702
+        },
+        "meanPlddt": {
+          "average": 38.48091590618557,
+          "min": 35.17468292236328,
+          "max": 40.21411058002048
+        }
+      }
+    },
+    "exports": [
+      {
+        "filename": "2beg-all-50-predictions.zip",
+        "samples": 50,
+        "bytes": 7436420,
+        "sha256": "a75f8d6ea636bed567fc175e8cc12510ec0fe9ec95d3f8156636187952e9a770"
+      },
+      {
+        "filename": "2beg-multimer-25-predictions.zip",
+        "samples": 25,
+        "bytes": 3652836,
+        "sha256": "0d652e4430c2d786271fa0fc50060abd0218674eab0b3525b0c437e5551c55c5"
+      },
+      {
+        "filename": "2beg-boltz2-25-predictions.zip",
+        "samples": 25,
+        "bytes": 3785239,
+        "sha256": "cac7834e562ce28b078a6ff092e897ae6756691af49f430c6119e4d8ecb55c0d"
+      }
+    ],
+    "interpretation": "Successful GPU generation and valid files do not establish biological accuracy. Seeds produce separate samples, not guaranteed distinct folds. Browser ports use quantized weights, no MSA or templates, and have not been validated for native implementation parity."
+  },
+  "settings": {
+    "recycles": 3,
+    "boltzSteps": 200,
+    "msa": "none",
+    "templates": "none",
+    "precision": "int5"
+  },
+  "input": {
+    "source": "public/tools/amyloid-example/2beg.pdb",
+    "sourceType": "Existing ESMFold2 prediction fixture; sequence and chain count only",
+    "sequence": "LVFFAEDVGSNKGAIIGLMVGGVVIA",
+    "copies": 5,
+    "residuesPerChain": 26,
+    "totalResidues": 130,
+    "templatesUsed": false
+  },
+  "timingScope": "Parameters were cached. Concurrent development, build, and tests mean these are observed timings, not a controlled performance benchmark.",
+  "assessment": {
+    "packageCommit": "1c85221ea38ffbaa1695eeb0a2962997abf94563",
+    "scope": "Per structure geometry, packing, energetics, and quality gates. No batch clustering, diversity selection, experimental reference alignment, or native model parity comparison was run.",
+    "networkWrites": [],
+    "engines": {
+      "multimer": {
+        "samples": 25,
+        "classifications": {
+          "unassessable": 23,
+          "limited_geometry_evidence": 2
+        },
+        "qc": {
+          "physically_implausible": 23,
+          "pass": 2
+        },
+        "qualityFailures": {
+          "catastrophic_atom_overlaps": 23
+        },
+        "assessmentSeconds": 89.46739999997615,
+        "results": [
+          {
+            "id": "multimer-seed-0000",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 34.146961901738095,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0001",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.7078980079064,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0002",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.94915994497446,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0003",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 34.38224023672251,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0004",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 31.66359070997972,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0005",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 31.521931516207182,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0006",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.79317380464994,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0007",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.70022599146916,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0008",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.00917227818416,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0009",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.98941710545466,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0010",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.69849844712478,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0011",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.850370010962855,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0012",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.64572197840764,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0013",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.9122039941641,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0014",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.5839905665471,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0015",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.146782302856444,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0016",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 34.33983149895301,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0017",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.99956582876352,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0018",
+            "classification": "limited_geometry_evidence",
+            "qcStatus": "pass",
+            "meanPlddt": 34.329682379502515,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "two_layer_geometry_is_extrapolative",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0019",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.35002325498141,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0020",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 34.01225869105412,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0021",
+            "classification": "limited_geometry_evidence",
+            "qcStatus": "pass",
+            "meanPlddt": 32.75120019179124,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "two_layer_geometry_is_extrapolative",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0022",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 33.414378987825835,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0023",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.77497312105619,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "multimer-seed-0024",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 32.75550124828632,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          }
+        ]
+      },
+      "boltz2": {
+        "samples": 25,
+        "classifications": {
+          "geometry_not_directly_assessable": 6,
+          "geometry_atypical_for_known_amyloids": 11,
+          "unassessable": 2,
+          "amyloid_compatible": 3,
+          "limited_geometry_evidence": 2,
+          "amyloid_like_high_support": 1
+        },
+        "qc": {
+          "pass": 23,
+          "physically_implausible": 2
+        },
+        "qualityFailures": {
+          "catastrophic_atom_overlaps": 2
+        },
+        "assessmentSeconds": 105.37870000003278,
+        "results": [
+          {
+            "id": "boltz2-seed-0000",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 39.359474442799886,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0001",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 37.31403396606445,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0002",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.84100657569037,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0003",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 37.50836554421319,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0004",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 39.070484708150225,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0005",
+            "classification": "unassessable",
+            "qcStatus": "physically_implausible",
+            "meanPlddt": 35.17468292236328,
+            "qualityFailures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0006",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.54296800825331,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0007",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.518072335984975,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0008",
+            "classification": "amyloid_compatible",
+            "qcStatus": "pass",
+            "meanPlddt": 37.335079511006676,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0009",
+            "classification": "limited_geometry_evidence",
+            "qcStatus": "pass",
+            "meanPlddt": 38.82641871558295,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "two_layer_geometry_is_extrapolative",
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0010",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 37.196724605560306,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0011",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.23585361480713,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0012",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 37.519401149749754,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0013",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 39.61067973666721,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0014",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.94933881547716,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0015",
+            "classification": "amyloid_compatible",
+            "qcStatus": "pass",
+            "meanPlddt": 36.92918377134535,
+            "qualityFailures": [],
+            "screeningWarnings": [],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0016",
+            "classification": "amyloid_like_high_support",
+            "qcStatus": "pass",
+            "meanPlddt": 39.57364107343886,
+            "qualityFailures": [],
+            "screeningWarnings": [],
+            "highSupport": true
+          },
+          {
+            "id": "boltz2-seed-0017",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 40.21411058002048,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0018",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 39.39570932812161,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0019",
+            "classification": "amyloid_compatible",
+            "qcStatus": "pass",
+            "meanPlddt": 38.983899705674915,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0020",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.994643974304196,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0021",
+            "classification": "limited_geometry_evidence",
+            "qcStatus": "pass",
+            "meanPlddt": 38.57267896864149,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "two_layer_geometry_is_extrapolative",
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0022",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 39.07390804714627,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0023",
+            "classification": "geometry_atypical_for_known_amyloids",
+            "qcStatus": "pass",
+            "meanPlddt": 38.85495592541165,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "highSupport": false
+          },
+          {
+            "id": "boltz2-seed-0024",
+            "classification": "geometry_not_directly_assessable",
+            "qcStatus": "pass",
+            "meanPlddt": 39.42758162816366,
+            "qualityFailures": [],
+            "screeningWarnings": [
+              "direct_geometry_not_assessable",
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "highSupport": false
+          }
+        ]
+      }
+    }
+  },
+  "verification": {
+    "focusedUnitTests": 49,
+    "focusedBrowserTests": 5,
+    "realGpuUiTests": 1,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "focusedLint": "passed",
+    "zipValidation": "All three archives passed independent Python CRC, file count, manifest, source byte equality, sequence, coordinate, and confidence array checks."
+  },
+  "recommendation": "Keep both engines experimental. Boltz 2 is the stronger candidate for further evaluation on this example. AF2 output quality needs investigation before recommending its browser port. Low model confidence and screening gates do not establish a correct amyloid fold."
+}

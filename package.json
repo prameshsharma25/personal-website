@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "upload:essays": "node --env-file=.env.local --import tsx scripts/upload-essay-bundle.ts"
+    "upload:essays": "node --env-file=.env.local --import tsx scripts/upload-essay-bundle.ts",
+    "build:prediction-runtime": "node scripts/build-prediction-runtime.mjs",
+    "predev": "node scripts/prepare-pdf-runtime.mjs",
+    "prebuild": "node scripts/prepare-pdf-runtime.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -21,9 +24,11 @@
     "next": "^15.5.29",
     "next-mdx-remote": "^6.0.0",
     "nodemailer": "^10.6.1",
+    "parse5": "^8.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "stripe": "^23.2.0"
+    "stripe": "^23.2.0",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
@@ -39,7 +44,8 @@
     "prettier": "^3.5.3",
     "tailwindcss": "^4.1.5",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "esbuild": "0.28.2"
   },
   "overrides": {
     "next": {

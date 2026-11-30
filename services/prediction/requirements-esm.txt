@@ -1,0 +1,3 @@
+# Use a separate Python 3.12 environment on Linux with CUDA-enabled PyTorch.
+# The source pin includes ESMFold2, its native confidence head, and reference kernels.
+esm @ git+https://github.com/Biohub/esm.git@d49ee4606ea4a95a8bc7388171a6e21fefdf1c26

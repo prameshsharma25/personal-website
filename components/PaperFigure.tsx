@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- Source figures use validated PMC URLs at their published dimensions. */
+/* eslint-disable @next/next/no-img-element -- Source figures use validated archive or publisher URLs at their published dimensions. */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PaperBlock } from '../lib/paper-reader-types';

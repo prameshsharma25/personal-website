@@ -1,0 +1,1155 @@
+{
+  "validatedAt": "2026-11-30T04:47:19.113Z",
+  "config": {
+    "sequence": "LVFFAEDVGSNKGAIIGLMVGGVVIA",
+    "copies": 5,
+    "samples": 3,
+    "seed": 0,
+    "engines": [
+      "esmfold2"
+    ]
+  },
+  "totalResidues": 130,
+  "runtime": {
+    "source": "https://github.com/sokrypton/localfold",
+    "revision": "f98fc0083d0fe9dc475180a176509d5e16b811f7",
+    "sha256": "00d260796a9041ffc33664c2f0c43bf9d52f9a844e499ebbc9e6d3313deddbb9",
+    "esbuild": "0.28.2",
+    "modifications": [
+      "Bundle for a module worker; window is bound to globalThis. No inference kernel changes."
+    ],
+    "engines": {
+      "multimer": {
+        "model": "model_1_multimer_v3",
+        "weightsRevision": "b61b5a3ed56470025daeac7986f884bb5451d2fd",
+        "license": "CC BY 4.0"
+      },
+      "esmfold2": {
+        "model": "ESMFold2-Experimental-Fast-base600M-step1500k",
+        "upstream": "https://huggingface.co/biohub/ESMFold2-Experimental-Fast-base600M-step1500k",
+        "family": "ef2-fast-600m",
+        "weightsRevision": "7f265c212f303a9ad57aff2e122cb8bf607eefab",
+        "languageModel": "ESMC 600M",
+        "languageWeightsRevision": "71ece3571b80e6cdb06f3b95f785187171c718da",
+        "confidenceHead": "Synthyra/ESMFold2-600 (trained separately on the frozen trunk)",
+        "precision": "int5 trunk; int3 ESMC",
+        "license": "MIT; see upstream notices",
+        "runtimeSha256": "0e1183bca5ea4571a14869bead1b94a1479f3218ed663c91c47530b650dfcff8",
+        "benchmarkParity": "Not established. This is the experimental 600M model, not ESMFold2 or ESMFold2-Fast with ESMC 6B."
+      },
+      "boltz2": {
+        "model": "boltz2",
+        "weightsRevision": "651a25ba8a57c6d18caacf50ab7180b255eb5a82",
+        "license": "MIT"
+      }
+    },
+    "precision": "LocalFold int5 bundles"
+  },
+  "browser": "157.0.8103.79",
+  "gpu": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "isFallbackAdapter": false
+  },
+  "wallSeconds": 170.494,
+  "networkWrites": [],
+  "errors": [],
+  "engines": {
+    "esmfold2": {
+      "samples": 3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "distinctCoordinateFiles": 3,
+      "setupSeconds": 152.63990000000595,
+      "seconds": {
+        "total": 16.8749999999851,
+        "mean": 5.624999999995033,
+        "min": 5.2255,
+        "max": 6.3825999999940395
+      },
+      "meanPlddt": {
+        "average": 52.34912505516638,
+        "min": 52.101406361506534,
+        "max": 52.51055491520808
+      }
+    }
+  },
+  "exports": [
+    {
+      "filename": "2beg-all-3-predictions.zip",
+      "samples": 3,
+      "bytes": 443722,
+      "sha256": "5867f8d5ef9bbde5da19df2db9ff39909f2ef6ac6d4db6877e8488fa00bcab14"
+    },
+    {
+      "filename": "2beg-esmfold2-3-predictions.zip",
+      "samples": 3,
+      "bytes": 443722,
+      "sha256": "5867f8d5ef9bbde5da19df2db9ff39909f2ef6ac6d4db6877e8488fa00bcab14"
+    }
+  ],
+  "interpretation": "Successful GPU generation and valid files do not establish biological accuracy. Seeds produce separate samples, not guaranteed distinct folds. Browser ports use quantized weights, no MSA or templates, and have not been validated for native implementation parity.",
+  "analysisCompatibility": {
+    "results": [
+      {
+        "id": "esmfold2-seed-0000",
+        "elapsedMs": 4530.600000008941,
+        "result": {
+          "id": "esmfold2-seed-0000",
+          "filename": "esmfold2-seed-0000.pdb",
+          "state": "complete",
+          "classification": "unassessable",
+          "qc_status": "physically_implausible",
+          "source_sha256": "7e70ff9014162413183343431cb2b63cc83456ffc1f1c3976ea6ea9fa945e99e",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "esmfold2-seed-0000/esmfold2-seed-0000.gates.json",
+            "manifest": "esmfold2-seed-0000/esmfold2-seed-0000.manifest.json",
+            "structure": "esmfold2-seed-0000/esmfold2-seed-0000.pdb"
+          }
+        },
+        "gates": {
+          "schema_version": "amyloid-candidate-gate-report-1.0",
+          "prediction_id": "esmfold2-seed-0000",
+          "interpretation_scope": "known_amyloid_positive_reference_only",
+          "source_manifest": {
+            "path": "esmfold2-seed-0000.manifest.json",
+            "sha256": "449bab1aa05148f71054fa17f4f82b07a97e3d86ce8ea16c17670b0e95b3f6c3",
+            "request_fingerprint_sha256": "c8fe26be33879f1d553234c33baa08aa0819a543632b03cff6654a942fa02a9a"
+          },
+          "component_inputs": {
+            "common": {
+              "path": "esmfold2-seed-0000.qc.json",
+              "sha256": "46500be129b3284bdce71dad29ac75ff0b75331499a4312a91ef469ec6cbf0f1"
+            },
+            "geometry": {
+              "path": "esmfold2-seed-0000.geometry.json",
+              "sha256": "2206c7bcd85a38a5951aed22c6ca40663bbe33022d70d420d970cf76a58d9fa4"
+            },
+            "packing": {
+              "path": "esmfold2-seed-0000.packing.json",
+              "sha256": "eff6d943c52ceacfbb0b0fd1c9083d0278d7915c04d38b9820ae59443bb3ea15"
+            },
+            "energy": {
+              "path": "esmfold2-seed-0000.energy.json",
+              "sha256": "f1efdeacd0d42d2a598cd4433486eca8dd938c0e2b5fbce4a7af94b53a7aac38"
+            }
+          },
+          "quality_gate": {
+            "assessability": "direct_three_or_four_layers",
+            "qc_status": "physically_implausible",
+            "passed": false,
+            "failures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "warnings": [
+              "22 nonlocal heavy-atom overlaps below 2.0 A; 1 below 1.00 A"
+            ],
+            "measurements": {
+              "coordinate_coverage": 1,
+              "minimum_coordinate_coverage": 0.9,
+              "severe_clash_count": 22,
+              "intrachain_severe_clash_count": 0,
+              "interchain_severe_clash_count": 22,
+              "minimum_severe_clash_distance_A": 0.6842119554640944,
+              "severe_clash_density_per_1000_atoms": 24.444444444444443,
+              "catastrophic_clash_count": 1,
+              "catastrophic_clash_distance_A": 1,
+              "maximum_catastrophic_clashes": 0,
+              "energy_coverage": 1,
+              "minimum_energy_coverage": 0.9,
+              "packing_coverage": 1,
+              "minimum_packing_coverage": 0.9,
+              "layer_assessability": "direct_three_or_four_layers",
+              "common_assessability": "severe_clashes",
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_status": "matched"
+            },
+            "component_eligibility": {
+              "geometry_direct": false,
+              "geometry_limited": false,
+              "packing": false,
+              "energy": false
+            },
+            "component_failures": {
+              "geometry": [],
+              "packing": [],
+              "energy": []
+            }
+          },
+          "component_features": {
+            "geometry": {
+              "assembly_induced_beta_fraction": 0.02564102564102564,
+              "interchain_backbone_hbond_fraction": 0,
+              "longest_ladder_length": 0,
+              "median_ladder_length": 0,
+              "ladder_coverage": 0,
+              "axial_rise_A": 0.5048424814937362,
+              "twist_degrees": 141.15612504111334,
+              "rise_mad_A": 0.41018142555380677,
+              "twist_mad_degrees": 2.6867193848281516,
+              "transform_composition_rmsd_A": 3.7707708033677814,
+              "transform_dispersion": 2.2892238712499133,
+              "contact_map_repeat_similarity": 0.47058823529411764,
+              "hbond_repeat_similarity": 1,
+              "virtual_extension_contact_similarity": 0.3743368700265252,
+              "virtual_extension_hbond_similarity": 0,
+              "virtual_extension_clashes": 0,
+              "virtual_extension_nonlocal_clashes": 436,
+              "extension_evidence": "observed_repeat_supported",
+              "closed_topology_indicator": false,
+              "compact_finite_cycle": false,
+              "intrachain_contact_count": 194,
+              "interchain_contact_count": 263,
+              "intrachain_contact_fraction": 0.424507658643326,
+              "central_contact_concentration": 0.062499999999999986,
+              "global_ca_anisotropy": 0.38130465758388665,
+              "C_beta": 0.01282051282051282,
+              "R_repeat": 0.6253848761792602,
+              "E_extend": 2.89328459692477e-96,
+              "G_geometry": 0.19338469362300884,
+              "G_geometry_support_weighted": 0.19338469362300884,
+              "selected_path_chain_fraction": 0.6,
+              "geometry_interpretation_gap": null,
+              "geometry_interpretation_ambiguous": false,
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_source": "canonical_layer_assignments",
+              "topology_status": "matched",
+              "observed_geometry_clashes": 22,
+              "geometry_coordinate_coverage": 1
+            },
+            "packing": {
+              "bsa_convention": "delta_sasa_total=SASA_A+SASA_B-SASA_AB; bsa_half=delta_sasa_total/2",
+              "axial": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 652.692192,
+                "bsa_half_A2": 326.346096,
+                "fraction_partner_sasa_buried": 0.134303,
+                "bsa_per_interface_residue_A2": 13.324511999999999,
+                "delta_sasa_total_per_interface_residue_A2": 26.649023999999997,
+                "bsa_half_per_mean_partner_interface_residue_A2": 26.649023999999997,
+                "polar_buried_area_A2": 117.70951,
+                "nonpolar_buried_area_A2": 534.9826825,
+                "polar_satisfaction_fraction": 0.8161765000000001,
+                "buried_unsatisfied_polar_per_residue": 0.1396325,
+                "deeply_buried_unsatisfied_polar_fraction": 0.1838235,
+                "clash_density": 0.12040150000000001,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.882499,
+                "interface_repeat_consistency": 0.882499,
+                "D_sasa": 0.2986075,
+                "D_zipper": null,
+                "D_packing": 0.2986075
+              },
+              "lateral": {
+                "interface_count": 0,
+                "delta_sasa_total_A2": null,
+                "bsa_half_A2": null,
+                "fraction_partner_sasa_buried": null,
+                "bsa_per_interface_residue_A2": null,
+                "delta_sasa_total_per_interface_residue_A2": null,
+                "bsa_half_per_mean_partner_interface_residue_A2": null,
+                "polar_buried_area_A2": null,
+                "nonpolar_buried_area_A2": null,
+                "polar_satisfaction_fraction": null,
+                "buried_unsatisfied_polar_per_residue": null,
+                "deeply_buried_unsatisfied_polar_fraction": null,
+                "clash_density": null,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": null,
+                "interface_repeat_consistency": null,
+                "D_sasa": null,
+                "D_zipper": null,
+                "D_packing": null
+              },
+              "all_observed": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 652.692192,
+                "bsa_half_A2": 326.346096,
+                "fraction_partner_sasa_buried": 0.134303,
+                "bsa_per_interface_residue_A2": 13.324511999999999,
+                "delta_sasa_total_per_interface_residue_A2": 26.649023999999997,
+                "bsa_half_per_mean_partner_interface_residue_A2": 26.649023999999997,
+                "polar_buried_area_A2": 117.70951,
+                "nonpolar_buried_area_A2": 534.9826825,
+                "polar_satisfaction_fraction": 0.8161765000000001,
+                "buried_unsatisfied_polar_per_residue": 0.1396325,
+                "deeply_buried_unsatisfied_polar_fraction": 0.1838235,
+                "clash_density": 0.12040150000000001,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.882499,
+                "interface_repeat_consistency": 0.882499,
+                "D_sasa": 0.2986075,
+                "D_zipper": null,
+                "D_packing": 0.2986075
+              },
+              "interface_to_interface_bsa_relative_mad": 0.056016,
+              "interface_to_interface_polar_relative_mad": 0.136364,
+              "interface_to_interface_clash_relative_mad": 0.277778,
+              "D_packing": 0.2986075,
+              "D_sasa": 0.2986075,
+              "D_zipper": null,
+              "C_clash": 0.12040150000000001,
+              "optional_feature_status": {
+                "shape_complementarity_available": false,
+                "gap_ratio_available": false
+              }
+            },
+            "energy": {
+              "dG_total_per_residue": -0.7216346482073734,
+              "dG_interchain_per_residue": -0.22968445572517487,
+              "dG_interchain_per_buried_A2": -0.00453736431999443,
+              "fraction_stabilization_from_assembly": 0.3182835750690827,
+              "fraction_central_layers_favorable_interchain": 1,
+              "end_minus_center_dG_interchain_per_residue": 0.07290279071178127,
+              "central_layer_convergence": null,
+              "central_layer_convergence_available": false,
+              "central_layer_convergence_unavailability_reason": "fewer_than_seven_assigned_observed_layers",
+              "energy_dispersion_relative_mad": null,
+              "energy_coverage_fraction": 1,
+              "parameterized_fraction_of_all_polymer_residues": 1,
+              "completeness_within_parameterized_residues": 1,
+              "excluded_energy_residues": [],
+              "total_buried_area_A2": 13429.763467240002,
+              "interchain_buried_area_A2": 5034.274452485,
+              "intrachain_buried_area_A2": 8395.489014755001,
+              "intrachain_interchain_burial_ratio": 1.667666134215398,
+              "intrachain_hbond_count": 97,
+              "interchain_hbond_count": 4,
+              "intrachain_interchain_hbond_ratio": 24.249999999993936,
+              "E_energy": 0.6591417875345413,
+              "energy_mode": "sawaya_compat"
+            },
+            "soluble": {
+              "intrachain_interchain_burial_ratio": 1.667666134215398,
+              "intrachain_burial_fraction": 0.6251404974655438,
+              "intrachain_interchain_hbond_ratio": 24.249999999993936,
+              "intrachain_hbond_fraction": 0.9603960396039509,
+              "normalized_radius_of_gyration": null,
+              "inverse_normalized_radius_of_gyration": null,
+              "normalized_compactness": null,
+              "intrachain_contact_density": null,
+              "intrachain_contact_fraction": 0.424507658643326,
+              "closed_ring_or_finite_oligomer": false,
+              "central_contact_concentration": 0.062499999999999986,
+              "favorable_total_energy_with_weak_interchain": 0.6817164249309173,
+              "N_soluble": 0.5383521241287477,
+              "N_soluble_component_count": 5,
+              "N_soluble_component_fraction": 0.7142857142857143
+            },
+            "confidence": {
+              "mean_plddt": null,
+              "interface_plddt": null,
+              "interface_pae": null,
+              "ipTM": null,
+              "ranking_confidence": null,
+              "agreement_across_predictions": null,
+              "C_confidence": null
+            }
+          },
+          "soluble_intrachain_core": {
+            "N_soluble_core": 0.6700147319042736,
+            "N_soluble_core_component_count": 3,
+            "N_soluble_core_component_fraction": 1,
+            "N_soluble_core_components": {
+              "intrachain_burial_fraction": 0.6251404974655438,
+              "intrachain_hbond_fraction": 0.9603960396039509,
+              "intrachain_contact_fraction": 0.424507658643326
+            }
+          },
+          "packing_repeat_score": 0.882499,
+          "positive_reference_gates": {
+            "schema_version": "amyloid-positive-reference-gates-1.0",
+            "reference_source": "reference-distributions-soluble-20261013-161833",
+            "quality_pass": false,
+            "geometry_eligible": false,
+            "geometry_limited": false,
+            "packing_eligible": false,
+            "energy_eligible": false,
+            "geometry_state": "atypical",
+            "packing_state": "strong_or_typical",
+            "energy_state": "strong_or_typical",
+            "packing_repeat_state": "atypical",
+            "soluble_counterevidence_high": true,
+            "geometry_compatible": false,
+            "multi_gate_compatible": false,
+            "high_support": false,
+            "classification": "unassessable",
+            "warnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence",
+              "atypical_interface_repeat_consistency"
+            ],
+            "bands": {
+              "schema_version": "amyloid-positive-reference-gates-1.0",
+              "source_run_id": "reference-distributions-soluble-20261013-161833",
+              "source_dataset": "atlas659_known_amyloid_positive_reference",
+              "geometry_compatible_q05": 0.6667468176998542,
+              "geometry_strong": 0.9,
+              "packing_compatible_q05": 0.0971035,
+              "packing_typical_q25": 0.287223,
+              "packing_repeat_compatible_q05": 0.883137,
+              "interchain_energy_compatible_q95": 0.08124428377015203,
+              "interchain_energy_favorable": 0,
+              "soluble_core_high_q95": 0.3374937973088313
+            }
+          }
+        }
+      },
+      {
+        "id": "esmfold2-seed-0001",
+        "elapsedMs": 4131.300000011921,
+        "result": {
+          "id": "esmfold2-seed-0001",
+          "filename": "esmfold2-seed-0001.pdb",
+          "state": "complete",
+          "classification": "unassessable",
+          "qc_status": "physically_implausible",
+          "source_sha256": "0e4c4e8a0ea368f1e0be5743b4adcd07d4ade4ce6fb70ba4516d58c26bb7aba3",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "esmfold2-seed-0001/esmfold2-seed-0001.gates.json",
+            "manifest": "esmfold2-seed-0001/esmfold2-seed-0001.manifest.json",
+            "structure": "esmfold2-seed-0001/esmfold2-seed-0001.pdb"
+          }
+        },
+        "gates": {
+          "schema_version": "amyloid-candidate-gate-report-1.0",
+          "prediction_id": "esmfold2-seed-0001",
+          "interpretation_scope": "known_amyloid_positive_reference_only",
+          "source_manifest": {
+            "path": "esmfold2-seed-0001.manifest.json",
+            "sha256": "6a04af99400a36ebccc77ad379fa5224dcc43fcaf902e1c57111e9666c277a52",
+            "request_fingerprint_sha256": "868207419fb40a0fb26c0aa719bdcf6144f7246e1e1e87620e5a982d892c76cd"
+          },
+          "component_inputs": {
+            "common": {
+              "path": "esmfold2-seed-0001.qc.json",
+              "sha256": "3463edeefd742f2457708dd234f5ede62099badd40b8cce2589c9a219f06a1ee"
+            },
+            "geometry": {
+              "path": "esmfold2-seed-0001.geometry.json",
+              "sha256": "925deed7391849d50a11512d105f66aa9f34bef1e76ea61bc1774e0139a3f523"
+            },
+            "packing": {
+              "path": "esmfold2-seed-0001.packing.json",
+              "sha256": "f884a09a1d8ca0bda8bd41426abcb5293cd483144be52061cca0efc5e3942052"
+            },
+            "energy": {
+              "path": "esmfold2-seed-0001.energy.json",
+              "sha256": "5cd6cacd09a113bfac3ff75f7b523b91814baf879710dd061df4320f5c3d0f7b"
+            }
+          },
+          "quality_gate": {
+            "assessability": "direct_three_or_four_layers",
+            "qc_status": "physically_implausible",
+            "passed": false,
+            "failures": [
+              "catastrophic_atom_overlaps"
+            ],
+            "warnings": [
+              "17 nonlocal heavy-atom overlaps below 2.0 A; 4 below 1.00 A"
+            ],
+            "measurements": {
+              "coordinate_coverage": 1,
+              "minimum_coordinate_coverage": 0.9,
+              "severe_clash_count": 17,
+              "intrachain_severe_clash_count": 0,
+              "interchain_severe_clash_count": 17,
+              "minimum_severe_clash_distance_A": 0.3690270992759203,
+              "severe_clash_density_per_1000_atoms": 18.88888888888889,
+              "catastrophic_clash_count": 4,
+              "catastrophic_clash_distance_A": 1,
+              "maximum_catastrophic_clashes": 0,
+              "energy_coverage": 1,
+              "minimum_energy_coverage": 0.9,
+              "packing_coverage": 1,
+              "minimum_packing_coverage": 0.9,
+              "layer_assessability": "direct_three_or_four_layers",
+              "common_assessability": "severe_clashes",
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_status": "matched"
+            },
+            "component_eligibility": {
+              "geometry_direct": false,
+              "geometry_limited": false,
+              "packing": false,
+              "energy": false
+            },
+            "component_failures": {
+              "geometry": [],
+              "packing": [],
+              "energy": []
+            }
+          },
+          "component_features": {
+            "geometry": {
+              "assembly_induced_beta_fraction": 0.02564102564102564,
+              "interchain_backbone_hbond_fraction": 0,
+              "longest_ladder_length": 0,
+              "median_ladder_length": 0,
+              "ladder_coverage": 0,
+              "axial_rise_A": 0.19350937584857197,
+              "twist_degrees": 0.17782547731184195,
+              "rise_mad_A": 0.02386962960078609,
+              "twist_mad_degrees": 132.40496444020025,
+              "transform_composition_rmsd_A": 3.059203346572017,
+              "transform_dispersion": 45.16267913879102,
+              "contact_map_repeat_similarity": 0.5306122448979592,
+              "hbond_repeat_similarity": 1,
+              "virtual_extension_contact_similarity": 0.41085868309587986,
+              "virtual_extension_hbond_similarity": 0,
+              "virtual_extension_clashes": 0,
+              "virtual_extension_nonlocal_clashes": 565,
+              "extension_evidence": "observed_repeat_supported",
+              "closed_topology_indicator": false,
+              "compact_finite_cycle": false,
+              "intrachain_contact_count": 194,
+              "interchain_contact_count": 255,
+              "intrachain_contact_fraction": 0.43207126948775054,
+              "central_contact_concentration": 0.062499999999999986,
+              "global_ca_anisotropy": 0.3952345188582202,
+              "C_beta": 0.01282051282051282,
+              "R_repeat": 0.49667188553350866,
+              "E_extend": 3.656329427989019e-124,
+              "G_geometry": 0.15477079642928337,
+              "G_geometry_support_weighted": 0.15477079642928337,
+              "selected_path_chain_fraction": 0.6,
+              "geometry_interpretation_gap": null,
+              "geometry_interpretation_ambiguous": false,
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_source": "canonical_layer_assignments",
+              "topology_status": "matched",
+              "observed_geometry_clashes": 17,
+              "geometry_coordinate_coverage": 1
+            },
+            "packing": {
+              "bsa_convention": "delta_sasa_total=SASA_A+SASA_B-SASA_AB; bsa_half=delta_sasa_total/2",
+              "axial": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 735.4284279999999,
+                "bsa_half_A2": 367.71421399999997,
+                "fraction_partner_sasa_buried": 0.1505175,
+                "bsa_per_interface_residue_A2": 15.984097,
+                "delta_sasa_total_per_interface_residue_A2": 31.9681935,
+                "bsa_half_per_mean_partner_interface_residue_A2": 31.9681935,
+                "polar_buried_area_A2": 119.607404,
+                "nonpolar_buried_area_A2": 615.8210235,
+                "polar_satisfaction_fraction": 0.7222219999999999,
+                "buried_unsatisfied_polar_per_residue": 0.21401550000000003,
+                "deeply_buried_unsatisfied_polar_fraction": 0.27777799999999997,
+                "clash_density": 0.17424250000000002,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.932608,
+                "interface_repeat_consistency": 0.932608,
+                "D_sasa": 0.2883745,
+                "D_zipper": null,
+                "D_packing": 0.2883745
+              },
+              "lateral": {
+                "interface_count": 0,
+                "delta_sasa_total_A2": null,
+                "bsa_half_A2": null,
+                "fraction_partner_sasa_buried": null,
+                "bsa_per_interface_residue_A2": null,
+                "delta_sasa_total_per_interface_residue_A2": null,
+                "bsa_half_per_mean_partner_interface_residue_A2": null,
+                "polar_buried_area_A2": null,
+                "nonpolar_buried_area_A2": null,
+                "polar_satisfaction_fraction": null,
+                "buried_unsatisfied_polar_per_residue": null,
+                "deeply_buried_unsatisfied_polar_fraction": null,
+                "clash_density": null,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": null,
+                "interface_repeat_consistency": null,
+                "D_sasa": null,
+                "D_zipper": null,
+                "D_packing": null
+              },
+              "all_observed": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 735.4284279999999,
+                "bsa_half_A2": 367.71421399999997,
+                "fraction_partner_sasa_buried": 0.1505175,
+                "bsa_per_interface_residue_A2": 15.984097,
+                "delta_sasa_total_per_interface_residue_A2": 31.9681935,
+                "bsa_half_per_mean_partner_interface_residue_A2": 31.9681935,
+                "polar_buried_area_A2": 119.607404,
+                "nonpolar_buried_area_A2": 615.8210235,
+                "polar_satisfaction_fraction": 0.7222219999999999,
+                "buried_unsatisfied_polar_per_residue": 0.21401550000000003,
+                "deeply_buried_unsatisfied_polar_fraction": 0.27777799999999997,
+                "clash_density": 0.17424250000000002,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.932608,
+                "interface_repeat_consistency": 0.932608,
+                "D_sasa": 0.2883745,
+                "D_zipper": null,
+                "D_packing": 0.2883745
+              },
+              "interface_to_interface_bsa_relative_mad": 0.048472,
+              "interface_to_interface_polar_relative_mad": 0.153846,
+              "interface_to_interface_clash_relative_mad": 0.043478,
+              "D_packing": 0.2883745,
+              "D_sasa": 0.2883745,
+              "D_zipper": null,
+              "C_clash": 0.17424250000000002,
+              "optional_feature_status": {
+                "shape_complementarity_available": false,
+                "gap_ratio_available": false
+              }
+            },
+            "energy": {
+              "dG_total_per_residue": -0.7781404176672004,
+              "dG_interchain_per_residue": -0.32260806460054986,
+              "dG_interchain_per_buried_A2": -0.005777880208621233,
+              "fraction_stabilization_from_assembly": 0.4145884949244582,
+              "fraction_central_layers_favorable_interchain": 1,
+              "end_minus_center_dG_interchain_per_residue": 0.14171794792037357,
+              "central_layer_convergence": null,
+              "central_layer_convergence_available": false,
+              "central_layer_convergence_unavailability_reason": "fewer_than_seven_assigned_observed_layers",
+              "energy_dispersion_relative_mad": null,
+              "energy_coverage_fraction": 1,
+              "parameterized_fraction_of_all_polymer_residues": 1,
+              "completeness_within_parameterized_residues": 1,
+              "excluded_energy_residues": [],
+              "total_buried_area_A2": 13379.71660772,
+              "interchain_buried_area_A2": 5137.2327483,
+              "intrachain_buried_area_A2": 8242.483859420001,
+              "intrachain_interchain_burial_ratio": 1.6044598840003077,
+              "intrachain_hbond_count": 95,
+              "interchain_hbond_count": 2,
+              "intrachain_interchain_hbond_ratio": 47.49999999997625,
+              "E_energy": 0.7072942474622291,
+              "energy_mode": "sawaya_compat"
+            },
+            "soluble": {
+              "intrachain_interchain_burial_ratio": 1.6044598840003077,
+              "intrachain_burial_fraction": 0.6160432317874465,
+              "intrachain_interchain_hbond_ratio": 47.49999999997625,
+              "intrachain_hbond_fraction": 0.9793814432989589,
+              "normalized_radius_of_gyration": null,
+              "inverse_normalized_radius_of_gyration": null,
+              "normalized_compactness": null,
+              "intrachain_contact_density": null,
+              "intrachain_contact_fraction": 0.43207126948775054,
+              "closed_ring_or_finite_oligomer": false,
+              "central_contact_concentration": 0.062499999999999986,
+              "favorable_total_energy_with_weak_interchain": 0.5854115050755417,
+              "N_soluble": 0.5225814899299396,
+              "N_soluble_component_count": 5,
+              "N_soluble_component_fraction": 0.7142857142857143
+            },
+            "confidence": {
+              "mean_plddt": null,
+              "interface_plddt": null,
+              "interface_pae": null,
+              "ipTM": null,
+              "ranking_confidence": null,
+              "agreement_across_predictions": null,
+              "C_confidence": null
+            }
+          },
+          "soluble_intrachain_core": {
+            "N_soluble_core": 0.6758319815247186,
+            "N_soluble_core_component_count": 3,
+            "N_soluble_core_component_fraction": 1,
+            "N_soluble_core_components": {
+              "intrachain_burial_fraction": 0.6160432317874465,
+              "intrachain_hbond_fraction": 0.9793814432989589,
+              "intrachain_contact_fraction": 0.43207126948775054
+            }
+          },
+          "packing_repeat_score": 0.932608,
+          "positive_reference_gates": {
+            "schema_version": "amyloid-positive-reference-gates-1.0",
+            "reference_source": "reference-distributions-soluble-20261013-161833",
+            "quality_pass": false,
+            "geometry_eligible": false,
+            "geometry_limited": false,
+            "packing_eligible": false,
+            "energy_eligible": false,
+            "geometry_state": "atypical",
+            "packing_state": "strong_or_typical",
+            "energy_state": "strong_or_typical",
+            "packing_repeat_state": "compatible",
+            "soluble_counterevidence_high": true,
+            "geometry_compatible": false,
+            "multi_gate_compatible": false,
+            "high_support": false,
+            "classification": "unassessable",
+            "warnings": [
+              "direct_geometry_not_assessable",
+              "packing_not_assessable",
+              "interchain_energy_not_assessable",
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "bands": {
+              "schema_version": "amyloid-positive-reference-gates-1.0",
+              "source_run_id": "reference-distributions-soluble-20261013-161833",
+              "source_dataset": "atlas659_known_amyloid_positive_reference",
+              "geometry_compatible_q05": 0.6667468176998542,
+              "geometry_strong": 0.9,
+              "packing_compatible_q05": 0.0971035,
+              "packing_typical_q25": 0.287223,
+              "packing_repeat_compatible_q05": 0.883137,
+              "interchain_energy_compatible_q95": 0.08124428377015203,
+              "interchain_energy_favorable": 0,
+              "soluble_core_high_q95": 0.3374937973088313
+            }
+          }
+        }
+      },
+      {
+        "id": "esmfold2-seed-0002",
+        "elapsedMs": 4153,
+        "result": {
+          "id": "esmfold2-seed-0002",
+          "filename": "esmfold2-seed-0002.pdb",
+          "state": "complete",
+          "classification": "geometry_atypical_for_known_amyloids",
+          "qc_status": "pass",
+          "source_sha256": "4a8b99b9f9ae48cfa4c7ce802b758180f982965b60f5e7c4b65dd976c28aae82",
+          "model_index": 0,
+          "models_in_source": 1,
+          "files": {
+            "report": "esmfold2-seed-0002/esmfold2-seed-0002.gates.json",
+            "manifest": "esmfold2-seed-0002/esmfold2-seed-0002.manifest.json",
+            "structure": "esmfold2-seed-0002/esmfold2-seed-0002.pdb"
+          }
+        },
+        "gates": {
+          "schema_version": "amyloid-candidate-gate-report-1.0",
+          "prediction_id": "esmfold2-seed-0002",
+          "interpretation_scope": "known_amyloid_positive_reference_only",
+          "source_manifest": {
+            "path": "esmfold2-seed-0002.manifest.json",
+            "sha256": "d4f89211eaabf7917e7999e8011c57177bb6795d93446822baa76951fba67cbf",
+            "request_fingerprint_sha256": "d1b3daeab30b20f1bd3e52587ce6942bfec852d1d99716418eaf20ca6f5a9c9d"
+          },
+          "component_inputs": {
+            "common": {
+              "path": "esmfold2-seed-0002.qc.json",
+              "sha256": "6d4ee39763330b0a90a36345e283410a90c89937a0594721d3996ff0ee25802f"
+            },
+            "geometry": {
+              "path": "esmfold2-seed-0002.geometry.json",
+              "sha256": "5294924373ba4d5c532135e012a78e895e7cba0b23dc119d73864ce4e154573e"
+            },
+            "packing": {
+              "path": "esmfold2-seed-0002.packing.json",
+              "sha256": "786c92562811eff8cc9a4c4020569d195acd4b5540ab9fb86484f58b5909e6fe"
+            },
+            "energy": {
+              "path": "esmfold2-seed-0002.energy.json",
+              "sha256": "88c5d7f4f142b027e966a448ab44f138e68df9af3f7b4710abf8c323fa7dc86d"
+            }
+          },
+          "quality_gate": {
+            "assessability": "direct_three_or_four_layers",
+            "qc_status": "pass",
+            "passed": true,
+            "failures": [],
+            "warnings": [
+              "5 nonlocal heavy-atom overlaps below 2.0 A; 0 below 1.00 A"
+            ],
+            "measurements": {
+              "coordinate_coverage": 1,
+              "minimum_coordinate_coverage": 0.9,
+              "severe_clash_count": 5,
+              "intrachain_severe_clash_count": 0,
+              "interchain_severe_clash_count": 5,
+              "minimum_severe_clash_distance_A": 1.3422458791145528,
+              "severe_clash_density_per_1000_atoms": 5.555555555555555,
+              "catastrophic_clash_count": 0,
+              "catastrophic_clash_distance_A": 1,
+              "maximum_catastrophic_clashes": 0,
+              "energy_coverage": 1,
+              "minimum_energy_coverage": 0.9,
+              "packing_coverage": 1,
+              "minimum_packing_coverage": 0.9,
+              "layer_assessability": "direct_three_or_four_layers",
+              "common_assessability": "severe_clashes",
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_status": "matched"
+            },
+            "component_eligibility": {
+              "geometry_direct": true,
+              "geometry_limited": false,
+              "packing": true,
+              "energy": true
+            },
+            "component_failures": {
+              "geometry": [],
+              "packing": [],
+              "energy": []
+            }
+          },
+          "component_features": {
+            "geometry": {
+              "assembly_induced_beta_fraction": 0.02564102564102564,
+              "interchain_backbone_hbond_fraction": 0,
+              "longest_ladder_length": 0,
+              "median_ladder_length": 0,
+              "ladder_coverage": 0,
+              "axial_rise_A": 1.061318448138484,
+              "twist_degrees": -91.46910481387333,
+              "rise_mad_A": 0.04001955469381413,
+              "twist_mad_degrees": 6.738063049488858,
+              "transform_composition_rmsd_A": 2.4481985098489245,
+              "transform_dispersion": 3.0754270380105324,
+              "contact_map_repeat_similarity": 0.4153846153846154,
+              "hbond_repeat_similarity": 1,
+              "virtual_extension_contact_similarity": 0.588474025974026,
+              "virtual_extension_hbond_similarity": 0,
+              "virtual_extension_clashes": 27,
+              "virtual_extension_nonlocal_clashes": 1022,
+              "extension_evidence": "observed_repeat_supported",
+              "closed_topology_indicator": false,
+              "compact_finite_cycle": false,
+              "intrachain_contact_count": 188,
+              "interchain_contact_count": 294,
+              "intrachain_contact_fraction": 0.3900414937759336,
+              "central_contact_concentration": 0.062499999999999986,
+              "global_ca_anisotropy": 0.4198244600929571,
+              "C_beta": 0.01282051282051282,
+              "R_repeat": 0.6805741644040457,
+              "E_extend": 1.925393549728699e-223,
+              "G_geometry": 0.2099414800904445,
+              "G_geometry_support_weighted": 0.20994148009044453,
+              "selected_path_chain_fraction": 0.6,
+              "geometry_interpretation_gap": null,
+              "geometry_interpretation_ambiguous": false,
+              "geometry_assessability": "direct_three_or_four_layers",
+              "topology_source": "canonical_layer_assignments",
+              "topology_status": "matched",
+              "observed_geometry_clashes": 5,
+              "geometry_coordinate_coverage": 1
+            },
+            "packing": {
+              "bsa_convention": "delta_sasa_total=SASA_A+SASA_B-SASA_AB; bsa_half=delta_sasa_total/2",
+              "axial": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 969.159565,
+                "bsa_half_A2": 484.5797825,
+                "fraction_partner_sasa_buried": 0.1990655,
+                "bsa_per_interface_residue_A2": 17.6029715,
+                "delta_sasa_total_per_interface_residue_A2": 35.205942,
+                "bsa_half_per_mean_partner_interface_residue_A2": 35.205942,
+                "polar_buried_area_A2": 186.18544350000002,
+                "nonpolar_buried_area_A2": 782.5831155000001,
+                "polar_satisfaction_fraction": 0.704348,
+                "buried_unsatisfied_polar_per_residue": 0.2347885,
+                "deeply_buried_unsatisfied_polar_fraction": 0.295652,
+                "clash_density": 0.29034400000000005,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.924918,
+                "interface_repeat_consistency": 0.924918,
+                "D_sasa": 0.24639250000000001,
+                "D_zipper": null,
+                "D_packing": 0.24639250000000001
+              },
+              "lateral": {
+                "interface_count": 0,
+                "delta_sasa_total_A2": null,
+                "bsa_half_A2": null,
+                "fraction_partner_sasa_buried": null,
+                "bsa_per_interface_residue_A2": null,
+                "delta_sasa_total_per_interface_residue_A2": null,
+                "bsa_half_per_mean_partner_interface_residue_A2": null,
+                "polar_buried_area_A2": null,
+                "nonpolar_buried_area_A2": null,
+                "polar_satisfaction_fraction": null,
+                "buried_unsatisfied_polar_per_residue": null,
+                "deeply_buried_unsatisfied_polar_fraction": null,
+                "clash_density": null,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": null,
+                "interface_repeat_consistency": null,
+                "D_sasa": null,
+                "D_zipper": null,
+                "D_packing": null
+              },
+              "all_observed": {
+                "interface_count": 2,
+                "delta_sasa_total_A2": 969.159565,
+                "bsa_half_A2": 484.5797825,
+                "fraction_partner_sasa_buried": 0.1990655,
+                "bsa_per_interface_residue_A2": 17.6029715,
+                "delta_sasa_total_per_interface_residue_A2": 35.205942,
+                "bsa_half_per_mean_partner_interface_residue_A2": 35.205942,
+                "polar_buried_area_A2": 186.18544350000002,
+                "nonpolar_buried_area_A2": 782.5831155000001,
+                "polar_satisfaction_fraction": 0.704348,
+                "buried_unsatisfied_polar_per_residue": 0.2347885,
+                "deeply_buried_unsatisfied_polar_fraction": 0.295652,
+                "clash_density": 0.29034400000000005,
+                "shape_complementarity": null,
+                "gap_ratio": null,
+                "R_pack": 0.924918,
+                "interface_repeat_consistency": 0.924918,
+                "D_sasa": 0.24639250000000001,
+                "D_zipper": null,
+                "D_packing": 0.24639250000000001
+              },
+              "interface_to_interface_bsa_relative_mad": 0.074695,
+              "interface_to_interface_polar_relative_mad": 0.135135,
+              "interface_to_interface_clash_relative_mad": 0.107062,
+              "D_packing": 0.24639250000000001,
+              "D_sasa": 0.24639250000000001,
+              "D_zipper": null,
+              "C_clash": 0.29034400000000005,
+              "optional_feature_status": {
+                "shape_complementarity_available": false,
+                "gap_ratio_available": false
+              }
+            },
+            "energy": {
+              "dG_total_per_residue": -0.7185423683637313,
+              "dG_interchain_per_residue": -0.22414062124766967,
+              "dG_interchain_per_buried_A2": -0.005870843881027024,
+              "fraction_stabilization_from_assembly": 0.3119379331215666,
+              "fraction_central_layers_favorable_interchain": 1,
+              "end_minus_center_dG_interchain_per_residue": -0.11579998836753488,
+              "central_layer_convergence": null,
+              "central_layer_convergence_available": false,
+              "central_layer_convergence_unavailability_reason": "fewer_than_seven_assigned_observed_layers",
+              "energy_dispersion_relative_mad": null,
+              "energy_coverage_fraction": 1,
+              "parameterized_fraction_of_all_polymer_residues": 1,
+              "completeness_within_parameterized_residues": 1,
+              "excluded_energy_residues": [],
+              "total_buried_area_A2": 13653.745191790002,
+              "interchain_buried_area_A2": 5416.218839275,
+              "intrachain_buried_area_A2": 8237.526352515,
+              "intrachain_interchain_burial_ratio": 1.5208998374994853,
+              "intrachain_hbond_count": 88,
+              "interchain_hbond_count": 9,
+              "intrachain_interchain_hbond_ratio": 9.777777777776691,
+              "E_energy": 0.6559689665607833,
+              "energy_mode": "sawaya_compat"
+            },
+            "soluble": {
+              "intrachain_interchain_burial_ratio": 1.5208998374994853,
+              "intrachain_burial_fraction": 0.6033162503624445,
+              "intrachain_interchain_hbond_ratio": 9.777777777776691,
+              "intrachain_hbond_fraction": 0.9072164948453515,
+              "normalized_radius_of_gyration": null,
+              "inverse_normalized_radius_of_gyration": null,
+              "normalized_compactness": null,
+              "intrachain_contact_density": null,
+              "intrachain_contact_fraction": 0.3900414937759336,
+              "closed_ring_or_finite_oligomer": false,
+              "central_contact_concentration": 0.062499999999999986,
+              "favorable_total_energy_with_weak_interchain": 0.6880620668784334,
+              "N_soluble": 0.5177272611724326,
+              "N_soluble_component_count": 5,
+              "N_soluble_component_fraction": 0.7142857142857143
+            },
+            "confidence": {
+              "mean_plddt": null,
+              "interface_plddt": null,
+              "interface_pae": null,
+              "ipTM": null,
+              "ranking_confidence": null,
+              "agreement_across_predictions": null,
+              "C_confidence": null
+            }
+          },
+          "soluble_intrachain_core": {
+            "N_soluble_core": 0.6335247463279099,
+            "N_soluble_core_component_count": 3,
+            "N_soluble_core_component_fraction": 1,
+            "N_soluble_core_components": {
+              "intrachain_burial_fraction": 0.6033162503624445,
+              "intrachain_hbond_fraction": 0.9072164948453515,
+              "intrachain_contact_fraction": 0.3900414937759336
+            }
+          },
+          "packing_repeat_score": 0.924918,
+          "positive_reference_gates": {
+            "schema_version": "amyloid-positive-reference-gates-1.0",
+            "reference_source": "reference-distributions-soluble-20261013-161833",
+            "quality_pass": true,
+            "geometry_eligible": true,
+            "geometry_limited": false,
+            "packing_eligible": true,
+            "energy_eligible": true,
+            "geometry_state": "atypical",
+            "packing_state": "compatible",
+            "energy_state": "strong_or_typical",
+            "packing_repeat_state": "compatible",
+            "soluble_counterevidence_high": true,
+            "geometry_compatible": false,
+            "multi_gate_compatible": false,
+            "high_support": false,
+            "classification": "geometry_atypical_for_known_amyloids",
+            "warnings": [
+              "high_intrachain_soluble_counterevidence"
+            ],
+            "bands": {
+              "schema_version": "amyloid-positive-reference-gates-1.0",
+              "source_run_id": "reference-distributions-soluble-20261013-161833",
+              "source_dataset": "atlas659_known_amyloid_positive_reference",
+              "geometry_compatible_q05": 0.6667468176998542,
+              "geometry_strong": 0.9,
+              "packing_compatible_q05": 0.0971035,
+              "packing_typical_q25": 0.287223,
+              "packing_repeat_compatible_q05": 0.883137,
+              "interchain_energy_compatible_q95": 0.08124428377015203,
+              "interchain_energy_favorable": 0,
+              "soluble_core_high_q95": 0.3374937973088313
+            }
+          }
+        }
+      }
+    ],
+    "networkWrites": [],
+    "engine": {
+      "checkpoint_compatible_engines": [
+        {
+          "engine": "acca2062d11b6d058bf29861264436255671ab7e369757137b03a5825cb13104",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "d41a5f7743f755ac61cc5c39be21efb72f9aa3d7c3e9d7ee2deb8156fa7e8cec",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "bb4f296c5bc18f600aa417aba2a47ad34d7ca070b37932dc87303d88dff813e5",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "7f5fbe2ccfb8663a4e1e2fc4348697aecdb8c3446761e46da103e97fec721e85",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "38e645a34acd3a6777055c23b7489b72c96f135ba65280d359b45aa8cd8f314b",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "0427832ac7516fb2f03fd4cd8d6caaa5a92e401f8e0f68b93517446bba5fdff3",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        },
+        {
+          "engine": "c79b7bb0e356ceaed13c6ab248b7781bab62d03126d4373274964e618b5ebd1f",
+          "science": "70a4e9131b557a941ef1b54faae2502be8e43dcdf470b76d13345ce5974dfe5c"
+        }
+      ],
+      "schema_version": "amyloid-device-engine-1.0",
+      "package_commit": "1c85221ea38ffbaa1695eeb0a2962997abf94563",
+      "package_url": "https://github.com/DevlinaC/Amyloid_Candidates",
+      "pyodide": "314.0.8",
+      "runtime_url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "biopython": "1.87",
+        "freesasa": "2.2.1"
+      },
+      "batch_dependencies": {
+        "pandas": "3.0.2",
+        "scikit-learn": "1.8.0",
+        "scipy": "1.18.0"
+      },
+      "limits": {
+        "max_files": 125,
+        "max_file_bytes": 10485760,
+        "max_total_bytes": 104857600,
+        "max_atoms": 20000,
+        "max_chains": 32
+      },
+      "files": {
+        "package.zip": "50c75cfea6969606660745c423836eb1b85a00573583278774e1c4526559dd08",
+        "analysis.py": "a40daef99ead5d5f2cc5b47019920accec9b726e2e55f16c043697b6c7622ed8",
+        "run-report.py": "226b8f822e230926bc16192794cd813e4b2875770ba5423f5043662786a32893",
+        "worker.mjs": "f1c37be1a239a197b7de41f35c5b0647da213f9e0c635a078be01352999a61be",
+        "checkpoints.mjs": "c55cd9d255e4c4a2fed35f07fc2ac4ce4daffe765b134ab01415f91ae9c61398",
+        "pipeline.zip": "da55461a9397708ae736bd1596c0c55722481c4799cb2bfe620bdac52b33cef4",
+        "batch.py": "919442b38420844a8da98f3345f444549549d5df9cc6ee40534c52f8a948bea0",
+        "run-mmalign.mjs": "9c8691dced10f6f9ac348a11614ea5d1f0838a8e1a2b46b27dd09f1822da2eea",
+        "diagnostics.mjs": "402c8c4e7fd50c0691025e007aa86d7fc749c15b6f1117fbb0fbf339451f087b",
+        "alignment-worker.mjs": "e587f1bd3ae33b343cc50b7111703498186967c618b7fed89a79eba5c71466a8",
+        "descriptor-worker.mjs": "61113ddda6645943a4c5bce2461cdb17e184533ee1787e10e2756901d11ee8a9",
+        "descriptor-scheduler.mjs": "81ef2dd5ad7fef01bf529eb46b4ba4fc6c9b6afcc7542bbede98f03db1110b81",
+        "alignment-scheduler.mjs": "bef75d2bf367fce1b97b134637dd4f308e8ec9a21d873374301ee2725c25df5b",
+        "mmalign/mmalign.mjs": "e6c6b39e5f667234771b148f631c8b753b776ba25804e40a9778e489eb539754",
+        "mmalign/mmalign.wasm": "0684c4f614263988fdf3a0656507fe30f9b40a0bb05c2f6954a7035077a72683",
+        "mmalign/LICENSE.txt": "5bb88694391d0e0fef49ee8b60cd9208ce755d90213584c117bd8a21837bcdca",
+        "mmalign/build.json": "2452fcf629a93c1b95ef042a4a1462c1a8d1a67721ece18a15658ef7090f9fd9"
+      },
+      "pipeline_files": {
+        "analysis/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "analysis/alignment.py": "42d3009a5ec596fa90037836b8c1668c0b8c3d29f6038bcb6f83056d269865c2",
+        "analysis/browser_clustering.py": "8ef7679ba7218359c6172714ae08d13c065374598abd4628135dc787eeef18a1",
+        "analysis/inputs.py": "0492839494c2daf49060c5baa3b99bcef68d2c129a392c16408e46bae5cfd7dd",
+        "analysis/pool.py": "e6316c178d835236b56fd3586335cf37a976de7846dd20ff371a229336593db9",
+        "analysis/selection.py": "9ddb3d702f919c0a8d26a3daf94ec6be77de23eea7af8228186e49f2bf9c3af6"
+      },
+      "source_files": {
+        "amyloid_candidates-0.1.0.dev0.dist-info/METADATA": "4977394970d3ecb0fb4f91ec2f3f5fe15cfe163989b8244a78a70372a285a6c4",
+        "amyloid_cross_check/common/__init__.py": "547513f1172eec42d4378998d137eec2f23a7aa5efbd3e9d601a2099a9cf5a0b",
+        "amyloid_cross_check/common/__main__.py": "76fa916e93e0ae1a6c1bb51dcc0bcf289c014e9f760a47165f8a84401ccf41d7",
+        "amyloid_cross_check/common/adapters.py": "e89a56ee5a27aec307771df8924c474ee33233a55bc69c875d6241a29f40ec92",
+        "amyloid_cross_check/common/alignment.py": "bbf5b83302b777b0a82f7b3cca043ea6e76c2dfbc53c2240041b02f49141e72b",
+        "amyloid_cross_check/common/cli.py": "9857484e9d9fa7e0b8f437aa628225ebf4c5b0c0d68b8cbbfae5a7e831ed32e4",
+        "amyloid_cross_check/common/contacts.py": "eede7d883528e2ea7dede7d242bba3dadcc62061f1ac21b8bbbb26cd1ad22753",
+        "amyloid_cross_check/common/io.py": "161b01a324c398fed4540fb55a24f88137d42f8ee01f7fd099f691e545b33fa3",
+        "amyloid_cross_check/common/layers.py": "5917937bbdae1b8a641b14de0f31e5aa19af9318db120e78c6a4c0ac9fc3f172",
+        "amyloid_cross_check/common/model.py": "fcac74971f49c0dd5bea7a824ac041fb76433643b9143009b5379a1b0f6e1eb5",
+        "amyloid_cross_check/common/orchestrator.py": "e8903863c31fa7f4ac7c0aa09867f026494e715c2bda21368d6a2903b30f2185",
+        "amyloid_cross_check/common/output.py": "4178b6deaba3bfd666c0fe3267b7a6c2d42cfd00186df2cf920eabd24073801b",
+        "amyloid_cross_check/common/pdb.py": "6d8ab15ea8013a60e2f6ecef7a4f596a33b95c99da00b65aed9c1071cb7969e6",
+        "amyloid_cross_check/common/pipeline.py": "69d95fb4fd7f4b13b78ea4c39b686d57fbf38c60bddf5be665fd4dc2504be143",
+        "amyloid_cross_check/common/qc.py": "6f2282f9d095a2a755a0572b1ef58e5aa7dd34767a2131042513f104c3b2b400",
+        "amyloid_cross_check/energetics/__init__.py": "d16eec77e87e718642b2ae587106c31a2f88298c1d547214d9a1e73a01c48c8c",
+        "amyloid_cross_check/energetics/chemistry.py": "bef176381b40f7c7117f46a2ebc26fb12855a36950aff31c190515e363091729",
+        "amyloid_cross_check/energetics/io.py": "bfc050af2b197a74b7bbc725a544808c7445930b1a13250177072fe7a1bc31af",
+        "amyloid_cross_check/energetics/model.py": "8cb40612953b08e92b17301fe35bf46e5ca7651d8e2a4fb5032ca5f9242f2700",
+        "amyloid_cross_check/energetics/parameters.py": "69ce63b242a784652719fd1e9aa209988bfe6bba599feac3add43c07abc64384",
+        "amyloid_cross_check/energetics/score_sawaya.py": "c72dfb7604ca8842ffcd9cbb395947e6dbdcd749b19880be180211b6ac7ce193",
+        "amyloid_cross_check/energetics/scoring.py": "5efe07704233750416de5ccba7249c2c1e6715542d2e009e4afb1b4396c97253",
+        "amyloid_cross_check/energetics/surface.py": "4a728ffc5856f7c1dc9c2083fe7adcf652aa8cbe9cfbf8a94f471a9cc9f7141b",
+        "amyloid_cross_check/geometry/__init__.py": "24813e5ffacf52f4b6a2c505d51adb0b418141189c4f7dcc295cd23bcc48e61c",
+        "amyloid_cross_check/geometry/score_geometry.py": "c709e9b520e7f098ada649f89d0b602970e5b960533b0ecff2ea62867e3837c2",
+        "amyloid_cross_check/interface_dryness/__init__.py": "925f969ac7a773e82c12ccbf2e87b6d8aaecbc119e18f3d63c6ddb46cb3bbe4b",
+        "amyloid_cross_check/interface_dryness/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+        "amyloid_cross_check/interface_dryness/cli.py": "acbbf50408317124503405bb79fa0cd8ad06e7f7ebe5262b5b10864bd62ee373",
+        "amyloid_cross_check/interface_dryness/interactions.py": "c4903351d72951957cc2bb22fee2ef2cf216107a8c8836954891f3a5d9b0d9b5",
+        "amyloid_cross_check/interface_dryness/model.py": "e70065357a05ef4f89e3541d7156b125e914840757e36df6fc7b2d22c3b827b2",
+        "amyloid_cross_check/interface_dryness/output.py": "c7e75a12d8ea3d680c6159191f1611efd3a5687f579ffa8aebd200dc26c95849",
+        "amyloid_cross_check/interface_dryness/pipeline.py": "77945179f9258438f1afdca1a5ca87d88d5959bb8b52491f18c9007a58086299",
+        "amyloid_cross_check/interface_dryness/sasa.py": "d85081e326f0e6964e2581255aecaa263f69a24fb80a3b008fe9853df2b48836",
+        "amyloid_cross_check/interface_dryness/score_interface.py": "f894057bbba7de4d6019f7e6c671e6eaac0a570dcdc5cd9d8c49c4bf5f5575ed",
+        "amyloid_cross_check/scoring_calibration/__init__.py": "849bad247b0608ea4aadef655b4176d1adf40d2019fdd0b91d925b17828205da",
+        "amyloid_cross_check/scoring_calibration/features.py": "a934291b27bf6433eb97c8f6a016d8904b4a43b05d2cb3dca9fc046c3985cb09",
+        "amyloid_cross_check/scoring_calibration/gates_cli.py": "49d86d7c0c6fd7fe657061aaa21d503874afffe25047ed9ef0a3e95aa29c5460",
+        "amyloid_cross_check/scoring_calibration/model.py": "987d7d2be5aaddabef8cb6c459ecd2952e12c26fc0633e350debc33ed72a0462",
+        "amyloid_cross_check/scoring_calibration/qc.py": "45f985b630b8c2b2b927a8cd228fb8e000289af5d767a2710a4a9387448c941d",
+        "amyloid_cross_check/scoring_calibration/reference_gates.py": "e46771f3b6f4ed24ebabdf5710afb8995bf1a07cb8d168abae29a92e44b609ad",
+        "licenses/ATTRIBUTION.md": "2c8d7749e49e109abb43b701617df242be1fd93f13366509df94d22eab9dca8b",
+        "licenses/LICENSE": "12eef3f23a3754f277babb57baeeb82ac12f5148ed9a575d33ea029b52860138"
+      }
+    },
+    "complete": true
+  },
+  "testDateEastern": "2026-11-29",
+  "hardware": "MacBook Air, Apple M2, 16 GiB unified memory, 10 GPU cores"
+}

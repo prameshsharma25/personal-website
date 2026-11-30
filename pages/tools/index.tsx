@@ -62,7 +62,7 @@ const tools = [
     Preview: AmyloidStructurePreview,
     title: 'Amyloid Structure Analysis',
     description:
-      'Bring your predicted assemblies into one analysis. Inspect individual structures, compare the batch, and find candidates worth a closer look.',
+      'Bring your predicted assemblies into one analysis, or try generating them from a sequence on a supported GPU. Inspect structures, compare the batch, and find candidates worth a closer look.',
     capabilities: [
       {
         icon: 'inspect',
@@ -83,7 +83,7 @@ const tools = [
           'Download reports and representative structures. Save progress on your device to return to a run.',
       },
     ],
-    input: 'PDB Or mmCIF Files',
+    input: 'PDB, mmCIF, Or A Sequence With GPU',
     href: '/tools/amyloid-inspector',
     action: 'Open Analysis',
   },
@@ -232,7 +232,7 @@ export default function Tools() {
         <p className={styles.footerNote}>
           Developed alongside my{' '}
           <Link href="/experience#projects">ongoing research</Link>. Scientific
-          calculations in Amyloid Structure Analysis come from the Amyloid
+          assessment calculations in Amyloid Structure Analysis come from the Amyloid
           Candidates package. The annotation explorer connects your proteins to
           credited public resources.
         </p>

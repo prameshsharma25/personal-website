@@ -54,7 +54,13 @@ function identifierFromLink(url: URL): PaperIdentifier {
     if (pmid) return parseIdentifier(pmid, 'pmid');
   }
   if (host === 'nature.com') {
-    const id = path.match(/^\/articles\/([a-z0-9.-]+?)(?:\.pdf)?\/?$/i)?.[1];
+    const id =
+      path.match(
+        /^\/articles\/([a-z0-9][a-z0-9.-]*?)(?:\.pdf|\/(?:figures|tables)\/[1-9]\d*)?\/?$/i
+      )?.[1] ||
+      path.match(
+        /^\/[a-z0-9-]+\/journal\/v\d+\/n[a-z0-9]+\/(?:full|abs|pdf)\/([a-z0-9][a-z0-9.-]*)\.(?:html|pdf)$/i
+      )?.[1];
     if (id) return parseIdentifier(`10.1038/${id}`, 'doi');
   }
   if (['biorxiv.org', 'medrxiv.org'].includes(host)) {

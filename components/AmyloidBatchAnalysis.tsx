@@ -4,6 +4,7 @@ import {
   inspectFiles,
   readStructure,
   titleCase,
+  assessmentTone,
   type Inspection,
 } from '../lib/amyloid-inspector';
 import {
@@ -531,7 +532,7 @@ export default function AmyloidBatchAnalysis({
                 provenance.
               </p>
               {job.result.warnings.map((warning) => (
-                <p className={styles.notice} key={warning}>
+                <p className={styles.notice} data-tone="warning" key={warning}>
                   {warning}
                 </p>
               ))}
@@ -559,11 +560,24 @@ export default function AmyloidBatchAnalysis({
                         <tr key={model.id}>
                           <th scope="row">{model.filename}</th>
                           <td>
-                            {model.state === 'failed'
-                              ? model.error
-                              : titleCase(
-                                  model.classification || 'unavailable'
-                                )}
+                            <span
+                              className={styles.statusBadge}
+                              data-tone={
+                                model.state === 'failed'
+                                  ? 'error'
+                                  : assessmentTone(
+                                      model.classification,
+                                      model.qc_status
+                                    )
+                              }
+                            >
+                              {model.state === 'failed'
+                                ? 'Analysis Failed'
+                                : titleCase(
+                                    model.classification || 'unavailable'
+                                  )}
+                            </span>
+                            {model.state === 'failed' && <p>{model.error}</p>}
                           </td>
                           <td>
                             {member?.cluster == null

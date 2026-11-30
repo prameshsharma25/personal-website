@@ -6,6 +6,8 @@ import {
   reviewExport,
   titleCase,
   warningItems,
+  assessmentTone,
+  warningTone,
   type Inspection,
 } from '../lib/amyloid-inspector';
 import AmyloidStructureViewer from './AmyloidStructureViewer';
@@ -26,6 +28,20 @@ export default function AmyloidInspector() {
   const [error, setError] = useState('');
   const [example, setExample] = useState('');
   const operation = useRef(0);
+  const viewer = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!inspection && !structurePreview) return;
+    // Wait for the selected result and its viewer to enter the page layout.
+    const frame = requestAnimationFrame(() => {
+      viewer.current?.scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inspection, structurePreview]);
   async function openExample(demo: '6qjh' | '2beg') {
     const id = ++operation.current;
     setBusy(true);
@@ -205,6 +221,7 @@ export default function AmyloidInspector() {
           </div>
           <div className={styles.workbench}>
             <section
+              ref={viewer}
               className={styles.structurePanel}
               aria-label="Structure Inspection"
             >
@@ -251,7 +268,13 @@ export default function AmyloidInspector() {
           <div className={styles.resultHeading}>
             <div>
               <p className={styles.kicker}>02 / Package Interpretation</p>
-              <h2>
+              <h2
+                className={styles.assessmentHeading}
+                data-tone={assessmentTone(
+                  report.positive_reference_gates.classification,
+                  report.quality_gate.qc_status
+                )}
+              >
                 {titleCase(report.positive_reference_gates.classification)}
               </h2>
               <p className={styles.identity}>{report.prediction_id}</p>
@@ -286,6 +309,7 @@ export default function AmyloidInspector() {
           )}
           <div className={styles.workbench}>
             <section
+              ref={viewer}
               className={styles.structurePanel}
               aria-label="Structure Inspection"
             >
@@ -321,15 +345,41 @@ export default function AmyloidInspector() {
               </div>
               <p className={styles.qc}>
                 Quality Gate:{' '}
-                <strong>{titleCase(report.quality_gate.qc_status)}</strong>
+                <strong
+                  className={styles.statusBadge}
+                  data-tone={report.quality_gate.passed ? 'success' : 'error'}
+                >
+                  {titleCase(report.quality_gate.qc_status)}
+                </strong>
                 <br />
                 {titleCase(report.quality_gate.assessability)}
               </p>
+              <ul className={styles.statusLegend} aria-label="Status Color Key">
+                <li data-tone="success">Passed / Supported</li>
+                <li data-tone="warning">Review Needed</li>
+                <li data-tone="error">Failed</li>
+                <li data-tone="info">Information</li>
+                <li data-tone="neutral">Unavailable</li>
+              </ul>
               {warnings.length ? (
                 <div className={styles.warningList}>
                   {warnings.map((warning, index) => (
-                    <details key={warning.code} open={index === 0}>
-                      <summary>{warning.title}</summary>
+                    <details
+                      key={warning.code}
+                      open={index === 0}
+                      data-tone={warningTone(warning)}
+                    >
+                      <summary>
+                        {warning.title}{' '}
+                        <span
+                          className={styles.statusBadge}
+                          data-tone={warningTone(warning)}
+                        >
+                          {warningTone(warning) === 'error'
+                            ? 'Quality Failure'
+                            : 'Review Needed'}
+                        </span>
+                      </summary>
                       <p className={styles.kicker}>
                         {warning.sources.join(' · ')}
                       </p>
@@ -344,7 +394,10 @@ export default function AmyloidInspector() {
                   ))}
                 </div>
               ) : (
-                <p className={styles.notice}>
+                <p
+                  className={styles.notice}
+                  data-tone={report.quality_gate.passed ? 'success' : 'neutral'}
+                >
                   No warnings were reported by these gates. This is not
                   experimental confirmation of the assembly.
                 </p>
@@ -360,7 +413,18 @@ export default function AmyloidInspector() {
                     ? 'Unavailable'
                     : metric.value.toFixed(3)}
                 </strong>
-                <span className={styles.badge}>
+                <span
+                  className={styles.statusBadge}
+                  data-tone={
+                    metric.value === null
+                      ? 'neutral'
+                      : !report.quality_gate.passed
+                        ? 'error'
+                        : !metric.eligible
+                          ? 'warning'
+                          : assessmentTone(metric.state)
+                  }
+                >
                   {metric.value === null
                     ? 'Unavailable'
                     : !report.quality_gate.passed || !metric.eligible

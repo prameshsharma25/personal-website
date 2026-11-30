@@ -1,0 +1,54 @@
+{
+  "source": "https://github.com/sokrypton/localfold",
+  "revision": "f98fc0083d0fe9dc475180a176509d5e16b811f7",
+  "sha256": "88adf14f84cb245784142bf98d5bc0e920586699309886c81dd4453d85c8a4cd",
+  "esbuild": "0.28.2",
+  "modifications": [
+    "Bundle for a module worker; window is bound to globalThis. No inference kernel changes."
+  ],
+  "engines": {
+    "colabfold": {
+      "workflow": "ColabFold style AF2 Multimer ensemble, LocalFold browser port",
+      "models": [
+        "model_1_multimer_v3",
+        "model_2_multimer_v3",
+        "model_3_multimer_v3",
+        "model_4_multimer_v3",
+        "model_5_multimer_v3"
+      ],
+      "deltaWeightsRevision": "e960ea140c77eac0bfa325d04b87ef9d1617dc4e",
+      "weightsRevision": "b61b5a3ed56470025daeac7986f884bb5451d2fd",
+      "license": "CC BY 4.0"
+    },
+    "esmfold2": {
+      "model": "ESMFold2-Experimental-Fast-base600M-step1500k",
+      "upstream": "https://huggingface.co/biohub/ESMFold2-Experimental-Fast-base600M-step1500k",
+      "family": "ef2-fast-600m",
+      "weightsRevision": "7f265c212f303a9ad57aff2e122cb8bf607eefab",
+      "languageModel": "ESMC 600M",
+      "languageWeightsRevision": "71ece3571b80e6cdb06f3b95f785187171c718da",
+      "confidenceHead": "Synthyra/ESMFold2-600 (trained separately on the frozen trunk)",
+      "precision": "int5 trunk; int3 ESMC",
+      "license": "MIT; see upstream notices",
+      "runtimeSha256": "0e1183bca5ea4571a14869bead1b94a1479f3218ed663c91c47530b650dfcff8",
+      "benchmarkParity": "Not established. This is the experimental 600M model, not ESMFold2 or ESMFold2-Fast with ESMC 6B."
+    },
+    "af3": {
+      "model": "alphafold3",
+      "weights": "User imported local bundle; file hashes recorded per run",
+      "modes": [
+        "af3-no-templates",
+        "af3-templates"
+      ],
+      "sampler": "LocalFold exponential diffusion, 200 steps, 3 recycles",
+      "license": "Google DeepMind AlphaFold 3 Weights Terms of Use",
+      "benchmarkParity": "Not established; native AF3 parity requires validation."
+    },
+    "boltz2": {
+      "model": "boltz2",
+      "weightsRevision": "651a25ba8a57c6d18caacf50ab7180b255eb5a82",
+      "license": "MIT"
+    }
+  },
+  "precision": "LocalFold int5 folding weights; int3 ESMC for ESMFold2"
+}

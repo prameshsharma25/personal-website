@@ -224,10 +224,9 @@ test('engine failure is recoverable, cancellation terminates the worker, and nav
   await page
     .getByRole('button', { name: 'Analyze On My Device', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText(
-    'Calculating Descriptors',
-    { timeout: 60000 }
-  );
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Calculating Descriptors', { timeout: 60000 });
   await page
     .getByRole('button', { name: 'Server Analysis', exact: true })
     .click();
@@ -241,7 +240,9 @@ test('engine failure is recoverable, cancellation terminates the worker, and nav
   await page
     .getByRole('button', { name: 'Cancel Analysis', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText('Cancelled');
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Cancelled');
   await expect(
     page.getByRole('button', { name: 'Analyze On My Device', exact: true })
   ).toBeEnabled();

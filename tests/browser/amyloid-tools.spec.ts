@@ -1,4 +1,136 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`selected structures scroll the viewer into view with ${reducedMotion} motion`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: reducedMotion === 'reduce' ? 390 : 1280,
+      height: 844,
+    });
+    await page.emulateMedia({ reducedMotion });
+    await page.route('**/vendor/3dmol/**', (route) => route.abort());
+    await page.goto('/tools/amyloid-inspector');
+    const viewer = page.getByRole('region', {
+      name: 'Structure Inspection',
+      exact: true,
+    });
+    async function expectViewerAtTop() {
+      await expect
+        .poll(async () => {
+          const box = await viewer.boundingBox();
+          return box != null && box.y >= 0 && box.y <= 80;
+        })
+        .toBe(true);
+    }
+    // Preview selection and reselecting the same example both navigate to the viewer.
+    await page
+      .getByLabel('Choose Structures', { exact: true })
+      .setInputFiles('public/tools/amyloid-example/2beg.pdb');
+    await expect(
+      viewer.getByText('Structure Only', { exact: true })
+    ).toBeVisible();
+    await expectViewerAtTop();
+    for (let i = 0; i < 2; i++) {
+      await page
+        .getByRole('button', { name: '6QJH / Geometry Warning' })
+        .click();
+      await expect(
+        page.getByRole('heading', { name: 'Geometry Not Directly Assessable' })
+      ).toBeVisible();
+      await expectViewerAtTop();
+    }
+    // A failed load must not cause a delayed scroll to a missing or stale viewer.
+    await page.route('**/tools/amyloid-example/2beg.gates.json', (route) =>
+      route.fulfill({ status: 503 })
+    );
+    await page.getByRole('button', { name: '2BEG / High Support' }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'The example could not be loaded'
+    );
+    await expect(viewer).toHaveCount(0);
+  });
+}
+
+test('report colors distinguish interpretation limits, QC failures, and missing data', async ({
+  page,
+}, testInfo) => {
+  await page.route('**/vendor/3dmol/**', (route) => route.abort());
+  await page.goto('/tools/amyloid-inspector');
+  await page.getByRole('button', { name: '6QJH / Geometry Warning' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Geometry Not Directly Assessable' })
+  ).toHaveAttribute('data-tone', 'warning');
+  const warnings = page.getByRole('region', { name: 'Warnings & Eligibility' });
+  await expect(warnings.getByText('Pass', { exact: true })).toHaveAttribute(
+    'data-tone',
+    'success'
+  );
+  await expect(
+    warnings.getByRole('list', { name: 'Status Color Key' })
+  ).toBeVisible();
+  await expect(warnings.locator('details[data-tone="warning"]')).toHaveCount(2);
+  const geometry = page
+    .locator('article')
+    .filter({ has: page.getByText('Repeat Geometry', { exact: true }) });
+  await expect(
+    geometry.getByText('Not Eligible For Interpretation')
+  ).toHaveAttribute('data-tone', 'warning');
+  await warnings.screenshot({
+    path: testInfo.outputPath('warning-colors-desktop.png'),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await warnings.screenshot({
+    path: testInfo.outputPath('warning-colors-mobile.png'),
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true);
+
+  await page.getByRole('button', { name: '2BEG / High Support' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Amyloid Like High Support' })
+  ).toHaveAttribute('data-tone', 'success');
+  await expect(
+    geometry.getByText('Strong Or Typical', { exact: true })
+  ).toHaveAttribute('data-tone', 'success');
+
+  const report = JSON.parse(
+    await readFile('public/tools/amyloid-example/2beg.gates.json', 'utf8')
+  );
+  report.quality_gate.passed = false;
+  report.quality_gate.qc_status = 'fail';
+  report.quality_gate.failures = ['catastrophic_atom_overlaps'];
+  report.positive_reference_gates.classification = 'unassessable';
+  report.component_features.packing.D_sasa = null;
+  await page.route('**/tools/amyloid-example/2beg.gates.json', (route) =>
+    route.fulfill({ json: report })
+  );
+  await page.getByRole('button', { name: '2BEG / High Support' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Unassessable' })
+  ).toHaveAttribute('data-tone', 'error');
+  await expect(warnings.getByText('Fail', { exact: true })).toHaveAttribute(
+    'data-tone',
+    'error'
+  );
+  await expect(warnings.locator('details[data-tone="error"]')).toContainText(
+    'Quality Failure'
+  );
+  await expect(
+    geometry.getByText('Not Eligible For Interpretation')
+  ).toHaveAttribute('data-tone', 'error');
+  const packing = page
+    .locator('article')
+    .filter({ has: page.getByText('Interface Packing', { exact: true }) });
+  await expect(packing.locator('span[data-tone="neutral"]')).toHaveText(
+    'Unavailable'
+  );
+});
+
 test('first Dr. Lauren Porter mention links to NIH and Tools has a dedicated route', async ({
   page,
 }) => {
@@ -44,7 +176,7 @@ test('loads calculated warning, renders actual structure, exports, and clears', 
   ).toBeVisible();
   await page
     .locator('summary')
-    .filter({ hasText: /^Direct Geometry Not Assessable$/ })
+    .filter({ hasText: /^Direct Geometry Not Assessable/ })
     .click();
   await expect(
     page.getByText('The package could not directly assess repeat geometry.')
@@ -73,7 +205,7 @@ test('works at mobile width with reduced motion and a failed renderer', async ({
   ).toBeVisible();
   await page
     .locator('summary')
-    .filter({ hasText: /^Direct Geometry Not Assessable$/ })
+    .filter({ hasText: /^Direct Geometry Not Assessable/ })
     .click();
   await expect(
     page.getByText('The package could not directly assess repeat geometry.')

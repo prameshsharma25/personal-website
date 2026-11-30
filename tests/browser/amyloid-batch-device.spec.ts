@@ -48,14 +48,15 @@ test('125 structures are accepted by the page and real worker, show workload, an
   await page
     .getByRole('button', { name: 'Analyze On My Device', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText(
-    'Calculating Descriptors',
-    { timeout: 90000 }
-  );
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Calculating Descriptors', { timeout: 90000 });
   await page
     .getByRole('button', { name: 'Cancel Analysis', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText('Cancelled');
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Cancelled');
   await expect(
     page.getByRole('button', { name: 'Analyze On My Device', exact: true })
   ).toBeEnabled();

@@ -1,0 +1,26 @@
+ESMFold2 Browser GPU Feasibility, November 29, 2026 (Eastern)
+
+Hardware: Apple M2 MacBook Air, 16 GiB unified memory, 10 GPU cores.
+Browser: stock Chrome 157.0.8103.79, headless, hardware Apple Metal adapter.
+No CPU prediction fallback, software GPU flags, API key, or remote inference service.
+
+Input: the existing 2BEG prediction fixture sequence LVFFAEDVGSNKGAIIGLMVGGVVIA, repeated in five chains (130 residues). Its coordinates were not used as a template.
+Model: ESMFold2-Experimental-Fast-base600M-step1500k, ESMC 600M tower, Synthyra confidence head, LocalFold quantized port at f98fc0083d0fe9dc475180a176509d5e16b811f7.
+Settings: four trunk passes, diffusion-15, fresh trunk per seed, seeds 0, 1, 2.
+
+Three of three samples completed. All had the expected five chains, matching sequence, finite coordinates, and complete N/CA/C/O backbones. Their coordinate files differed. ZIP CRC validation and the production archive builder succeeded.
+
+Measured setup: 152.64 seconds, including model weight loading. Generation: 6.38, 5.23, and 5.27 seconds; mean 5.625 seconds. Total wall time: 170.49 seconds. These are a small feasibility test on one machine, not a throughput guarantee or native accuracy comparison.
+
+Mean pLDDT: 52.35, range 52.10 to 52.51. The existing amyloid descriptor/gate pipeline completed on all three files. Seeds 0 and 1 failed physical plausibility QC. Seed 2 passed physical QC but had geometry atypical for known amyloids. None was classified as a successful amyloid candidate. This is evidence that browser inference and analysis integration work, not that the experimental model solves amyloid generation.
+
+No non-GET network requests were observed by the benchmark. Model weights were fetched from pinned revisions. Detailed provenance, timings, ZIP checksums, and per-sample classifications are in the adjacent JSON file. Download time depends on connection and cache state.
+
+This 600M experimental variant does not establish parity with the ESMFold2 arm in Amyloid_Benchmark. That repository names ESMFold2 but does not specify its exact checkpoint in the README. Main Biohub ESMFold2 / ESMFold2-Fast use ESMC 6B; those are not implemented here.
+
+Reproduce from the website root:
+PREDICTION_ENGINES=esmfold2 SAMPLES=3 PREDICTION_OUTPUT=.local/esmfold2-check node experiments/amyloid-prediction/batch.mjs
+node --import tsx experiments/amyloid-prediction/export-batch.ts .local/esmfold2-check
+node experiments/amyloid-prediction/analyze-batch.mjs .local/esmfold2-check
+
+Integration checks: 15 focused unit tests passed. Five mocked browser tests covered no GPU, software adapters, GPU retry, invalid input, device loss, pause/resume, mode switching, ZIP downloads, and ESMFold2 handoff. A sixth browser test used real ESMFold2 GPU inference, verified its ZIP, and ran the generated file through the real analysis UI. All three existing upload analysis tests also passed, including native report agreement and cancellation/recovery. Production build and type checking passed. The build retains an unrelated pre-existing PortfolioTransactions useEffect warning.

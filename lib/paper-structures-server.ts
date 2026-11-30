@@ -1,5 +1,11 @@
 import { articlePmcId, resolveFigureImages } from './paper-figures';
 import { readArticle, abstractReading, verifyReading } from './paper-reader';
+import { readPmcArticle } from './pmc-paper';
+import {
+  natureArticleUrl,
+  natureRedirectAllowed,
+  readNatureArticle,
+} from './nature-paper';
 import {
   PAPER_STRUCTURE_LIMIT,
   linkedPdbIds,
@@ -68,28 +74,38 @@ export function createPaperService(request: typeof fetch = fetch) {
     string,
     { work: Promise<PaperStructures>; refresh: boolean }
   >();
-  async function text(url: string, limit = 2 * 1024 * 1024, body?: object) {
+  async function text(
+    url: string,
+    limit = 2 * 1024 * 1024,
+    body?: object,
+    timeout?: number
+  ) {
+    if (timeout !== undefined && timeout <= 0)
+      throw new PaperRequestError('The public record lookup timed out.');
     const response = await request(url, {
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       headers: {
-        Accept: url.endsWith('/fullTextXML')
-          ? 'application/xml'
-          : url.startsWith('https://pmc.ncbi.nlm.nih.gov/articles/')
-            ? 'text/html'
-            : url.endsWith('.cif')
-              ? 'text/plain'
-              : 'application/json',
+        Accept:
+          url.endsWith('/fullTextXML') ||
+          url.startsWith('https://eutils.ncbi.nlm.nih.gov/')
+            ? 'application/xml'
+            : url.startsWith('https://pmc.ncbi.nlm.nih.gov/articles/')
+              ? 'text/html'
+              : url.endsWith('.cif')
+                ? 'text/plain'
+                : 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
       redirect: 'error',
       signal: AbortSignal.timeout(
-        limit === 4 * 1024 * 1024
-          ? 25000
-          : url.includes('/europepmc/')
-            ? 15000
-            : 10000
+        timeout ??
+          (limit === 4 * 1024 * 1024
+            ? 25000
+            : url.includes('/europepmc/')
+              ? 15000
+              : 10000)
       ),
     });
     if (response.status === 204) return '';
@@ -97,6 +113,41 @@ export function createPaperService(request: typeof fetch = fetch) {
   }
   const json = async (url: string, body?: object) =>
     JSON.parse((await text(url, 2 * 1024 * 1024, body)) || 'null');
+  async function natureText(articleUrl: string, timeout: number) {
+    if (timeout <= 0) throw new PaperRequestError('Nature lookup timed out.');
+    const signal = AbortSignal.timeout(timeout);
+    let url = articleUrl;
+    for (let hop = 0; hop < 5; hop++) {
+      const response = await request(url, {
+        headers: { Accept: 'text/html' },
+        redirect: 'manual',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal,
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get('location');
+        await response.body?.cancel();
+        if (!location)
+          throw new PaperRequestError('Nature did not return an article.');
+        const next = new URL(location, url);
+        if (!natureRedirectAllowed(next, articleUrl))
+          throw new PaperRequestError(
+            'Nature redirected away from the requested public article.'
+          );
+        url = next.href;
+        continue;
+      }
+      if (new URL(url).origin !== 'https://www.nature.com') {
+        await response.body?.cancel();
+        throw new PaperRequestError(
+          'The Nature article is not publicly available.'
+        );
+      }
+      return boundedPaperText(response, 4 * 1024 * 1024);
+    }
+    throw new PaperRequestError('Nature did not finish opening the article.');
+  }
   async function metadata(
     input: ReturnType<typeof paperIdentifier>
   ): Promise<Paper> {
@@ -199,6 +250,7 @@ export function createPaperService(request: typeof fetch = fetch) {
   async function discover(
     input: ReturnType<typeof paperIdentifier>
   ): Promise<PaperStructures> {
+    const startedAt = Date.now();
     let paper = await metadata(input);
     let archiveLookupFailed = false;
     // DOI searches can return only a preprint record even when its full text is
@@ -314,7 +366,10 @@ export function createPaperService(request: typeof fetch = fetch) {
         try {
           reading = readArticle(mentions.value, sourceUrl);
         } catch {
-          /* Keep the explicitly labeled abstract fallback. */
+          checks.mentions = 'unavailable';
+          warnings.push(
+            'The article text could not be read. Use Refresh Paper to retry.'
+          );
         }
         const ids = [
           ...new Set([
@@ -350,6 +405,109 @@ export function createPaperService(request: typeof fetch = fetch) {
         warnings.push(
           'Full text lookup is temporarily unavailable. Retry to check structures linked in the article.'
         );
+    }
+    if (reading.status !== 'full_text' && paper.pmcid) {
+      try {
+        // Europe PMC can lag or time out for an otherwise available PMC article.
+        // EFetch is NCBI's official full text API. Verify its returned identity
+        // before using any text, and leave time for archive verification.
+        const recovered = readPmcArticle(
+          await text(
+            `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?${new URLSearchParams({ db: 'pmc', id: paper.pmcid.slice(3), retmode: 'xml', tool: 'paper-structure-explorer' })}`,
+            4 * 1024 * 1024,
+            undefined,
+            Math.min(10000, 45000 - (Date.now() - startedAt))
+          ),
+          paper.pmcid,
+          paper.doi
+        );
+        if (recovered?.status === 'full_text') {
+          reading = recovered;
+          checks.mentions = 'complete';
+          const found = new Set(
+            reading.blocks.flatMap((block) =>
+              block.mentions.map((mention) => mention.id)
+            )
+          );
+          for (const id of found)
+            relations.set(id, [
+              ...(relations.get(id) || []),
+              {
+                kind: 'mentioned',
+                source: 'NCBI PMC Article Reference',
+                url: sourceUrl,
+              },
+            ]);
+          totalMentioned = [...relations.values()].filter((items) =>
+            items.some((relation) => relation.kind === 'mentioned')
+          ).length;
+          for (let i = warnings.length - 1; i >= 0; i--)
+            if (
+              /^(?:Full text|The article text|Europe PMC metadata|PMC full text)/.test(
+                warnings[i]
+              )
+            )
+              warnings.splice(i, 1);
+        }
+      } catch (error) {
+        if (!(error instanceof PaperRequestError && error.status === 404)) {
+          checks.mentions = 'unavailable';
+          warnings.push(
+            'PMC full text could not be retrieved. The available abstract and verified structures are shown. Use Refresh Paper to retry.'
+          );
+        }
+      }
+    }
+    const natureUrl = natureArticleUrl(paper.doi);
+    if (reading.status !== 'full_text' && natureUrl) {
+      try {
+        // Leave time for RCSB verification within the API's 60 second budget.
+        const publisherReading = readNatureArticle(
+          await natureText(
+            natureUrl,
+            Math.min(15000, 45000 - (Date.now() - startedAt))
+          ),
+          paper.doi!
+        );
+        if (publisherReading) {
+          reading = publisherReading;
+          checks.mentions = 'complete';
+          const found = new Set(
+            reading.blocks.flatMap((block) =>
+              block.mentions.map((mention) => mention.id)
+            )
+          );
+          totalMentioned = found.size;
+          for (const id of found)
+            relations.set(id, [
+              ...(relations.get(id) || []).filter(
+                (relation) => relation.kind !== 'mentioned'
+              ),
+              {
+                kind: 'mentioned',
+                source: 'Nature Article Reference',
+                url: natureUrl,
+              },
+            ]);
+          // Archive retrieval is optional once the publisher supplies the article.
+          for (let i = warnings.length - 1; i >= 0; i--)
+            if (
+              /^(?:Full text|The article text|Europe PMC metadata|PMC full text)/.test(
+                warnings[i]
+              )
+            )
+              warnings.splice(i, 1);
+        } else {
+          reading.notes.push(
+            'Full article text is not publicly available to this reader. Read the available abstract here or open the original Nature publication.'
+          );
+        }
+      } catch {
+        checks.mentions = 'unavailable';
+        warnings.push(
+          'Nature’s full article could not be retrieved. The available abstract and verified structure records remain accessible. Try Refresh Paper or open the original publication.'
+        );
+      }
     }
     // Fetch only the canonical article page, once, while archive metadata loads.
     // Figure availability never prevents reading the paper or opening structures.
@@ -477,14 +635,30 @@ export function createPaperService(request: typeof fetch = fetch) {
       pending.set(key, { work, refresh });
       return work;
     },
-    async structure(value: string) {
+    async structure(
+      value: string,
+      { metadata = false }: { metadata?: boolean } = {}
+    ) {
       const id = pdbIdentifier(value);
       if (!id)
         throw new PaperRequestError('Enter a valid PDB identifier.', 400);
-      const coordinates = await text(
-        `https://files.rcsb.org/download/${id}.cif`,
-        5 * 1024 * 1024
-      );
+      const [coordinates, record] = await Promise.all([
+        text(`https://files.rcsb.org/download/${id}.cif`, 5 * 1024 * 1024),
+        metadata
+          ? json('https://data.rcsb.org/graphql', {
+              query: STRUCTURE_QUERY,
+              variables: { ids: [id] },
+            })
+              .then((result) => {
+                const entry = result?.data?.entries?.find(
+                  (entry: ArchiveEntry) =>
+                    pdbIdentifier(entry?.rcsb_id || '') === id
+                );
+                return entry ? normalizeStructure(entry, []) : null;
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (!/^data_/m.test(coordinates) || !coordinates.includes('_atom_site.'))
         throw new PaperRequestError(
           'The archive did not return usable structure coordinates.'
@@ -493,6 +667,7 @@ export function createPaperService(request: typeof fetch = fetch) {
         id,
         text: coordinates,
         name: `${id}.cif`,
+        ...(metadata ? { record } : {}),
         source: `https://www.rcsb.org/structure/${id}`,
       };
     },

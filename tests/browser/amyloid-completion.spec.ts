@@ -288,6 +288,19 @@ for (const mode of [
   test(`completed UI shows the correct initial structure and persistence status: ${mode}`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const viewer = page.getByRole('region', {
+      name: 'Structure Inspection',
+      exact: true,
+    });
+    async function expectViewerAtTop() {
+      await expect
+        .poll(async () => {
+          const box = await viewer.boundingBox();
+          return box != null && box.y >= 0 && box.y <= 80;
+        })
+        .toBe(true);
+    }
     page.on('dialog', (dialog) => dialog.accept());
     if (mode === 'metadata failed')
       await page.addInitScript(() => {
@@ -388,6 +401,18 @@ for (const mode of [
       name: 'Run History',
       exact: true,
     });
+    await expectViewerAtTop();
+    // Selecting a different result explicitly returns to the viewer too.
+    await page
+      .getByRole('region', { name: 'Scrollable Structure Results' })
+      .getByRole('row')
+      .filter({ hasText: '6qjh.pdb' })
+      .getByRole('button', { name: 'Inspect', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Geometry Not Directly Assessable' })
+    ).toBeVisible();
+    await expectViewerAtTop();
     await expect(
       history.getByRole('button', {
         name: 'Completed 1',
@@ -425,9 +450,9 @@ for (const mode of [
       await expect(
         page.getByRole('region', { name: 'Browser Storage', exact: true })
       ).toContainText('Your results are ready to download');
-      await expect(page.getByRole('status')).toContainText(
-        'Analysis Completed'
-      );
+      await expect(
+        page.locator('#amyloid-upload-panel').getByRole('status')
+      ).toContainText('Analysis Completed');
       await expect(
         page.getByRole('region', { name: 'Browser Storage', exact: true })
       ).toContainText('QuotaExceededError');
@@ -479,9 +504,9 @@ for (const mode of [
       ).toHaveCount(0);
       await expect(history).toContainText('Results Saved In Browser');
       await expect(page.locator('main [role=alert]')).toHaveCount(0);
-      await expect(page.getByRole('status')).toContainText(
-        'Analysis Completed'
-      );
+      await expect(
+        page.locator('#amyloid-upload-panel').getByRole('status')
+      ).toContainText('Analysis Completed');
       await expect(page.getByRole('timer')).toHaveText(time!);
       expect(workers).toBe(before);
       const saved = await page.evaluate(async (url) => {
@@ -515,6 +540,7 @@ for (const mode of [
         history.getByRole('button', { name: 'Completed 1', exact: true })
       ).toBeVisible();
     }
+    await expectViewerAtTop();
     await page.setViewportSize({ width: 390, height: 844 });
     expect(
       await page.evaluate(

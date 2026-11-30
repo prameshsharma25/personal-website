@@ -1,0 +1,98 @@
+Browser GPU Prediction Feasibility
+November 29, 2026 (America/New_York)
+
+Result
+
+Direct browser prediction is feasible on this MacBook Air M2. No installed
+Python prediction worker was needed. The tested route is the independent
+LocalFold WebGPU port, not running the original Python engines in Pyodide.
+This corrects the earlier assumption that a local installed worker was the
+only practical path. Original Python engines still are not drop-in WebGPU
+replacements for the paper reader's language model.
+
+Measured Results
+
+Engine                   Input                First wall     Warm wall
+AF2 monomer model 1      59 residue control       8.688 s      not sampled
+AF2 multimer model 1     Aβ42 x 3, seeds 0/1      8.280 s        5.320 s
+AF2 multimer model 1     Aβ42 x 5, seed 2         warm model    16.298 s
+Boltz 2                 Aβ42 x 3, seeds 0/1     33.244 s       26.442 s
+Boltz 2                 Aβ42 x 5, seed 2         warm model    51.923 s
+
+First wall means the first run in that engine's browser session and includes
+setup in that session. The reported Boltz session followed an initial
+successful 33.202 s probe, so disk cache was not guaranteed cold. The warm
+runs reuse the model in the same page. All times include the UI completion
+wait. Exports and the later analysis check are outside prediction time.
+
+Model-reported inference times:
+AF2 control 2.70 s; AF2 trimer 6.00/5.25 s; AF2 pentamer 16.17 s.
+Boltz trimer 26.17/26.38 s; Boltz pentamer 51.86 s.
+
+Upstream GPU buffer accounting peaked at 348.6 MiB for the control,
+411.1 MiB for AF2 trimers and 584.5 MiB for its pentamer. Boltz reported
+801.5/816.0 MiB for trimers and 930.8 MiB for its pentamer. These counters
+are not total browser, driver, operating-system or device memory usage.
+
+The adapter was Apple metal-3, not a software fallback, using stock Chrome
+157 without GPU developer flags. Hardware: M2, 10 GPU cores, 16 GiB RAM.
+
+Settings
+
+Unmodified LocalFold f98fc0083d0fe9dc475180a176509d5e16b811f7.
+Int5 bundles, AF2 model 1, three recycles. Boltz used 200 diffusion steps.
+No MSA, no template. Full Aβ42 sequence (42 residues per copy):
+DAEFRHDSGYEVHHQKLVFFAEDVGSNKGAIIGLMVGGVVIA
+Three-copy cases contain 126 residues, five-copy cases contain 210.
+
+Validation
+
+All seven predictions exported a PDB and ZIP. Checks passed for exact input
+sequence and chain counts, finite coordinates, complete backbone atoms, ZIP
+CRC and identical PDB contents inside/outside each ZIP. Different seeds
+produced different assembly distance patterns, not just rigid rotations.
+
+All six amyloid predictions were then processed by the website's unchanged
+Pyodide package. Geometry, packing, energetics and warning reports completed.
+The pipeline read exactly the same PDB bytes (SHA-256 verified). This check
+made no network writes. Descriptor runs took 3.59 to 8.27 seconds each.
+
+Scientific Result
+
+Mean pLDDT was only 31.14 to 36.28 for the amyloid predictions.
+All four trimers: limited_geometry_evidence; quality gate pass, with warnings.
+Both pentamers: physically_implausible, due to catastrophic atom overlaps.
+AF2 pentamer: 6 atom overlaps below 1 A. Boltz pentamer: 1 below 1 A.
+No high-support amyloid candidate was established in this small sample.
+Successful computation/export is distinct from successful amyloid prediction.
+
+Fallback And Scope
+
+Simulated absence of WebGPU and WebGL capability produced a clear rejection.
+These tests do not establish a CPU prediction fallback. Existing CPU analysis
+of uploaded PDBs is a separate feature. The upstream code also has a WebGL2
+GPU path for some models, but that path was not benchmarked here.
+
+Not tested: 125 predictions, full mixed-engine benchmark conditions, native
+CUDA parity, experimental reference similarity, MSA/template-assisted
+predictions, repeated timing statistics, mobile hardware, other GPU vendors,
+or interrupted GPU prediction recovery. No GPU/CPU speedup ratio was measured.
+The existing clustering/ranking code was not changed or rerun in this experiment.
+
+Recommendation
+
+Pursue an optional experimental browser prediction stage, initially AF2
+Multimer and/or Boltz 2. Queue small batches and send each generated structure
+through the existing quality gates. Next validate matched inputs/settings
+against the original engines and experimental targets before treating this
+as a replacement for the Amyloid_Benchmark generation workflow. Keep source,
+weight version, quantization, seed, MSA and template provenance in each export.
+
+Artifacts
+
+Reproducible scripts: experiments/amyloid-prediction/README.txt
+Machine-readable measurements: docs/benchmarks/amyloid-prediction-2026-11-29.json
+Local PDBs, ZIPs and screenshots: .local/amyloid-prediction-feasibility-20261129/results
+LocalFold source: https://github.com/sokrypton/localfold
+
+No production application code was changed. No credentials were read.

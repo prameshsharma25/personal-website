@@ -11,7 +11,7 @@ export default function AmyloidTool() {
     <>
       <Seo
         title="Amyloid Structure Analysis: Compare, Cluster & Rank"
-        description="Analyze amyloid structures from PDB or mmCIF files. Calculate descriptors, compare and cluster conformations, and review ranked candidates in your browser."
+        description="Analyze amyloid structures, compare conformations, and review ranked candidates in your browser. Try experimental ColabFold, AF3, Boltz 2, and ESMFold2 prediction on a supported GPU."
         path="/tools/amyloid-inspector"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -41,7 +41,7 @@ export default function AmyloidTool() {
           eyebrow="Amyloid Candidates / Post-Prediction Pipeline"
           title="Amyloid Structure"
           accent="Analysis."
-          description="Take your predicted structures through descriptor calculations, structural comparisons, clustering, and candidate ranking. Explore the evidence and download your reports on your own device."
+          description="Start with structures or generate experimental predictions from a sequence on your GPU. Calculate descriptors, compare conformations, explore clusters, and review ranked candidates on your own device."
         />
         <AmyloidInspector />
         <section
