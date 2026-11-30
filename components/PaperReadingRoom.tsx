@@ -152,10 +152,12 @@ export default function PaperReadingRoom({
     (r) =>
       r.block.id === selected?.blockId && r.mention.start === selected?.start
   );
+  const [pdfRecords, setPdfRecords] = useState<Record<string, PaperStructure>>({});
   const structure =
     related?.id === selected?.id
       ? related
-      : data.structures.find((s) => s.id === selected?.id);
+      : pdfRecords[selected?.id || ''] ||
+        data.structures.find((s) => s.id === selected?.id);
   function capturePassageSelection() {
     const selection = window.getSelection();
     const text = selection?.toString().trim() || '';
@@ -247,7 +249,7 @@ export default function PaperReadingRoom({
       let input = cache.current.get(id);
       if (!input) {
         const response = await fetch(
-          `/api/paper-structures?kind=structure&id=${encodeURIComponent(id)}`,
+          `/api/paper-structures?kind=structure&id=${encodeURIComponent(id)}${data.localPdf ? '&metadata=1' : ''}`,
           {
             signal: AbortSignal.any([
               controller.signal,
@@ -262,6 +264,12 @@ export default function PaperReadingRoom({
           throw new Error('The archive returned a different structure.');
         input = parsePaperStructure(value.text, `${id}.cif`);
         if (controller.signal.aborted || generation !== request.current) return;
+        if (
+          data.localPdf &&
+          value.record?.id === id &&
+          Array.isArray(value.record.proteins)
+        )
+          setPdfRecords((previous) => ({ ...previous, [id]: value.record }));
         if (cache.current.size >= 4)
           cache.current.delete(cache.current.keys().next().value!);
         cache.current.set(id, input);
@@ -447,7 +455,7 @@ export default function PaperReadingRoom({
       <div className={styles.readerToolbar}>
         <div className={styles.readerSummary}>
           <strong>
-            {reading?.status === 'full_text'
+            {data.localPdf ? 'PDF Reading View' : reading?.status === 'full_text'
               ? 'Publication Reading View'
               : reading?.status === 'abstract'
                 ? 'Abstract Reading View'
@@ -504,11 +512,17 @@ export default function PaperReadingRoom({
       </p>
       {reading?.status !== 'full_text' && (
         <div className={styles.notice}>
-          <strong>Full Text Is Not Available Here</strong>
+          <strong>
+            {data.checks.mentions === 'unavailable'
+              ? 'Full Text Could Not Be Loaded'
+              : 'Full Text Is Not Available Here'}
+          </strong>
           <p>
             {reading?.status === 'abstract'
               ? 'The available abstract is shown below.'
               : 'This provider did not return readable article text.'}{' '}
+            {data.checks.mentions === 'unavailable' &&
+              'Use Refresh Paper to try again. '}
             Open the original publication for the complete paper. You can still
             view any verified structures in the side panel.
           </p>
@@ -528,7 +542,7 @@ export default function PaperReadingRoom({
       {data.truncated && (
         <p className={styles.notice}>
           This paper has more structure references than the reader can open at
-          once. Only the first 60 verified records are available here. Consult
+          once. Only the first 60 {data.localPdf ? 'PDF references' : 'verified records'} are available here. Consult
           the original publication for the remaining references.
         </p>
       )}
@@ -635,13 +649,12 @@ export default function PaperReadingRoom({
           ))}
           <footer className={styles.readingCredit}>
             <p>
-              Text And Figures From The Publication · Layout Simplified For
-              Reading
+              {data.localPdf ? 'Text From Your PDF · Layout Simplified For Reading' : 'Text And Figures From The Publication · Layout Simplified For Reading'}
             </p>
             <p>
-              Equations, supplementary files, and bibliography are available in
-              the original publication. Blue references link verified PDB
-              records; descriptions below the model quote the selected passage.
+              {data.localPdf
+                ? 'Blue references are explicit PDB identifiers found in your PDF. Archive records are checked when opened. Figures and equations remain available in the original PDF.'
+                : 'Equations, supplementary files, and bibliography are available in the original publication. Blue references link verified PDB records; descriptions below the model quote the selected passage.'}
             </p>
             {reading?.license && (
               <details>
@@ -828,6 +841,9 @@ export default function PaperReadingRoom({
                     highlighted={highlighted}
                   />
                 )}
+              {data.localPdf && loaded?.id === selected.id && structure?.referenceStatus === 'pdf_reference' && (
+                <p className={styles.notice}>Coordinates loaded, but archive annotations could not be retrieved. The PDF reference and model remain available.</p>
+              )}
               {structure && loaded?.id === selected.id && (
                 <div className={styles.companionDetails}>
                   <div
@@ -967,6 +983,7 @@ export default function PaperReadingRoom({
                       <PaperLocalInsights
                         key={`ai:${insightsKey}`}
                         paperId={
+                          (data.localPdf && `pdf:${data.localPdf.fingerprint}`) ||
                           data.paper.doi ||
                           data.paper.pmid ||
                           data.paper.pmcid ||

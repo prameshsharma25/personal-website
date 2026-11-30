@@ -88,7 +88,7 @@ function fixture(
     if (url.includes('/search?')) return response(metadata());
     if (url.includes('/fullTextXML'))
       return new Response(
-        options.xml ?? '<article><body>No archive links.</body></article>'
+        options.xml ?? '<article><body><p>No archive links.</p></body></article>'
       );
     if (url.includes('search.rcsb'))
       return options.primary === null
@@ -337,7 +337,7 @@ test('PMC articles with no DOI or PMID still check full text without an invalid 
       });
     if (url.endsWith('/fullTextXML'))
       return new Response(
-        '<article><ext-link href="https://www.rcsb.org/structure/2LCL"/></article>'
+        '<article><body><p><ext-link href="https://www.rcsb.org/structure/2LCL">2LCL</ext-link></p></body></article>'
       );
     if (url.includes('graphql'))
       return response({ data: { entries: [entry()] } });

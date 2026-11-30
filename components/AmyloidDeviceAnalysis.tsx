@@ -3,6 +3,7 @@ import {
   inspectFiles,
   readStructure,
   titleCase,
+  assessmentTone,
   type Inspection,
 } from '../lib/amyloid-inspector';
 import {
@@ -19,6 +20,11 @@ import {
   resultFilters,
 } from '../lib/amyloid-result-filters';
 import AnalysisProgress from './AnalysisProgress';
+import AmyloidPrediction from './AmyloidPrediction';
+import NativePrediction, { LocalPredictionConnection } from './NativePrediction';
+import { useNativePrediction } from '../lib/use-native-prediction';
+import { usePredictionGpu } from '../lib/use-prediction-gpu';
+import predictionStyles from '../styles/AmyloidPrediction.module.css';
 import { AnalysisClock } from '../lib/analysis-clock';
 import SavedAnalysisRuns from './SavedAnalysisRuns';
 import AnalysisDiagnostics from './AnalysisDiagnostics';
@@ -100,6 +106,20 @@ export default function AmyloidDeviceAnalysis(props: Props) {
   const [ready, setReady] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [running, setRunning] = useState(false);
+  const [browserPredictionRunning, setBrowserPredictionRunning] = useState(false);
+  const [nativePredictionRunning, setNativePredictionRunning] = useState(false);
+  const predictionRunning = browserPredictionRunning || nativePredictionRunning;
+  const nativeConnection = useNativePrediction();
+  const [predictionBackend, setPredictionBackend] = useState<'browser' | 'native'>('browser');
+  const [inputMode, setInputMode] = useState<'generate' | 'upload'>('upload');
+  const { gpu, retry: retryGpu } = usePredictionGpu();
+  const effectiveBackend = gpu.state !== 'ready' && nativeConnection.ready ? 'native' : predictionBackend;
+  useEffect(() => {
+    if (nativePredictionRunning) {
+      setInputMode('generate');
+      setPredictionBackend('native');
+    }
+  }, [nativePredictionRunning]);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [models, setModels] = useState<AnalysisModel[]>([]);
@@ -1036,6 +1056,116 @@ export default function AmyloidDeviceAnalysis(props: Props) {
   }
   return (
     <section aria-label="On-Device Analysis">
+      <div
+        className={predictionStyles.choices}
+        role="group"
+        aria-label="Start Your Analysis"
+      >
+        <button
+          type="button"
+          className={predictionStyles.choice}
+          data-kind="generate"
+          aria-label="Generate Structures From A Sequence"
+          aria-pressed={inputMode === 'generate'}
+          aria-controls="amyloid-generate-panel"
+          aria-describedby="prediction-gpu-status"
+          disabled={
+            (gpu.state !== 'ready' && !nativeConnection.ready) || running || storageBusy || predictionRunning
+          }
+          onClick={() => setInputMode('generate')}
+        >
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="7" y="7" width="18" height="18" rx="4" />
+            <path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M13 12l-2 5h5l-1 4 6-8h-5l1-3" />
+          </svg>
+          <span className={predictionStyles.choiceTitle}>
+            Generate Structures
+          </span>
+          <span className={predictionStyles.choiceDescription}>
+            Start With A Sequence
+          </span>
+          <span className={predictionStyles.choiceMeta}>
+            Experimental GPU Prediction
+          </span>
+        </button>
+        <button
+          type="button"
+          className={predictionStyles.choice}
+          data-kind="upload"
+          aria-label="Upload Existing Structures"
+          aria-pressed={inputMode === 'upload'}
+          aria-controls="amyloid-upload-panel"
+          disabled={running || storageBusy || predictionRunning}
+          onClick={() => setInputMode('upload')}
+        >
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 22V3m-7 7 7-7 7 7M5 20v7a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-7" />
+          </svg>
+          <span className={predictionStyles.choiceTitle}>
+            Upload Structures
+          </span>
+          <span className={predictionStyles.choiceDescription}>
+            Bring Your PDB Or mmCIF Files
+          </span>
+          <span className={predictionStyles.choiceMeta}>No GPU Required</span>
+        </button>
+      </div>
+      <div
+        id="prediction-gpu-status"
+        className={predictionStyles.choiceStatus}
+        role="status"
+      >
+        <span className={predictionStyles.gpu}>
+          <span aria-hidden="true" />
+          {predictionRunning ? 'GPU Active' : nativeConnection.ready ? 'Local GPU Ready' : gpu.label}
+        </span>
+        <span>
+          {nativeConnection.ready
+            ? 'A local CUDA GPU is connected for full model prediction.'
+            : gpu.state === 'checking'
+            ? 'Checking whether this browser can use your GPU for prediction.'
+            : gpu.state === 'ready'
+              ? 'GPU prediction is available. Choose how you want to begin.'
+              : gpu.message}
+        </span>
+        {gpu.state === 'unavailable' && (
+          <button type="button" onClick={retryGpu}>
+            Check GPU Again
+          </button>
+        )}
+      </div>
+      <LocalPredictionConnection connection={nativeConnection} disabled={running || storageBusy || predictionRunning} />
+      <div id="amyloid-generate-panel" hidden={inputMode !== 'generate'}>
+        <div className={predictionStyles.backendChoices} role="group" aria-label="Prediction Location">
+          <button type="button" aria-pressed={effectiveBackend === 'browser'} disabled={predictionRunning || gpu.state !== 'ready'} onClick={() => setPredictionBackend('browser')}>Browser GPU</button>
+          <button type="button" aria-pressed={effectiveBackend === 'native'} disabled={predictionRunning} onClick={() => setPredictionBackend('native')}>Full Models On Local GPU</button>
+        </div>
+        <div hidden={effectiveBackend !== 'browser'}>
+        <AmyloidPrediction
+          disabled={running || storageBusy || nativePredictionRunning}
+          gpu={gpu}
+          onRetryGpu={retryGpu}
+          onUse={async (generated) => {
+            await select(generated);
+            setInputMode('upload');
+          }}
+          onBusyChange={setBrowserPredictionRunning}
+        />
+        </div>
+        <div hidden={effectiveBackend !== 'native'}>
+          <NativePrediction connection={nativeConnection} disabled={running || storageBusy || browserPredictionRunning}
+            onBusyChange={setNativePredictionRunning} onUse={async generated => {
+              await select(generated); setInputMode('upload');
+              requestAnimationFrame(() => document.getElementById('amyloid-device-files')?.scrollIntoView({ block: 'center' }));
+            }} />
+        </div>
+      </div>
+      <fieldset
+        id="amyloid-upload-panel"
+        hidden={inputMode !== 'upload'}
+        disabled={predictionRunning}
+        style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+      >
       {checkpointAvailable && (
         <SavedAnalysisRuns
           runs={savedRuns}
@@ -1378,7 +1508,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
         )}
       </div>
       {(checkpointMessage || historyMessage) && (
-        <p className={styles.notice} aria-live="polite">
+        <p className={styles.notice} data-tone="warning" aria-live="polite">
           {checkpointMessage || historyMessage}
         </p>
       )}
@@ -1722,11 +1852,21 @@ export default function AmyloidDeviceAnalysis(props: Props) {
                         )}
                       </th>
                       <td>
-                        {model.state === 'failed'
-                          ? model.error
-                          : titleCase(model.classification || 'unavailable')}
+                        <span
+                          className={styles.statusBadge}
+                          data-tone={
+                            model.state === 'failed'
+                              ? 'error'
+                              : assessmentTone(model.classification, model.qc_status)
+                          }
+                        >
+                          {model.state === 'failed'
+                            ? 'Analysis Failed'
+                            : titleCase(model.classification || 'unavailable')}
+                        </span>
+                        {model.state === 'failed' && <p>{model.error}</p>}
                         {model.comparison_error && (
-                          <p>
+                          <p className={styles.statusText} data-tone="warning">
                             Comparison unavailable: {model.comparison_error}
                           </p>
                         )}
@@ -1787,7 +1927,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
             </p>
           ))}
           {result?.warnings.map((warning) => (
-            <p className={styles.notice} key={warning}>
+            <p className={styles.notice} data-tone="warning" key={warning}>
               {warning}
             </p>
           ))}
@@ -1814,6 +1954,7 @@ export default function AmyloidDeviceAnalysis(props: Props) {
           )}
         </div>
       )}
+      </fieldset>
     </section>
   );
 }

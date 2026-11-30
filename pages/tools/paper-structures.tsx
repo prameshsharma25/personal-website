@@ -38,7 +38,7 @@ export default function PaperStructuresPage() {
           eyebrow="Tools / From Paper To Coordinates"
           title="Read The Paper."
           accent="See The Structure."
-          description="A visual companion for reading research. Open a publication, follow its structure references, and see the coordinates alongside the authors’ words."
+          description="A visual companion for reading research. Open a publication link or upload a PDF, follow its structure references, and see the coordinates alongside the authors’ words."
         />
         <PaperStructureExplorer />
       </main>

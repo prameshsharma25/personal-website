@@ -623,7 +623,9 @@ test('a blank checkpoint quota failure permits saving real finished results with
   const checkpoint = await saved(page);
   expect(checkpoint.status).toBe('incomplete');
   expect(checkpoint.descriptors).toBe(0);
-  await expect(page.getByRole('status')).toContainText('Analysis Completed');
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Analysis Completed');
   await expect(page.locator('main [role=alert]')).toHaveCount(0);
   await expect
     .poll(async () => (await saved(page)).analysisStatus)
@@ -709,7 +711,9 @@ test('real completed checkpoints rebuild a report when quota blocks every new wr
     })
     .click();
   await waitComplete(page);
-  await expect(page.getByRole('status')).toContainText('Analysis Completed');
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Analysis Completed');
   const recovered = await page.evaluate(() => (window as any).__recovery);
   expect(recovered.result.recovery).toEqual({
     resumed: true,

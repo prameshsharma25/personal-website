@@ -43,6 +43,7 @@ export type PaperRelation = {
   url: string;
 };
 export type PaperStructure = {
+  referenceStatus?: 'pdf_reference';
   id: string;
   title: string;
   methods: string[];
@@ -57,6 +58,7 @@ export type PaperStructure = {
   relations: PaperRelation[];
 };
 export type PaperStructures = {
+  localPdf?: { name: string; url: string; fingerprint: string; pages: number };
   paper: Paper;
   structures: PaperStructure[];
   totalPrimary: number;

@@ -1,4 +1,9 @@
 import { cifEnsemble } from '../fixtures/cif-ensemble';
+import { natureHtml, NATURE_DOI, NATURE_URL, NATURE_IMAGE } from '../fixtures/nature-article';
+import { readNatureArticle } from '../../lib/nature-paper';
+import { readPmcArticle } from '../../lib/pmc-paper';
+import { verifyReading } from '../../lib/paper-reader';
+import { pmcXml, PMC_ID, PMC_DOI, PMC_URL } from '../fixtures/pmc-article';
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import type {
@@ -181,6 +186,53 @@ const passage = (page: Page, id = 'passage-2') =>
   page.locator(`[data-passage="${id}"]`);
 const companion = (page: Page) =>
   page.getByRole('complementary', { name: 'Structure Reading Companion' });
+
+for (const mobile of [false, true]) {
+  test(`recovered PMC text opens structures and returns to its passage on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+    const data = result();
+    data.paper = { ...data.paper, title: 'PMC Recovery Fixture', doi: PMC_DOI, pmcid: PMC_ID };
+    data.reading = verifyReading(readPmcArticle(pmcXml().replaceAll('1J9O', '2LCL').replaceAll('2JP1', '2OUG'), PMC_ID, PMC_DOI)!, ['2LCL', '2OUG']);
+    await page.route('**/api/paper-structures?kind=paper&*', route => route.fulfill({ json: data }));
+    await page.goto('/tools/paper-structures');
+    await read(page, PMC_URL);
+    await expect(page.getByText('Full Text Is Not Available Here', { exact: true })).toHaveCount(0);
+    const article = page.getByRole('article', { name: 'Publication Text' });
+    await expect(article).toContainText('Pro-form PDB ID: 8URV; Mature: 3WO2.');
+    await article.getByRole('button', { name: 'View 2LCL In 3D', exact: true }).click();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await expect(companion(page).getByRole('link', { name: 'Original Passage', exact: false })).toHaveAttribute('href', PMC_URL + '#states');
+    await companion(page).getByRole('button', { name: 'Return To Passage', exact: true }).click();
+    await expect(article.getByRole('button', { name: 'View 2LCL In 3D', exact: true })).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+  test(`Nature publisher text supports figures, inline structure inspection and source links on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+    const data = result();
+    data.paper = { ...data.paper, title: 'Nature Reading Fixture', doi: NATURE_DOI, pmcid: null, journal: 'Nature Communications' };
+    data.reading = readNatureArticle(natureHtml(), NATURE_DOI)!;
+    await page.route('**/api/paper-structures?kind=paper&*', (route) => route.fulfill({ json: data }));
+    await page.route(NATURE_IMAGE, (route) => route.fulfill({ contentType: 'image/webp', body: fs.readFileSync('public/images/projects/rfah-2oug.webp') }));
+    await page.goto('/tools/paper-structures');
+    await read(page, NATURE_URL);
+    const article = page.getByRole('article', { name: 'Publication Text' });
+    await expect(article).toContainText('An abstract about protein conformations.');
+    await expect(article).toContainText('The deposited coordinates');
+    const enlarge = article.getByRole('button', { name: 'Enlarge Fig. 1', exact: true });
+    await enlarge.click();
+    const dialog = page.getByRole('dialog', { name: 'Fig. 1', exact: true });
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => dialog.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    const first = article.getByRole('button', { name: 'View 2OUG In 3D', exact: true }).first();
+    await expect(first).toContainText('the helical structure');
+    await first.click();
+    await expect(page.locator('[data-paper-viewer="ready"]')).toBeVisible();
+    await expect(companion(page).getByLabel('Selected Paper Passage')).toContainText('the helical structure');
+    await expect(companion(page).getByRole('link', { name: 'Original Passage', exact: false })).toHaveAttribute('href', `${NATURE_URL}#p1`);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
 
 test('refresh keeps the PMC record, retrieves fresh text, and restores a moved passage and structure', async ({
   page,

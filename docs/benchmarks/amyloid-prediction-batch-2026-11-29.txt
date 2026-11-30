@@ -1,0 +1,90 @@
+GPU Sequence Prediction Batch
+November 29, 2026 · America/New_York
+
+Outcome
+
+Generated all 50 requested structures on the MacBook Air's Apple M2 GPU: 25 AF2 Multimer samples and 25 Boltz 2 samples, using seeds 0 through 24 for each engine. No CPU prediction fallback, hosted inference service, or sequence upload was used. These are experimental LocalFold WebGPU ports, not the native CUDA implementations.
+
+The website now exposes sequence prediction only after a supported hardware WebGPU adapter and device pass the compatibility check. Integrated GPUs qualify. Models download only when Generate Structures is clicked. Users can pause, resume missing seeds within the same open page, export partial or completed batches, and pass generated PDB files into the existing analysis tool. Prediction batches are not persisted across a page reload.
+
+Input
+
+Existing example: public/tools/amyloid-example/2beg.pdb
+Sequence: LVFFAEDVGSNKGAIIGLMVGGVVIA
+Assembly: five identical chains, 26 residues each, 130 residues total.
+
+The example file is an ESMFold2 prediction fixture from Amyloid Candidates, not deposited experimental coordinates. Only its sequence and chain count were reused. No structure template or MSA was supplied.
+
+Runtime And Settings
+
+LocalFold: https://github.com/sokrypton/localfold
+Revision: f98fc0083d0fe9dc475180a176509d5e16b811f7
+AF2: model_1_multimer_v3, three recycles, tolerance zero, best recycle by multimer score; later recycle wins ties.
+Boltz 2: three recycles, 200 diffusion steps.
+Both: pinned int5 weights; one sample at a time; one model loaded at a time.
+
+Hardware: Apple M2 MacBook Air, 10 GPU cores, 8 CPU cores, 16 GiB unified memory, macOS 26.7.3 arm64.
+Browser: stock Chrome 157.0.8103.79. Hardware adapter: apple, metal-3, isFallbackAdapter=false.
+
+Observed Generation Times
+
+AF2 Multimer: 25 samples in 150.65 seconds, averaging 6.03 seconds each. Model preparation: 5.09 seconds.
+Boltz 2: 25 samples in 786.24 seconds, averaging 31.45 seconds each. Model preparation: 7.44 seconds.
+Whole batch: 950.61 seconds, about 15 minutes 51 seconds.
+
+Parameters were already cached. Initial downloads are excluded. Development, build, and tests ran concurrently, so these are observed timings rather than a controlled speed benchmark. Larger sequences and different hardware will behave differently.
+
+Prediction Confidence
+
+AF2 mean pLDDT: 33.18; range across samples: 31.52 to 34.38.
+Boltz 2 mean pLDDT: 38.48; range: 35.17 to 40.21.
+
+Confidence is low across both engines. The engine's mean is preserved: AF2 averages residues; Boltz averages atom scores. Boltz's exported per residue pLDDT array uses alpha carbon values, so averaging that array need not equal its reported overall mean.
+
+All 50 files have finite coordinates, the requested sequence and five chains, complete backbone atoms, a 130 value residue confidence array, and a 130 by 130 PAE array. Each engine produced 25 distinct coordinate files. This does not establish 25 distinct folds.
+
+Assessment With The Existing Pipeline
+
+All 50 PDBs were assessed with the website's unchanged Amyloid Candidates descriptor and gate code, package revision 1c85221ea38ffbaa1695eeb0a2962997abf94563.
+
+AF2 Multimer:
+  23 physically implausible, with catastrophic atom overlaps.
+  2 passed the physical check but had limited geometry evidence.
+  0 classified as amyloid compatible or high support.
+
+Boltz 2:
+  23 passed the physical check; 2 had catastrophic atom overlaps.
+  1 classified amyloid_like_high_support: boltz2-seed-0016.
+  3 classified amyloid_compatible: seeds 0008, 0015, and 0019.
+  11 geometry_atypical_for_known_amyloids.
+  6 geometry_not_directly_assessable.
+  2 limited_geometry_evidence.
+  2 unassessable.
+
+Compatible seeds 0008 and 0019 also have high intrachain soluble counterevidence warnings. The pipeline classifications describe screening against its known amyloid reference distributions. They do not confirm that a prediction is the correct experimental fold. Model confidence is recorded separately and was not passed into the gate calculation.
+
+This check evaluated geometry, packing, energetics, and quality gates. It did not run batch clustering or diversity selection, compare against deposited 2BEG coordinates, or establish parity with native AF2 or Boltz. The browser models use quantized weights without MSAs or templates. Further accuracy evaluation is needed before treating these outputs as research conclusions. Boltz 2 performed better in this small example; AF2 browser output quality needs investigation.
+
+Verification
+
+49 focused unit tests passed.
+5 focused browser tests passed, including GPU absence, software adapter rejection, invalid input, device failure, partial exports, resume, mobile layout, and normal structure upload.
+1 additional real GPU UI test passed: AF2 generation, independently validated ZIP download, and handoff into real structural assessment.
+Typecheck, focused lint, and production build passed. The build reported an existing unrelated PortfolioTransactions effect cleanup warning.
+All three prediction ZIPs passed independent CRC, manifest, file count, source byte equality, coordinate, sequence, and confidence checks.
+
+Artifacts
+
+.local/amyloid-prediction-batch-20261129/
+  2beg-multimer-25-predictions.zip
+  2beg-boltz2-25-predictions.zip
+  2beg-all-50-predictions.zip
+  batch.json
+  validation.json
+  pipeline-compatibility.json
+  multimer/ and boltz2/ with individual PDB and score files
+
+Prediction ZIPs contain PDBs, confidence arrays, settings, seeds, provenance, and an explanation of their scope. Structural assessment results are in pipeline-compatibility.json. Full analysis ZIPs with clustering and candidate ranking can be generated separately through Analyze Generated Structures in the website.
+
+Setup and reproduction: docs/AMYLOID_PREDICTION_SETUP.txt.
+Machine readable results and ZIP hashes: docs/benchmarks/amyloid-prediction-batch-2026-11-29.json.

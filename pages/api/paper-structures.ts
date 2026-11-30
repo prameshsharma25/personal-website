@@ -30,12 +30,14 @@ export function createPaperHandler(service = createPaperService()) {
       return res
         .status(400)
         .json({ error: 'Use refresh=1 for a paper lookup.' });
+    if (req.query.metadata !== undefined && (req.query.kind !== 'structure' || req.query.metadata !== '1'))
+      return res.status(400).json({ error: 'Use metadata=1 for a structure lookup.' });
     const refresh = req.query.refresh === '1';
     try {
       const data =
         req.query.kind === 'paper'
           ? await service.paper(req.query.id, { refresh })
-          : await service.structure(req.query.id);
+          : await service.structure(req.query.id, { metadata: req.query.metadata === '1' });
       if (
         !refresh &&
         (!('warnings' in data) ||

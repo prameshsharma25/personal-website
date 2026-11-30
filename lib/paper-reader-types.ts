@@ -13,7 +13,7 @@ export type PaperMention = {
   id: string;
   start: number;
   end: number;
-  evidence: 'archive_link' | 'pdb_label' | 'verified_id';
+  evidence: 'archive_link' | 'pdb_label' | 'verified_id' | 'pdf_reference';
 };
 export type PaperBlock = {
   id: string;

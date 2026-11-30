@@ -9,6 +9,8 @@ import {
   reviewExport,
   sha256,
   warningItems,
+  assessmentTone,
+  warningTone,
   type InputFile,
 } from '../lib/amyloid-inspector';
 const root = new URL('../public/tools/amyloid-example/', import.meta.url);
@@ -22,6 +24,57 @@ async function files(stem = '6qjh'): Promise<InputFile[]> {
 }
 const encode = (value: unknown) =>
   new TextEncoder().encode(JSON.stringify(value));
+
+test('color coding preserves report values and gives failed quality checks priority', async () => {
+  const { report } = await inspectFiles(await files('2beg'));
+  const original = JSON.stringify(report);
+  assert.equal(
+    assessmentTone(
+      report.positive_reference_gates.classification,
+      report.quality_gate.qc_status
+    ),
+    'success'
+  );
+  assert.equal(
+    assessmentTone(report.positive_reference_gates.classification, 'fail'),
+    'error'
+  );
+  assert.equal(assessmentTone(undefined), 'neutral');
+  assert.equal(assessmentTone('future_classification'), 'neutral');
+  assert.equal(assessmentTone('unavailable'), 'neutral');
+  assert.equal(JSON.stringify(report), original);
+  const limited = await inspectFiles(await files());
+  assert.equal(
+    assessmentTone(limited.report.positive_reference_gates.classification),
+    'warning'
+  );
+  assert.ok(
+    warningItems(limited.report).every(
+      (warning) => warningTone(warning) === 'warning'
+    )
+  );
+});
+
+test('a deduplicated finding retains failure severity across warning sources', async () => {
+  const { report } = await inspectFiles(await files());
+  const code = 'catastrophic_atom_overlaps';
+  report.quality_gate.failures.push(code);
+  report.quality_gate.warnings.push(code);
+  report.positive_reference_gates.warnings.push(code);
+  const findings = warningItems(report);
+  const matching = findings.filter((warning) => warning.code === code);
+  assert.equal(matching.length, 1);
+  assert.equal(matching[0].sources.length, 3);
+  assert.equal(warningTone(matching[0]), 'error');
+  assert.equal(
+    warningTone(
+      findings.find(
+        (warning) => warning.code === 'direct_geometry_not_assessable'
+      )!
+    ),
+    'warning'
+  );
+});
 
 test('opens real package outputs and verifies the report–manifest–coordinate chain', async () => {
   const result = await inspectFiles(await files());

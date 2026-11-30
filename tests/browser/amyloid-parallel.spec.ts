@@ -57,7 +57,9 @@ test('cancelling during alignment terminates the coordinator and every pool work
   await page
     .getByRole('button', { name: 'Cancel Analysis', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText('Cancelled');
+  await expect(
+    page.locator('#amyloid-upload-panel').getByRole('status')
+  ).toContainText('Cancelled');
   const children = await page.evaluate(() => (window as any).__workers);
   expect(
     children.filter((worker) => worker.name === 'amyloid-mmalign')

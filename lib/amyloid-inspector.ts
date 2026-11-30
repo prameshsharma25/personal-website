@@ -373,6 +373,47 @@ const explanations: Record<string, [string, string]> = {
     'Inspect the clash pairs in the common QC output before using the structural interpretation.',
   ],
 };
+export type AssessmentTone =
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'info'
+  | 'neutral';
+
+// Presentation only. Keep the package's classifications and thresholds intact.
+export function assessmentTone(
+  state?: string,
+  qcStatus?: string
+): AssessmentTone {
+  if (qcStatus === 'fail' || qcStatus === 'failed') return 'error';
+  switch (state) {
+    case 'pass':
+    case 'strong_or_typical':
+    case 'compatible':
+    case 'amyloid_like_high_support':
+    case 'amyloid_compatible':
+      return 'success';
+    case 'fail':
+    case 'failed':
+    case 'unassessable':
+      return 'error';
+    case 'atypical':
+    case 'limited_geometry_evidence':
+    case 'geometry_not_directly_assessable':
+    case 'insufficient_amyloid_geometry_evidence':
+    case 'geometry_atypical_for_known_amyloids':
+    case 'amyloid_geometry_partial_support':
+      return 'warning';
+    default:
+      // A missing or unfamiliar state must never look like a passed check.
+      return 'neutral';
+  }
+}
+
+export function warningTone(warning: { sources: string[] }): AssessmentTone {
+  return warning.sources.includes('Quality Gate') ? 'error' : 'warning';
+}
+
 export function warningItems(report: GateReport) {
   const grouped = new Map<string, Set<string>>();
   const add = (values: string[], source: string) =>

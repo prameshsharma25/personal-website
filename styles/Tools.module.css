@@ -314,9 +314,10 @@
 }
 .error {
   padding: 1rem;
-  color: #ffcfcc;
-  background: #501d1d;
-  border: 1px solid #c06f69;
+  color: #ffdade;
+  background: #3b2027;
+  border: 1px solid #ff9a9f;
+  border-left-width: 3px;
   border-radius: 9px;
 }
 .results {
@@ -377,6 +378,9 @@
   border-radius: 13px;
   overflow: hidden;
   background: #091729;
+}
+.structurePanel {
+  scroll-margin-top: 2rem;
 }
 .panelHeader {
   padding: 1rem 1.2rem;
@@ -1386,8 +1390,8 @@
   color: #d9e8f9;
 }
 .runStatus[data-status='completed'] {
-  background: #132e4c;
-  color: #deebfa;
+  background: #102e27;
+  color: #78e0b2;
 }
 .runStatus[data-status='running'] {
   background: #122c49;
@@ -1660,4 +1664,104 @@
 }
 .storageNotice summary {
   cursor: pointer;
+}
+
+/* Color communicates the existing report state, alongside readable labels. */
+.inspector [data-tone='success'] {
+  --status-accent: #78e0b2;
+  --status-background: #102e27;
+  --status-foreground: #c5f3df;
+}
+.inspector [data-tone='warning'] {
+  --status-accent: #ffd17a;
+  --status-background: #332a18;
+  --status-foreground: #ffe5b5;
+}
+.inspector [data-tone='error'] {
+  --status-accent: #ff9a9f;
+  --status-background: #3b2027;
+  --status-foreground: #ffdade;
+}
+.inspector [data-tone='info'] {
+  --status-accent: #8bd5ff;
+  --status-background: #102b42;
+  --status-foreground: #d7edff;
+}
+.inspector [data-tone='neutral'] {
+  --status-accent: #c2c9d3;
+  --status-background: #252d38;
+  --status-foreground: #d9dfe7;
+}
+.statusBadge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--status-accent);
+  border-radius: 7px;
+  background: var(--status-background);
+  color: var(--status-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.statusBadge::before,
+.statusLegend li::before {
+  content: '';
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--status-accent);
+  flex-shrink: 0;
+}
+.statusLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.1rem;
+  padding: 0;
+  margin: 1rem 1.2rem 1.5rem;
+  list-style: none;
+}
+.statusLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--status-accent);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+.warningList details[data-tone] {
+  border-color: var(--status-accent);
+  border-left-width: 3px;
+  background: var(--status-background);
+}
+.warningList details[data-tone] > summary {
+  color: var(--status-foreground);
+}
+.warningList summary .statusBadge {
+  margin-top: 0.5rem;
+  font-size: 0.65rem;
+}
+.notice[data-tone] {
+  border-left: 3px solid var(--status-accent);
+  background: var(--status-background);
+  color: var(--status-foreground);
+}
+.assessmentHeading {
+  border-left: 3px solid var(--status-accent);
+  padding-left: 0.9rem;
+  color: var(--status-accent);
+}
+.statusText {
+  color: var(--status-accent);
+}
+.warningList summary:focus-visible {
+  outline: 2px solid var(--status-accent);
+  outline-offset: 5px;
+  border-radius: 2px;
 }

@@ -1,0 +1,98 @@
+GPU Prediction: Browser And Optional Local Runner
+
+Where It Appears
+
+Open Tools, then Amyloid Structure Analysis. Two cards offer Generate Structures or Upload Structures. Upload is selected initially and remains available without a GPU. Generate stays disabled until the hardware check succeeds; a failed check can be retried. Switching cards preserves the form and completed prediction samples. Running predictions or analysis lock the choice until paused or completed. It checks for a hardware WebGPU adapter in a module worker. The sequence form is enabled only after the adapter can create a device. Browsers without WebGPU, software adapters, or insufficient buffer and workgroup limits retain the existing structure analysis workflow. There is no CPU prediction fallback.
+
+Choose one of five models: ColabFold Multimer, Boltz 2, ESMFold2 Experimental 600M, AF3 Without Templates, or AF3 With Templates. Run All Five queues all five in that order, with 25 samples per model by default (125 structures total). ColabFold is selected initially. Run All Five requires the local AF3 weight bundle and a template before any model starts. Its two AF3 conditions use matching seeds and the same MSA. Generate Structures starts the model download and inference. The check itself downloads no weights. No server, API key, account, or Vercel GPU is needed. Public model downloads come from pinned Hugging Face revisions. AF3 instead requires locally imported authorized weights; see public/tools/amyloid-prediction/AF3-SETUP.txt and scripts/prepare-af3-weights.py. Sequences and generated coordinates are not uploaded.
+
+Initial Scope
+
+One standard amino acid sequence, repeated in 2 to 8 identical chains. At most 256 total residues, including all copies, and 1 to 25 samples per model. These are conservative limits for this first browser release, not universal GPU limits. The first supported example is the sequence and five chains from public/tools/amyloid-example/2beg.pdb:
+
+LVFFAEDVGSNKGAIIGLMVGGVVIA
+
+That file is a prediction fixture from Amyloid Candidates, not experimental coordinates. The prediction feature uses only its sequence and chain count. It does not provide those coordinates as a template.
+
+ColabFold Multimer uses all five Multimer v3 checkpoints by default, three recycles, zero recycle tolerance, and the recycle with the highest multimer score, preferring the later recycle on ties. Its total sample budget is distributed across checkpoints. With 25 samples and five models, each model uses seeds 0 to 4. A single checkpoint is also selectable. Jobs are grouped by checkpoint; decoded weights are released between checkpoints. The pinned base uses int5, with int3 deltas for models 2 through 5. This is a ColabFold style ensemble via LocalFold, not the Python ColabFold package or its MMseqs2 search service. Users may upload an A3M; no search request is sent automatically.
+
+Boltz 2 uses three recycles and 200 diffusion steps. AF3 uses three recycles and 200 LocalFold exponential diffusion steps. Both accept the optional A3M. AF3 With Templates maps the supplied chain independently to every homomer copy and records actual coverage. AF3 Without Templates explicitly supplies no templates. Paired AF3 runs use the same seed ladder and MSA. No condition silently falls back to another engine or drops a required template. These ports are not validated as native equivalents.
+
+Twenty five samples does not guarantee twenty five different folds. Mean pLDDT preserves each engine's reported average. Per residue arrays can differ from an atom averaged overall mean.
+
+ESMFold2 Scope
+
+The third option is Biohub ESMFold2-Experimental-Fast-base600M-step1500k, through LocalFold's ef2-fast-600m port. It is NOT the main ESMFold2 or ESMFold2-Fast model with ESMC 6B. It includes the ESMC 600M language tower (int3), the folding trunk (int5), and a separately trained Synthyra/ESMFold2-600 confidence head. Weights and model code load only when this engine is requested. No model parameters are hosted in this repository.
+
+The preset is diffusion-15 (15 schedule points, 11 effective capped steps), four trunk passes, a fresh trunk and language tower calculation for each seed, no MSA, and no templates. pLDDT is exported on the 0 to 100 scale and averaged over residues. The PDB remarks and prediction-run.json identify the experimental variant and confidence head.
+
+Benchmark Coverage
+
+Amyloid_Benchmark revision a783ccb581d2ad869f649d13f86d7c89607f3cc5 evaluates five arms: AF3 with templates, AF3 without templates, Boltz 2, ColabFold, and ESMFold2. AF2 is the model underlying ColabFold, not a sixth benchmark arm. The benchmark repository evaluates existing predictions and does not regenerate them from sequences. Its README does not pin the exact ESMFold2 checkpoint or a complete inference recipe, so this browser option cannot be claimed to reproduce its ESMFold2 results.
+
+Implemented: browser ColabFold ensemble, Boltz 2, experimental ESMFold2 600M, and both AF3 template conditions using imported authorized weights. The optional local CUDA runner provides full ColabFold search and Biohub ESMFold2 with ESMC 6B. See services/prediction/README.md.
+
+Still needed: the benchmark's exact model settings and ESMFold2 checkpoint; actual AF3 inference validation using authorized parameters; native versus browser parity tests. Do not call these benchmark matched.
+
+AF3 parameters must be supplied under their upstream terms and must not be rehosted as public website assets. GPU detection alone does not establish sufficient memory or successful execution for every model.
+
+Sources:
+https://github.com/DevlinaC/Amyloid_Benchmark
+https://github.com/Biohub/esm
+https://huggingface.co/biohub/ESMFold2-Experimental-Fast-base600M-step1500k
+https://huggingface.co/Synthyra/ESMFold2-600
+
+Pause And Downloads
+
+Pause terminates the current GPU worker and preserves completed samples in the open page. Resume reloads that engine and skips completed seeds. An interrupted sample runs again. GPU loss, worker errors, or failed weight downloads stop generation without discarding completed samples. A fresh worker is used for each engine so their weights do not coexist in GPU memory.
+
+Download Predictions ZIP is available after the first successful sample, including for a partial batch. It contains each PDB, confidence scores, and prediction-run.json with settings, seeds, model provenance, completed outputs, and any missing samples. Prediction batches currently remain in memory only. Download before reloading, leaving, or starting a new batch.
+
+Analyze Generated Structures selects those files, switches to Upload Structures, and scrolls to the analysis inputs. Click Analyze On My Device to run geometry, packing, energetics, comparisons, clustering, and candidate ranking. Those reports are a separate analysis ZIP. Prediction confidence by itself is not an amyloid assessment.
+
+Deployment
+
+The checked in runtime is already bundled. A normal npm ci and npm run build include it. No environment variables or paid prediction service are required. Full native models additionally require the optional local CUDA runner; they are not served by Vercel. The host serves static JavaScript; users download model weights and use their own GPU. Hosting bandwidth remains subject to the site's normal plan.
+
+Provenance And Rebuilding
+
+LocalFold by Sergey Ovchinnikov: https://github.com/sokrypton/localfold
+Pinned revision: f98fc0083d0fe9dc475180a176509d5e16b811f7
+Code license: Beerware, retained in public/tools/amyloid-prediction/v1/LOCALFOLD-LICENSE.txt
+AF2 parameter license: CC BY 4.0
+Boltz 2: MIT
+Biohub ESMFold2 experimental parameters and ESMC 600M: MIT, with upstream notices
+Synthyra confidence head: MIT
+
+Clone LocalFold and check out that exact revision. Then run:
+
+npm run build:prediction-runtime -- /path/to/localfold
+
+GIT_EXECUTABLE can select a working git executable. The script checks the source revision and bundles the existing inference code without kernel changes. It replaces the upstream optional viewer's window reference with globalThis for worker execution. runtime.json records the bundle hash and pinned parameter revisions. Commit both generated model runtimes, the ZIP module, license, and manifest together.
+
+Verification
+
+npm test
+npm run typecheck
+npm run lint
+npm run build
+
+With the local website running, the focused browser tests are:
+npx playwright test tests/browser/amyloid-prediction.spec.ts
+
+An additional opt in test runs real GPU inference, verifies its ZIP, and hands the generated PDB into the real analysis pipeline:
+RUN_GPU_PREDICTION=1 npx playwright test tests/browser/amyloid-prediction-gpu.spec.ts
+GPU_TEST_ENGINE=esmfold2 RUN_GPU_PREDICTION=1 npx playwright test tests/browser/amyloid-prediction-gpu.spec.ts
+
+The real GPU benchmark uses stock Chrome, not a mocked or software GPU:
+PREDICTION_OUTPUT=/path/to/results node experiments/amyloid-prediction/batch.mjs
+node --import tsx experiments/amyloid-prediction/export-batch.ts /path/to/results
+node experiments/amyloid-prediction/analyze-batch.mjs /path/to/results
+
+The batch defaults to 25 total ColabFold samples (five checkpoints, five seeds each) and 25 Boltz samples and writes every output immediately. PREDICTION_ENGINES=esmfold2 selects only ESMFold2; colabfold,boltz2,esmfold2 runs all three. SAMPLES=1 makes a smaller smoke run. PREDICTION_PROFILE selects an isolated browser cache. PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH can select the installed Chrome executable. It does not force software GPU flags. The analysis check evaluates each generated structure with the existing descriptor and gate code; it does not run batch clustering or candidate diversity selection. Keep outputs in .local or another ignored directory.
+
+These are experimental quantized browser ports. Their parity with the native AlphaFold, Boltz, and ESMFold2 implementations has not been established. Results may be inaccurate and need independent structural validation.
+
+Full Native Model Workflow
+
+Connect A Local CUDA GPU For Full Models appears below the input choice cards. Start services/prediction/server.py with your separately installed ColabFold and ESMFold2 Python environments, then enter the temporary connection token. Full model generation stays disabled unless its own environment reports a working CUDA GPU. The connection is checked only when requested, and no sequence is sent to the website server. ColabFold public MSA or template searches require explicit consent. Native runs save their validated outputs to disk, can resume after a page or runner restart, and export original confidence/provenance artifacts. These adapters have simulated-engine tests but still need inference validation on a supported CUDA machine. The existing experimental browser predictions remain available independently.

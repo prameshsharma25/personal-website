@@ -207,7 +207,7 @@ export default function PaperStructureReference({
           >
             <div className={styles.heading}>
               <strong>{mention.id}</strong>
-              <span>Structure In This Paper</span>
+              <span>{structure?.referenceStatus === 'pdf_reference' ? 'PDB Reference In PDF' : 'Structure In This Paper'}</span>
             </div>
             {structure?.title && (
               <p className={styles.title}>{structure.title}</p>

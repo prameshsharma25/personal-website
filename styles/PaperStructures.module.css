@@ -1365,3 +1365,33 @@
 .reportedChanges article {
   overflow-wrap: anywhere;
 }
+
+.inputModes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-bottom: 0.5rem;
+}
+.inputModes button[aria-pressed='true'] {
+  background: #243d59;
+  border-color: #a6dfff;
+  box-shadow: inset 0 -3px #a6dfff;
+}
+.searchFields input[type='file'] {
+  padding: 0.8rem;
+  border-style: dashed;
+  font-size: 0.8rem;
+}
+.searchFields input::file-selector-button {
+  border: 0;
+  border-radius: 0.4rem;
+  background: #91d2ff;
+  color: #08192a;
+  font: inherit;
+  padding: 0.7rem 0.9rem;
+  margin-right: 1rem;
+  cursor: pointer;
+}
+.pdfFilename {
+  overflow-wrap: anywhere;
+}

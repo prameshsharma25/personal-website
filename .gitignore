@@ -43,3 +43,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 __pycache__/
+
+# Generated local PDF reader runtime (prepared by predev and prebuild)
+/public/vendor/pdfjs/

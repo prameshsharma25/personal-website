@@ -46,6 +46,28 @@ test('only archive verified references become interactive, including repeated ID
   );
   assert.deepEqual(textMentions('1ABC is an arbitrary code here.'), []);
 });
+test('PDB structure labels and explicit state lists preserve exact offsets without accepting arbitrary codes', () => {
+  const text =
+    'Pro-form PDB ID: 8URV; Mature: 3WO2. Native PDB structure: 6SOW. Samples: 2026. Dataset: 1ABC.';
+  const mentions = textMentions(text);
+  assert.deepEqual(
+    mentions.map((m) => m.id),
+    ['8URV', '3WO2', '6SOW']
+  );
+  for (const mention of mentions)
+    assert.equal(text.slice(mention.start, mention.end), mention.id);
+  for (const value of [
+    'Mature: 3WO2',
+    'PDB 8URV. Mature: 3WO2',
+    'PDB 8URV; unrelated: 1ABC',
+    'PDB 8URVX',
+  ])
+    assert.ok(
+      !textMentions(value).some((m) => ['3WO2', '1ABC'].includes(m.id)),
+      value
+    );
+  assert.deepEqual(textMentions('PDB 8URVX'), []);
+});
 test('conflicting printed identifiers are not silently corrected or opened as another protein', () => {
   const r = readArticle(
     '<article><body><p>PDB ID 5XSO was studied.</p><p>5XSO, [10.2210/pdb5SXO/pdb] supplies the coordinates.</p></body></article>',

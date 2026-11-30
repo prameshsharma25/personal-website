@@ -10,6 +10,8 @@ import {
 } from '../lib/paper-structures';
 import PaperReadingRoom from './PaperReadingRoom';
 import styles from '../styles/PaperStructures.module.css';
+import { readLocalArticlePdf } from '../lib/paper-pdf-client';
+import { validateArticlePdf } from '../lib/paper-pdf';
 import { paperModelPreparation } from '../lib/paper-model-preparation';
 
 export default function PaperStructureExplorer() {
@@ -31,6 +33,10 @@ export default function PaperStructureExplorer() {
     abort = useRef<AbortController | null>(null),
     initialized = useRef(false),
     reader = useRef<HTMLDivElement>(null);
+  const [inputMode, setInputMode] = useState<'link' | 'pdf'>('link');
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfProgress, setPdfProgress] = useState('');
+  const localPdfUrl = useRef('');
   const [revision, setRevision] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState('');
@@ -46,6 +52,7 @@ export default function PaperStructureExplorer() {
       ++operation.current;
       abort.current?.abort();
       paperModelPreparation.stop(true);
+      if (localPdfUrl.current) URL.revokeObjectURL(localPdfUrl.current);
     },
     []
   );
@@ -69,7 +76,64 @@ export default function PaperStructureExplorer() {
     setBusy(false);
     setRefreshing(false);
     setRefreshStatus('');
+    setPdfProgress('');
     paperModelPreparation.stop();
+  }
+  function replacePdfUrl(url = '') {
+    const previous = localPdfUrl.current;
+    localPdfUrl.current = url;
+    if (previous && previous !== url) URL.revokeObjectURL(previous);
+  }
+  async function openPdf() {
+    if (!pdfFile) return;
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    const generation = ++operation.current;
+    setBusy(true);
+    setRefreshing(false);
+    setError('');
+    setCopied('');
+    setRefreshStatus('');
+    setPdfProgress('Opening The PDF…');
+    try {
+      const result = await readLocalArticlePdf(pdfFile, {
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(120000),
+        ]),
+        onProgress: (message) => {
+          if (generation === operation.current) setPdfProgress(message);
+        },
+      });
+      if (generation !== operation.current || controller.signal.aborted) {
+        URL.revokeObjectURL(result.localPdf!.url);
+        return;
+      }
+      replacePdfUrl(result.localPdf!.url);
+      loadedIdentifier.current = '';
+      activeView.current = undefined;
+      setData(result);
+      setInitial(undefined);
+      setRevision((n) => n + 1);
+      // Local filenames, passages, and blob URLs must never enter shared links.
+      void router.replace('/tools/paper-structures', undefined, {
+        shallow: true,
+        scroll: false,
+      });
+    } catch (e) {
+      if (generation === operation.current && !controller.signal.aborted)
+        setError(
+          e?.name === 'TimeoutError'
+            ? 'This PDF took too long to read. Try exporting fewer pages.'
+            : e.message || 'This PDF could not be read. Try another copy.'
+        );
+    } finally {
+      if (generation === operation.current) {
+        setBusy(false);
+        setPdfProgress('');
+      }
+    }
   }
   async function find(
     value: string,
@@ -89,6 +153,7 @@ export default function PaperStructureExplorer() {
     abort.current = controller;
     const generation = ++operation.current;
     setQuery(id);
+    setPdfProgress('');
     setBusy(true);
     setRefreshing(refresh);
     setRefreshStatus('');
@@ -145,6 +210,7 @@ export default function PaperStructureExplorer() {
           ? { pdb, passage: matchingBlock?.id || '' }
           : undefined;
       }
+      replacePdfUrl();
       loadedIdentifier.current = readingId(result, id);
       activeView.current = nextView;
       setData(result);
@@ -220,7 +286,8 @@ export default function PaperStructureExplorer() {
       className={styles.search}
       onSubmit={(e) => {
         e.preventDefault();
-        void find(query);
+        if (inputMode === 'pdf') void openPdf();
+        else void find(query);
       }}
     >
       <div>
@@ -232,31 +299,105 @@ export default function PaperStructureExplorer() {
         </p>
       </div>
       <div className={styles.searchFields}>
-        <label htmlFor="paper-id">Paper Link Or Identifier</label>
-        <input
-          id="paper-id"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Paste A Paper Link, DOI, PMID, Or PMCID"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={PAPER_INPUT_MAX_LENGTH}
-          aria-describedby="paper-id-help"
-        />
-        <p id="paper-id-help">
-          PMC, Europe PMC, and supported publisher or preprint links. Full text
-          is shown when available from the public archive.
-        </p>
-        <div className={styles.actions}>
-          <button className={styles.primary} type="submit">
-            Read Publication <span aria-hidden="true">↗</span>
+        <div
+          className={styles.inputModes}
+          role="group"
+          aria-label="Publication Source"
+        >
+          <button
+            type="button"
+            aria-pressed={inputMode === 'link'}
+            onClick={() => {
+              cancel();
+              setError('');
+              setInputMode('link');
+            }}
+          >
+            Paper Link
           </button>
-          {busy && (
-            <button type="button" onClick={cancel}>
-              Cancel
-            </button>
-          )}
+          <button
+            type="button"
+            aria-pressed={inputMode === 'pdf'}
+            onClick={() => {
+              cancel();
+              setError('');
+              setInputMode('pdf');
+            }}
+          >
+            Upload PDF
+          </button>
         </div>
+        {inputMode === 'link' ? (
+          <>
+            <label htmlFor="paper-id">Paper Link Or Identifier</label>
+            <input
+              id="paper-id"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Paste A Paper Link, DOI, PMID, Or PMCID"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={PAPER_INPUT_MAX_LENGTH}
+              aria-describedby="paper-id-help"
+            />
+            <p id="paper-id-help">
+              Nature, PMC, Europe PMC, and supported publisher or preprint
+              links. Full text is shown when publicly available. Subscription
+              articles may show only their abstract.
+            </p>
+            <div className={styles.actions}>
+              <button className={styles.primary} type="submit">
+                Read Publication <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label htmlFor="paper-pdf">Article PDF</label>
+            <input
+              id="paper-pdf"
+              type="file"
+              accept=".pdf,application/pdf"
+              aria-describedby="paper-pdf-help"
+              onChange={(event) => {
+                cancel();
+                setError('');
+                setPdfFile(null);
+                const file = event.currentTarget.files?.[0];
+                if (!file) return;
+                try {
+                  validateArticlePdf(file);
+                  setPdfFile(file);
+                } catch (e) {
+                  setError(e.message);
+                  event.currentTarget.value = '';
+                }
+              }}
+            />
+            <p id="paper-pdf-help">
+              Up to 25 MB and 100 pages. Choose a PDF with selectable text. Your
+              file stays on this device. Opening 3D structures requires an
+              internet connection.
+            </p>
+            {pdfFile && (
+              <p className={styles.pdfFilename}>Selected: {pdfFile.name}</p>
+            )}
+            <div className={styles.actions}>
+              <button
+                className={styles.primary}
+                type="submit"
+                disabled={!pdfFile || busy}
+              >
+                Read PDF <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </>
+        )}
+        {busy && (
+          <button type="button" onClick={cancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   );
@@ -277,9 +418,10 @@ export default function PaperStructureExplorer() {
         <p className={styles.status} role="status">
           <span className={styles.loadingDial} aria-hidden="true" />
           <span>
-            {refreshing
-              ? 'Refreshing The Publication And Its Structure References…'
-              : 'Opening The Publication And Its Structure References…'}
+            {pdfProgress ||
+              (refreshing
+                ? 'Refreshing The Publication And Its Structure References…'
+                : 'Opening The Publication And Its Structure References…')}
           </span>
         </p>
       )}
@@ -330,23 +472,33 @@ export default function PaperStructureExplorer() {
                 'Authors Not Listed'}
             </p>
             <div className={styles.actions}>
-              <a href={paperUrl(data.paper)} target="_blank" rel="noreferrer">
-                Original Publication ↗
-              </a>
-              <button onClick={share}>Copy Reading Link</button>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void find(
-                    readingId(data, loadedIdentifier.current),
-                    undefined,
-                    true
-                  )
-                }
+              <a
+                href={data.localPdf?.url || paperUrl(data.paper)}
+                target="_blank"
+                rel="noreferrer"
               >
-                {refreshing ? 'Refreshing Paper…' : 'Refresh Paper'}
-              </button>
-              {refreshing && <button onClick={cancel}>Cancel Refresh</button>}
+                {data.localPdf ? 'Open Original PDF' : 'Original Publication'} ↗
+              </a>
+              {!data.localPdf && (
+                <>
+                  <button onClick={share}>Copy Reading Link</button>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void find(
+                        readingId(data, loadedIdentifier.current),
+                        undefined,
+                        true
+                      )
+                    }
+                  >
+                    {refreshing ? 'Refreshing Paper…' : 'Refresh Paper'}
+                  </button>
+                  {refreshing && (
+                    <button onClick={cancel}>Cancel Refresh</button>
+                  )}
+                </>
+              )}
             </div>
             {copied && <p role="status">{copied}</p>}
             {refreshStatus && <p role="status">{refreshStatus}</p>}
@@ -373,7 +525,12 @@ export default function PaperStructureExplorer() {
             initial={initial}
             onView={(pdb, passage) => {
               activeView.current = pdb ? { pdb, passage } : undefined;
-              address(readingId(data, loadedIdentifier.current), pdb, passage);
+              if (!data.localPdf)
+                address(
+                  readingId(data, loadedIdentifier.current),
+                  pdb,
+                  passage
+                );
             }}
           />
         </div>
