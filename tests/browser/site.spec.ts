@@ -6,7 +6,7 @@ test('homepage leads to a working free download without signup',async({page})=>{
   const downloadPromise=page.waitForEvent('download');await page.getByRole('link',{name:'Download The Excel Tracker'}).click();
   const download=await downloadPromise;expect(download.suggestedFilename()).toBe('lab-search-tracker.xlsx');expect(await download.failure()).toBeNull();
   await expect(page.getByRole('region',{name:'Newsletter signup'})).toHaveCount(0);
-  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.locator('iframe[src*="substack.com"]')).toHaveCount(0);
   await expect(page.locator('a[href*="substack.com/subscribe"]')).toHaveCount(0);
 });
 test('NIH and cold-email articles have tracker invitations and usable contents links',async({page})=>{

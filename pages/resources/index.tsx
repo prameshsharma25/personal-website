@@ -91,9 +91,9 @@ export default function Resources() {
             <article
               data-tilt
               data-reveal
-              className={`${ui.panel} ${styles.featuredTool}`}
+              className={`${ui.panel} ${styles.featuredTool} ${styles.trackerTool}`}
             >
-              <div className={ui.meta}>
+              <div className={`${ui.meta} ${styles.toolMeta}`}>
                 <span>01 / Free Download</span>
                 <span>Excel + CSV + PDF</span>
               </div>
@@ -121,9 +121,9 @@ export default function Resources() {
               data-tilt
               data-reveal
               data-reveal-delay="80"
-              className={`${ui.panel} ${styles.featuredTool}`}
+              className={`${ui.panel} ${styles.featuredTool} ${styles.essayTool}`}
             >
-              <div className={ui.meta}>
+              <div className={`${ui.meta} ${styles.toolMeta}`}>
                 <span>02 / The Application Essays</span>
                 <span>$5 · PDF Collection</span>
               </div>

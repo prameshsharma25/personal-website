@@ -52,6 +52,7 @@ export default function ProteinComparisonViewer({
   reference,
   mapping,
   focus,
+  environment = false,
 }: {
   primary: ProteinInput;
   comparison: ProteinInput;
@@ -64,6 +65,7 @@ export default function ProteinComparisonViewer({
   reference: ReferenceProtein | null;
   mapping: Mapping | null;
   focus: number;
+  environment?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
     viewer = useRef<Viewer>(null);
@@ -329,12 +331,8 @@ export default function ProteinComparisonViewer({
         mapping
       )
     : null;
-  return (
-    <div
-      data-comparison-viewer={state}
-      data-visible-structures={visible}
-      data-color-mode={color}
-    >
+  const viewControls = (
+    <>
       <div
         className={styles.viewSwitcher}
         role="group"
@@ -382,10 +380,26 @@ export default function ProteinComparisonViewer({
         </p>
       </div>
       <p className={styles.note}>
-        Switch views without changing the alignment or camera angle. Annotations
-        and the sequence strip follow Inspect Protein{' '}
-        {inspectionProtein === 'primary' ? '1' : '2'}.
+        {environment ? (
+          'Gold highlights the inspected site and selected neighbor in both structures. Click a residue to inspect its environment.'
+        ) : (
+          <>
+            Switch views without changing the alignment or camera angle.
+            Annotations and the sequence strip follow Inspect Protein{' '}
+            {inspectionProtein === 'primary' ? '1' : '2'}.
+          </>
+        )}
       </p>
+    </>
+  );
+  return (
+    <div
+      className={environment ? styles.paperViewer : undefined}
+      data-comparison-viewer={state}
+      data-visible-structures={visible}
+      data-color-mode={color}
+    >
+      {!environment && viewControls}
       <div
         className={styles.viewport}
         onPointerLeave={() => {
@@ -446,6 +460,7 @@ export default function ProteinComparisonViewer({
           </div>
         )}
       </div>
+      {environment && viewControls}
       {error && <p role="alert">{error}</p>}
       <div className={styles.controls}>
         <label>

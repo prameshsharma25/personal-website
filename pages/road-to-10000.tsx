@@ -545,7 +545,7 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
               href={coffeeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={styles.supportLink}
+              className={`${styles.supportLink} ${styles.coffeeLink}`}
             >
               <span className={styles.linkIcon}>
                 <Icon kind="coffee" />
@@ -564,7 +564,7 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
                   href={referralUrl}
                   target="_blank"
                   rel="sponsored noopener noreferrer"
-                  className={styles.supportLink}
+                  className={`${styles.supportLink} ${styles.robinhoodLink}`}
                 >
                   <span className={styles.linkIcon}>
                     <Icon kind="leaf" />
@@ -577,14 +577,9 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
                     <Icon kind="arrow" />
                   </span>
                 </a>
-                <p className={styles.referralNote}>
-                  Referral Disclosure: I may receive a reward if you sign up and
-                  meet Robinhood’s requirements. Review the current offer and
-                  terms on Robinhood.
-                </p>
               </div>
             ) : (
-              <div className={`${styles.supportLink} ${styles.comingSoon}`}>
+              <div className={`${styles.supportLink} ${styles.robinhoodLink} ${styles.comingSoon}`}>
                 <span className={styles.linkIcon}>
                   <Icon kind="leaf" />
                 </span>
@@ -596,7 +591,7 @@ export default function RoadTo10000({ referralUrl, coffeeUrl }: Props) {
             )}
             <Link
               href="/resources/phd-essay-bundle"
-              className={styles.supportLink}
+              className={`${styles.supportLink} ${styles.essayLink}`}
             >
               <span className={styles.linkIcon}>
                 <Icon kind="code" />

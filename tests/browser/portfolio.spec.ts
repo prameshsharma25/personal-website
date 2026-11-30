@@ -60,7 +60,6 @@ test('unconnected portfolio is honest, coffee works, and no public account selec
   await expect(
     page.getByRole('link', { name: /My Robinhood Referral/ })
   ).toHaveAttribute('href', 'https://join.robinhood.com/pramess-724360');
-  await expect(page.getByText(/Referral Disclosure:/)).toBeVisible();
   const data = await request.get('/api/portfolio');
   expect(data.status()).toBe(200);
   expect((await data.json()).snapshot).toBeNull();

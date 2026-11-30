@@ -59,16 +59,6 @@
   border-radius: 50%;
   background: radial-gradient(ellipse, #8acaff1c, transparent 70%);
 }
-.modelTag {
-  position: absolute;
-  bottom: 0.4rem;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 0.6rem;
-  color: #a7bfd5;
-  pointer-events: none;
-}
 .callouts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

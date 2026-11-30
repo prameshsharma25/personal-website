@@ -6,7 +6,7 @@ const preview = (page: Page) =>
 const beamPosition = (page: Page) =>
   preview(page).locator('[data-scan-beam]').getAttribute('transform');
 
-test('the page scan shows exactly one matching protein throughout each cycle without animation controls', async ({
+test('the page scan reveals one protein only after its label is scanned and clears at each loop', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -19,6 +19,8 @@ test('the page scan shows exactly one matching protein throughout each cycle wit
   await page.goto('/tools');
   const frame = preview(page);
   await frame.scrollIntoViewIfNeeded();
+  await expect(frame).toHaveAttribute('data-phase', '0');
+  await expect(frame.locator('[data-conformation]:visible')).toHaveCount(0);
   // Observe actual visibility on every frame, including transitions and cycle wrap.
   await page.evaluate(() => {
     (window as any).paperVisibilityErrors = [];
@@ -34,13 +36,33 @@ test('the page scan shows exactly one matching protein throughout each cycle wit
           Number(getComputedStyle(content).opacity) > 0
         );
       });
+      const frame = document.querySelector(
+        '[aria-label="Paper To Structure Preview"]'
+      )!;
+      const phase = Number(frame.getAttribute('data-phase'));
+      const transform = frame
+        .querySelector('[data-scan-beam]')!
+        .getAttribute('transform')!;
+      const y = Number(transform.match(/translate\(0 ([\d.]+)\)/)![1]);
+      const thresholds: Record<string, number> = {
+        '2OUG': 114,
+        '2LCL': 181,
+        '5JYT': 248,
+      };
+      const early = visible.some(
+        (card) => y + 0.02 < thresholds[card.getAttribute('data-conformation')!]
+      );
       if (
-        visible.length !== 1 &&
+        (visible.length !== (phase === 0 ? 0 : 1) || early) &&
         (window as any).paperVisibilityErrors.length < 10
       )
-        (window as any).paperVisibilityErrors.push(
-          visible.map((card) => card.getAttribute('data-conformation'))
-        );
+        (window as any).paperVisibilityErrors.push({
+          y,
+          phase,
+          visible: visible.map((card) =>
+            card.getAttribute('data-conformation')
+          ),
+        });
       requestAnimationFrame(check);
     };
     requestAnimationFrame(check);
@@ -117,7 +139,8 @@ test('the page scan shows exactly one matching protein throughout each cycle wit
   );
   await expect(frame.getByText('RfaH · Crystal Structure')).toHaveCount(0);
   await expect(frame.getByText(/2.10 Å/)).toHaveCount(0);
-  await expect(frame).toHaveAttribute('data-phase', '1', { timeout: 6000 });
+  await expect(frame).toHaveAttribute('data-phase', '0', { timeout: 6000 });
+  await expect(frame.locator('[data-conformation]:visible')).toHaveCount(0);
   await expect(frame.locator('[data-conformation="5JYT"]')).toHaveAttribute(
     'data-revealed',
     'false'
@@ -171,9 +194,7 @@ test('scanning and rotation stop offscreen, in a hidden tab and for reduced moti
   await expect(
     frame.locator('[data-conformation][data-revealed="true"]')
   ).toHaveCount(1);
-  await expect(
-    frame.getByRole('button', { name: /Animation/ })
-  ).toHaveCount(0);
+  await expect(frame.getByRole('button', { name: /Animation/ })).toHaveCount(0);
   for (const model of ['rfahAlpha', 'rfahBeta', 'paperKaiB'])
     await expect(frame.locator(`[data-molecule="${model}"]`)).toHaveAttribute(
       'data-spinning',

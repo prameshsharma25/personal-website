@@ -178,9 +178,6 @@ export default function AmyloidStructurePreview() {
             layers={detail.layers}
           />
         </div>
-        <span className={styles.modelTag}>
-          Chainbow · Blue To Red In Each Chain
-        </span>
       </div>
       <div
         className={styles.callouts}

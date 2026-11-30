@@ -1,0 +1,110 @@
+Show Me What Changed
+
+Location: Tools > Interactive Publication Viewer > open a structure > Investigate.
+
+Reader flow
+1. Open a paper. Hover or keyboard focus a PDB reference to preview its source
+   passage, then choose Inspect This. A regular click still opens the 3D view.
+   On touch screens, tap the reference and choose Investigate in the companion.
+2. Highlight an exact excerpt within a single paragraph (up to 3,000 characters)
+   and choose Analyze Highlighted Passage. The existing experimental local model
+   extracts changes reported in the passage and explicit sites. Site highlights
+   use the existing validated reference mapping.
+3. Choose Inspect This Change on a supported change, or Inspect This Site
+   on a mapped site proposal. Alternatively, select an
+   observed residue manually in the same Investigate panel. AI success is not
+   a prerequisite.
+4. Review a suggested reference and its exact supporting quote, or explicitly
+   choose a second structure linked to the paper, a PDB accession, or a local
+   PDB or mmCIF file. The first linked structure is never an automatic baseline.
+   Select the intended chains and contact threshold. Changes without a mapped
+   residue require a site selection before local measurements can run.
+5. Inspect the overlay above the tabs and select contact rows. Download Image captures the view.
+   Download Investigation exports a JSON report including the passage, coordinate
+   snapshots, checksums, author/viewer residue mapping, fit, contact distances,
+   the AI change interpretation and the selected comparison reference basis.
+   The report is an export, not an importable saved session.
+
+Scientific scope
+Only the first coordinate model and selected protein chains are compared.
+Correspondence uses the existing sequence alignment followed by an unweighted
+proper rigid alpha carbon fit. Low confidence or ambiguous alignments can still
+be viewed. Contact change labels require at least 90% sequence identity and no
+alignment ambiguity; this is an operational guard, not a biological guarantee.
+
+Distances use the closest observed heavy atom pair in the original coordinates,
+independently in each state. The default threshold is 4.5 angstroms and is
+adjustable. Sequential neighbors are included. Hydrogen, deuterium, solvent,
+ligands, other chains and residues without alpha carbon coordinates are excluded.
+This first version does not measure interchain interfaces, calculate energies,
+assign hydrogen bonds, predict mutations, or determine allostery or causality.
+
+Contacts are labeled Retained, Only In Protein 1, Only In Protein 2, or Not
+Comparable. They are not called gained/lost because input order need not imply
+chronology. Missing correspondence, changed residue chemistry or uncertain
+mapping are explicitly marked. One-sided contacts with missing expected heavy
+atoms are not declared differences. Retained proximity can still be established
+from observed atoms when other atoms are absent. Experimental/model uncertainty
+can change classifications near a distance threshold.
+
+AI extracts changes described by the authors and proposes sites from exact
+quotes; deterministic coordinate code calculates distances. These are separate
+sources of evidence. The experimental AI can miss or misinterpret either. Always check
+numbering, variant, construct, organism and experimental conditions. A protein
+record being linked in a paper does not mean it directly tests a nearby claim.
+
+Execution and persistence
+A dedicated browser worker performs alignment and measurements. Structure data
+are fetched through the existing PDB coordinate endpoint; uploaded files and
+contact calculations stay on the device. There are no new credentials or paid
+services. The existing local AI runtime is reused. The worker asset URL and cache prompt
+identity are versioned so old site-only results are not reused for this prompt.
+Source changes cancel pending work and discard obsolete measurements. JSON
+reports include normalized coordinate snapshots and SHA-256 checksums; retain
+original files when original metadata, alternative conformers or models matter.
+
+The companion has two tabs: Annotations and Investigate. The investigation tab
+keeps experimental passage suggestions and coordinate comparisons together.
+Inspect This Site carries the quoted evidence and residue mapping into the
+comparison controls, collapsing suggestions without discarding cached results.
+Hover previews quote the source paragraph and do not trigger AI inference or
+structure downloads. A preview does not assert that a change has been found.
+
+Reported changes and reference suggestions
+The model selects an exact phrase describing the change and an exact continuous
+supporting quote. The description must also appear verbatim in that quote. It can
+report a change without a numbered site. Preserve negation, uncertainty and the
+distinction between predictions and experimental observations in the prompt.
+An unsupported site label cannot create residue coordinates or suppress otherwise
+valid change descriptions. Unsupported quotes cannot seed an investigation.
+
+A reference suggestion requires a valid accession in an exact quoted clause
+naming the same protein. The reference clause must contain only one accession.
+Native and wild type labels additionally require explicit matching words without
+simple negation. This is a conservative lexical check, not semantic proof of a
+baseline relationship. Suggestions remain labeled as experimental AI and require
+reader confirmation before loading. Copying a quote does not independently verify its scientific claim or the
+model’s interpretation of the reference relationship. No first-entry, organism or sequence-based native
+reference is guessed. The currently viewed accession cannot be its own suggested
+comparison. A manually substituted structure receives unspecified reference
+status in the export, even if an earlier AI suggestion named a native structure.
+
+The single structure view or comparison overlay occupies the same position above
+the Annotations and Investigate tabs. Inspection actions return to that position.
+The verbose model preparation and response-limit paragraphs were removed from
+the card; runtime limits, GPU fallback, progress indicators, caching and the
+experimental caution are unchanged.
+
+Validation on November 29, 2026
+50 focused unit cases cover runtime selection, parsing, quote and reference
+validation, caching, mapping and coordinate comparisons. Browser regression
+coverage includes both tabs, background analysis, reference selection, reports,
+mobile layout and the shared top viewer.
+
+A real Qwen2.5 0.5B WebGPU smoke check used two explicitly synthetic passages.
+With the shortened prompt and worked examples, both change phrases and their
+quotes validated. One explicit wild type reference was identified; an omitted
+reference remained unassigned. The model also generated unsupported site quotes
+and an empty site label, which could not become highlights. This is a small
+format and grounding check, not a scientific accuracy benchmark. No model output
+is treated as experimental validation of a biological mechanism.

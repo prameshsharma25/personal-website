@@ -1,0 +1,81 @@
+125-Structure Pipeline Feasibility Estimate
+November 29, 2026
+
+This is an estimate, not a completed 125-structure GPU benchmark. The long
+baseline was stopped when the user requested an estimate from available data.
+Its temporary browser was closed. No production calculation code was changed.
+
+Using the 125-structure 2MXU dataset in the workspace, Apple M2, 16 GiB RAM,
+Chrome 157.0.8103.79, four descriptor workers, and four alignment workers:
+
+                                      Descriptor stage    Full pipeline estimate
+Current CPU implementation            12.4 minutes        About 62 minutes
+Optimized float64 JavaScript CPU        4.4 minutes         About 54 minutes
+Experimental GPU surface calculation    4.3 minutes         About 54 minutes
+
+Only the current CPU descriptor time was measured across all 125 structures.
+The other descriptor times are projections from the integrated five-structure
+pilot. Full pipeline estimates extrapolate the remaining alignments and omit
+final clustering and report export. They are rough projections, not confidence
+intervals or timings of completed accelerated 125-structure runs.
+
+What was actually measured:
+  All 125 original descriptor calculations finished in approximately 743.8 s,
+  excluding initial worker startup. Alignment started after 758.5 s.
+  2,261 of 15,625 comparisons completed over 407.3 s.
+  Throughput after the first 1,000 comparisons was approximately 5.23 jobs/s.
+  Applying that rate to the remaining comparisons estimates 49.3 minutes for
+  the complete alignment stage. The ordered subset may not represent all pairs.
+
+Integrated five-structure pilot with the same four-worker configuration:
+  Original: 32.494 s descriptors; 46.790 s complete engine pipeline.
+  CPU-JS:   11.516 s descriptors; 25.788 s complete engine pipeline.
+  GPU:      11.243 s descriptors; 26.890 s complete engine pipeline.
+  These complete pilot runs include alignment and export, but five structures
+  are below the chosen HDBSCAN minimum cluster size of ten. They cannot validate
+  successful 125-structure clustering or its candidate shortlist.
+  The physical Apple GPU was confirmed; no fallback GPU adapter was used.
+
+What optimized CPU means:
+  Keep the existing Python pipeline and parallel worker pool. Replace the hot
+  solvent-surface visibility loop with a float64 JavaScript implementation. The
+  browser can optimize that loop and avoid much of the Python interpreter work.
+  Preserve the same 1,000 sphere samples per atom, radii, neighbor predicates,
+  shielding rules, and area/energy calculation. This is an implementation change,
+  not fewer samples, fewer comparisons, or different scoring thresholds.
+
+Scientific checks:
+  All 144 scientific component files in the CPU-JS pilot matched the original
+  after removing only energy timestamps and normalizing their derived gate
+  checksums. Numeric values were not rounded. All archive checksums passed.
+  The GPU pilot changed 11 scientific files, originating in energy differences
+  for two of the five structures. Its structure summaries and group results
+  matched, but this tiny pilot produced no clustered candidate shortlist.
+  The GPU uses float32 and has no CPU precision correction. It is experimental.
+  Full 125-structure scientific parity of either accelerator has NOT been tested.
+
+Interpretation:
+  The optimized CPU surface loop could remove roughly eight minutes, around 13%
+  of the estimated complete batch runtime. This GPU prototype offers little
+  additional benefit over that CPU implementation, within the uncertainty of
+  these measurements. GPU setup made the small complete pilot slower than CPU-JS.
+  The GPU changes only surface calculation inside energetics. Geometry, packing,
+  remaining energy terms, MM-align, HDBSCAN, ranking, and reporting remain on CPU.
+  A GPU implementation of alignment could have a different benefit, but it was
+  not built or benchmarked. The current test does not establish its performance.
+
+Recommendation:
+  Validate and integrate the float64 CPU optimization first. Profile the alignment
+  stage before attempting a broader GPU rewrite. Neither experimental accelerator
+  is currently enabled in the website.
+
+Scope and limits:
+  One machine, one pilot per backend, sequential execution, ordinary browser/JIT,
+  cache and thermal variation. No statistical confidence interval is available.
+  Browser IndexedDB checkpoint writes and UI rendering were excluded. Local input
+  reads and saving the finished ZIP to disk are also outside the timings.
+  No GPU prediction generation was involved. The pipeline begins with coordinates.
+
+The accompanying JSON records measurements, projection inputs, source hashes,
+input hashes, hardware details, GPU adapter information, and pilot parity checks.
+The earlier three-fixture microbenchmark is amyloid-gpu-2026-11-29.txt.

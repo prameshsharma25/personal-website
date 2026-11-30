@@ -215,7 +215,9 @@
   gap: 0.75rem;
   min-width: 0;
 }
-.readerActions label { gap: 0.5rem; }
+.readerActions label {
+  gap: 0.5rem;
+}
 .readerActions :is(button, select) {
   box-sizing: border-box;
   width: 100%;
@@ -225,7 +227,9 @@
   line-height: 1.25;
 }
 @media (max-width: 1100px) {
-  .readerSummary { flex-basis: 100%; }
+  .readerSummary {
+    flex-basis: 100%;
+  }
   .readerActions {
     width: 100%;
     grid-auto-flow: row;
@@ -234,7 +238,10 @@
   }
 }
 @media (max-width: 540px) {
-  .readerActions { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .readerActions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
 }
 .readingColumns {
   display: grid;
@@ -332,6 +339,7 @@
   font-size: 0.75rem;
 }
 .structurePanel {
+  overflow-anchor: none;
   position: sticky;
   top: 6rem;
   max-height: calc(100dvh - 7rem);
@@ -1023,29 +1031,129 @@
   border-radius: 18px;
   background: linear-gradient(135deg, #1b1930, #0a1929);
 }
-.companionDetails { margin-top: 1.25rem; min-width: 0; }
-.modelPreparation { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; border: 1px solid #685389; border-radius: 16px; padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: #19192e; color: #dfd0ff; }
-.modelPreparation > div { flex: 1 1 200px; min-width: 0; }
-.modelPreparation p { font-size: 0.75rem; line-height: 1.6; margin: 0.35rem 0 0; overflow-wrap: anywhere; color: #b9cce2; }
-.explorer .modelPreparation button { font-size: 0.75rem; padding: 0.65rem 0.85rem; }
-.detailsTabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
-.explorer .detailsTabs button { min-width: 0; min-height: 74px; padding: 0.85rem; display: grid; align-content: center; gap: 0.45rem; text-align: left; line-height: 1.35; white-space: normal; font-size: 0.88rem; }
-.detailsTabs small { display: flex; align-items: center; gap: 0.45rem; font-size: 0.7rem; color: #acc4db; }
-.detailsTabs .loadingDial { width: 0.8rem; height: 0.8rem; flex-shrink: 0; }
-.explorer .detailsTabs button[aria-selected='true'] { border-color: #8ed3ff; background: #1b4160; box-shadow: inset 0 -3px #8ed3ff; }
-.explorer .detailsTabs button:last-child[aria-selected='true'] { border-color: #c4afff; background: #322747; box-shadow: inset 0 -3px #c4afff; }
-.detailsTabs small[data-activity='ready'], .detailsTabs small[data-activity='cached'] { color: #9ae4c7; }
-.detailsTabs small[data-activity='error'] { color: #ffd185; }
-.structurePanel .backgroundNotice { font-size: 0.73rem; line-height: 1.6; color: #b4c8dc; margin: 0.85rem 0 1rem; }
-.detailsPanel { min-width: 0; }
-.detailsPanel[hidden] { display: none; }
-.detailsPanel:focus-visible { outline: 2px solid #8ed3ff; outline-offset: 4px; }
-.detailsPanel .annotations { margin: 0; border-top: 0; padding-top: 0.5rem; }
-.detailsPanel .localInsights { margin-top: 0; padding: 1rem; }
-.insightsHeading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
-.insightsHeading h4 { margin: 0; }
-.insightsHeading > span { padding: 0.3rem 0.65rem; border-radius: 8px; color: #e0cfff; background: #3b2c57; font-size: 0.8rem; }
-.insightsCaution { color: #d8c9e9; line-height: 1.65; margin: 1rem 0 1.5rem; }
+.companionDetails {
+  margin-top: 1.25rem;
+  min-width: 0;
+}
+.modelPreparation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid #685389;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0 1.5rem;
+  background: #19192e;
+  color: #dfd0ff;
+}
+.modelPreparation > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.modelPreparation p {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+  color: #b9cce2;
+}
+.explorer .modelPreparation button {
+  font-size: 0.75rem;
+  padding: 0.65rem 0.85rem;
+}
+.detailsTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.explorer .detailsTabs button {
+  min-width: 0;
+  min-height: 74px;
+  padding: 0.85rem;
+  display: grid;
+  align-content: center;
+  gap: 0.45rem;
+  text-align: left;
+  line-height: 1.35;
+  white-space: normal;
+  font-size: 0.88rem;
+}
+.detailsTabs small {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
+  color: #acc4db;
+}
+.detailsTabs .loadingDial {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex-shrink: 0;
+}
+.explorer .detailsTabs button[aria-selected='true'] {
+  border-color: #8ed3ff;
+  background: #1b4160;
+  box-shadow: inset 0 -3px #8ed3ff;
+}
+.explorer .detailsTabs button:last-child[aria-selected='true'] {
+  border-color: #c4afff;
+  background: #322747;
+  box-shadow: inset 0 -3px #c4afff;
+}
+.detailsTabs small[data-activity='ready'],
+.detailsTabs small[data-activity='cached'] {
+  color: #9ae4c7;
+}
+.detailsTabs small[data-activity='error'] {
+  color: #ffd185;
+}
+.structurePanel .backgroundNotice {
+  font-size: 0.73rem;
+  line-height: 1.6;
+  color: #b4c8dc;
+  margin: 0.85rem 0 1rem;
+}
+.detailsPanel {
+  min-width: 0;
+}
+.detailsPanel[hidden] {
+  display: none;
+}
+.detailsPanel:focus-visible {
+  outline: 2px solid #8ed3ff;
+  outline-offset: 4px;
+}
+.detailsPanel .annotations {
+  margin: 0;
+  border-top: 0;
+  padding-top: 0.5rem;
+}
+.detailsPanel .localInsights {
+  margin-top: 0;
+  padding: 1rem;
+}
+.insightsHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.insightsHeading h4 {
+  margin: 0;
+}
+.insightsHeading > span {
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  color: #e0cfff;
+  background: #3b2c57;
+  font-size: 0.8rem;
+}
+.insightsCaution {
+  color: #d8c9e9;
+  line-height: 1.65;
+  margin: 1rem 0 1.5rem;
+}
 .processorStatus {
   --processor-color: #a9bbd0;
   display: flex;
@@ -1057,29 +1165,203 @@
   border-radius: 14px;
   background: #081522;
 }
-.processorStatus[data-processor='gpu'] { --processor-color: #c9a9ff; }
-.processorStatus[data-processor='cpu'] { --processor-color: #80dcf7; }
-.processorDial { position: relative; display: grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; color: var(--processor-color); }
-.processorDial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.processorDial > span { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; }
-.processorTrack { stroke: currentColor; stroke-width: 3; opacity: 0.18; }
-.processorArc { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 42 134; transform-origin: 32px 32px; transform: rotate(-90deg); }
-.processorStatus[data-state='standby'] .processorArc { opacity: 0.4; }
-.processorStatus[data-state='ready'] .processorArc { stroke-dasharray: none; }
-.processorStatus:is([data-state='detecting'], [data-state='loading'], [data-state='active']) .processorArc { animation: processorSpin 1.8s linear infinite; }
-.processorStatus[data-state='active'] .processorArc { animation-duration: 1.1s; filter: drop-shadow(0 0 4px var(--processor-color)); }
-.processorDetails { min-width: 0; }
-.processorDetails strong { display: block; color: var(--processor-color); font-size: 1rem; }
-.processorDetails p { margin: 0.35rem 0 0; color: #bbcade; font-size: 0.82rem; line-height: 1.5; overflow-wrap: anywhere; }
-@keyframes processorSpin { to { transform: rotate(270deg); } }
-@media(prefers-reduced-motion: reduce) { .processorStatus .processorArc { animation: none !important; } }
-.insightsControls { display: grid; gap: 1.2rem; margin-top: 1.5rem; }
-.insightsControls label { display: grid; gap: 0.6rem; }
-.insightsControls select, .insightsControls textarea { width: 100%; min-width: 0; }
-.insightsControls textarea { padding: 0.8rem; border: 1px solid #52718c; border-radius: 12px; background: #081522; color: #e5efff; font: inherit; line-height: 1.6; resize: vertical; }
-.insightsControls p { margin: 0; overflow-wrap: anywhere; }
-.insightResult { padding: 1rem; border: 1px solid #485974; border-radius: 12px; display: grid; gap: 1rem; }
-.insightResult[data-active='true'] { border-color: #ffd17d; }
-.insightResult blockquote { margin: 0; padding: 0.8rem; border-left: 3px solid #ba9aef; line-height: 1.6; max-height: 220px; overflow: auto; }
-.insightsControls button:disabled { opacity: 0.5; cursor: not-allowed; }
-@media(max-width: 600px) { .localInsights { padding: 1rem; } }
+.processorStatus[data-processor='gpu'] {
+  --processor-color: #c9a9ff;
+}
+.processorStatus[data-processor='cpu'] {
+  --processor-color: #80dcf7;
+}
+.processorDial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  color: var(--processor-color);
+}
+.processorDial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.processorDial > span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.processorTrack {
+  stroke: currentColor;
+  stroke-width: 3;
+  opacity: 0.18;
+}
+.processorArc {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 42 134;
+  transform-origin: 32px 32px;
+  transform: rotate(-90deg);
+}
+.processorStatus[data-state='standby'] .processorArc {
+  opacity: 0.4;
+}
+.processorStatus[data-state='ready'] .processorArc {
+  stroke-dasharray: none;
+}
+.processorStatus:is(
+    [data-state='detecting'],
+    [data-state='loading'],
+    [data-state='active']
+  )
+  .processorArc {
+  animation: processorSpin 1.8s linear infinite;
+}
+.processorStatus[data-state='active'] .processorArc {
+  animation-duration: 1.1s;
+  filter: drop-shadow(0 0 4px var(--processor-color));
+}
+.processorDetails {
+  min-width: 0;
+}
+.processorDetails strong {
+  display: block;
+  color: var(--processor-color);
+  font-size: 1rem;
+}
+.processorDetails p {
+  margin: 0.35rem 0 0;
+  color: #bbcade;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@keyframes processorSpin {
+  to {
+    transform: rotate(270deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .processorStatus .processorArc {
+    animation: none !important;
+  }
+}
+.insightsControls {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.5rem;
+}
+.insightsControls label {
+  display: grid;
+  gap: 0.6rem;
+}
+.insightsControls select,
+.insightsControls textarea {
+  width: 100%;
+  min-width: 0;
+}
+.insightsControls textarea {
+  padding: 0.8rem;
+  border: 1px solid #52718c;
+  border-radius: 12px;
+  background: #081522;
+  color: #e5efff;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+.insightsControls p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.insightResult {
+  padding: 1rem;
+  border: 1px solid #485974;
+  border-radius: 12px;
+  display: grid;
+  gap: 1rem;
+}
+.insightResult[data-active='true'] {
+  border-color: #ffd17d;
+}
+.insightResult blockquote {
+  margin: 0;
+  padding: 0.8rem;
+  border-left: 3px solid #ba9aef;
+  line-height: 1.6;
+  max-height: 220px;
+  overflow: auto;
+}
+.insightsControls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .localInsights {
+    padding: 1rem;
+  }
+}
+
+.explorer .detailsTabs button:last-child[aria-selected='true'] {
+  border-color: #92e0cc;
+  background: #163e39;
+  box-shadow: inset 0 -3px #92e0cc;
+}
+.selectedPassageActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 1px solid #776597;
+  border-radius: 12px;
+  background: #1b1930;
+  font-size: 0.85rem;
+}
+.investigationIntro {
+  margin: 0.5rem 0 1rem;
+  line-height: 1.7;
+}
+.siteSuggestions {
+  border: 1px solid #705d91;
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.siteSuggestions > summary {
+  color: #dfd0ff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.siteSuggestions > summary span {
+  display: block;
+  margin-top: 0.35rem;
+  color: #b9acce;
+  font-size: 0.72rem;
+}
+.siteSuggestions .localInsights {
+  padding: 1.2rem 0 0;
+  border: 0;
+  background: transparent;
+}
+.comparisonSection {
+  min-width: 0;
+  scroll-margin-top: 1rem;
+}
+
+.reportedChanges {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 1.25rem 0;
+}
+.reportedChanges h4 {
+  margin: 0;
+}
+.reportedChanges article {
+  overflow-wrap: anywhere;
+}

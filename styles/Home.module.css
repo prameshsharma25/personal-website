@@ -44,6 +44,11 @@
 
 .guideCard { border-radius: 14px; border-color: #5094d73d; background: linear-gradient(145deg,#0b1d32,#071221); }
 .number { border-bottom: 1px solid #549add2b; padding-bottom: 1.2rem; }
-.note { border: 1px solid #5094d73d; border-radius: 14px; background: linear-gradient(145deg,#0b1d32,#071221); padding: 1.7rem; }
+.note { --accent: #245a9b; border: 1px solid #c4d4e6; border-radius: 14px; background: linear-gradient(135deg, #f3f3ed, #e6eff9); padding: 1.7rem; }
+.note h2 { color: #174780; }
+.note p { color: #3e6088; }
+.note a { color: #245a9b; text-decoration-color: currentColor; }
+.note a:hover { color: #103868; }
+.note a:focus-visible { outline-color: #245a9b; }
 .about { align-items: start; }
 @media(max-width:720px) { .note { padding: 1.4rem; } }

@@ -17,6 +17,8 @@ interface Props {
   posts: Omit<PostMetadata, 'content'>[];
   youtube: YouTubeFeed;
 }
+const FEATURED_POST = 'how-i-found-an-nih-postbac-lab';
+
 export default function Posts({ posts, youtube }: Props) {
   const [category, setCategory] = useState('All posts');
   const [query, setQuery] = useState('');
@@ -51,7 +53,7 @@ export default function Posts({ posts, youtube }: Props) {
           })),
         }}
       />
-      <main className={ui.page}>
+      <main className={styles.collectionPage}>
         <PageIntro
           eyebrow="Essays & Videos"
           title="Notes From"
@@ -133,12 +135,22 @@ export default function Posts({ posts, youtube }: Props) {
                   data-tilt
                   data-reveal
                   data-reveal-delay={(index % 2) * 70}
+                  data-category={post.category.trim().toLowerCase()}
+                  data-featured={post.slug === FEATURED_POST}
                   key={post.slug}
                   className={`${ui.panel} ${styles.collectionCard}`}
                 >
-                  <div className={ui.meta}>
-                    <span>{labelCase(post.category)}</span>
-                    <span aria-hidden="true">↗</span>
+                  <div className={styles.cardMeta}>
+                    <span className={styles.categoryLabel}>
+                      {labelCase(post.category)}
+                    </span>
+                    {post.slug === FEATURED_POST ? (
+                      <span className={styles.featuredLabel}>Featured</span>
+                    ) : (
+                      <span className={styles.cardArrow} aria-hidden="true">
+                        ↗
+                      </span>
+                    )}
                   </div>
                   <h2>
                     <Link href={`/posts/${post.slug}`}>{post.title}</Link>
