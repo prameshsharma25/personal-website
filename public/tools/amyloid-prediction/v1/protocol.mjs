@@ -88,6 +88,40 @@ export function validateConfig(input) {
     sequence,
     input.copies
   );
+  let alignmentSource;
+  if (input.alignmentSource !== undefined) {
+    const source = input.alignmentSource;
+    const rowCount = alignment
+      .split('\n')
+      .filter((line) => line.startsWith('>')).length;
+    if (
+      !alignment ||
+      !source ||
+      source.kind !== 'colabfold-search' ||
+      source.service !== 'https://api.colabfold.com' ||
+      source.mode !== 'env' ||
+      typeof source.searchedAt !== 'string' ||
+      !Number.isFinite(Date.parse(source.searchedAt)) ||
+      !Number.isInteger(source.uniqueRows) ||
+      source.uniqueRows < 1 ||
+      source.uniqueRows > 100000 ||
+      !Number.isInteger(source.retainedRows) ||
+      source.retainedRows < 1 ||
+      source.retainedRows > source.uniqueRows ||
+      1 + (source.retainedRows - 1) * input.copies !== rowCount
+    )
+      throw new Error(
+        'Generated MSA provenance does not match the alignment. Generate the MSA again.'
+      );
+    alignmentSource = {
+      kind: source.kind,
+      service: source.service,
+      mode: source.mode,
+      searchedAt: source.searchedAt,
+      uniqueRows: source.uniqueRows,
+      retainedRows: source.retainedRows,
+    };
+  }
   let template;
   if (input.engines.includes('af3-templates')) {
     template = input.template;
@@ -116,6 +150,7 @@ export function validateConfig(input) {
     engines: [...input.engines],
     colabfoldModels: [...colabfoldModels].sort((a, b) => a - b),
     alignment,
+    ...(alignmentSource ? { alignmentSource } : {}),
     ...(template ? { template } : {}),
   };
 }

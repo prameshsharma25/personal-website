@@ -36,6 +36,14 @@ test('real GPU prediction exports a valid PDB and flows into real analysis', asy
       .getByLabel('ColabFold Checkpoints', { exact: true })
       .selectOption(process.env.GPU_TEST_CHECKPOINT || 'all');
   await page.getByLabel('Samples Per Model', { exact: true }).fill('1');
+  if (
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .count()
+  )
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
   await page
     .getByRole('button', { name: 'Generate Structures', exact: true })
     .click();

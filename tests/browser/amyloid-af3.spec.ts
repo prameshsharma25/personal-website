@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { msaArchive } from '../helpers/msa-archive';
 
 // Exercise the real worker, input mapping, local file loader and export flow.
 // Only GPU kernels and the large weight tensors are substituted in these tests.
@@ -24,7 +25,12 @@ const files = [
     buffer: Buffer.from(new Float32Array([1]).buffer),
   },
 ];
-async function prepare(page: any, coverage = 26, fillInputs = true) {
+async function prepare(
+  page: any,
+  coverage = 26,
+  fillInputs = true,
+  generateMsa = false
+) {
   const worker = await readFile(
     'public/tools/amyloid-prediction/v1/worker.mjs',
     'utf8'
@@ -116,7 +122,12 @@ async function prepare(page: any, coverage = 26, fillInputs = true) {
   await page
     .getByLabel('Prediction Model', { exact: true })
     .selectOption('all');
-  if (!fillInputs) return;
+  if (!fillInputs) {
+    await page
+      .getByRole('button', { name: 'Sequence Only', exact: true })
+      .click();
+    return;
+  }
   await page.getByLabel('Samples Per Model', { exact: true }).fill('1');
   await page
     .getByLabel('AF3 Weight Bundle', { exact: true })
@@ -126,7 +137,27 @@ async function prepare(page: any, coverage = 26, fillInputs = true) {
     mimeType: 'text/plain',
     buffer: Buffer.from('HEADER\n' + pdb),
   });
-  await page.getByText('Add An MSA (Optional)', { exact: true }).click();
+  if (generateMsa) {
+    await page.route('https://api.colabfold.com/**', (route: any) =>
+      route.fulfill(
+        route.request().url().endsWith('/ticket/msa')
+          ? {
+              contentType: 'application/json',
+              body: JSON.stringify({ status: 'COMPLETE', id: 'all-five-msa' }),
+            }
+          : { contentType: 'application/gzip', body: msaArchive(sequence) }
+      )
+    );
+    await page
+      .getByLabel('Allow sending this sequence to ColabFold for MSA search.')
+      .check();
+    await page
+      .getByRole('button', { name: 'Search And Generate MSA', exact: true })
+      .click();
+    await expect(page.getByText('MSA Ready', { exact: true })).toBeVisible();
+    return;
+  }
+  await page.getByRole('button', { name: 'Upload A3M', exact: true }).click();
   await page.getByLabel('MSA Alignment', { exact: true }).setInputFiles({
     name: 'input.a3m',
     mimeType: 'text/plain',
@@ -253,6 +284,9 @@ test('selector lists five individual models and Run All Five with required input
     exact: true,
   });
   const panel = page.getByRole('region', { name: 'GPU Structure Prediction' });
+  await page
+    .getByRole('button', { name: 'Sequence Only', exact: true })
+    .click();
   await start.click();
   await expect(panel.getByRole('alert')).toContainText(
     'requires a PDB or mmCIF template'
@@ -344,4 +378,43 @@ test('ColabFold releases each checkpoint and completes all five models with the 
   await expect(rows).toHaveCount(5);
   for (let i = 0; i < 5; i++)
     await expect(rows.nth(i)).toContainText(`Model ${i + 1}`);
+});
+
+test('generated MSA is shared by all four MSA engines with exact SHA256 provenance', async ({
+  page,
+}, info) => {
+  await prepare(page, 26, true, true);
+  await page
+    .getByRole('button', { name: 'Generate Structures', exact: true })
+    .click();
+  await expect(
+    page.getByText('Prediction Completed', { exact: true })
+  ).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page
+    .getByRole('button', { name: 'Download Predictions ZIP', exact: true })
+    .click();
+  const path = info.outputPath('generated-all-five.zip');
+  await (await download).saveAs(path);
+  execFileSync('python3', [
+    '-c',
+    `
+import hashlib,json,sys,zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+ r=json.loads(z.read('prediction-run.json'))
+ alignment=z.read('inputs/alignment.a3m')
+ digest=hashlib.sha256(alignment).hexdigest()
+ assert len(r['completed'])==5
+ assert alignment.decode()==r['config']['alignment']
+ for record in r['completed']:
+  msa=record['provenance']['msa']
+  if record['engine']=='esmfold2':
+   assert msa['mode']=='not used by ESMFold2' and msa['sha256'] is None
+  else:
+   assert msa['mode']=='ColabFold MMseqs2 search'
+   assert msa['sha256']==digest
+   assert msa['source']==r['config']['alignmentSource']
+`,
+    path,
+  ]);
 });
