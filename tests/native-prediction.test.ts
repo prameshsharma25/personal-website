@@ -11,6 +11,8 @@ test('full model availability is independently checked for each CUDA environment
     protocol: 1,
     engines: {
       colabfold: { ready: false, reason: 'No CUDA' },
+      af3_no_templates: { ready: true },
+      af3_templates: { ready: true },
       esmfold2_full: {
         ready: true,
         gpu: { name: 'Simulated GPU', backend: 'test' },
@@ -50,5 +52,24 @@ test('native results handoff preserves filenames and coordinates within analysis
     nativeStructureFiles([
       { name: 'test.pdb', text: 'ATOM  ' + 'x'.repeat(10 * 1024 * 1024) },
     ])
+  );
+});
+
+test('older native runners do not advertise official AF3 and malformed capabilities fail', () => {
+  const old = {
+    protocol: 1,
+    engines: { colabfold: { ready: true }, esmfold2_full: { ready: false } },
+  };
+  const result = validateNativeHealth(old as NativeHealth);
+  assert.equal(result.engines.af3_templates.ready, false);
+  assert.match(
+    result.engines.af3_no_templates.reason!,
+    /Update the local runner/
+  );
+  assert.throws(() =>
+    validateNativeHealth({
+      ...old,
+      engines: { ...old.engines, af3_templates: { ready: 'yes' } },
+    } as unknown as NativeHealth)
   );
 });

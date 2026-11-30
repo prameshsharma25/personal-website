@@ -21,7 +21,7 @@ import server
 
 def config(**overrides):
     return protocol.validate_request(dict(dict(engine="colabfold", sequence="ACD", copies=2,
-                                               seed_count=2, seed=0, models=[1]), **overrides))
+                                               seed_count=2, seed=0, models=[1], msa="single"), **overrides))
 
 
 def coordinates(sequence="ACD", copies=2):
@@ -37,7 +37,7 @@ def coordinates(sequence="ACD", copies=2):
 
 class ProtocolTests(unittest.TestCase):
     def test_defaults_produce_25_per_engine_with_different_model_seed_recipes(self):
-        cf = protocol.validate_request(dict(engine="colabfold", sequence="ACD", copies=2, seed_count=5, seed=0))
+        cf = protocol.validate_request(dict(engine="colabfold", sequence="ACD", copies=2, seed_count=5, seed=0, allow_search=True))
         esm = protocol.validate_request(dict(engine="esmfold2_full", sequence="ACD", copies=2, seed_count=25, seed=0))
         self.assertEqual(len(set(protocol.planned(cf))), 25)
         self.assertEqual(len(set(protocol.planned(esm))), 25)

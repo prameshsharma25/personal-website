@@ -286,6 +286,7 @@ test('three engines complete and export the experimental ESMFold2 identity and s
     assert.equal(manifest.completed.length, 3);
     assert.equal(manifest.missing.length, 0);
     assert.match(manifest.settings.esmfold2LanguageModel, /600M/);
+    assert.equal(manifest.settings.officialAf3DataPipeline, undefined);
     assert.match(manifest.settings.esmfold2ConfidenceHead, /Synthyra/);
     assert.match(entries.get('README.txt')!, /not the ESMC 6B/);
   } finally {
@@ -403,6 +404,12 @@ test('AF3 requires local weights; paused runs retain them without exporting weig
       false
     );
     assert.equal(JSON.stringify(entries).includes('example-hash'), true);
+    const report = JSON.parse(new Map(entries).get('prediction-run.json')!);
+    assert.equal(report.settings.officialAf3DataPipeline, false);
+    assert.match(
+      new Map(entries).get('README.txt')!,
+      /does not run the official AF3 Jackhmmer data pipeline/
+    );
     controller.reset();
     controller.start(config);
     assert.equal(workers[2].request.af3WeightFiles, undefined);

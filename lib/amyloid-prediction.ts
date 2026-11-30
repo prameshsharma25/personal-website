@@ -319,6 +319,11 @@ export function predictionArchiveEntries(
             'Only af3-templates uses the supplied template; all other modes disable templates',
           af3Steps: 200,
           af3Sampler: 'LocalFold exponential diffusion',
+          ...(snapshot.config.engines.some((engine) =>
+            engine.startsWith('af3-')
+          )
+            ? { officialAf3DataPipeline: false }
+            : {}),
           precision: 'int5 folding weights; ESMC 600M int3 when using ESMFold2',
           colabfoldModels: snapshot.config.colabfoldModels,
           colabfoldSampling:
@@ -371,7 +376,7 @@ export function predictionArchiveEntries(
   ]);
   entries.push([
     'README.txt',
-    'Experimental GPU Predictions\n\nPDB files contain predicted coordinates; B factors hold pLDDT. Scores include pLDDT, pTM, ipTM, and PAE when available. Seeds and exact settings are in prediction-run.json. A completed prediction is not a successful amyloid candidate.\n\nThese files do not include geometry, energetics, clustering, warnings, or candidate ranking. Use Analyze Generated Structures to calculate those and download the separate analysis ZIP.\n\nInference: LocalFold by Sergey Ovchinnikov, https://github.com/sokrypton/localfold (Beerware code). AF2 parameters: Google DeepMind, CC BY 4.0. Boltz 2: https://github.com/jwohlwend/boltz (MIT). ESMFold2 Experimental 600M: Biohub, https://github.com/Biohub/esm; confidence head: Synthyra/ESMFold2-600 (MIT). This is not the ESMC 6B ESMFold2 or ESMFold2-Fast model. ColabFold uses all five AF2 Multimer v3 checkpoints by default, via the LocalFold browser port, with an uploaded A3M or an alignment retrieved directly from ColabFold’s public MMseqs2 service after consent. Search settings and retained row counts are recorded in prediction-run.json; inputs/alignment.a3m contains the exact assembly alignment used. This does not run the Python ColabFold inference pipeline. AF3 uses a user imported checkpoint under Google DeepMind AlphaFold 3 Weights Terms of Use. AF3 modes differ only in template use. These browser ports are experimental, not validated as equivalent to native implementations.\n',
+    'Experimental GPU Predictions\n\nPDB files contain predicted coordinates; B factors hold pLDDT. Scores include pLDDT, pTM, ipTM, and PAE when available. Seeds and exact settings are in prediction-run.json. A completed prediction is not a successful amyloid candidate.\n\nThese files do not include geometry, energetics, clustering, warnings, or candidate ranking. Use Analyze Generated Structures to calculate those and download the separate analysis ZIP.\n\nInference: LocalFold by Sergey Ovchinnikov, https://github.com/sokrypton/localfold (Beerware code). AF2 parameters: Google DeepMind, CC BY 4.0. Boltz 2: https://github.com/jwohlwend/boltz (MIT). ESMFold2 Experimental 600M: Biohub, https://github.com/Biohub/esm; confidence head: Synthyra/ESMFold2-600 (MIT). This is not the ESMC 6B ESMFold2 or ESMFold2-Fast model. ColabFold uses all five AF2 Multimer v3 checkpoints by default, via the LocalFold browser port, with an uploaded A3M or an alignment retrieved directly from ColabFold’s public MMseqs2 service after consent. Search settings and retained row counts are recorded in prediction-run.json; inputs/alignment.a3m contains the exact assembly alignment used. This does not run the Python ColabFold inference pipeline. AF3 uses a user imported checkpoint under Google DeepMind AlphaFold 3 Weights Terms of Use. Browser AF3 uses the same ColabFold MMseqs2 alignment or uploaded A3M; Sequence Only must be selected explicitly. It does not run the official AF3 Jackhmmer data pipeline or search for templates. AF3 With Templates uses only the supplied structure. AF3 modes differ only in template use. These browser ports are experimental, not validated as equivalent to native implementations.\n',
   ]);
   return entries;
 }

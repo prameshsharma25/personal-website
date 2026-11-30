@@ -277,3 +277,110 @@ test('reconnecting to an active local run opens the prediction controls automati
     page.getByText('ESMFold2: Seed 1', { exact: true })
   ).toBeVisible();
 });
+
+for (const engine of ['af3_no_templates', 'af3_templates'] as const) {
+  test(`${engine} requests its native MSA workflow and clears previous ColabFold inputs`, async ({
+    page,
+  }) => {
+    await page.route(workerPath, (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `self.onmessage=({data})=>postMessage({type:'error',requestId:data.requestId,message:'No WebGPU'})`,
+      })
+    );
+    let body: Record<string, unknown> | undefined;
+    await page.route(`${endpoint}/**`, (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/health')
+        return route.fulfill({
+          json: {
+            protocol: 1,
+            engines: Object.fromEntries(
+              [
+                'colabfold',
+                'esmfold2_full',
+                'af3_no_templates',
+                'af3_templates',
+              ].map((name) => [
+                name,
+                {
+                  ready: true,
+                  gpu: { name: 'SIMULATED CUDA', backend: 'test' },
+                },
+              ])
+            ),
+          },
+        });
+      if (path === '/runs' && route.request().method() === 'POST') {
+        body = route.request().postDataJSON();
+        return route.fulfill({
+          json: {
+            id,
+            engine,
+            status: 'paused',
+            completed: 0,
+            total: 25,
+            createdAt: 0,
+            elapsedSeconds: 0,
+            records: [],
+            settings: body,
+            message: 'AF3: Searching Local Databases With Jackhmmer',
+          },
+        });
+      }
+      return route.fulfill({ json: [] });
+    });
+    await page.goto(pagePath);
+    await page
+      .getByText('Connect A Local CUDA GPU For Full Models', { exact: true })
+      .click();
+    await page.getByLabel('Connection Token', { exact: true }).fill(token);
+    await page
+      .getByRole('button', { name: 'Connect Local Runner', exact: true })
+      .click();
+    await expect(
+      page.getByText('Local GPU Ready', { exact: true })
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Generate Structures From A Sequence' })
+      .click();
+    await expect(page.getByLabel('Sequence Alignment')).toHaveValue('search');
+    await expect(
+      page.getByRole('button', { name: 'Generate With Local GPU' })
+    ).toBeDisabled();
+    await page.getByLabel('Sequence Alignment').selectOption('upload');
+    await page
+      .getByLabel('A3M For One Chain')
+      .setInputFiles({
+        name: 'stale.a3m',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('>q\nACD\n'),
+      });
+    await page.getByLabel('Full Prediction Engine').selectOption(engine);
+    await expect(page.getByLabel('Sequence Alignment')).toHaveCount(0);
+    await expect(
+      page.getByLabel('Allow this sequence to be sent', { exact: false })
+    ).toHaveCount(0);
+    await expect(
+      page.getByText('Official AF3 MSA Search', { exact: true })
+    ).toBeVisible();
+    await expect(page.getByLabel('AF3 Recycles')).toHaveValue('10');
+    await page.getByRole('button', { name: 'Generate With Local GPU' }).click();
+    await expect.poll(() => body?.engine).toBe(engine);
+    expect(body).toMatchObject({
+      msa: 'af3',
+      templates: engine === 'af3_templates' ? 'search' : 'none',
+      a3m: '',
+      template_files: [],
+      allow_search: false,
+      diffusion_samples: 5,
+      seed_count: 5,
+      recycles: 10,
+    });
+    await page.getByLabel('Full Prediction Engine').selectOption('colabfold');
+    await expect(page.getByLabel('Sequence Alignment')).toHaveValue('search');
+    await expect(
+      page.getByRole('button', { name: 'Generate With Local GPU' })
+    ).toBeDisabled();
+  });
+}

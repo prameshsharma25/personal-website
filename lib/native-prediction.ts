@@ -1,6 +1,12 @@
-export type NativeEngine = 'colabfold' | 'esmfold2_full';
+export type NativeEngine =
+  | 'colabfold'
+  | 'esmfold2_full'
+  | 'af3_no_templates'
+  | 'af3_templates';
 export const NATIVE_ENGINE_NAMES: Record<NativeEngine, string> = {
   colabfold: 'ColabFold Full Workflow',
+  af3_no_templates: 'Official AF3 Without Templates',
+  af3_templates: 'Official AF3 With Templates',
   esmfold2_full: 'ESMFold2 With ESMC 6B',
 };
 export type NativeCapability = {
@@ -39,6 +45,8 @@ export type NativeRun = NativeSummary & {
   };
 };
 export const NATIVE_ENDPOINT = 'http://127.0.0.1:8766';
+// Health checks probe three separate environments sequentially, up to 45s each.
+export const NATIVE_CONNECTION_TIMEOUT_MS = 160_000;
 
 export async function nativeRequest<T>(
   token: string,
@@ -56,7 +64,7 @@ export async function nativeRequest<T>(
     cache: 'no-store',
     credentials: 'omit',
     redirect: 'error',
-    signal: signal ?? AbortSignal.timeout(110_000),
+    signal: signal ?? AbortSignal.timeout(NATIVE_CONNECTION_TIMEOUT_MS),
   });
   if (!response.ok) {
     const value = await response.json().catch(() => null);
@@ -73,14 +81,25 @@ export function validateNativeHealth(value: NativeHealth): NativeHealth {
   if (
     value?.protocol !== 1 ||
     !value.engines ||
-    Object.keys(NATIVE_ENGINE_NAMES).some(
+    ['colabfold', 'esmfold2_full'].some(
       (key) => typeof value.engines[key as NativeEngine]?.ready !== 'boolean'
     )
   )
     throw new Error(
       'This runner version is not supported. Update the local runner.'
     );
-  return value;
+  // Older runners remain usable for their existing engines; AF3 fails closed.
+  const engines = { ...value.engines };
+  for (const key of ['af3_no_templates', 'af3_templates'] as const) {
+    if (!engines[key])
+      engines[key] = {
+        ready: false,
+        reason: 'Update the local runner to enable official AF3.',
+      };
+    else if (typeof engines[key].ready !== 'boolean')
+      throw new Error('Invalid AF3 capability response.');
+  }
+  return { ...value, engines };
 }
 
 export function nativeStructureFiles(

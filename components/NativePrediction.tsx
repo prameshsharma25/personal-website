@@ -23,9 +23,9 @@ export function LocalPredictionConnection({
     <details className={`${styles.panel} ${styles.connection}`}>
       <summary>Connect A Local CUDA GPU For Full Models</summary>
       <p className={styles.caption}>
-        Full ColabFold and ESMFold2 run in an installed Python runner on this
-        computer. These options require a working NVIDIA CUDA GPU. Browser GPU
-        detection alone does not enable them.
+        Full ColabFold, official AF3, and ESMFold2 run in an installed Python
+        runner on this computer. These options require a working NVIDIA CUDA
+        GPU. Browser GPU detection alone does not enable them.
       </p>
       <a
         href="https://github.com/prameshsharma25/personal-website/tree/main/services/prediction"
@@ -106,7 +106,7 @@ export default function NativePrediction({
   const [copies, setCopies] = useState(5);
   const [count, setCount] = useState(5);
   const [seed, setSeed] = useState(0);
-  const [msa, setMsa] = useState('single');
+  const [msa, setMsa] = useState('search');
   const [templates, setTemplates] = useState('none');
   const [a3m, setA3m] = useState('');
   const [templateFiles, setTemplateFiles] = useState<
@@ -115,6 +115,8 @@ export default function NativePrediction({
   const [allowSearch, setAllowSearch] = useState(false);
   const [models, setModels] = useState([1, 2, 3, 4, 5]);
   const [recycles, setRecycles] = useState(3);
+  const [diffusionSamples, setDiffusionSamples] = useState(5);
+  const isAf3 = engine.startsWith('af3_');
   const [loops, setLoops] = useState(20);
   const [steps, setSteps] = useState(200);
   const [runs, setRuns] = useState<NativeSummary[]>([]);
@@ -261,8 +263,10 @@ export default function NativePrediction({
     }
   }
   const ready = connection.health?.engines[engine].ready;
-  const total = count * (engine === 'colabfold' ? models.length : 1);
-  const searching = msa === 'search' || templates === 'search';
+  const total =
+    count *
+    (engine === 'colabfold' ? models.length : isAf3 ? diffusionSamples : 1);
+  const searching = !isAf3 && (msa === 'search' || templates === 'search');
   return (
     <section className={styles.panel} aria-label="Full Model Prediction">
       <div className={styles.heading}>
@@ -270,8 +274,8 @@ export default function NativePrediction({
           <span className={styles.tag}>Local CUDA Runner</span>
           <h2>Full Model Prediction</h2>
           <p>
-            Generate structures with the upstream ColabFold or Biohub ESMFold2
-            implementation.
+            Generate structures with upstream ColabFold, official AlphaFold 3,
+            or Biohub ESMFold2.
           </p>
         </div>
       </div>
@@ -296,9 +300,18 @@ export default function NativePrediction({
             onChange={(event) => {
               const next = event.target.value as NativeEngine;
               setEngine(next);
-              setCount(next === 'colabfold' ? 5 : 25);
-              setMsa('single');
-              setTemplates('none');
+              setCount(next === 'esmfold2_full' ? 25 : 5);
+              setMsa(
+                next.startsWith('af3_')
+                  ? 'af3'
+                  : next === 'colabfold'
+                    ? 'search'
+                    : 'single'
+              );
+              setTemplates(next === 'af3_templates' ? 'search' : 'none');
+              setRecycles(next.startsWith('af3_') ? 10 : 3);
+              setA3m('');
+              setTemplateFiles([]);
               setAllowSearch(false);
             }}
           >
@@ -347,17 +360,40 @@ export default function NativePrediction({
             onChange={(event) => setSeed(Number(event.target.value))}
           />
         </label>
-        <label>
-          Sequence Alignment
-          <select value={msa} onChange={(event) => setMsa(event.target.value)}>
-            <option value="single">Single Sequence</option>
-            {engine === 'colabfold' && (
-              <option value="search">Public MSA Search</option>
-            )}
-            <option value="upload">Upload A3M</option>
-          </select>
-        </label>
-        {msa === 'upload' && (
+        {isAf3 ? (
+          <div className={`${styles.sequence} ${styles.notice}`}>
+            <strong>Official AF3 MSA Search</strong>
+            <p>
+              Jackhmmer searches your installed UniRef90, MGnify, small BFD, and
+              UniProt databases. AF3 prepares its own alignments and chain
+              pairing. ColabFold alignments are not used.
+            </p>
+            <p>
+              {engine === 'af3_templates'
+                ? 'AF3 also searches the local PDB template database.'
+                : 'Template search is disabled. Native MSA generation still runs.'}
+            </p>
+            <p>
+              The search runs on your computer’s CPU before GPU prediction.
+              Prepared alignments are saved for later seeds and resumes.
+            </p>
+          </div>
+        ) : (
+          <label>
+            Sequence Alignment
+            <select
+              value={msa}
+              onChange={(event) => setMsa(event.target.value)}
+            >
+              <option value="single">Single Sequence</option>
+              {engine === 'colabfold' && (
+                <option value="search">ColabFold MMseqs2 Search</option>
+              )}
+              <option value="upload">Upload A3M</option>
+            </select>
+          </label>
+        )}
+        {!isAf3 && msa === 'upload' && (
           <label className={styles.sequence}>
             A3M For One Chain
             <input
@@ -429,6 +465,31 @@ export default function NativePrediction({
               </label>
             )}
           </>
+        ) : isAf3 ? (
+          <>
+            <label>
+              Diffusion Samples Per Seed
+              <input
+                type="number"
+                min={1}
+                max={5}
+                value={diffusionSamples}
+                onChange={(event) =>
+                  setDiffusionSamples(Number(event.target.value))
+                }
+              />
+            </label>
+            <label>
+              AF3 Recycles
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={recycles}
+                onChange={(event) => setRecycles(Number(event.target.value))}
+              />
+            </label>
+          </>
         ) : (
           <>
             <label>
@@ -468,7 +529,9 @@ export default function NativePrediction({
           {total} Structures ·{' '}
           {engine === 'colabfold'
             ? `${models.length} Models × ${count} Seeds`
-            : `${count} Seeds With ESMC 6B`}{' '}
+            : isAf3
+              ? `${diffusionSamples} Samples × ${count} Seeds`
+              : `${count} Seeds With ESMC 6B`}{' '}
           · Up To 2,000 Total Residues. GPU memory may impose a smaller limit.
         </p>
         <button
@@ -487,14 +550,20 @@ export default function NativePrediction({
                 copies,
                 seed_count: count,
                 seed,
-                msa,
-                templates,
-                a3m,
-                template_files: templateFiles,
-                allow_search: allowSearch,
+                msa: isAf3 ? 'af3' : msa,
+                templates: isAf3
+                  ? engine === 'af3_templates'
+                    ? 'search'
+                    : 'none'
+                  : templates,
+                a3m: isAf3 ? '' : a3m,
+                template_files: isAf3 ? [] : templateFiles,
+                allow_search: isAf3 ? false : allowSearch,
                 ...(engine === 'colabfold'
                   ? { models, recycles, pair_mode: 'unpaired_paired' }
-                  : { loops, steps }),
+                  : isAf3
+                    ? { recycles, diffusion_samples: diffusionSamples }
+                    : { loops, steps }),
               })
             )
           }

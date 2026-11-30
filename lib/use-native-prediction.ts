@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import {
+  NATIVE_CONNECTION_TIMEOUT_MS,
   nativeRequest,
   validateNativeHealth,
   type NativeHealth,
@@ -20,7 +21,7 @@ export function useNativePrediction() {
     setError('');
     setHealth(null);
     setToken('');
-    const timeout = setTimeout(() => current.abort(), 110_000);
+    const timeout = setTimeout(() => current.abort(), NATIVE_CONNECTION_TIMEOUT_MS);
     try {
       if (!/^[A-Za-z0-9_-]{32,100}$/.test(value.trim()))
         throw new Error(

@@ -277,6 +277,16 @@ export default function AmyloidPrediction({
                 <option value="all">Run All Five</option>
               </select>
             </label>
+            {hasAf3 && (
+              <p className={`${styles.sequence} ${styles.notice}`}>
+                Browser AF3 uses ColabFold’s MMseqs2 service for MSA search.
+                Prediction runs on your GPU with your local AF3 weight bundle.
+                This experimental workflow does not use the official AF3 MSA
+                search. With Templates requires a structure you supply. The
+                official pipeline remains available under Full Models On Local
+                GPU.
+              </p>
+            )}
             <label>
               Chain Copies
               <input

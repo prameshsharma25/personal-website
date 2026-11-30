@@ -2,7 +2,9 @@ AF3 Browser Prediction
 
 Both AF3 modes run through the experimental LocalFold WebGPU port. A hardware GPU
 is required. This is not the native AlphaFold 3 program, and matching its results
-or the Amyloid Benchmark has not been established.
+or the Amyloid Benchmark has not been established. Generated MSAs come from
+ColabFold MMseqs2, not the official AF3 Jackhmmer data pipeline. This workflow
+does not search template databases; the template mode uses your selected file.
 
 Weights
 
@@ -50,9 +52,13 @@ In The Website
 3. For With Templates or Run All Five, select a PDB or mmCIF and enter its chain
    ID. That chain is mapped independently to each copy in the homomer. It does not impose the
    template assembly's chain arrangement. Incorrect or unmappable chains fail.
-4. Optionally supply an A3M alignment. A single-chain A3M is expanded into unpaired
-   homomer rows; an assembly A3M is used as supplied after validation. The query
-   must match the input. Without an alignment, prediction uses the sequence only.
+4. Choose Generate MSA, allow sending the sequence to ColabFold, and click
+   Search And Generate MSA. Its public MMseqs2 service performs the database
+   search; prediction runs on your GPU. The browser caches successful searches
+   for seven days and reuses one alignment across both AF3 modes and all seeds.
+   Alternatively upload an A3M or explicitly choose Sequence Only. A failed
+   search never silently becomes a sequence-only run. Single-chain alignments
+   are expanded into unpaired homomer rows; assembly A3Ms must match the input.
 5. Generate and download the predictions ZIP before leaving the page.
 
 Run All Five includes both AF3 conditions with the same 25 seeds by default,
@@ -71,3 +77,12 @@ GPU detection is not a VRAM capacity guarantee. Use fewer residues if allocation
 fails. There is no CPU prediction fallback. The sampler is LocalFold's exponential
 diffusion with 200 steps and 3 recycles. Benchmark settings and native parity still
 need validation with authorized AF3 parameters.
+
+Official Native Alternative
+
+Full Models On Local GPU retains the official AF3 data pipeline, including its
+own paired and unpaired MSA generation and optional template database search.
+It requires an installed CUDA runner and the upstream databases. Its setup is in:
+https://github.com/prameshsharma25/personal-website/tree/main/services/prediction
+
+No new Vercel environment variables are required for the browser workflow.
