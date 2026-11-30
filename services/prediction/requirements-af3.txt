@@ -1,0 +1,3 @@
+# Install the pinned official AF3 checkout separately; see README.md.
+# Additional adapter dependency for coordinate handoff to PDB.
+gemmi==0.7.5

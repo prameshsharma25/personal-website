@@ -15,11 +15,14 @@ import subprocess
 import sys
 import time
 
-from protocol import (COLABFOLD_VERSION, COLABFOLD_REVISION, ESM_REVISION, ESM_CHECKPOINT, ESM_WEIGHTS,
+from protocol import (ENGINES, AF3_ENGINES, COLABFOLD_VERSION, COLABFOLD_REVISION, ESM_REVISION, ESM_CHECKPOINT, ESM_WEIGHTS,
                       atomic_json, planned, prediction_lock, provenance, read_records, save_record, validate_request)
 
 
 def require_gpu(engine):
+    if engine in AF3_ENGINES:
+        import af3
+        return af3.probe()
     if engine == "colabfold":
         os.environ["JAX_PLATFORMS"] = "cuda"
         # The wrapper remains alive while the ColabFold child uses the GPU.
@@ -221,7 +224,7 @@ def run_esmfold(directory, config, gpu):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--probe", choices=["colabfold", "esmfold2_full"])
+    parser.add_argument("--probe", choices=ENGINES)
     parser.add_argument("--job", type=Path)
     args = parser.parse_args()
     if args.probe:
@@ -239,7 +242,7 @@ def run_job(directory, lock_fd):
     config = validate_request(json.loads((directory / "config.json").read_text()))
     gpu = require_gpu(config["engine"])
     versions = {}
-    for package in ("colabfold", "alphafold-colabfold", "jax", "jaxlib", "esm", "torch", "biotite", "numpy"):
+    for package in ("colabfold", "alphafold-colabfold", "jax", "jaxlib", "esm", "torch", "biotite", "numpy", "alphafold3", "gemmi"):
         try:
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
@@ -250,6 +253,9 @@ def run_job(directory, lock_fd):
     signal.signal(signal.SIGTERM, interrupt)
     if config["engine"] == "colabfold":
         run_colabfold(directory, config, gpu, lock_fd)
+    elif config["engine"] in AF3_ENGINES:
+        import af3
+        af3.run(directory, config, gpu, lock_fd)
     else:
         run_esmfold(directory, config, gpu)
     if len(read_records(directory, config)) != len(planned(config)):

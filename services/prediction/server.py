@@ -16,7 +16,7 @@ import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from protocol import ENGINES, atomic_json, planned, prediction_lock, read_records, validate_request
+from protocol import ENGINES, AF3_ENGINES, atomic_json, planned, prediction_lock, read_records, validate_request
 
 HERE = Path(__file__).resolve().parent
 MAX_BODY = 6 * 1024 * 1024
@@ -29,10 +29,11 @@ def interpreter_path(path):
 
 
 class Runner:
-    def __init__(self, directory, interpreters):
+    def __init__(self, directory, interpreters, af3_paths=None):
         self.directory = Path(directory).resolve()
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.interpreters = interpreters
+        self.af3_paths = af3_paths or {}
         self.lock = threading.RLock()
         self.active = None
         self.process = None
@@ -56,6 +57,9 @@ class Runner:
         env = dict(os.environ)
         env["PATH"] = str(Path(self.interpreters[engine]).parent) + os.pathsep + env.get("PATH", "")
         env["PYTHONUNBUFFERED"] = "1"
+        if engine in AF3_ENGINES:
+            for key, value in self.af3_paths.items():
+                env[f"AMYLOID_AF3_{key.upper()}_DIR"] = str(value)
         return env
 
     def health(self):
@@ -70,6 +74,9 @@ class Runner:
                 return {engine: {"ready": False, "reason": str(error)} for engine in ENGINES}
             capabilities = {}
             for engine in ENGINES:
+                if engine == "af3_templates" and "af3_no_templates" in capabilities:
+                    capabilities[engine] = capabilities["af3_no_templates"]
+                    continue
                 python = self.interpreters.get(engine)
                 if not python:
                     capabilities[engine] = {"ready": False, "reason": "No Python environment configured."}
@@ -233,7 +240,7 @@ class Runner:
                 archive.writestr("run-summary.json", json.dumps(run))
                 for path in directory.rglob("*"):
                     if path.is_file() and not path.is_symlink() and path.suffix.lower() in (
-                        ".pdb", ".cif", ".json", ".a3m", ".fasta", ".png", ".bib"):
+                        ".pdb", ".cif", ".json", ".a3m", ".fasta", ".png", ".bib", ".csv", ".md"):
                         archive.write(path, path.relative_to(directory).as_posix())
             return buffer.getvalue()
 
@@ -331,13 +338,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--colabfold-python")
     parser.add_argument("--esm-python")
+    parser.add_argument("--af3-python")
+    parser.add_argument("--af3-source-dir", type=Path)
+    parser.add_argument("--af3-model-dir", type=Path)
+    parser.add_argument("--af3-db-dir", type=Path)
     parser.add_argument("--data-dir", type=Path, default=Path.home() / ".local" / "amyloid-predictions")
     parser.add_argument("--origin", action="append", default=[])
     args = parser.parse_args()
     interpreters = {engine: interpreter_path(path) for engine, path in (
         ("colabfold", args.colabfold_python), ("esmfold2_full", args.esm_python)) if path}
+    if args.af3_python:
+        interpreters.update({key: interpreter_path(args.af3_python) for key in AF3_ENGINES})
+    af3_paths = {key: path.expanduser().resolve() for key, path in (
+        ("source", args.af3_source_dir), ("model", args.af3_model_dir), ("db", args.af3_db_dir)) if path}
     server = ThreadingHTTPServer(("127.0.0.1", 8766), Handler)
-    server.runner = Runner(args.data_dir, interpreters)
+    server.runner = Runner(args.data_dir, interpreters, af3_paths)
     server.token = secrets.token_urlsafe(32)
     server.origins = set(args.origin) | {"https://prameshsharma.com", "https://www.prameshsharma.com",
                                        "http://localhost:3000", "http://127.0.0.1:3000"}

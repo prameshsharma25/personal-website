@@ -13,7 +13,8 @@ COLABFOLD_REVISION = "84c27d9cc500489fd9b97545d2325b9d00f251d5"
 ESM_REVISION = "d49ee4606ea4a95a8bc7388171a6e21fefdf1c26"
 ESM_CHECKPOINT = "biohub/ESMFold2"
 ESM_WEIGHTS = "69869f737beffec5294845ede23db5fc0b4f509e"
-ENGINES = ("colabfold", "esmfold2_full")
+AF3_ENGINES = ("af3_no_templates", "af3_templates")
+ENGINES = ("colabfold", "esmfold2_full", *AF3_ENGINES)
 AA = "ACDEFGHIKLMNPQRSTVWY"
 
 
@@ -65,7 +66,7 @@ def a3m_text(text, sequence):
 
 def validate_request(data):
     if not isinstance(data, dict) or data.get("engine") not in ENGINES:
-        raise ValueError("Choose ColabFold or full ESMFold2.")
+        raise ValueError("Choose an installed ColabFold, ESMFold2, or official AF3 engine.")
     raw = data.get("sequence", "")
     if not isinstance(raw, str):
         raise ValueError("Enter a protein sequence.")
@@ -82,7 +83,17 @@ def validate_request(data):
         raise ValueError("This runner accepts at most 2,000 total residues.")
     count = integer(data.get("seed_count"), "Seed Count", 1, 25)
     seed = integer(data.get("seed"), "Starting Seed", 0, 2147483647 - count + 1)
-    msa = data.get("msa", "single")
+    if data["engine"] in AF3_ENGINES:
+        templates = "search" if data["engine"] == "af3_templates" else "none"
+        if data.get("msa", "af3") != "af3" or data.get("a3m") or data.get("template_files"):
+            raise ValueError("Official AF3 requires its native MSA search. ColabFold alignments and uploaded templates are not used by this workflow.")
+        if data.get("templates", templates) != templates:
+            raise ValueError("The AF3 template setting must match the selected engine.")
+        samples = integer(data.get("diffusion_samples", 5), "Samples Per Seed", 1, 5)
+        return dict(engine=data["engine"], sequence=sequence, copies=copies, seed_count=count, seed=seed,
+                    msa="af3", templates=templates, a3m="", template_files=[], allow_search=False,
+                    diffusion_samples=samples, recycles=integer(data.get("recycles", 10), "Recycles", 1, 20))
+    msa = data.get("msa", "search" if data["engine"] == "colabfold" else "single")
     templates = data.get("templates", "none")
     if msa not in ("single", "search", "upload") or templates not in ("none", "search", "upload"):
         raise ValueError("Unknown alignment or template mode.")
@@ -122,7 +133,7 @@ def validate_request(data):
 def planned(config):
     return [f"{config['engine']}-model-{model}-seed-{seed}"
             for seed in range(config["seed"], config["seed"] + config["seed_count"])
-            for model in config.get("models", ["6b"])]
+            for model in (range(config["diffusion_samples"]) if config["engine"] in AF3_ENGINES else config.get("models", ["6b"]))]
 
 
 def atomic_json(path, data):
@@ -150,7 +161,7 @@ def read_records(directory, config):
         scores = directory / "scores" / f"{key}.json"
         if not scores.is_file() or hashlib.sha256(scores.read_bytes()).hexdigest() != record.get("scoresSha256"):
             raise ValueError("Saved confidence scores are missing or damaged.")
-        if config["engine"] == "esmfold2_full":
+        if config["engine"] == "esmfold2_full" or config["engine"] in AF3_ENGINES:
             cif = directory / "structures" / f"{key}.cif"
             if not cif.is_file() or hashlib.sha256(cif.read_bytes()).hexdigest() != record.get("cifSha256"):
                 raise ValueError("The native mmCIF output is missing or damaged.")
@@ -209,6 +220,12 @@ def provenance(config):
                     model="alphafold2_multimer_v3", models=config["models"], templates=config["templates"],
                     msa=config["msa"], pairMode=config["pair_mode"], recycles=config["recycles"],
                     recycleEarlyStopTolerance=0, rank="multimer", relaxation=False)
+    if config["engine"] in AF3_ENGINES:
+        return dict(common, engine="AlphaFold 3", implementation="Official Google DeepMind Python Pipeline",
+                    msa="Official AF3 Jackhmmer Search", msaDatabases=["UniRef90", "MGnify", "small BFD", "UniProt"],
+                    pairing="Upstream AF3", templates=config["templates"], recycles=config["recycles"],
+                    diffusionSamplesPerSeed=config["diffusion_samples"], msaSearchLocation="Local CPU",
+                    templateSearch="Upstream hmmsearch" if config["templates"] == "search" else "Disabled")
     return dict(common, engine="ESMFold2", model=ESM_CHECKPOINT, weightsRevision=ESM_WEIGHTS,
                 sourceRevision=ESM_REVISION, languageModel="Bundled ESMC 6B", confidenceHead="Biohub native",
                 esmcPrecision="fp8", kernelBackend="reference", loops=config["loops"], steps=config["steps"],

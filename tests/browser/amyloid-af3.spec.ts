@@ -13,18 +13,6 @@ const manifest = {
     trunk: { dtype: 'float32', shape: [1], byteOffset: 0, file: 'weights.bin' },
   },
 };
-const files = [
-  {
-    name: 'manifest.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(manifest)),
-  },
-  {
-    name: 'weights.bin',
-    mimeType: 'application/octet-stream',
-    buffer: Buffer.from(new Float32Array([1]).buffer),
-  },
-];
 async function prepare(
   page: any,
   coverage = 26,
@@ -129,14 +117,6 @@ async function prepare(
     return;
   }
   await page.getByLabel('Samples Per Model', { exact: true }).fill('1');
-  await page
-    .getByLabel('AF3 Weight Bundle', { exact: true })
-    .setInputFiles(files);
-  await page.getByLabel('Template Structure', { exact: true }).setInputFiles({
-    name: 'template.pdb',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('HEADER\n' + pdb),
-  });
   if (generateMsa) {
     await page.route('https://api.colabfold.com/**', (route: any) =>
       route.fulfill(
@@ -168,7 +148,7 @@ async function prepare(
   ).toBeEnabled();
 }
 
-test('Run All Five exports every engine and both AF3 modes with matching seeds, MSA and local weights', async ({
+test('browser ensemble exports its three engines with their recorded MSA inputs', async ({
   page,
 }, testInfo) => {
   await prepare(page);
@@ -187,20 +167,18 @@ test('Run All Five exports every engine and both AF3 modes with matching seeds, 
   const rows = page
     .getByRole('region', { name: 'GPU Structure Prediction' })
     .locator('tbody tr');
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(3);
   for (const [i, name] of [
     'ColabFold Multimer',
     'Boltz 2',
     'ESMFold2 Experimental 600M',
-    'AF3 Without Templates',
-    'AF3 With Templates',
   ].entries())
     await expect(rows.nth(i)).toContainText(name);
   const download = page.waitForEvent('download');
   await page
     .getByRole('button', { name: 'Download Predictions ZIP', exact: true })
     .click();
-  const path = testInfo.outputPath('all-five.zip');
+  const path = testInfo.outputPath('all-browser.zip');
   await (await download).saveAs(path);
   execFileSync('python3', [
     '-c',
@@ -209,23 +187,15 @@ import json,sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
  r=json.loads(z.read('prediction-run.json'))
  assert r['state']=='complete' and not r['missing']
- assert len(r['completed'])==5
- engines=['colabfold','boltz2','esmfold2','af3-no-templates','af3-templates']
+ assert len(r['completed'])==3
+ engines=['colabfold','boltz2','esmfold2']
  assert r['config']['engines']==engines
  assert [v['engine'] for v in r['completed']]==engines
- assert sum(name.endswith('.pdb') for name in z.namelist())==5
- c,boltz,esm,a,b=r['completed']
- assert c['provenance']['msa']==boltz['provenance']['msa']==a['provenance']['msa']
+ assert sum(name.endswith('.pdb') for name in z.namelist())==3
+ c,boltz,esm=r['completed']
+ assert c['provenance']['msa']==boltz['provenance']['msa']
  assert esm['provenance']['msa']['mode']=='not used by ESMFold2'
- assert all(v['provenance']['template'] is None for v in [c,boltz,esm,a])
- assert a['seed']==b['seed']==0
- assert a['provenance']['msa']==b['provenance']['msa']
- assert a['provenance']['weights']==b['provenance']['weights']
- assert a['provenance']['checkpoint']==b['provenance']['checkpoint']=='alphafold3'
- assert a['provenance']['template'] is None and a['provenance']['templateCoverage']==[]
- assert b['provenance']['template']['name']=='template.pdb'
- assert len(b['provenance']['templateCoverage'])==5
- assert all(v['residues']==26 for v in b['provenance']['templateCoverage'])
+ assert all(v['provenance']['template'] is None for v in r['completed'])
  assert not any(name.endswith('.bin') for name in z.namelist())
 `,
     path,
@@ -238,7 +208,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   ).toBeEnabled();
 });
 
-test('selector lists five individual models and Run All Five with required inputs checked before inference', async ({
+test('browser selector directs official AF3 to its native pipeline', async ({
   page,
 }) => {
   await prepare(page, 26, false);
@@ -247,82 +217,17 @@ test('selector lists five individual models and Run All Five with required input
     'ColabFold Multimer',
     'Boltz 2',
     'ESMFold2 Experimental 600M',
-    'AF3 Without Templates',
-    'AF3 With Templates',
-    'Run All Five',
+    'Run All Three Browser Models',
   ]);
-  const weights = page.getByLabel('AF3 Weight Bundle', { exact: true });
-  const template = page.getByLabel('Template Structure', { exact: true });
-  const checkpoints = page.getByLabel('ColabFold Checkpoints', { exact: true });
-  for (const model of [
-    'colabfold',
-    'boltz2',
-    'esmfold2',
-    'af3-no-templates',
-    'af3-templates',
-    'all',
-  ]) {
-    await selector.selectOption(model);
-    await expect(weights).toHaveCount(
-      model.startsWith('af3-') || model === 'all' ? 1 : 0
-    );
-    await expect(template).toHaveCount(
-      model === 'af3-templates' || model === 'all' ? 1 : 0
-    );
-    await expect(checkpoints).toHaveCount(
-      model === 'colabfold' || model === 'all' ? 1 : 0
-    );
-  }
+  await expect(
+    page.getByLabel('AF3 Weight Bundle', { exact: true })
+  ).toHaveCount(0);
   await expect(
     page.getByText(
-      '125 Structures · 25 Per Model · Five Models Run In Sequence',
-      { exact: true }
+      'They generate their own MSAs through the official AF3 pipeline.',
+      { exact: false }
     )
   ).toBeVisible();
-  const start = page.getByRole('button', {
-    name: 'Generate Structures',
-    exact: true,
-  });
-  const panel = page.getByRole('region', { name: 'GPU Structure Prediction' });
-  await page
-    .getByRole('button', { name: 'Sequence Only', exact: true })
-    .click();
-  await start.click();
-  await expect(panel.getByRole('alert')).toContainText(
-    'requires a PDB or mmCIF template'
-  );
-  await template.setInputFiles({
-    name: 'template.pdb',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('HEADER\nATOM'),
-  });
-  await expect(start).toBeEnabled();
-  await start.click();
-  await expect(panel.getByRole('alert')).toContainText('Select the local AF3');
-  await expect(panel.locator('tbody tr')).toHaveCount(0);
-  await expect(selector).toBeVisible();
-});
-
-test('unmappable templates cannot silently produce a template free result', async ({
-  page,
-}) => {
-  await prepare(page, 0);
-  await page
-    .getByLabel('Prediction Model', { exact: true })
-    .selectOption('af3-templates');
-  await page
-    .getByRole('button', { name: 'Generate Structures', exact: true })
-    .click();
-  await expect(
-    page
-      .getByRole('region', { name: 'GPU Structure Prediction' })
-      .getByRole('alert')
-  ).toContainText('template does not cover');
-  await expect(
-    page
-      .getByRole('region', { name: 'GPU Structure Prediction' })
-      .locator('tbody tr')
-  ).toHaveCount(0);
 });
 
 test('ColabFold releases each checkpoint and completes all five models with the same seed', async ({
@@ -380,7 +285,7 @@ test('ColabFold releases each checkpoint and completes all five models with the 
     await expect(rows.nth(i)).toContainText(`Model ${i + 1}`);
 });
 
-test('generated MSA is shared by all four MSA engines with exact SHA256 provenance', async ({
+test('ColabFold browser search supplies only its selected browser engines with exact SHA256 provenance', async ({
   page,
 }, info) => {
   await prepare(page, 26, true, true);
@@ -394,7 +299,7 @@ test('generated MSA is shared by all four MSA engines with exact SHA256 provenan
   await page
     .getByRole('button', { name: 'Download Predictions ZIP', exact: true })
     .click();
-  const path = info.outputPath('generated-all-five.zip');
+  const path = info.outputPath('generated-all-browser.zip');
   await (await download).saveAs(path);
   execFileSync('python3', [
     '-c',
@@ -404,7 +309,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  r=json.loads(z.read('prediction-run.json'))
  alignment=z.read('inputs/alignment.a3m')
  digest=hashlib.sha256(alignment).hexdigest()
- assert len(r['completed'])==5
+ assert len(r['completed'])==3
  assert alignment.decode()==r['config']['alignment']
  for record in r['completed']:
   msa=record['provenance']['msa']
