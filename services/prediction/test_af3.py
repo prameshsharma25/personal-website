@@ -3,10 +3,13 @@ import copy
 import hashlib
 import io
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import zipfile
 
 import af3
@@ -62,12 +65,96 @@ class Af3Tests(unittest.TestCase):
     def test_cli_separates_official_preparation_from_inference(self):
         paths = dict(source=Path('/source'), model=Path('/weights'), db=Path('/db'))
         for search in (True, False):
-            args = af3.command(paths, Path('/input.json'), Path('/out'), config(), search)
-            self.assertIn('--run_data_pipeline=' + str(search).lower(), args)
-            self.assertIn('--run_inference=' + str(not search).lower(), args)
-            self.assertIn('--db_dir=/db', args)
-            self.assertIn('--num_recycles=10', args)
-            self.assertNotIn('mmseqs', ' '.join(args))
+            with self.subTest(search=search), patch.object(af3.subprocess, 'Popen') as launch:
+                launch.return_value.poll.return_value = 0
+                launch.return_value.returncode = 0
+                af3.run_process(Path('/job'), paths, config(), Path('/input.json'), Path('/out'),
+                                data_pipeline=search, lock_fd=17)
+                args = launch.call_args.args[0]
+                options = launch.call_args.kwargs
+                self.assertEqual(args[:2], [sys.executable, '/source/run_alphafold.py'])
+                self.assertIn('--run_data_pipeline=' + str(search).lower(), args)
+                self.assertIn('--run_inference=' + str(not search).lower(), args)
+                self.assertIn('--db_dir=/db', args)
+                self.assertIn('--num_recycles=10', args)
+                self.assertIn('--num_diffusion_samples=2', args)
+                self.assertNotIn('mmseqs', ' '.join(args))
+                self.assertIs(options['shell'], False)
+                self.assertEqual(options['pass_fds'], (17,))
+                self.assertEqual(options['env']['JAX_PLATFORMS'], 'cpu' if search else 'cuda')
+
+    def test_launcher_rejects_invalid_options_before_spawning(self):
+        paths = dict(source=Path('/source'), model=Path('/weights'), db=Path('/db'))
+        invalid = [('diffusion_samples', value) for value in (0, 6, True, '2; touch injected')]
+        invalid += [('recycles', value) for value in (0, 21, False, '10 --help')]
+        with patch.object(af3.subprocess, 'Popen') as launch:
+            for key, value in invalid:
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    af3.run_process(Path('/job'), paths, dict(config(), **{key: value}),
+                                    Path('/input.json'), Path('/out'), data_pipeline=True)
+            for stage in ('true', 1, None):
+                with self.subTest(stage=stage), self.assertRaises(ValueError):
+                    af3.run_process(Path('/job'), paths, config(), Path('/input.json'),
+                                    Path('/out'), data_pipeline=stage)
+            launch.assert_not_called()
+
+    def test_real_launch_keeps_shell_characters_literal_and_inherits_lock(self):
+        # Exercise the OS process boundary with a harmless fake upstream script.
+        # These names would run commands if a shell interpolated the arguments.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source with spaces; touch source_marker; #'
+            source.mkdir()
+            paths = dict(source=source, model=root / 'weights$(touch model_marker)',
+                         db=root / 'db`touch db_marker`')
+            (source / 'run_alphafold.py').write_text(
+                'import json, os, pathlib, sys\n'
+                'data = {"args": sys.argv[1:], "platform": os.environ["JAX_PLATFORMS"], '
+                '"lockBytes": os.fstat(int(os.environ["AF3_TEST_LOCK_FD"])).st_size}\n'
+                'pathlib.Path("observed.json").write_text(json.dumps(data))\n')
+            input_path = root / 'input; touch input_marker; #.json'
+            output_path = root / 'out$(touch output_marker) --help'
+            with (root / 'lock').open('w+') as lock:
+                lock.write('lock'); lock.flush()
+                with patch.dict(os.environ, {'AF3_TEST_LOCK_FD': str(lock.fileno())}):
+                    for search in (True, False):
+                        af3.run_process(root, paths, config(), input_path, output_path,
+                                        data_pipeline=search, lock_fd=lock.fileno())
+                        seen = json.loads((source / 'observed.json').read_text())
+                        self.assertEqual(seen['args'], [
+                            '--json_path=' + str(input_path), '--output_dir=' + str(output_path),
+                            '--model_dir=' + str(paths['model']), '--db_dir=' + str(paths['db']),
+                            '--run_data_pipeline=' + str(search).lower(),
+                            '--run_inference=' + str(not search).lower(),
+                            '--num_diffusion_samples=2', '--num_recycles=10'])
+                        self.assertEqual(seen['platform'], 'cpu' if search else 'cuda')
+                        self.assertEqual(seen['lockBytes'], 4)
+            self.assertEqual(list(root.rglob('*_marker')), [])
+
+    def test_launcher_reports_failure_and_cleans_up_on_interruption(self):
+        paths = dict(source=Path('/source'), model=Path('/weights'), db=Path('/db'))
+        with patch.object(af3.subprocess, 'Popen') as launch:
+            child = launch.return_value
+            child.poll.return_value = 7
+            child.returncode = 7
+            child.args = [sys.executable, '/source/run_alphafold.py']
+            with self.assertRaises(subprocess.CalledProcessError) as failure:
+                af3.run_process(Path('/job'), paths, config(), Path('/in'), Path('/out'),
+                                data_pipeline=True)
+            self.assertEqual(failure.exception.returncode, 7)
+            self.assertEqual(failure.exception.cmd, child.args)
+            self.assertEqual(launch.call_args.kwargs['pass_fds'], ())
+        with patch.object(af3.subprocess, 'Popen') as launch:
+            child = launch.return_value
+            child.poll.return_value = None
+            child.wait.side_effect = [subprocess.TimeoutExpired('AF3', 5), 0]
+            poll = Mock(side_effect=[RuntimeError('interrupted'), None])
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                af3.run_process(Path('/job'), paths, config(), Path('/in'), Path('/out'),
+                                data_pipeline=False, poll=poll)
+            child.terminate.assert_called_once()
+            child.kill.assert_called_once()
+            self.assertEqual(child.wait.call_count, 2)
 
     def test_prepared_inputs_reject_missing_chain_msa_and_unexpected_templates(self):
         cfg = config()
@@ -85,9 +172,8 @@ class Af3Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             calls = []
-            def simulate(args, *rest):
-                calls.append(args)
-                output = Path(next(a.split('=', 1)[1] for a in args if a.startswith('--output_dir=')))
+            def simulate(directory, paths, config, input_path, output, **options):
+                calls.append(options)
                 (output / 'amyloid').mkdir()
                 protocol.atomic_json(output / 'amyloid/amyloid_data.json', prepared(cfg))
             with patch.object(af3, 'run_process', side_effect=simulate):
@@ -114,10 +200,10 @@ class Af3Tests(unittest.TestCase):
             protocol.atomic_json(run_dir / 'provenance.json', protocol.provenance(cfg))
             protocol.atomic_json(run_dir / 'config.json', cfg)
             calls = []
-            def simulate(args, directory, _paths, _lock, search, poll=None):
+            def simulate(directory, _paths, _config, input_path, output_path, *, data_pipeline, lock_fd=None, poll=None):
+                search = data_pipeline
                 calls.append(search)
-                input_path = Path(next(a.split('=', 1)[1] for a in args if a.startswith('--json_path=')))
-                output = Path(next(a.split('=', 1)[1] for a in args if a.startswith('--output_dir='))) / 'amyloid'
+                output = output_path / 'amyloid'
                 output.mkdir()
                 if search:
                     protocol.atomic_json(output / 'amyloid_data.json', prepared(cfg)); return

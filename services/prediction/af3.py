@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from protocol import atomic_json, planned, read_records, save_record
+from protocol import atomic_json, integer, read_records, save_record
 
 AF3_REVISION = "ca7b2a3ba5584df8b334b824acb8d3b2c326e652"
 # The pinned CLI resolves all database flags, including RNA paths, even for proteins.
@@ -91,16 +91,6 @@ def fold_input(config):
             "sequences": [{"protein": protein}]}
 
 
-def command(paths, input_path, output_path, config, data_pipeline):
-    return [sys.executable, str(paths["source"] / "run_alphafold.py"),
-            "--json_path=" + str(input_path), "--output_dir=" + str(output_path),
-            "--model_dir=" + str(paths["model"]), "--db_dir=" + str(paths["db"]),
-            "--run_data_pipeline=" + str(data_pipeline).lower(),
-            "--run_inference=" + str(not data_pipeline).lower(),
-            "--num_diffusion_samples=" + str(config["diffusion_samples"]),
-            "--num_recycles=" + str(config["recycles"])]
-
-
 def checked_prepared(value, config):
     if not isinstance(value, dict) or value.get("dialect") != "alphafold3":
         raise ValueError("AF3 did not produce a valid prepared input.")
@@ -124,19 +114,35 @@ def checked_prepared(value, config):
     return value
 
 
-def run_process(args, directory, paths, lock_fd, data_pipeline, poll=None):
+def run_process(directory, paths, config, input_path, output_path, *, data_pipeline, lock_fd=None, poll=None):
+    """Launch only the installed AF3 entry point, never a caller-supplied command."""
+    if type(data_pipeline) is not bool:
+        raise ValueError("Choose either AF3 data preparation or inference.")
+    samples = integer(config["diffusion_samples"], "Samples Per Seed", 1, 5)
+    recycles = integer(config["recycles"], "Recycles", 1, 20)
     env = dict(os.environ, XLA_PYTHON_CLIENT_PREALLOCATE="false",
                JAX_PLATFORMS="cpu" if data_pipeline else "cuda",
                JAX_COMPILATION_CACHE_DIR=str(directory.parent / "af3-compilation-cache"))
-    process = subprocess.Popen(args, cwd=paths["source"], env=env,
-                               pass_fds=() if lock_fd is None else (lock_fd,))
+    # Audited: sys.executable is this worker's interpreter. installation() verifies
+    # the locally configured AF3 checkout; neither comes from a browser request.
+    # Paths are single flag values, numbers are bounded above, and no shell runs.
+    # The audit rule flags sys.executable because it is not a string literal.
+    process = subprocess.Popen(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
+        [sys.executable, str(paths["source"] / "run_alphafold.py"),
+         "--json_path=" + str(input_path), "--output_dir=" + str(output_path),
+         "--model_dir=" + str(paths["model"]), "--db_dir=" + str(paths["db"]),
+         "--run_data_pipeline=" + str(data_pipeline).lower(),
+         "--run_inference=" + str(not data_pipeline).lower(),
+         "--num_diffusion_samples=" + str(samples), "--num_recycles=" + str(recycles)],
+        shell=False, cwd=paths["source"], env=env,
+        pass_fds=() if lock_fd is None else (lock_fd,))
     try:
         while process.poll() is None:
             if poll:
                 poll()
             time.sleep(1)
         if process.returncode:
-            raise subprocess.CalledProcessError(process.returncode, args)
+            raise subprocess.CalledProcessError(process.returncode, process.args)
     finally:
         if process.poll() is None:
             process.terminate()
@@ -164,7 +170,7 @@ def prepare(directory, config, paths, lock_fd):
     output = directory / "upstream" / f"msa-attempt-{time.time_ns()}"
     output.mkdir(parents=True)
     atomic_json(directory / "stage.json", {"message": "AF3: Searching Local Databases With Jackhmmer"})
-    run_process(command(paths, original, output, config, True), directory, paths, lock_fd, True)
+    run_process(directory, paths, config, original, output, data_pipeline=True, lock_fd=lock_fd)
     generated = output / "amyloid" / "amyloid_data.json"
     value = checked_prepared(json.loads(generated.read_text()), config)
     atomic_json(target, value)
@@ -232,8 +238,8 @@ def run(directory, config, gpu, lock_fd=None):
         atomic_json(input_path, dict(prepared, modelSeeds=[seed]))
         atomic_json(directory / "stage.json", {"message": f"AF3: Predicting Seed {seed} With Native MSA"})
         start = time.monotonic()
-        run_process(command(paths, input_path, output, config, False), directory, paths, lock_fd, False,
-                    lambda: collect(directory, config, output, seed, gpu, time.monotonic() - start, pending=True))
+        run_process(directory, paths, config, input_path, output, data_pipeline=False, lock_fd=lock_fd,
+                    poll=lambda: collect(directory, config, output, seed, gpu, time.monotonic() - start, pending=True))
         collect(directory, config, output, seed, gpu, time.monotonic() - start)
         completed = {r["id"] for r in read_records(directory, config)}
         if not keys <= completed:
