@@ -74,7 +74,7 @@ ColabFold source: `84c27d9cc500489fd9b97545d2325b9d00f251d5`, version 1.6.3. AF2
 
 ESM source: `d49ee4606ea4a95a8bc7388171a6e21fefdf1c26`. Checkpoint: `biohub/ESMFold2` at `69869f737beffec5294845ede23db5fc0b4f509e`, including the bundled ESMC 6B and pinned CCD. Native FP8 language model storage with upstream GPU upcasting where needed; reference kernel backend; `lm_dropout=0.3`. No browser quantization or replacement confidence head.
 
-The original benchmark recipe can be compared later. Do not interpret these defaults as reproducing the benchmark's successful candidate rates. AF3 uses its official pipeline as described below. Its former experimental browser options are no longer offered in the website selector.
+The original benchmark recipe can be compared later. Do not interpret these defaults as reproducing the benchmark's successful candidate rates. AF3 in this native runner uses its official pipeline as described below. Separately, the website offers experimental browser AF3 with ColabFold MMseqs2 MSAs and user supplied templates. The browser fallback does not change this native runner’s official MSA or template search.
 
 ## Verification
 

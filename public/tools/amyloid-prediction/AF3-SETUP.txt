@@ -1,16 +1,88 @@
-Official AF3 Prediction
+AF3 Browser Prediction
 
-Choose Full Models On Local GPU, then Official AF3 With Templates or Official AF3 Without Templates. Each uses the official Google DeepMind pipeline and its own native MSA search.
+Both AF3 modes run through the experimental LocalFold WebGPU port. A hardware GPU
+is required. This is not the native AlphaFold 3 program, and matching its results
+or the Amyloid Benchmark has not been established. Generated MSAs come from
+ColabFold MMseqs2, not the official AF3 Jackhmmer data pipeline. This workflow
+does not search template databases; the template mode uses your selected file.
 
-Install and configure the local CUDA runner using services/prediction/README.md:
+Weights
+
+Obtain AlphaFold 3 parameters directly under Google DeepMind's terms:
+https://github.com/google-deepmind/alphafold3
+https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md
+
+The website does not download or redistribute AF3 parameters. Do not put them in
+public/, Git, Vercel assets, or a publicly accessible bucket. Use them only as
+permitted by their terms. Uploading in this form means selecting local files;
+the files are read on your device and are not sent to the website server.
+
+Prepare Once
+
+On a computer with Python, Git and enough disk space for the checkpoint and its
+float32 intermediate (several GB), clone LocalFold and the AF3 source:
+
+  git clone https://github.com/sokrypton/localfold.git
+  git -C localfold checkout f98fc0083d0fe9dc475180a176509d5e16b811f7
+  git clone https://github.com/google-deepmind/alphafold3.git
+  python3 -m venv af3-export-env
+  source af3-export-env/bin/activate
+  python -m pip install numpy zstandard ml_dtypes jax
+
+From the personal-website checkout, run:
+
+  python scripts/prepare-af3-weights.py \
+    --localfold /path/to/localfold \
+    --alphafold3 /path/to/alphafold3 \
+    --weights /private/path/to/af3.bin.zst \
+    --output /private/path/to/af3-browser
+
+This converts your local checkpoint to LocalFold's complete int5 bundle, including
+trunk, diffusion, confidence and the source's frozen noise embedding. It downloads
+no parameters. The source checkpoint hash is saved in the manifest. Conversion
+requires no GPU. The source revision is pinned; incompatible exports fail rather
+than silently substitute another model. The importer also accepts complete float32
+and float16 bundles with the same tensor names/shapes. The int5 export is smaller.
+
+In The Website
+
+1. Choose AF3 Without Templates, AF3 With Templates, or Run All Five.
+2. In AF3 Weight Bundle, select manifest.json AND every .bin shard in the private
+   output directory together. Do not select the original .bin.zst file.
+3. For With Templates or Run All Five, select a PDB or mmCIF and enter its chain
+   ID. That chain is mapped independently to each copy in the homomer. It does not impose the
+   template assembly's chain arrangement. Incorrect or unmappable chains fail.
+4. Choose Generate MSA, allow sending the sequence to ColabFold, and click
+   Search And Generate MSA. Its public MMseqs2 service performs the database
+   search; prediction runs on your GPU. The browser caches successful searches
+   for seven days and reuses one alignment across both AF3 modes and all seeds.
+   Alternatively upload an A3M or explicitly choose Sequence Only. A failed
+   search never silently becomes a sequence-only run. Single-chain alignments
+   are expanded into unpaired homomer rows; assembly A3Ms must match the input.
+5. Generate and download the predictions ZIP before leaving the page.
+
+Run All Five includes both AF3 conditions with the same 25 seeds by default,
+alongside 25 ColabFold, 25 Boltz 2 and 25 ESMFold2 samples. Both AF3 conditions use
+identical weights, MSA, recycles and diffusion steps; only template input changes.
+Without Templates always sends an empty template list. With Templates requires
+nonzero recorded template coverage on every chain. The ZIP includes coordinates,
+confidence, inputs, checkpoint/weight hashes, template hashes, coverage and seeds.
+It never contains model weights. Resume reuses completed samples while the page
+stays open. The selected local weights are retained in memory for that session.
+
+Limits
+
+Up to 256 total residues, 2 to 8 identical chains and 25 samples per condition.
+GPU detection is not a VRAM capacity guarantee. Use fewer residues if allocation
+fails. There is no CPU prediction fallback. The sampler is LocalFold's exponential
+diffusion with 200 steps and 3 recycles. Benchmark settings and native parity still
+need validation with authorized AF3 parameters.
+
+Official Native Alternative
+
+Full Models On Local GPU retains the official AF3 data pipeline, including its
+own paired and unpaired MSA generation and optional template database search.
+It requires an installed CUDA runner and the upstream databases. Its setup is in:
 https://github.com/prameshsharma25/personal-website/tree/main/services/prediction
 
-AF3 needs Linux, a supported NVIDIA CUDA GPU, native authorized parameters, HMMER, and the upstream databases. It searches UniRef90, MGnify, small BFD, and UniProt locally, then saves its paired and unpaired alignments for inference and resumes. With Templates performs upstream template search; Without Templates disables template search while retaining MSA generation.
-
-The previous experimental WebGPU weight import is no longer offered in the website. Converted browser bundles cannot be used with this native workflow. The conversion utility and legacy worker contracts remain in the repository for earlier experiments, not as an official AF3 implementation.
-
-Upstream setup and parameter access:
-https://github.com/google-deepmind/alphafold3
-https://github.com/google-deepmind/alphafold3/blob/main/docs/installation.md
-
-No new Vercel environment variables are required. Actual native inference still needs validation on a configured CUDA machine.
+No new Vercel environment variables are required for the browser workflow.

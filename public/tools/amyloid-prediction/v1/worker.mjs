@@ -307,6 +307,7 @@ self.onmessage = async ({ data }) => {
         scores,
         provenance: {
           ...inputProvenance,
+          ...(isAf3 ? { officialAf3DataPipeline: false } : {}),
           // ESMFold2 never consumes the MSA.
           ...(esm
             ? { msa: { mode: 'not used by ESMFold2', sha256: null } }

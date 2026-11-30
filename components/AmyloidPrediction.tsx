@@ -4,6 +4,7 @@ import {
   ENGINE_NAMES,
   validateConfig,
   plannedJobs,
+  validateWeightFiles,
 } from '../public/tools/amyloid-prediction/v1/protocol.mjs';
 import {
   INITIAL_PREDICTION,
@@ -22,6 +23,8 @@ const PREDICTION_ENGINES: PredictionEngine[] = [
   'colabfold',
   'boltz2',
   'esmfold2',
+  'af3-no-templates',
+  'af3-templates',
 ];
 
 type Props = {
@@ -51,7 +54,16 @@ export default function AmyloidPrediction({
     inputKey: '',
     alignment: '',
   });
+  const [template, setTemplate] = useState<{
+    name: string;
+    text: string;
+  } | null>(null);
+  const [templateChain, setTemplateChain] = useState('A');
+  const [weightFiles, setWeightFiles] = useState<File[]>([]);
+  const [loadingInput, setLoadingInput] = useState(false);
   const engines = engine === 'all' ? PREDICTION_ENGINES : [engine];
+  const hasAf3 = engines.some((selected) => selected.startsWith('af3-'));
+  const hasTemplate = engines.includes('af3-templates');
   const hasColabfold = engines.includes('colabfold');
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -75,6 +87,25 @@ export default function AmyloidPrediction({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [active]);
+  async function readInput(file: File | undefined) {
+    setTemplate(null);
+    if (!file) return;
+    setError('');
+    setLoadingInput(true);
+    try {
+      if (!file.size || file.size > 5 * 1024 * 1024)
+        throw new Error('Choose a nonempty file under 5 MB.');
+      setTemplate({ name: file.name, text: await file.text() });
+    } catch (problem) {
+      setError(
+        problem instanceof Error
+          ? problem.message
+          : 'The file could not be read.'
+      );
+    } finally {
+      setLoadingInput(false);
+    }
+  }
   function start() {
     setError('');
     setAccepted('');
@@ -90,6 +121,10 @@ export default function AmyloidPrediction({
         alignment: engine === 'esmfold2' ? '' : msa.alignment,
         alignmentSource:
           engine === 'esmfold2' ? undefined : msa.alignmentSource,
+        template:
+          hasTemplate && template
+            ? { ...template, chainId: templateChain.trim() }
+            : undefined,
       });
       if (
         engine !== 'esmfold2' &&
@@ -98,7 +133,7 @@ export default function AmyloidPrediction({
         throw new Error(
           'Generate or upload an MSA first, or choose Sequence Only.'
         );
-      session.current?.start(config);
+      session.current?.start(config, { af3WeightFiles: weightFiles });
     } catch (problem) {
       setError(
         problem instanceof Error
@@ -199,7 +234,7 @@ export default function AmyloidPrediction({
       )}
       {gpu.state === 'ready' && !batch.config && (
         <>
-          <fieldset className={styles.form} disabled={disabled}>
+          <fieldset className={styles.form} disabled={disabled || loadingInput}>
             <div className={styles.sequence}>
               <div className={styles.labelRow}>
                 <label htmlFor="prediction-sequence">Protein Sequence</label>
@@ -239,14 +274,19 @@ export default function AmyloidPrediction({
                     {ENGINE_NAMES[model]}
                   </option>
                 ))}
-                <option value="all">Run All Three Browser Models</option>
+                <option value="all">Run All Five</option>
               </select>
             </label>
-            <p className={`${styles.sequence} ${styles.notice}`}>
-              Official AF3 With Templates and Without Templates are available
-              under Full Models On Local GPU. They generate their own MSAs
-              through the official AF3 pipeline.
-            </p>
+            {hasAf3 && (
+              <p className={`${styles.sequence} ${styles.notice}`}>
+                Browser AF3 uses ColabFold’s MMseqs2 service for MSA search.
+                Prediction runs on your GPU with your local AF3 weight bundle.
+                This experimental workflow does not use the official AF3 MSA
+                search. With Templates requires a structure you supply. The
+                official pipeline remains available under Full Models On Local
+                GPU.
+              </p>
+            )}
             <label>
               Chain Copies
               <input
@@ -308,16 +348,97 @@ export default function AmyloidPrediction({
                 <PredictionMsaInput
                   sequence={sequence}
                   copies={copies}
-                  disabled={disabled}
+                  disabled={disabled || loadingInput}
                   onChange={setMsa}
                 />
+              </div>
+            )}
+            {hasAf3 && (
+              <div className={`${styles.sequence} ${styles.notice}`}>
+                <h3>Local AF3 Weights</h3>
+                <label>
+                  AF3 Weight Bundle
+                  <input
+                    type="file"
+                    accept=".json,.bin"
+                    multiple
+                    onChange={(e) => {
+                      setWeightFiles([]);
+                      setError('');
+                      const files = Array.from(e.target.files ?? []);
+                      if (!files.length) return;
+                      try {
+                        validateWeightFiles(files);
+                        setWeightFiles(files);
+                      } catch (problem) {
+                        setError(
+                          problem instanceof Error
+                            ? problem.message
+                            : 'Invalid weight files.'
+                        );
+                      }
+                    }}
+                  />
+                </label>
+                <p className={styles.caption}>
+                  Select manifest.json and every shard from your converted AF3
+                  bundle. Use weights obtained under{' '}
+                  <a
+                    href="https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Google DeepMind’s terms
+                  </a>
+                  . These files stay on your device.
+                </p>
+                <a
+                  href="/tools/amyloid-prediction/AF3-SETUP.txt"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Prepare Your AF3 Bundle ↗
+                </a>
+                {weightFiles.length > 0 && (
+                  <p role="status">
+                    {weightFiles.length} Weight Files Selected
+                  </p>
+                )}
+              </div>
+            )}
+            {hasTemplate && (
+              <div className={styles.sequence}>
+                <h3>AF3 Template</h3>
+                <label>
+                  Template Structure
+                  <input
+                    type="file"
+                    accept=".pdb,.cif,.mmcif"
+                    onChange={(e) => void readInput(e.target.files?.[0])}
+                  />
+                </label>
+                <label>
+                  Template Chain ID
+                  <input
+                    value={templateChain}
+                    maxLength={8}
+                    onChange={(e) => setTemplateChain(e.target.value)}
+                  />
+                </label>
+                <p className={styles.caption}>
+                  This chain is mapped independently to each copy of your
+                  sequence. It guides chain structure, without imposing the
+                  template’s assembly arrangement. Only AF3 With Templates uses
+                  this input, including when you run all five models.
+                </p>
+                {template && <p>{template.name}</p>}
               </div>
             )}
             <div className={styles.sequence}>
               {Number.isInteger(samples) && samples >= 1 && samples <= 25 && (
                 <p className={styles.caption} role="status">
                   {samples * engines.length} Structures · {samples} Per Model
-                  {engine === 'all' && ' · Three Models Run In Sequence'}
+                  {engine === 'all' && ' · Five Models Run In Sequence'}
                 </p>
               )}
               <button className={styles.primary} onClick={start}>
@@ -450,9 +571,10 @@ export default function AmyloidPrediction({
       )}
       <p className={styles.caption}>
         Hardware GPU required. Public model files download when you generate and
-        may be cached. This browser release supports up to 256 total residues
-        and 25 samples per model. Sequences are sent to ColabFold only when you
-        allow MSA search. Coordinates and inference stay on your device.
+        may be cached. AF3 weights are imported locally. This release supports
+        up to 256 total residues and 25 samples per model. Sequences are sent to
+        ColabFold only when you allow MSA search. Coordinates and inference stay
+        on your device.
       </p>
       <p className={styles.notice} data-tone="warning">
         Experimental predictions can be inaccurate. These models use browser
