@@ -92,13 +92,14 @@ export default function Posts({ posts, youtube }: Props) {
           }
         />
         <nav className={styles.formatLinks} aria-label="Explore Posts">
-          <a href="#essays" className={ui.textLink}>
-            Browse Essays <span aria-hidden="true">↘</span>
-          </a>
           <a href="#videos" className={ui.textLink}>
             YouTube Videos & Analytics <span aria-hidden="true">↘</span>
           </a>
+          <a href="#essays" className={ui.textLink}>
+            Browse Essays <span aria-hidden="true">↘</span>
+          </a>
         </nav>
+        <YouTubeSection initialFeed={youtube} />
         <section id="essays" className={ui.section} aria-label="Browse Essays">
           <div className={ui.toolbar}>
             <ChoiceGroup
@@ -195,7 +196,6 @@ export default function Posts({ posts, youtube }: Props) {
             </div>
           )}
         </section>
-        <YouTubeSection initialFeed={youtube} />
       </main>
     </>
   );
