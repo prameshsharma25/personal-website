@@ -1,0 +1,214 @@
+.dock {
+  position: relative;
+  align-self: start;
+  margin: 6rem 0 2rem;
+  min-width: 0;
+}
+.note {
+  position: relative;
+  padding: 2rem 1.4rem 2.4rem;
+  color: #263544;
+  background: linear-gradient(145deg, #fff0a9, #f5dc83);
+  border-radius: 2px 3px 20px 3px;
+  box-shadow:
+    3px 14px 28px #0005,
+    inset 0 1px #fff8;
+  transform: perspective(700px) rotate(2deg);
+  transform-origin: 50% 0;
+  transition:
+    transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 300ms ease,
+    box-shadow 300ms ease;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.note::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: calc(50% - 39px);
+  width: 78px;
+  height: 27px;
+  background: #c1dcdfb8;
+  border: 1px solid #ecffff45;
+  transform: rotate(-6deg);
+  box-shadow: 0 2px 3px #0001;
+}
+.note::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, #d0b665 50%, #091322 51%);
+  border-radius: 3px 0 0 0;
+}
+.note .eyebrow {
+  margin: 0 0 0.5rem;
+  color: #5e562f;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+}
+.note h2 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #203647;
+}
+.note .progress {
+  margin: 0.5rem 0 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #655b3533;
+  color: #5e562f;
+  font-size: 0.7rem;
+}
+.group + .group {
+  margin-top: 1.4rem;
+}
+.group h3 {
+  margin: 0 0 0.65rem;
+  color: #5e562f;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.group li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.check {
+  width: 17px;
+  height: 17px;
+  margin-top: 0.15rem;
+  border: 1.5px solid #655b3580;
+  border-radius: 3px;
+}
+.check svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.done {
+  color: #565b46;
+}
+.done .check {
+  color: #315b40;
+  background: #52794816;
+  border-color: #52794880;
+}
+.done s {
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: #526649a6;
+}
+@media (max-width: 1199px) {
+  .dock {
+    position: relative;
+    top: auto;
+    width: min(100%, 350px);
+    margin: 0.5rem 0 2.75rem auto;
+  }
+}
+@media (max-width: 480px) {
+  .note {
+    width: 100%;
+    transform: none;
+  }
+}
+
+.paper {
+  display: grid;
+  grid-template-rows: 1fr;
+  clip-path: inset(-30px -24px -30px -24px);
+  transition: grid-template-rows 400ms ease 150ms;
+}
+.sheet {
+  min-height: 0;
+}
+.tucked {
+  grid-template-rows: 0fr;
+}
+.tucked .note {
+  transform: perspective(700px) translateX(130%) translateY(-65px) rotate(28deg)
+    rotateY(-28deg) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+.dismiss {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #354839;
+  cursor: pointer;
+}
+.dismiss svg {
+  width: 20px;
+  height: 20px;
+}
+.dismiss:hover {
+  background: #655b351a;
+}
+.restore {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e4c86d;
+  border-radius: 8px 2px 2px 8px;
+  background: #f5dc83;
+  color: #203647;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 4px 16px #0004;
+}
+.restore[hidden] {
+  display: none;
+}
+.dismiss:focus-visible,
+.restore:focus-visible {
+  outline: 3px solid #216389;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .paper:not(.tucked):hover .note {
+    transform: perspective(700px) translateY(-5px) rotate(-1deg) rotateX(5deg);
+    box-shadow:
+      7px 22px 32px #0007,
+      inset 0 1px #fff8;
+  }
+  .restore:hover {
+    background: #fff0a9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper,
+  .note {
+    transition: none;
+  }
+  .paper:not(.tucked):hover .note {
+    transform: none;
+  }
+  .tucked .note {
+    transform: none;
+    visibility: hidden;
+  }
+}
