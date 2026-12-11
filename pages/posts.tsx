@@ -4,6 +4,7 @@ import type { GetStaticProps } from 'next';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
+import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
 import { youtubeService } from '../lib/youtube-server';
 import type { YouTubeFeed } from '../lib/youtube';
@@ -53,7 +54,7 @@ export default function Posts({ posts, youtube }: Props) {
           })),
         }}
       />
-      <main className={styles.collectionPage}>
+      <main className={`${styles.collectionPage} ${styles.withGoals}`}>
         <PageIntro
           eyebrow="Essays & Videos"
           title="Notes From"
@@ -91,6 +92,7 @@ export default function Posts({ posts, youtube }: Props) {
             </>
           }
         />
+        <GoalsNote />
         <nav className={styles.formatLinks} aria-label="Explore Posts">
           <a href="#videos" className={ui.textLink}>
             YouTube Videos & Analytics <span aria-hidden="true">↘</span>

@@ -57,6 +57,10 @@ const MENTION_HEIGHT = 22;
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
   const beam = useRef<SVGGElement>(null);
+  const illustration = useRef<HTMLDivElement>(null);
+  const documentFrame = useRef<HTMLDivElement>(null);
+  const documentSvg = useRef<SVGSVGElement>(null);
+  const [connections, setConnections] = useState<{ path: string; head: string }[]>([]);
   const elapsed = useRef(0);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -66,6 +70,41 @@ export default function PaperStructurePreview() {
   const [phase, setPhase] = useState(0);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced;
+
+  useEffect(() => {
+    const container = illustration.current;
+    const document = documentSvg.current;
+    const page = documentFrame.current;
+    if (!container || !document || !page) return;
+    const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-conformation]'));
+    const measure = () => {
+      // Layout coordinates stay stable during the page's perspective/reveal
+      // animations. Screen coordinates would bake that temporary transform
+      // into the arrows and leave their endpoints displaced afterward.
+      const width = document.clientWidth;
+      const height = document.clientHeight;
+      const scale = Math.min(width / 190, height / 310);
+      setConnections(conformations.map((conformation, index) => {
+        const target = cards[index];
+        const x1 = page.offsetLeft + (width - 190 * scale) / 2 + 175 * scale + 3;
+        const y1 = page.offsetTop + (height - 310 * scale) / 2 + conformation.y * scale;
+        const x2 = target.offsetLeft - 4;
+        const y2 = target.offsetTop + target.offsetHeight / 2;
+        const headBase = x2 - 8;
+        const middle = (x1 + headBase) / 2;
+        return {
+          // Join the shaft inside the filled head so its round cap cannot
+          // protrude beyond the tip or leave a seam at the triangle's base.
+          path: `M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${headBase + 1} ${y2}`,
+          head: `M${headBase} ${y2 - 4.5} L${x2} ${y2} L${headBase} ${y2 + 4.5} Z`,
+        };
+      }));
+    };
+    const observer = new ResizeObserver(measure);
+    [container, page, document, ...cards].forEach((element) => observer.observe(element));
+    measure();
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -163,106 +202,106 @@ export default function PaperStructurePreview() {
         </svg>
         <span>From The Paper Into 3D</span>
       </figcaption>
-      <div className={styles.illustration}>
-        <svg
-          className={styles.document}
-          viewBox="0 0 190 310"
-          fill="none"
-          role="img"
-          aria-label="Publication scanned from top to bottom, finding RfaH alpha, RfaH beta, and KaiB mentions in the text and showing one matching structure at a time"
-        >
-          <defs>
-            <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
-              <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
-            </linearGradient>
-            <clipPath id={`${id}-page`}>
-              <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
-            </clipPath>
-          </defs>
-          <path
-            d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
-            fill="#102b45"
-            stroke="#8bcfff"
-            strokeWidth="2"
-          />
-          <path
-            d="M138 8v37h37"
-            stroke="#8bcfff"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M30 43h73M30 56h53"
-            stroke="#c8e6ff"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M119 237h32M30 254h121M30 270h99M30 283h121"
-            stroke="#7198b8"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          {conformations.map((conformation, index) => (
-            <g
-              key={conformation.pdb}
-              className={styles.reference}
-              data-revealed={phase === index + 1}
-              style={{ '--state-color': conformation.color } as CSSProperties}
-            >
-              <rect
-                x={conformation.x}
-                y={conformation.y - MENTION_HEIGHT / 2}
-                width={conformation.width}
-                height={MENTION_HEIGHT}
-                rx="4"
-              />
-              <text
-                x={conformation.x + conformation.width / 2}
-                y={conformation.y + 4.5}
-                textAnchor="middle"
-                fontSize="13"
-                fontFamily="sans-serif"
+      <div ref={illustration} className={styles.illustration}>
+        <div ref={documentFrame} className={styles.documentFrame}>
+          <svg
+            ref={documentSvg}
+            className={styles.document}
+            viewBox="0 0 190 310"
+            fill="none"
+            role="img"
+            aria-label="Publication scanned from top to bottom, finding RfaH alpha, RfaH beta, and KaiB mentions in the text and showing one matching structure at a time"
+          >
+            <defs>
+              <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
+                <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
+              </linearGradient>
+              <clipPath id={`${id}-page`}>
+                <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
+              </clipPath>
+            </defs>
+            <path
+              d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
+              fill="#102b45"
+              stroke="#8bcfff"
+              strokeWidth="2"
+            />
+            <path
+              d="M138 8v37h37"
+              stroke="#8bcfff"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M30 43h73M30 56h53"
+              stroke="#c8e6ff"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M119 237h32M30 254h121M30 270h99M30 283h121"
+              stroke="#7198b8"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            {conformations.map((conformation, index) => (
+              <g
+                key={conformation.pdb}
+                className={styles.reference}
+                data-revealed={phase === index + 1}
+                style={{ '--state-color': conformation.color } as CSSProperties}
               >
-                {conformation.documentName}
-              </text>
+                <rect
+                  x={conformation.x}
+                  y={conformation.y - MENTION_HEIGHT / 2}
+                  width={conformation.width}
+                  height={MENTION_HEIGHT}
+                  rx="4"
+                />
+                <text
+                  x={conformation.x + conformation.width / 2}
+                  y={conformation.y + 4.5}
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontFamily="sans-serif"
+                >
+                  {conformation.documentName}
+                </text>
+              </g>
+            ))}
+            <g clipPath={`url(#${id}-page)`} className={styles.scan}>
+              <g ref={beam} data-scan-beam transform={`translate(0 ${SCAN_TOP})`}>
+                <rect
+                  x="11"
+                  y="-48"
+                  width="163"
+                  height="48"
+                  fill={`url(#${id}-scan)`}
+                />
+                <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
+                <circle cx="14" r="3" fill="#e8fbff" />
+                <circle cx="171" r="3" fill="#e8fbff" />
+              </g>
             </g>
-          ))}
-          <g clipPath={`url(#${id}-page)`} className={styles.scan}>
-            <g ref={beam} data-scan-beam transform={`translate(0 ${SCAN_TOP})`}>
-              <rect
-                x="11"
-                y="-48"
-                width="163"
-                height="48"
-                fill={`url(#${id}-scan)`}
-              />
-              <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
-              <circle cx="14" r="3" fill="#e8fbff" />
-              <circle cx="171" r="3" fill="#e8fbff" />
-            </g>
-          </g>
-        </svg>
+          </svg>
+        </div>
         <svg
           className={styles.connections}
-          viewBox="0 0 40 400"
-          preserveAspectRatio="none"
           fill="none"
           aria-hidden="true"
         >
           {conformations.map((conformation, index) => {
-            const target = ((index + 0.5) / conformations.length) * 400;
-            const source = 155 + index * 55;
-            const path = `M2 ${source}C18 ${source} 17 ${target} 34 ${target}`;
+            const connection = connections[index];
+            if (!connection) return null;
             return (
               <g
                 key={conformation.pdb}
                 data-revealed={phase === index + 1}
                 style={{ '--state-color': conformation.color } as CSSProperties}
               >
-                <path d={`${path}m-7-5 7 5-7 5`} />
-                <path className={styles.signal} d={path} />
+                <path d={connection.path} />
+                <path className={styles.arrowhead} d={connection.head} />
               </g>
             );
           })}

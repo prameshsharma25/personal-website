@@ -17,15 +17,20 @@
   flex-shrink: 0;
 }
 .illustration {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  column-gap: 36px;
   align-items: center;
   flex: 1;
-  gap: 0.15rem;
   min-width: 0;
   margin: 1.5rem -0.5rem;
 }
+.documentFrame {
+  min-width: 0;
+}
 .document {
+  display: block;
   width: 100%;
   max-height: 410px;
   overflow: visible;
@@ -50,29 +55,26 @@
   filter: drop-shadow(0 0 7px #63d7ff);
 }
 .connections {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   width: 100%;
   height: 100%;
-  align-self: stretch;
   overflow: visible;
 }
 .connections g {
   stroke: var(--state-color);
-  stroke-width: 1.2;
+  stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
 }
+.connections .arrowhead {
+  fill: var(--state-color);
+  stroke: none;
+}
 .connections g[data-revealed='true'] {
   opacity: 1;
-}
-.signal {
-  stroke: #e6f6ff;
-  stroke-dasharray: 3 35;
-  animation: transmit 1.8s linear infinite;
-  animation-play-state: paused;
-}
-.preview[data-scanning='true'] [data-revealed='true'] .signal {
-  animation-play-state: running;
 }
 .models {
   display: grid;
@@ -151,17 +153,13 @@
   outline: 2px solid #a1d8ff;
   outline-offset: 4px;
 }
-@keyframes transmit {
-  to {
-    stroke-dashoffset: -38;
-  }
-}
 @media (max-width: 600px) {
   .preview {
     padding: 1.25rem;
   }
   .illustration {
-    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    column-gap: 26px;
     margin: 1.25rem -0.5rem;
   }
   .conformation {
@@ -184,13 +182,10 @@
     height: 120px;
   }
   .illustration {
-    grid-template-columns: minmax(0, 1fr) 17px minmax(0, 1.3fr);
+    column-gap: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .signal {
-    animation: none;
-  }
   .reference rect,
   .reference text,
   .connections g,

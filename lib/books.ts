@@ -1,4 +1,5 @@
 import type { StaticImageData } from 'next/image';
+import whenBreathBecomesAirCover from '../public/books/when-breath-becomes-air.jpg';
 import cloudCuckooLandCover from '../public/books/cloud-cuckoo-land.jpg';
 import aCityOnMarsCover from '../public/books/a-city-on-mars.jpg';
 import hyperionCover from '../public/books/hyperion.jpg';
@@ -23,6 +24,15 @@ export interface Book {
 }
 
 export const books: Book[] = [
+  {
+    id: 'when-breath-becomes-air',
+    title: 'When Breath Becomes Air',
+    author: 'Paul Kalanithi',
+    cover: whenBreathBecomesAirCover,
+    status: 'reading',
+    description:
+      'A neurosurgeon reflects on medicine, mortality, and meaning as he becomes a patient facing terminal cancer.',
+  },
   {
     id: 'cloud-cuckoo-land',
     title: 'Cloud Cuckoo Land',
