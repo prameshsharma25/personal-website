@@ -4,6 +4,7 @@ import styles from '../styles/GoalsNote.module.css';
 const goals = [
   { label: 'Publish a first author paper', completed: true },
   { label: 'Bench press 170 lb', completed: true },
+  { label: 'Max out my Roth IRA', completed: true },
   { label: 'Get into graduate school', completed: false },
   { label: 'Reach 1,000 views on YouTube Shorts', completed: false },
   { label: 'Build my VOO investment to $200,000', completed: false },
@@ -62,7 +63,10 @@ export default function GoalsNote() {
             </button>
             <p className={styles.eyebrow}>A Note To Myself</p>
             <h2 id="yearly-goals-title">My 2026 Goals</h2>
-            <p className={styles.progress}>2 Of 5 Complete</p>
+            <p className={styles.progress}>
+              {goals.filter((goal) => goal.completed).length} Of {goals.length}{' '}
+              Complete
+            </p>
             {[
               { title: 'Done', completed: true },
               { title: 'Still Working On', completed: false },

@@ -3,8 +3,9 @@
   padding: clamp(1.1rem, 3vw, 2rem);
   border: 1px solid #355e80;
   border-radius: 20px;
-  background: linear-gradient(145deg, #0c2138, #081320);
-  color: #e2f0ff;
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
+  border-color: var(--content-card-border);
 }
 .header {
   display: flex;
@@ -14,7 +15,7 @@
   flex-wrap: wrap;
 }
 .kicker {
-  color: #86cdff;
+  color: #186295;
   font-size: 0.72rem;
   letter-spacing: 0.06em;
   margin: 0 0 0.7rem;
@@ -31,8 +32,8 @@
   border: 1px solid #426b8a;
   border-radius: 9px;
   padding: 0.65rem 1rem;
-  color: #d6edff;
-  background: #112a42;
+  color: #17334f;
+  background: var(--surface-raised);
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
@@ -43,7 +44,7 @@
 }
 .section button:hover:not(:disabled) {
   border-color: #9ddcff;
-  background: #1a3d5b;
+  background: #dbe9f5;
 }
 .section :is(button, select, .scroll):focus-visible {
   outline: 2px solid #a5dfff;
@@ -52,20 +53,20 @@
 .intro {
   font-size: 0.88rem;
   line-height: 1.8;
-  color: #b8cde2;
+  color: #425f7a;
   margin: 1.3rem 0;
 }
 .meta {
   display: flex;
   gap: 0.7rem 1.5rem;
   flex-wrap: wrap;
-  color: #9ccef1;
+  color: #186295;
   font-size: 0.74rem;
 }
 .note {
   font-size: 0.74rem;
   line-height: 1.8;
-  color: #a9c0d7;
+  color: #425f7a;
   margin: 0.7rem 0;
 }
 .notice {
@@ -74,7 +75,7 @@
   padding: 0.85rem 1rem;
   font-size: 0.8rem;
   line-height: 1.7;
-  color: #e4d5b9;
+  color: #7d6230;
 }
 .filters {
   display: flex;
@@ -87,7 +88,7 @@
   display: grid;
   gap: 0.5rem;
   font-size: 0.75rem;
-  color: #b3c9df;
+  color: #425f7a;
   min-width: 160px;
 }
 .filters select {
@@ -101,6 +102,7 @@
   border: 1px solid #2a4b69;
   border-radius: 12px;
   margin-top: 1rem;
+  border-color: var(--content-card-border);
 }
 .list {
   list-style: none;
@@ -113,22 +115,23 @@
   gap: 1rem;
   align-items: center;
   padding: 1rem 1.2rem;
-  background: #0b1c2e;
+  background: var(--content-card-bg);
   border-bottom: 1px solid #29465f;
+  border-color: var(--content-card-border);
 }
 .list li:last-child {
   border-bottom: 0;
 }
 .holding strong {
   display: block;
-  color: #d7eeff;
+  color: #17334f;
   font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .holding span {
   display: block;
   font-size: 0.75rem;
-  color: #a6c0d8;
+  color: #425f7a;
   line-height: 1.6;
   margin-top: 0.35rem;
   overflow-wrap: anywhere;
@@ -141,24 +144,24 @@
 }
 .badge {
   border: 1px solid #47799d;
-  color: #a2d8ff;
+  color: #186195;
   border-radius: 30px;
   padding: 0.25rem 0.65rem;
   font-size: 0.68rem;
 }
 .badge[data-kind='SELL'] {
   border-color: #7766ae;
-  color: #d4bfff;
+  color: #411895;
 }
 .badge[data-kind='DIVIDEND'],
 .badge[data-kind='SUBSTITUTE_DIVIDEND'] {
   border-color: #387f78;
-  color: #a3e8d8;
+  color: #1b6a58;
 }
 .activity time,
 .amount span {
   font-size: 0.72rem;
-  color: #aec4da;
+  color: #425f7a;
 }
 .amount {
   text-align: right;
@@ -179,9 +182,11 @@
   border: 1px dashed #355e80;
   border-radius: 12px;
   padding: 1.5rem;
-  color: #b3cde4;
+  color: var(--content-card-text);
   font-size: 0.85rem;
   line-height: 1.7;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
 }
 .actions {
   display: flex;

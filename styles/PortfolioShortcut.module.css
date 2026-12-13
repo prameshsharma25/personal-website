@@ -11,7 +11,7 @@
   height: 64px;
   border: 1px solid #6bb9f080;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 20%, #224c70, #0b2036 65%);
+  background: radial-gradient(circle at 30% 20%, var(--navy-raised), var(--navy-inset) 65%);
   color: #d8efff;
   box-shadow:
     0 5px 20px #0008,
@@ -32,7 +32,7 @@
   inset: 22% 5% 20%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(ellipse, #071727dd 35%, #07172700 75%);
+  background: radial-gradient(ellipse, var(--navy-inset) 35%, transparent 75%);
   pointer-events: none;
 }
 .jitter .coinToss {
@@ -144,13 +144,13 @@
   right: calc(100% + 0.7rem);
   white-space: nowrap;
   padding: 0.55rem 0.8rem;
-  background: #0d2237;
-  border: 1px solid #436f94;
+  background: var(--surface-inset);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   font:
     500 0.75rem var(--font-body),
     sans-serif;
-  color: #d1eaff;
+  color: var(--text);
   opacity: 0;
   transform: translateX(4px);
   pointer-events: none;

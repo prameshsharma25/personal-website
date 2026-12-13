@@ -20,12 +20,11 @@
     500 clamp(2rem, 4vw, 3rem)/1.12 var(--font-display),
     sans-serif;
   letter-spacing: -0.045em;
-  color: #eaf3fe;
+  color: #17334f;
   margin: 0.7rem 0 1rem;
 }
-.heading p,
-.contextGrid p {
-  color: #bbcde2;
+.heading p {
+  color: #425f7a;
   line-height: 1.8;
 }
 .videoLayout {
@@ -34,14 +33,21 @@
   align-items: start;
   gap: 1.5rem;
 }
-.feature {
+.feature,
+.videoSidebar {
   min-width: 0;
 }
+.videoSidebar {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
 .player {
+  width: 100%;
   aspect-ratio: 16/9;
-  min-height: 200px;
+  min-height: 160px;
   position: relative;
-  background: #050e19;
+  background: var(--surface-inset);
   border: 1px solid #4a8dcf3d;
   border-radius: 16px;
   overflow: hidden;
@@ -55,7 +61,7 @@
   inset: 0;
 }
 .play {
-  background: #071322;
+  background: var(--surface-inset);
   color: #ebf4fe;
   cursor: pointer;
   display: grid;
@@ -107,37 +113,58 @@
   font:
     500 1.2rem/1.45 var(--font-display),
     sans-serif;
-  color: #eaf3fe;
+  color: #17334f;
 }
 .videoTitle time {
   font-size: 0.7rem;
-  color: #b4c7de;
+  color: #425f7a;
 }
 .snapshot,
 .reportPanel {
   padding: 1.7rem;
   border: 1px solid #4a8dcf3d;
   border-radius: 16px;
-  background: linear-gradient(140deg, #0d2038, #081424);
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
   min-width: 0;
+  border-color: var(--content-card-border);
 }
-.snapshot > span {
-  display: block;
-  color: #c2d3e8;
-  margin: 0.3rem 0 1.1rem;
+.snapshot {
+  padding: 1.25rem;
+}
+.snapshotCount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.snapshotCount p {
+  margin: 0 0 0.35rem;
+  color: var(--content-card-accent);
+}
+.snapshotCount span {
+  color: var(--content-card-muted);
   font-size: 0.8rem;
+}
+.snapshot .selectLabel {
+  margin: 1rem 0 0;
+  gap: 0.45rem;
+}
+.snapshot > p:last-child {
+  margin-bottom: 0;
 }
 .viewCount {
   display: block;
   font:
-    500 clamp(2.4rem, 4vw, 4.5rem)/1.15 var(--font-display),
+    500 clamp(2rem, 2.8vw, 3rem)/1.15 var(--font-display),
     sans-serif;
-  color: #83ebcd;
-  margin: 0.9rem 0 0.3rem;
+  color: #137256;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .caption {
-  color: #afc2d9;
+  color: #425f7a;
   font-size: 0.72rem;
   line-height: 1.8;
   margin: 0.7rem 0;
@@ -146,14 +173,14 @@
   display: grid;
   gap: 0.65rem;
   font-size: 0.75rem;
-  color: #d7e6f8;
+  color: #1a5194;
   margin: 1.3rem 0 0.7rem;
 }
 .selectLabel :is(select, input) {
   width: 100%;
   min-width: 0;
-  background: #071322;
-  color: #e4effc;
+  background: var(--surface-inset);
+  color: #17334f;
   border: 1px solid #4e92d555;
   border-radius: 8px;
   padding: 0.8rem;
@@ -161,22 +188,23 @@
   min-height: 44px;
 }
 .analyticsHeader {
-  margin-top: 3rem;
+  margin-top: 2rem;
 }
 .analyticsHeader h3 {
   font:
     500 1.65rem/1.3 var(--font-display),
     sans-serif;
-  color: #eaf3fe;
+  color: #17334f;
   margin: 0.5rem 0;
 }
 .availability {
   padding: 1.4rem 1.6rem;
   border: 1px solid #4e91d440;
   border-radius: 12px;
-  background: #0a192c;
-  color: #c1d2e7;
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
   line-height: 1.8;
+  border-color: var(--content-card-border);
 }
 .metrics {
   display: grid;
@@ -188,18 +216,20 @@
   padding: 1.4rem;
   border: 1px solid #4e91d440;
   border-radius: 12px;
-  background: #0a192c;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .metrics dt {
   font-size: 0.75rem;
-  color: #b4c7de;
+  color: var(--content-card-muted);
 }
 .metrics dd {
   margin-top: 0.8rem;
   font:
     500 2rem/1.1 var(--font-display),
     sans-serif;
-  color: #e4effc;
+  color: var(--content-card-text);
 }
 .metrics small,
 .searchTerms small {
@@ -210,15 +240,14 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 1rem;
 }
-.reportPanel h4,
-.contextGrid h4 {
+.reportPanel h4 {
   font-size: 1rem;
-  color: #e2eefc;
+  color: #17334f;
   margin-bottom: 1rem;
 }
 .reportPanel p {
   line-height: 1.8;
-  color: #b4c7de;
+  color: var(--content-card-muted);
 }
 .chart {
   width: 100%;
@@ -228,28 +257,28 @@
   cursor: crosshair;
 }
 .viewBar {
-  fill: #4fd2b4;
+  fill: #137256;
   opacity: 0.85;
   transition:
     fill 140ms,
     opacity 140ms;
 }
 .activeBar {
-  fill: #8ff7d7;
-  filter: drop-shadow(0 0 5px #54e6ba55);
+  fill: #099675;
+  filter: drop-shadow(0 0 4px #13725633);
 }
 .cumulativeLine {
   fill: none;
-  stroke: #c6adff;
+  stroke: #6641a2;
   stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .dataDot {
-  fill: #c6adff;
+  fill: #6641a2;
 }
 .crosshair {
-  stroke: #ffda91;
+  stroke: #8a5b0a;
   stroke-dasharray: 3 4;
   opacity: 0.65;
   pointer-events: none;
@@ -261,12 +290,12 @@
   pointer-events: none;
 }
 .chart text {
-  fill: #5297da;
+  fill: var(--content-card-muted);
   font-size: 11px;
 }
 .interactiveChart {
   min-width: 0;
-  --data-color: #83ebcd;
+  --data-color: #137256;
 }
 .chartToolbar,
 .chartActions {
@@ -288,8 +317,8 @@
   min-height: 44px;
   border: 1px solid #569de14d;
   border-radius: 9px;
-  background: #102843;
-  color: #e3effc;
+  background: var(--surface-raised);
+  color: #17334f;
   padding: 0.6rem 0.85rem;
   font: inherit;
   font-size: 0.73rem;
@@ -300,7 +329,7 @@
 }
 .chartButton:hover {
   border-color: #6cb6f3;
-  background: #153353;
+  background: #dae8f6;
 }
 .chartButton:focus-visible,
 .chartSlider input:focus-visible {
@@ -308,7 +337,7 @@
   outline-offset: 4px;
 }
 .chartButton span {
-  color: #cdddf0;
+  color: #17334f;
 }
 .chartReadout {
   display: flex;
@@ -317,8 +346,8 @@
   gap: 0.8rem;
   min-height: 98px;
   padding: 1rem;
-  background: linear-gradient(115deg, #132d4b, #0e233c);
-  border: 1px solid #579ee144;
+  background: var(--content-card-bg);
+  border: 1px solid var(--content-card-border);
   border-radius: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -329,12 +358,12 @@
 .readoutValue span {
   display: block;
   font-size: 0.65rem;
-  color: #c8d8ec;
+  color: #17334f;
   line-height: 1.6;
 }
 .chartReadout time {
   display: block;
-  color: #e9f2fe;
+  color: #17334f;
   font-size: 0.78rem;
   margin-top: 0.35rem;
 }
@@ -355,7 +384,7 @@
 .chartSlider {
   display: grid;
   font-size: 0.7rem;
-  color: #d7e6f8;
+  color: var(--content-card-muted);
 }
 .chartSlider > span {
   display: flex;
@@ -380,7 +409,7 @@
 .dataTable summary {
   cursor: pointer;
   font-size: 0.8rem;
-  color: #dae8f9;
+  color: var(--content-card-accent);
   padding: 0.5rem 0;
 }
 .dataTable table {
@@ -392,7 +421,7 @@
 .dataTable caption {
   text-align: left;
   margin-bottom: 0.8rem;
-  color: #b3c5dc;
+  color: var(--content-card-muted);
 }
 .dataTable :is(th, td) {
   padding: 0.65rem;
@@ -415,30 +444,15 @@
 }
 .searchTerms span {
   overflow-wrap: anywhere;
-  color: #d7e6f8;
+  color: var(--content-card-muted);
 }
 .searchTerms strong {
   white-space: nowrap;
-  color: #83ebcd;
-}
-.contextGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  padding: 2rem 0 0;
-  margin-top: 1.5rem;
-  border-top: 1px solid #4e91d430;
-}
-.contextGrid p {
-  font-size: 0.8rem;
-  margin-bottom: 1rem;
-}
-.contextGrid a {
-  margin-top: 1rem;
+  color: #137256;
 }
 .chapters {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
+  min-width: 0;
+  padding-top: 1rem;
   border-top: 1px solid #4e91d430;
 }
 .companionHeading {
@@ -450,22 +464,22 @@
 }
 .companionHeading h4 {
   font-size: 1rem;
-  color: #e3effc;
+  color: #17334f;
 }
 .companionHeading h3 {
   font:
     500 1.5rem/1.3 var(--font-display),
     sans-serif;
-  color: #eaf3fe;
+  color: #17334f;
 }
 .companionHeading > span {
   font-size: 0.7rem;
-  color: #becfe4;
+  color: #425f7a;
   font-variant-numeric: tabular-nums;
 }
 .chapterList {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 0.65rem;
   list-style: none;
   padding: 0;
@@ -474,18 +488,20 @@
 .chapterList li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
-  background: #0c1f36;
+  background: var(--content-card-bg);
   border: 1px solid #4e91d440;
   border-radius: 10px;
   min-width: 0;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .chapterJump,
 .chapterShare {
   min-width: 0;
-  min-height: 52px;
+  min-height: 44px;
   border: 0;
   background: transparent;
-  color: #dceafa;
+  color: #17334f;
   font: inherit;
   font-size: 0.73rem;
   cursor: pointer;
@@ -497,13 +513,13 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.75rem;
+  padding: 0.65rem;
   border-radius: 9px 0 0 9px;
   text-align: left;
   line-height: 1.5;
 }
 .chapterTime {
-  color: #c3d4e9;
+  color: #425f7a;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -520,11 +536,11 @@
 }
 .chapterJump:hover,
 .chapterShare:hover {
-  background: #153252;
+  background: #dae7f6;
 }
 .chapterJump[aria-pressed='true'] {
-  color: #eaf3fe;
-  background: linear-gradient(120deg, #1b3f64, #163455);
+  color: #17334f;
+  background: linear-gradient(120deg, #dbe8f5, #dbe7f6);
   box-shadow: inset 3px 0 #74bef7;
 }
 .chapterJump:focus-visible,
@@ -538,7 +554,9 @@
   margin-top: 0.85rem;
   border: 1px solid #4e91d440;
   border-radius: 10px;
-  background: #0a1a2e;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .researchCompanion {
   margin-top: 2.5rem;
@@ -558,13 +576,14 @@
   border-radius: 14px;
   border: 1px solid #4a8dcf4a;
   background:
-    radial-gradient(ellipse at top left, #153252, transparent 75%), #0a192c;
-  color: #e5f0fc;
+    var(--content-card-bg);
+  color: var(--content-card-text);
   text-decoration: none;
   transition:
     transform 200ms,
     border-color 200ms,
     box-shadow 200ms;
+  border-color: var(--content-card-border);
 }
 .researchCard:hover {
   transform: translateY(-4px);
@@ -573,7 +592,7 @@
 }
 .resourceCategory {
   font-size: 0.65rem;
-  color: #cbdcef;
+  color: #17334f;
   letter-spacing: 0.035em;
 }
 .researchCard h4 {
@@ -584,7 +603,7 @@
 .researchCard p {
   font-size: 0.78rem;
   line-height: 1.8;
-  color: #c0d2e6;
+  color: #425f7a;
 }
 .resourceAction {
   display: flex;
@@ -593,24 +612,29 @@
   gap: 0.75rem;
   margin-top: auto;
   padding-top: 0.5rem;
-  color: #e3effc;
+  color: #17334f;
   font-size: 0.75rem;
 }
 .resourceAction > span {
   font-size: 1.3rem;
 }
-@media (max-width: 760px) {
-  .videoLayout,
-  .reportGrid,
-  .contextGrid,
-  .researchCards {
+@media (max-width: 1200px) {
+  .videoLayout {
     grid-template-columns: 1fr;
   }
-  .snapshot {
-    padding: 1.4rem;
+  .videoSidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .viewCount {
-    font-size: 3rem;
+  .chapters {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .videoSidebar,
+  .reportGrid,
+  .researchCards {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 540px) {
@@ -639,14 +663,41 @@
   }
 }
 .interactiveChart[data-mode='cumulative'] {
-  --data-color: #c6adff;
+  --data-color: #3e1895;
 }
 .metrics > div:nth-child(1) dd {
-  color: #83ebcd;
+  color: #137256;
 }
 .metrics > div:nth-child(2) dd {
-  color: #c6adff;
+  color: #6641a2;
 }
 .metrics > div:nth-child(3) dd {
-  color: #ffda91;
+  color: #8a5b0a;
 }
+
+.analyticsActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.analyticsToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  min-height: 44px;
+  border: 1px solid #6894b6;
+  border-radius: 10px;
+  background: var(--surface-panel);
+  color: #17334f;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.analyticsToggle:hover { background: #dde9f3; border-color: #9bd5ff; }
+.availability .analyticsToggle { margin-top: 1rem; }
+
+.snapshot > p, .snapshot .selectLabel, .reportPanel .caption { color: var(--content-card-muted); }
+.reportPanel h4 { color: var(--content-card-text); }

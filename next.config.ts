@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 const nextConfig: NextConfig = {
   async headers() {
@@ -11,6 +12,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' },
+      { protocol: 'https', hostname: 'substackcdn.com', pathname: '/image/fetch/**' },
+      { protocol: 'https', hostname: 'substack-post-media.s3.amazonaws.com', pathname: '/public/images/**' },
+      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/photo-**' },
       {
         protocol: 'https',
         hostname: 'covers.openlibrary.org',
@@ -23,4 +27,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Keep a production build from overwriting a running preview's webpack modules.
+export default (phase: string): NextConfig => ({
+  ...nextConfig,
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+});

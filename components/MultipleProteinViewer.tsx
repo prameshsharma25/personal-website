@@ -127,7 +127,7 @@ export default function MultipleProteinViewer({
       .then((library) => {
         if (disposed) return;
         scene = library.createViewer(element, {
-          backgroundColor: '#06101e',
+          backgroundAlpha: 0,
           antialias: true,
           hoverDuration: 0,
         }) as Viewer;

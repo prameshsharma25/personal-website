@@ -8,9 +8,9 @@
   padding: 1.1rem;
   border: 1px solid #91daca;
   border-radius: 16px;
-  background: #0b1d2c;
-  color: #e3edfc;
-  box-shadow: 0 16px 50px #0009;
+  background: var(--surface-panel);
+  color: #17334f;
+  box-shadow: 0 16px 50px #214f7b1a;
   font-size: 0.85rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -22,13 +22,13 @@
   gap: 0.6rem;
 }
 .heading strong {
-  color: #a6eedc;
+  color: #156f59;
   font-size: 1.1rem;
 }
 .heading span,
 .label {
   font-size: 0.72rem;
-  color: #b7cadf;
+  color: #425f7a;
 }
 .title {
   margin: 0.55rem 0 0.9rem;
@@ -62,5 +62,5 @@
 .hint {
   margin-top: 0.65rem;
   font-size: 0.72rem;
-  color: #b7cadf;
+  color: #425f7a;
 }

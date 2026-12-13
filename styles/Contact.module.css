@@ -22,7 +22,7 @@
 .conversation > p:last-of-type {
   font-size: 0.9rem;
   line-height: 1.9;
-  color: #b6c8df;
+  color: #425f7a;
 }
 .signalLines {
   display: flex;
@@ -56,14 +56,16 @@
   border-radius: 18px;
   border: 1px solid #59a1e54a;
   background:
-    radial-gradient(ellipse at top right, #6fbdf40d, transparent 65%), #081425;
-  box-shadow: 0 24px 70px #00000044;
+    var(--content-card-bg);
+  box-shadow: 0 24px 70px #214f7b1a;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .formHeader {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  color: #bfd1e6;
+  color: #425f7a;
   font-size: 0.65rem;
   margin-bottom: 1.6rem;
   letter-spacing: 0.06em;
@@ -79,7 +81,7 @@
   margin-bottom: 0.7rem;
 }
 .formIntro {
-  color: #b7c9e0;
+  color: #425f7a;
   font-size: 0.84rem;
   line-height: 1.8;
   margin-bottom: 1.8rem;
@@ -90,7 +92,7 @@
 }
 .fields label {
   display: block;
-  color: #cadbee;
+  color: #17334f;
   font-size: 0.78rem;
   margin-bottom: 0.55rem;
 }
@@ -110,8 +112,8 @@
   padding: 0.9rem;
   border: 1px solid #4282c44a;
   border-radius: 9px;
-  background: #050c17;
-  color: #eaf3fe;
+  background: var(--surface-inset);
+  color: #17334f;
   margin-top: 0;
   font: inherit;
   font-size: 1rem;
@@ -126,14 +128,14 @@
 }
 .fields input::placeholder,
 .fields textarea::placeholder {
-  color: #93a8c4;
+  color: #425f7a;
   font-size: 0.8rem;
 }
 .fields input:focus,
 .fields textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  background: #081526;
+  background: var(--surface-inset);
   border-color: #72bcf6;
   box-shadow: 0 0 24px #74bef712;
 }
@@ -146,19 +148,19 @@
   margin-top: 1rem;
   border: 1px solid #5aa3e64a;
   border-radius: 8px;
-  color: #d8e7f8;
+  color: #17334f;
   font-size: 0.85rem;
 }
 .status[data-state='error'] {
   border-color: #da969955;
-  color: #ffb7b4;
+  color: #951d18;
 }
 .availability {
   margin-bottom: 1.5rem;
   padding: 1rem;
   border: 1px solid #59a1e54a;
   border-radius: 8px;
-  color: #cadbee;
+  color: #17334f;
   font-size: 0.85rem;
   line-height: 1.7;
 }
@@ -166,12 +168,12 @@
   display: grid;
   gap: 0.4rem;
   margin-top: 1.4rem;
-  color: #b7c9e0;
+  color: #425f7a;
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
 .directEmail a {
-  color: #ddebfa;
+  color: #17334f;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   width: fit-content;

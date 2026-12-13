@@ -13,7 +13,7 @@
   line-height: 1.7;
 }
 .eyebrow {
-  color: #92e0cc;
+  color: #1d6754;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
 }
@@ -21,10 +21,12 @@
   padding: 1rem;
   border: 1px solid #4a6978;
   border-radius: 12px;
-  background: #0b1e2b;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .evidence strong {
-  color: #b9e7db;
+  color: #226352;
   font-size: 0.85rem;
 }
 .evidence blockquote {
@@ -62,9 +64,12 @@
   padding: 1rem;
   border: 1px solid #487181;
   border-radius: 12px;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .pair strong {
-  color: #9cdef5;
+  color: #187595;
 }
 .counts {
   display: grid;
@@ -74,14 +79,16 @@
 .counts div {
   display: grid;
   gap: 0.5rem;
-  background: #0a202c;
+  background: var(--content-card-bg);
   padding: 1rem;
   border: 1px solid #345868;
   border-radius: 12px;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .counts strong {
   font-size: 1.7rem;
-  color: #9be5cf;
+  color: #1b6952;
 }
 .counts span {
   font-size: 0.75rem;
@@ -115,20 +122,20 @@
   cursor: default;
 }
 .contactStatus {
-  color: #9be5cf;
+  color: #1b6952;
 }
 .contactStatus[data-status='Only In Protein 1'] {
-  color: #91d3ff;
+  color: #186395;
 }
 .contactStatus[data-status='Only In Protein 2'] {
-  color: #ffbd83;
+  color: #955318;
 }
 .contactStatus[data-status='Not Comparable'] {
-  color: #e9d49b;
+  color: #6d5618;
 }
 .contact small {
   font-size: 0.75rem;
-  color: #d5cba9;
+  color: #5e5126;
 }
 .warning {
   padding: 0.9rem;
@@ -143,7 +150,7 @@
 }
 .fine {
   font-size: 0.75rem !important;
-  color: #b1c3d5;
+  color: #425f7a;
 }
 .loaded {
   overflow-wrap: anywhere;
@@ -155,6 +162,9 @@
   border-radius: 12px;
   font-size: 0.85rem;
   overflow-wrap: anywhere;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .setup .fields {
   margin-top: 1.25rem;
@@ -165,7 +175,7 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
 .evidence summary {
-  color: #b9e7db;
+  color: #226352;
   font-size: 0.85rem;
 }
 @media (max-width: 600px) {

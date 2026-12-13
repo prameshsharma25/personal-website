@@ -21,24 +21,24 @@
 }
 .eyebrow {
   display: block;
-  color: #a9c9e3;
+  color: var(--content-card-muted);
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   margin-bottom: 0.5rem;
 }
 .header strong {
-  color: #e3efff;
+  color: var(--content-card-text);
   font-size: 1.4rem;
   font-weight: 500;
   letter-spacing: -0.03em;
 }
 .header strong span {
-  color: #6d99ba;
+  color: var(--content-card-muted);
   margin: 0 0.3rem;
 }
 .header a {
   font-size: 0.7rem;
-  color: #a2d9ff;
+  color: var(--content-card-text);
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
@@ -76,8 +76,8 @@
   min-width: 0;
   min-height: 48px;
   padding: 0.7rem 0.35rem;
-  color: #c3d5e8;
-  background: #091a2c;
+  color: var(--on-navy-muted);
+  background: var(--surface-panel);
   border: 1px solid #38617f;
   border-radius: 0.65rem;
   cursor: pointer;
@@ -106,7 +106,7 @@
 .callouts button[data-active='true'] {
   border-color: var(--tone);
   color: var(--tone);
-  background: #112c43;
+  background: var(--surface-raised);
   box-shadow: 0 4px 18px #0005;
   transform: translateY(-3px);
 }
@@ -116,7 +116,7 @@
   padding: 1rem 1.125rem;
   border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
   border-radius: 0.85rem;
-  background: linear-gradient(120deg, #102a40f2, #081727f2);
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
   min-height: 235px;
 }
 .detailContent {
@@ -133,7 +133,7 @@
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.7;
-  color: #c2d4e6;
+  color: var(--on-navy-muted);
 }
 .detail ul {
   display: flex;
@@ -146,15 +146,15 @@
 .detail li {
   font-size: 0.58rem;
   line-height: 1.4;
-  color: #d5e3ef;
+  color: var(--on-navy-muted);
   border: 1px solid #43617c;
-  background: #07162477;
+  background: var(--navy-inset);
   border-radius: 2rem;
   padding: 0.3rem 0.55rem;
 }
 .detail .legend {
   font-size: 0.6rem;
-  color: #b3c9dd;
+  color: var(--on-navy-muted);
 }
 .legend span {
   display: inline-block;
@@ -174,16 +174,19 @@
 }
 .footer p {
   margin: 0;
-  color: #acc4da;
+  color: var(--content-card-muted);
   font-size: 0.6rem;
 }
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
   outline-offset: 4px;
 }
+.preview .header a:focus-visible {
+  outline-color: var(--content-card-border);
+}
 .fallback {
   display: none;
-  color: #b2c9db;
+  color: var(--content-card-muted);
   font-size: 0.6rem;
   line-height: 1.6;
   margin: 0.75rem 0 0;

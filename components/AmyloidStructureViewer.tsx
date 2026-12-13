@@ -44,7 +44,7 @@ export default function AmyloidStructureViewer({
       .then((library) => {
         if (disposed) return;
         scene = library.createViewer(element, {
-          backgroundColor: '#071323',
+          backgroundAlpha: 0,
           antialias: true,
           cartoonQuality: 8,
         });

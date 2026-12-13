@@ -7,7 +7,7 @@
   margin-bottom: 2rem;
 }
 .backLink {
-  color: #d4e3f5;
+  color: #17334f;
   font-size: 0.85rem;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -26,29 +26,29 @@
     sans-serif;
   letter-spacing: -0.045em;
   margin: 1rem 0 1.4rem;
-  color: #e7f1fd;
+  color: #17334f;
   animation: titleArrival 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .description {
   font-size: 1.05rem;
-  color: #b8cae0;
+  color: #425f7a;
   line-height: 1.85;
 }
 .subtitle,
 .date {
-  color: #a8bbd4;
+  color: #425f7a;
   font-size: 0.8rem;
   margin: 1rem 0;
 }
 .content {
   font-size: 1.03rem;
   line-height: 1.95;
-  color: #ccdcef;
+  color: #17334f;
   overflow-wrap: anywhere;
 }
 .content :is(h1, h2, h3, h4) {
   font-weight: 500;
-  color: #e9f2fe;
+  color: #17334f;
   line-height: 1.4;
   letter-spacing: -0.02em;
   margin: 2rem 0 1rem;
@@ -92,15 +92,15 @@
   padding: 1.2rem 1.5rem;
   border-left: 2px solid #60aaed;
   border-radius: 0 10px 10px 0;
-  background: #09182a;
-  color: #ccdcef;
+  background: var(--surface-panel);
+  color: #17334f;
   margin: 2rem 0;
   font-style: italic;
 }
 .content code,
 .code {
-  background: #0b1c31;
-  color: #dceafa;
+  background: var(--surface-panel);
+  color: #17334f;
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
   font-family: monospace;
@@ -108,7 +108,7 @@
 }
 .content pre,
 .pre {
-  background: #071322;
+  background: var(--surface-inset);
   padding: 1rem;
   border-radius: 10px;
   border: 1px solid #4181c33b;
@@ -125,10 +125,10 @@
 .content a,
 .a,
 .guideLink {
-  color: #d9e8f9;
+  color: #17334f;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: #63adef59;
+  text-decoration-color: #185a9559;
   transition: text-decoration-color 0.2s;
 }
 .content a:hover,
@@ -140,8 +140,10 @@
   padding: 1.8rem;
   border: 1px solid #4e91d442;
   border-radius: 14px;
-  background: linear-gradient(140deg, #0b1d32, #071221);
+  background: var(--content-card-bg);
   margin-top: 3rem;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .sidebarTitle {
   font:

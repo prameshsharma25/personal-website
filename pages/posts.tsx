@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import type { GetStaticProps } from 'next';
 import Seo from '../components/Seo';
@@ -12,13 +13,29 @@ import { getAllPosts, type PostMetadata } from '../lib/posts';
 import { labelCase } from '../lib/labels';
 import ui from '../styles/Interface.module.css';
 import styles from '../styles/Posts.module.css';
-import resource from '../styles/Resources.module.css';
 
 interface Props {
-  posts: Omit<PostMetadata, 'content'>[];
+  posts: (Omit<PostMetadata, 'content'> & { cover: string | null })[];
   youtube: YouTubeFeed;
 }
 const FEATURED_POST = 'how-i-found-an-nih-postbac-lab';
+
+function StoryImage({ src, sizes }: { src: string; sizes: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div className={styles.storyImage}>
+      <Image
+        src={src}
+        alt=""
+        width={960}
+        height={600}
+        sizes={sizes}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
 
 export default function Posts({ posts, youtube }: Props) {
   const [category, setCategory] = useState('All posts');
@@ -79,16 +96,6 @@ export default function Posts({ posts, youtube }: Props) {
               >
                 How I Found My NIH Lab <span aria-hidden="true">↗</span>
               </Link>
-              <div className={ui.statRow}>
-                <div>
-                  <strong>{posts.length}</strong>
-                  <span>Essays</span>
-                </div>
-                <div>
-                  <strong>{categories.length - 1}</strong>
-                  <span>Topics To Explore</span>
-                </div>
-              </div>
             </>
           }
         />
@@ -102,8 +109,15 @@ export default function Posts({ posts, youtube }: Props) {
           </a>
         </nav>
         <YouTubeSection initialFeed={youtube} />
-        <section id="essays" className={ui.section} aria-label="Browse Essays">
-          <div className={ui.toolbar}>
+        <section
+          id="essays"
+          className={styles.newspaper}
+          aria-label="Browse Essays"
+        >
+          <header className={styles.masthead}>
+            <h2>Substack Essays</h2>
+          </header>
+          <div className={`${ui.toolbar} ${styles.newsToolbar}`}>
             <ChoiceGroup
               label="Filter Posts By Topic"
               value={category}
@@ -127,66 +141,81 @@ export default function Posts({ posts, youtube }: Props) {
               />
             </label>
           </div>
-          <p className={ui.results} role="status">
+          <p className={styles.newsResults} role="status">
             {visible.length} {visible.length === 1 ? 'Essay' : 'Essays'}
             {category !== 'All posts' && ` · ${labelCase(category)}`}
           </p>
           {visible.length ? (
-            <div className={`${ui.grid} ${ui.listEntrance}`} key={category}>
+            <div
+              className={styles.newsGrid}
+              data-layout={
+                visible.length === 1
+                  ? 'single'
+                  : visible.length === 2
+                    ? 'pair'
+                    : 'front-page'
+              }
+            >
               {visible.map((post, index) => (
                 <article
-                  data-tilt
-                  data-reveal
-                  data-reveal-delay={(index % 2) * 70}
-                  data-category={post.category.trim().toLowerCase()}
-                  data-featured={post.slug === FEATURED_POST}
                   key={post.slug}
-                  className={`${ui.panel} ${styles.collectionCard}`}
+                  className={styles.story}
+                  data-position={
+                    index === 0 ? 'lead' : index < 3 ? 'support' : 'archive'
+                  }
                 >
-                  <div className={styles.cardMeta}>
-                    <span className={styles.categoryLabel}>
-                      {labelCase(post.category)}
-                    </span>
-                    {post.slug === FEATURED_POST ? (
-                      <span className={styles.featuredLabel}>Featured</span>
-                    ) : (
-                      <span className={styles.cardArrow} aria-hidden="true">
-                        ↗
-                      </span>
+                  <Link
+                    href={`/posts/${post.slug}`}
+                    className={styles.storyLink}
+                  >
+                    {post.cover && (
+                      <StoryImage
+                        key={post.cover}
+                        src={post.cover}
+                        sizes={
+                          visible.length <= 2
+                            ? '(max-width: 600px) 90vw, 50vw'
+                            : index === 0
+                              ? '(max-width: 900px) 90vw, 740px'
+                              : index < 3
+                                ? '(max-width: 600px) 90vw, (max-width: 900px) 45vw, 180px'
+                                : '(max-width: 600px) 90vw, (max-width: 900px) 45vw, 400px'
+                        }
+                      />
                     )}
-                  </div>
-                  <h2>
-                    <Link href={`/posts/${post.slug}`}>{post.title}</Link>
-                  </h2>
-                  <p>{post.description}</p>
-                  <div className={styles.collectionFooter}>
-                    {post.date && (
-                      <time dateTime={post.date}>
-                        {new Date(post.date).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                          timeZone: 'UTC',
-                        })}
-                      </time>
-                    )}
-                    <Link
-                      href={`/posts/${post.slug}`}
-                      className={ui.textLink}
-                      aria-label={`Read ${post.title}`}
-                    >
-                      Read Essay <span aria-hidden="true">→</span>
-                    </Link>
-                  </div>
+                    <div className={styles.storyCopy}>
+                      <div className={styles.storyKicker}>
+                        <span>{labelCase(post.category)}</span>
+                        {post.slug === FEATURED_POST && <span>Featured</span>}
+                      </div>
+                      <h3>{post.title}</h3>
+                      <p>{post.description}</p>
+                      <div className={styles.storyFooter}>
+                        {post.date && (
+                          <time dateTime={post.date}>
+                            {new Date(post.date).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                              timeZone: 'UTC',
+                            })}
+                          </time>
+                        )}
+                        <span className={styles.readStory}>
+                          Read Essay <span aria-hidden="true">→</span>
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
                 </article>
               ))}
             </div>
           ) : (
-            <div className={ui.empty}>
+            <div className={styles.newsEmpty}>
               <h2>No Matching Essays</h2>
               <p>Try another word or explore all the topics.</p>
               <button
-                className={resource.secondaryButton}
+                className={styles.resetFilters}
                 type="button"
                 onClick={() => {
                   setCategory('All posts');
@@ -206,8 +235,8 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
   props: {
     youtube: await youtubeService.feed(),
     posts: getAllPosts().map(({ content, ...post }) => {
-      void content;
-      return post;
+      const image = content?.match(/^!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/m);
+      return { ...post, cover: image?.[1] ?? null };
     }),
   },
   revalidate: 60,

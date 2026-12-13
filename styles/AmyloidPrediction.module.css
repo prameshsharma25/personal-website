@@ -4,8 +4,8 @@
   border: 1px solid #665e96;
   border-top: 3px solid #b9a4ff;
   border-radius: 24px;
-  background: linear-gradient(140deg, #1c1937, #091827 75%);
-  color: #e8efff;
+  background: linear-gradient(140deg, #f3f3f9, var(--surface-panel) 75%);
+  color: #17334f;
 }
 .heading {
   display: flex;
@@ -24,7 +24,7 @@
 }
 .tag {
   font-size: 0.8rem;
-  color: #d3c4ff;
+  color: #381895;
   letter-spacing: 0.07em;
 }
 .gpu {
@@ -79,8 +79,8 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  background: #071421;
-  color: #e8efff;
+  background: var(--surface-inset);
+  color: #17334f;
   border: 1px solid #57708d;
   border-radius: 12px;
   padding: 0.9rem 1rem;
@@ -98,15 +98,15 @@
   font: inherit;
   min-height: 44px;
   padding: 0.7rem 1rem;
-  background: #142941;
+  background: #dce7f4;
   border: 1px solid #7d94b0;
   border-radius: 12px;
-  color: #e8efff;
+  color: #17334f;
   cursor: pointer;
   white-space: normal;
 }
 .panel button:hover:not(:disabled) {
-  background: #233c5c;
+  background: #dee7f2;
   border-color: #c9b6ff;
 }
 .panel button:disabled {
@@ -123,20 +123,20 @@
   outline-offset: 3px;
 }
 .caption {
-  color: #b5c4da;
+  color: #425f7a;
   font-size: 0.9rem;
   line-height: 1.7;
   margin: 0.85rem 0;
   overflow-wrap: anywhere;
 }
 .caption a {
-  color: #cdbaff;
+  color: #3b1895;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .summary {
   margin: 1.5rem 0;
-  color: #d3c4ff;
+  color: #381895;
 }
 .progressHeader {
   display: flex;
@@ -150,12 +150,12 @@
   margin: 1rem 0;
   border: 0;
   border-radius: 8px;
-  background: #26304c;
+  background: #e0e4f0;
   accent-color: #b9a4ff;
   overflow: hidden;
 }
 .panel progress::-webkit-progress-bar {
-  background: #26304c;
+  background: #e0e4f0;
 }
 .panel progress::-webkit-progress-value {
   background: linear-gradient(90deg, #9e89ef, #9fd8ff);
@@ -182,7 +182,7 @@
 .results th {
   position: sticky;
   top: 0;
-  background: #18233b;
+  background: #dee4f2;
 }
 .results :is(th, td) {
   padding: 0.75rem 1rem;
@@ -194,29 +194,29 @@
   padding: 1rem 1.2rem;
   line-height: 1.7;
   border-radius: 12px;
-  background: #202b3b;
+  background: #e0e7f0;
   margin: 1rem 0;
 }
 .notice {
-  background: #102b42;
+  background: var(--surface-raised);
   border-left: 3px solid #8bd5ff;
-  color: #d7edff;
+  color: #17334f;
 }
 .notice[data-tone='warning'] {
-  background: #332a18;
+  background: #f9f7f3;
   border-color: #ffd17a;
-  color: #ffe5b5;
+  color: #956918;
 }
 .notice[data-tone='success'] {
-  background: #102e27;
+  background: #f2faf8;
   border-color: #78e0b2;
-  color: #c5f3df;
+  color: #176e48;
 }
 .error {
-  background: #3b2027;
+  background: #f0e0e4;
   border: 1px solid #ff9a9f;
   border-left-width: 3px;
-  color: #ffdade;
+  color: #17334f;
 }
 @keyframes pulse {
   50% {
@@ -251,10 +251,10 @@
 }
 .connection summary {
   cursor: pointer;
-  color: #d3c4ff;
+  color: #381895;
 }
 .connection a {
-  color: #a9dfff;
+  color: #186795;
 }
 .connection .actions {
   align-items: flex-end;
@@ -275,8 +275,8 @@
   min-width: 0;
   font: inherit;
   border: 1px solid #57708d;
-  background: #071421;
-  color: #e8efff;
+  background: var(--surface-inset);
+  color: #17334f;
   border-radius: 12px;
 }
 .savedRun {
@@ -301,13 +301,13 @@
   padding: 1rem 1.5rem;
   border-radius: 14px;
   border: 1px solid #57708d;
-  background: #142941;
-  color: #e8efff;
+  background: #dce7f4;
+  color: #17334f;
   font: inherit;
   cursor: pointer;
 }
 .backendChoices button[aria-pressed='true'] {
-  background: #342c53;
+  background: #e3e0f0;
   border-color: #c3afff;
 }
 .backendChoices button:disabled {
@@ -337,7 +337,7 @@
   flex-shrink: 0;
 }
 .choice {
-  --choice-accent: #82ceff;
+  --choice-accent: #186495;
   position: relative;
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
@@ -345,18 +345,19 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   text-align: left;
   font: inherit;
-  color: #e8efff;
+  color: var(--content-card-text);
   border: 1px solid #355a78;
   border-radius: 22px;
-  background: linear-gradient(140deg, #0e2538, #081521);
+  background: var(--content-card-bg);
   cursor: pointer;
   transition:
     border-color 180ms ease,
     background-color 180ms ease;
+  border-color: var(--content-card-border);
 }
 .choice[data-kind='generate'] {
-  --choice-accent: #c3afff;
-  background: linear-gradient(140deg, #25203f, #101929);
+  --choice-accent: #371895;
+  background: linear-gradient(140deg, #e3e0f0, #f2f5fa);
 }
 .choice[aria-pressed='true'] {
   border-color: var(--choice-accent);
@@ -391,7 +392,7 @@
   line-height: 1.3;
 }
 .choiceDescription {
-  color: #c0d1e7;
+  color: #425f7a;
 }
 .choiceMeta {
   color: var(--choice-accent);
@@ -403,14 +404,14 @@
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  color: #bdcee2;
+  color: #425f7a;
   margin: 1.25rem 0 2rem;
   font-size: 0.9rem;
 }
 .choiceStatus button {
   padding: 0.7rem 1rem;
-  background: #11283b;
-  color: #e8efff;
+  background: var(--surface-raised);
+  color: #17334f;
   border: 1px solid #668da8;
   border-radius: 12px;
   font: inherit;
@@ -439,7 +440,7 @@
 }
 .form summary {
   cursor: pointer;
-  color: #d3c4ff;
+  color: #381895;
 }
 .sequence > label + label {
   margin-top: 1.25rem;
@@ -462,7 +463,7 @@
   border: 1px solid #665e96;
   border-radius: 16px;
   padding: clamp(1rem, 2vw, 1.5rem);
-  background: #131f32;
+  background: #f2f5fa;
 }
 .msa h3 {
   margin: 0 0 1.1rem;
@@ -477,7 +478,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #d3c4ff;
+  color: #381895;
   line-height: 1.6;
 }
 .spinner {

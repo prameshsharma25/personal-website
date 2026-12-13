@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #b9dfff;
+  color: var(--content-card-text);
   font-size: 0.75rem;
   letter-spacing: 0.045em;
 }
@@ -63,14 +63,14 @@
   overflow: visible;
 }
 .connections g {
-  stroke: var(--state-color);
+  stroke: color-mix(in srgb, var(--state-color) 45%, #17334f);
   stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
 }
 .connections .arrowhead {
-  fill: var(--state-color);
+  fill: color-mix(in srgb, var(--state-color) 45%, #17334f);
   stroke: none;
 }
 .connections g[data-revealed='true'] {
@@ -91,7 +91,7 @@
   height: clamp(130px, 12vw, 145px);
   border-radius: 0.8rem;
   border: 1px solid #476e8f35;
-  background: radial-gradient(ellipse, #629cce0c, transparent 70%);
+  background: var(--navy-inset);
   transition:
     border-color 500ms,
     box-shadow 500ms;
