@@ -29,7 +29,7 @@ export default function Home() {
           <p>Here’s what helped me get started, including the emails I actually sent.</p>
         </div>
         <div className={styles.guideGrid}>{STARTING_GUIDES.map((guide, i) =>
-          <Link data-tilt data-reveal data-reveal-delay={i * 70} href={guide.href} key={guide.href} className={styles.guideCard}>
+          <Link data-tilt data-reveal data-reveal-delay={i * 70} href={guide.href} key={guide.href} data-theme={guide.theme} className={styles.guideCard}>
             <span className={styles.number}>0{i + 1}</span>
             <h3>{guide.label}</h3><p>{guide.description}</p>
             <span className={styles.arrow} aria-hidden="true">↗</span>

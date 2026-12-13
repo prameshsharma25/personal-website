@@ -170,9 +170,9 @@ export default function Resources() {
                 data-reveal-delay={(index % 2) * 70}
                 href={guide.href}
                 key={guide.href}
-                className={ui.panel}
+                className={`${ui.panel} ${styles.guideCard}`}
               >
-                <div className={ui.meta}>
+                <div className={`${ui.meta} ${styles.guideMeta}`}>
                   <span>{guide.topic}</span>
                   <span aria-hidden="true">↗</span>
                 </div>

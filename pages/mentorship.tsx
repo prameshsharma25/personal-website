@@ -355,15 +355,15 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
                   data-tilt
                   href={`/mentorship/${guide.slug}`}
                   key={guide.slug}
-                  className={styles.guideCard}
+                  className={`${styles.guideCard} ${resource.guideCard}`}
                 >
-                  <div className={styles.guideMeta}>
+                  <div className={`${styles.guideMeta} ${resource.guideMeta}`}>
                     <span>Free Guide</span>
                     <span aria-hidden="true">↗</span>
                   </div>
                   <h3>{guide.title}</h3>
                   <p>{guide.description}</p>
-                  <span className={styles.readGuide}>
+                  <span className={`${styles.readGuide} ${resource.guideAction}`}>
                     Read The Guide <span aria-hidden="true">→</span>
                   </span>
                 </Link>

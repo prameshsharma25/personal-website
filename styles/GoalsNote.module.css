@@ -41,7 +41,7 @@
   right: 0;
   width: 22px;
   height: 22px;
-  background: linear-gradient(135deg, #d0b665 50%, #091322 51%);
+  background: linear-gradient(135deg, #d0b665 50%, var(--surface-inset) 51%);
   border-radius: 3px 0 0 0;
 }
 .note .eyebrow {

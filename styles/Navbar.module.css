@@ -54,8 +54,8 @@
   padding: 0.65rem 0.8rem;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #9fb3cd;
-  background: linear-gradient(135deg, rgba(133, 207, 255, 0.08), rgba(133, 207, 255, 0)) no-repeat;
+  color: #425f7a;
+  background: linear-gradient(135deg, #85cfff14, #85cfff00) no-repeat;
   background-size: 0% 100%;
   text-decoration: none;
   white-space: nowrap;
@@ -134,7 +134,9 @@
 }
 
 .logoLink { font-family: var(--font-display),sans-serif; font-weight: 600; letter-spacing: -.03em; font-size: 1.1rem; }
-.active { border-color: #67b1f144; color: #e5f0fd; background: linear-gradient(130deg,#6fbdf419,#50a3e307); box-shadow: inset 0 0 16px #76c0f809; }
+.active { border-color: #67b1f144; color: #17334f; background: linear-gradient(130deg,#6fbdf419,#50a3e307); box-shadow: inset 0 0 16px #76c0f809; }
 .navLink::after { background: linear-gradient(90deg,transparent,var(--accent),transparent); }
 
 .dnaMark { width: 28px; height: 56px; flex: none; filter: drop-shadow(0 0 6px #85cfff12); }
+
+.dnaMark { filter: brightness(.55) sepia(.4) saturate(1.7) hue-rotate(165deg); }

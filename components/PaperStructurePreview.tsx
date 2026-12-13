@@ -223,7 +223,7 @@ export default function PaperStructurePreview() {
             </defs>
             <path
               d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
-              fill="#102b45"
+              fill="var(--navy-inset)"
               stroke="#8bcfff"
               strokeWidth="2"
             />

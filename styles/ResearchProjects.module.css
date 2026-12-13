@@ -1,6 +1,9 @@
 .section {
-  padding: 3rem 0;
-  border-bottom: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--content-card-border);
+  border-radius: 16px;
+  background: var(--content-card-bg);
   scroll-margin-top: 2rem;
 }
 .intro {
@@ -24,12 +27,12 @@
   font-weight: 500;
 }
 .intro p:not(.eyebrow) {
-  color: #b3c6dd;
+  color: var(--text-dim);
   font-size: 1rem;
   line-height: 1.85;
 }
 .intro .lead {
-  color: #e5f0fd !important;
+  color: var(--text) !important;
   font-size: 1.4rem !important;
   line-height: 1.5 !important;
   margin-bottom: 0.8rem;
@@ -47,7 +50,7 @@
   min-width: 0;
   border: 1px solid #4281c345;
   border-radius: 18px;
-  background: linear-gradient(135deg, #0a1b2f, #06101d 75%);
+  background: linear-gradient(135deg, var(--navy), var(--navy-inset) 75%);
   box-shadow: 0 18px 55px #00000033;
   scroll-margin-top: 2rem;
   transition:
@@ -95,7 +98,7 @@
   border: 1px solid #59a0e42b;
   border-radius: 4px;
   font-size: 0.6rem;
-  color: #b3c6dd;
+  color: var(--text-dim);
 }
 .copy h3 {
   font-size: clamp(1.55rem, 2.5vw, 1.95rem);
@@ -103,16 +106,16 @@
   line-height: 1.2;
   letter-spacing: -0.04em;
   text-wrap: balance;
-  color: #e9f2fe;
+  color: var(--on-navy);
 }
 .question {
-  color: #dceafa;
+  color: var(--on-navy);
   font-size: 0.97rem;
   line-height: 1.6;
   margin: 1.15rem 0 0.8rem;
 }
 .description {
-  color: #b4c7de;
+  color: var(--on-navy-muted);
   font-size: 0.86rem;
   line-height: 1.85;
 }
@@ -127,7 +130,7 @@
   border: 1px solid #549add2d;
   padding: 0.25rem 0.5rem;
   border-radius: 5px;
-  color: #c9daed;
+  color: var(--on-navy-muted);
 }
 .sourceLink {
   display: inline-flex;
@@ -157,7 +160,7 @@
   background:
     radial-gradient(ellipse at 50% 50%, var(--project-glow), transparent 75%),
     linear-gradient(#4d9edd06 1px, transparent 1px),
-    linear-gradient(90deg, #4d9edd06 1px, transparent 1px), #050e19;
+    linear-gradient(90deg, #4d9edd06 1px, transparent 1px), var(--surface-inset);
   background-size:
     auto,
     24px 24px,
@@ -172,7 +175,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  color: #b3c5dc;
+  color: var(--on-navy-muted);
   font-size: 0.62rem;
 }
 .visualHeader > span:first-child {
@@ -313,7 +316,7 @@
   justify-content: center;
   gap: 0.5rem;
   background: #4d9edc0a;
-  color: #dbe9fa;
+  color: var(--on-navy-muted);
   border: 1px solid #59a1e538;
   border-radius: 6px;
   font-size: 0.68rem;
@@ -357,7 +360,7 @@
   background: transparent;
   border: 0;
   box-shadow: inset 0 2px transparent;
-  color: #a0b4ce;
+  color: var(--on-navy-muted);
   cursor: pointer;
   transition:
     color 0.25s,
@@ -365,7 +368,7 @@
     box-shadow 0.25s;
 }
 .steps button:hover {
-  color: #eaf3fe;
+  color: var(--on-navy);
   background: #56a9e70a;
 }
 .steps button[aria-pressed='true'] {
@@ -411,7 +414,7 @@
   color: #8fa4c0;
 }
 .stepDetail p {
-  color: #becfe4;
+  color: var(--on-navy-muted);
   font-size: 0.85rem;
   line-height: 1.8;
 }
@@ -435,14 +438,14 @@
 }
 .staticSteps {
   padding: 0 2rem 2rem 3rem;
-  color: #becfe4;
+  color: var(--on-navy-muted);
   font-size: 0.85rem;
 }
 .staticSteps li {
   margin-top: 0.75rem;
 }
 .figureNote {
-  color: #9eb2cc;
+  color: var(--on-navy-muted);
   font-size: 0.72rem;
   line-height: 1.8;
   max-width: 760px;
@@ -450,7 +453,7 @@
   text-align: center;
 }
 .figureNote a {
-  color: #c9daed;
+  color: var(--on-navy-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -582,9 +585,6 @@
   }
 }
 @media (max-width: 760px) {
-  .section {
-    padding: 2.2rem 0;
-  }
   .intro {
     grid-template-columns: 1fr;
     gap: 1.3rem;
@@ -675,3 +675,23 @@
     transition: none;
   }
 }
+
+.card {
+  --bg: var(--navy);
+  --bg-secondary: var(--navy-raised);
+  --surface-inset: var(--navy-inset);
+  --surface-panel: var(--navy);
+  --surface-raised: var(--navy-raised);
+  --text: var(--on-navy);
+  --text-dim: var(--on-navy-muted);
+  --border: var(--navy-border);
+  --accent: var(--on-navy-accent);
+  --electric: #a4e5ed;
+  color: var(--text);
+  color-scheme: dark;
+}
+.intro p:not(.eyebrow) { color: var(--text-dim); }
+.intro .lead { color: var(--text) !important; }
+
+.figureNote { color: var(--text-dim); }
+.figureNote a { color: var(--accent); }

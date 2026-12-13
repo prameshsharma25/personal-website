@@ -121,10 +121,6 @@ test('Posts shows public videos, future uploads, and measured analytics without 
   );
   await section.getByRole('button', { name: '90 Days', exact: true }).click();
   await request;
-  await section.getByLabel('Search Topic').fill('protein folding');
-  await expect(
-    section.getByRole('link', { name: 'Explore On Google Trends' })
-  ).toHaveAttribute('href', /gprop=youtube&q=protein%20folding/);
   expect(errors).toEqual([]);
 });
 test('missing counts and failed reports are not displayed as zero or synthetic trends', async ({
@@ -341,9 +337,8 @@ test('touch selects and pins days while the mobile chart and controls stay withi
   }
 });
 
-test('approved chapters jump and replay, related links resolve, and new videos start with a clean player', async ({
+test('approved chapters jump and replay, and new videos start with a clean player', async ({
   page,
-  request,
 }) => {
   await mock(page);
   await page.route('https://www.youtube-nocookie.com/**', (route) =>
@@ -386,16 +381,7 @@ test('approved chapters jump and replay, related links resolve, and new videos s
   const resources = page.getByRole('region', {
     name: 'Related Research And Resources',
   });
-  const links = resources.getByRole('link');
-  await expect(links).toHaveCount(3);
-  for (const href of await links.evaluateAll((nodes) =>
-    nodes.map((node) => node.getAttribute('href')!)
-  )) {
-    const response = await request.get(href.split('#')[0]);
-    expect(response.status()).toBe(200);
-    if (href.includes('#projects'))
-      expect(await response.text()).toContain('id="projects"');
-  }
+  await expect(resources).toHaveCount(0);
   await page.getByLabel('Recent Videos').selectOption(second);
   await expect(player).toHaveCount(0);
   await expect(chapters).toHaveCount(0);
@@ -462,7 +448,7 @@ for (const blocked of [false, true]) {
   });
 }
 
-test('chapter controls and related cards work on touch screens with reduced motion', async ({
+test('chapter controls work on touch screens with reduced motion', async ({
   browser,
 }, info) => {
   const context = await browser.newContext({
@@ -502,10 +488,69 @@ test('chapter controls and related cards work on touch screens with reduced moti
     await page
       .getByRole('region', { name: 'Video Chapters' })
       .screenshot({ path: info.outputPath('chapters-mobile.png') });
-    await page
-      .getByRole('region', { name: 'Related Research And Resources' })
-      .screenshot({ path: info.outputPath('research-cards-mobile.png') });
+    await expect(
+      page.getByRole('region', { name: 'Related Research And Resources' })
+    ).toHaveCount(0);
   } finally {
     await context.close();
   }
+});
+
+test('analytics can be hidden without hiding videos, and reopening uses the selected video', async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto('/posts#videos');
+  await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
+  const toggle = page.getByRole('button', {
+    name: 'Hide Analytics',
+    exact: true,
+  });
+  await toggle.click();
+  const show = page.getByRole('button', {
+    name: 'Show Analytics',
+    exact: true,
+  });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#youtube-analytics')).toBeHidden();
+  await expect(page.getByLabel('Video Analytics Results')).toHaveCount(0);
+  await expect(page.getByLabel('Recent Videos')).toBeVisible();
+  await page.getByLabel('Recent Videos').selectOption(second);
+  const nextRequest = page.waitForRequest((request) =>
+    request.url().includes(`video=${second}&days=28`)
+  );
+  await show.click();
+  await nextRequest;
+  await expect(
+    page.getByRole('button', { name: 'Hide Analytics', exact: true })
+  ).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#youtube-analytics')).toContainText(
+    'once channel analytics are connected'
+  );
+  await expect(page.getByLabel('Video Analytics Results')).toHaveCount(0);
+  await page.getByLabel('Recent Videos').selectOption(first);
+  await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
+});
+
+test('analytics retry recovers from a failed request without reloading the page', async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route('**/api/youtube*', (route) => {
+    if (!new URL(route.request().url()).searchParams.has('video'))
+      return route.fulfill({ json: feed });
+    requests++;
+    return requests === 1
+      ? route.fulfill({ status: 503, json: { error: 'Unavailable' } })
+      : route.fulfill({ json: report });
+  });
+  await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Retry Analytics', exact: true })
+    .click();
+  await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Retry Analytics', exact: true })
+  ).toHaveCount(0);
+  expect(requests).toBe(2);
 });

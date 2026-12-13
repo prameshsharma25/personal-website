@@ -4,13 +4,14 @@
   border: 1px solid #478bb8;
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 90% 0%, #173b6355, transparent 55%), #081627;
+    var(--content-card-bg);
   box-shadow:
-    0 12px 45px #0003,
+    0 12px 45px #214f7b1a,
     inset 0 1px #a2d6ff22;
   scroll-margin-top: 2rem;
   animation: appear 240ms ease-out;
-  color: #e5f1ff;
+  color: var(--content-card-text);
+  border-color: var(--content-card-border);
 }
 .header,
 .chartHead {
@@ -24,7 +25,7 @@
 }
 .eyebrow {
   margin: 0 0 0.6rem;
-  color: #87ceff;
+  color: #186295;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
 }
@@ -37,14 +38,14 @@
   display: block;
   font-size: 0.9rem;
   font-weight: 400;
-  color: #b1c8e1;
+  color: #425f7a;
   margin-top: 0.5rem;
 }
 .panel button {
   cursor: pointer;
   font: inherit;
-  color: #dcf0ff;
-  background: #112942;
+  color: #17334f;
+  background: var(--surface-raised);
   border: 1px solid #335b7b;
   border-radius: 8px;
   min-height: 44px;
@@ -52,7 +53,7 @@
 }
 .panel button:hover {
   border-color: #91d4ff;
-  background: #1c3c59;
+  background: #dce9f4;
 }
 .panel :is(button, input, summary, h3):focus-visible {
   outline: 2px solid #9cddff;
@@ -68,19 +69,23 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  background: #294663;
+  background: var(--content-card-bg);
   border: 1px solid #294663;
   border-radius: 12px;
   overflow: hidden;
   margin: 1.8rem 0 1rem;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .metrics > div {
-  background: #0b1c30;
+  background: var(--content-card-bg);
   padding: 1.15rem;
   min-width: 0;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .metrics dt {
-  color: #abc3db;
+  color: #425f7a;
   font-size: 0.78rem;
   margin-bottom: 0.65rem;
 }
@@ -98,13 +103,13 @@
   margin-top: 0.35rem;
 }
 .metrics [data-direction='gain'] {
-  color: #8be6c9;
+  color: #186d52;
 }
 .metrics [data-direction='loss'] {
-  color: #ffacaa;
+  color: #951b18;
 }
 .note {
-  color: #a8c0d9;
+  color: #425f7a;
   font-size: 0.78rem;
   line-height: 1.8;
   margin: 0.9rem 0;
@@ -143,7 +148,7 @@
 .readout time,
 .readout small {
   display: block;
-  color: #a8c0d9;
+  color: #425f7a;
   font-size: 0.74rem;
   line-height: 1.8;
 }
@@ -152,7 +157,7 @@
   font-weight: 500;
   font-size: 1.6rem;
   font-variant-numeric: tabular-nums;
-  color: #d0ebff;
+  color: #186095;
 }
 .change {
   text-align: right;
@@ -165,7 +170,7 @@
   touch-action: pan-y;
 }
 .chart text {
-  fill: #adc6de;
+  fill: #425f7a;
   font:
     12px var(--font-body),
     sans-serif;
@@ -197,7 +202,7 @@
   display: flex;
   gap: 1rem;
   align-items: center;
-  color: #b2cbe2;
+  color: #425f7a;
   font-size: 0.78rem;
   margin-top: 0.8rem;
 }
@@ -212,8 +217,10 @@
   border: 1px dashed #395e7b;
   border-radius: 12px;
   margin: 1.5rem 0;
-  color: #bed4e9;
+  color: var(--content-card-text);
   font-size: 0.88rem;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
 }
 .empty p {
   line-height: 1.8;
@@ -226,7 +233,7 @@
   border-top: 1px solid #294663;
   padding-top: 0.8rem;
   font-size: 0.8rem;
-  color: #bcd5ed;
+  color: #425f7a;
 }
 .tableDetails summary {
   cursor: pointer;

@@ -60,26 +60,26 @@
 .researchSignals span {
   padding: 0.4rem 0.55rem;
   font-size: 0.65rem;
-  color: #deebfa;
-  border: 1px solid #69b3f239;
+  color: var(--content-card-text);
+  border: 1px solid var(--content-card-border);
   border-radius: 5px;
-  background: #66b6ef0b;
+  background: var(--content-card-bg);
 }
 .researchSignals i {
   font-style: normal;
-  color: #bccde3;
+  color: var(--content-card-accent);
 }
 .sectionNav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.7rem;
-  border: 1px solid #5398dc34;
+  border: 1px solid var(--content-card-border);
   border-radius: 12px;
   font-size: 0.78rem;
-  background: #091628d9;
+  background: var(--content-card-bg);
   backdrop-filter: blur(14px);
-  color: #bccde3;
+  color: var(--content-card-muted);
 }
 .sectionNav a {
   display: inline-flex;
@@ -103,12 +103,12 @@
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
   gap: 3rem;
-  padding: 3rem 0;
-  border-bottom: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--content-card-border);
+  border-radius: 16px;
+  background: var(--content-card-bg);
   scroll-margin-top: 2rem;
-}
-.section:last-child {
-  border-bottom: 0;
 }
 .sectionLabel h2 {
   font:
@@ -122,11 +122,11 @@
   line-height: 1.85;
 }
 .sectionBody p {
-  color: #b3c6dd;
+  color: #425f7a;
   margin-bottom: 1rem;
 }
 .sectionBody .lead {
-  color: #e5f0fd;
+  color: #17334f;
   font-size: 1.4rem;
   line-height: 1.5;
   letter-spacing: -0.02em;
@@ -147,9 +147,9 @@
   border: 1px solid #5398dc34;
   border-radius: 6px;
   padding: 0.4rem 0.7rem;
-  background: #091729;
+  background: var(--surface-panel);
   font-size: 0.75rem;
-  color: #cadbee;
+  color: #17334f;
 }
 .publicationList {
   list-style: none;
@@ -159,14 +159,16 @@
   margin-bottom: 1rem;
   border: 1px solid #4484c63a;
   border-radius: 12px;
-  background: linear-gradient(140deg, #09182a, #06101d);
+  background: var(--content-card-bg);
   transition:
     border-color 0.3s,
     box-shadow 0.3s;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .publicationList li:hover {
-  border-color: #60aaee60;
-  box-shadow: 0 12px 30px #00000033;
+  border-color: var(--path-blue-deep);
+  box-shadow: 0 12px 30px #214f7b1a;
 }
 .publicationList a:hover {
   color: var(--accent);
@@ -178,7 +180,7 @@
 }
 .sectionBody .publicationSource {
   font-size: 0.72rem;
-  color: #cfdff1;
+  color: #17334f;
   margin-bottom: 0.65rem;
 }
 .sectionBody .authors {
@@ -188,15 +190,17 @@
 }
 .authors strong {
   font-weight: 500;
-  color: #eaf3fe;
+  color: #17334f;
 }
 .education {
   border: 1px solid #59a0e439;
   border-left: 2px solid var(--accent);
   border-radius: 0 10px 10px 0;
   padding: 1.3rem;
-  background: #091729;
+  background: var(--content-card-bg);
   margin-bottom: 1.8rem;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .education p {
   font-size: 0.9rem;
@@ -212,7 +216,6 @@
   .section {
     grid-template-columns: 1fr;
     gap: 1.3rem;
-    padding: 2.2rem 0;
   }
   .sectionLabel {
     display: flex;

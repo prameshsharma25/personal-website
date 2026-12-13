@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { MDXRemote, type MDXRemoteSerializeResult } from 'next-mdx-remote';
 import Seo from '../../components/Seo';
+import PostImage from '../../components/PostImage';
 import ReadingProgress from '../../components/ReadingProgress';
 import ArticleContents from '../../components/ArticleContents';
 import LabTrackerInvitation from '../../components/LabTrackerInvitation';
@@ -30,7 +31,7 @@ export default function PostPage({ post, source, headings, readingMinutes }: Pro
         </header>
         {post.slug === 'how-i-found-an-nih-postbac-lab' && <LabTrackerInvitation source={`post_${post.slug}`} />}
         <ReadingProgress /><ArticleContents headings={headings} />
-        <div className={styles.postContent}><MDXRemote {...source} /></div>
+        <div className={styles.postContent}><MDXRemote {...source} components={{ img: PostImage }} /></div>
         {!post.draft && <WebsitePostViews key={post.slug} slug={post.slug} />}
         {post.relatedLinks.length > 0 && <nav className={styles.relatedTopics} aria-label="Related Reading"><h2 className={styles.postTitle}>Continue Exploring</h2><ul>{post.relatedLinks.map(link=><li key={link.href}><Link href={link.href}>{labelCase(link.label)}</Link></li>)}</ul></nav>}
       </article>

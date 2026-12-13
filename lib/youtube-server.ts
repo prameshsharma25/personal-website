@@ -217,7 +217,13 @@ export function createYouTubeService(
       }
     })();
     reports.set(key, { until: now() + 15 * 60 * 1000, value });
-    return value;
+    const report = await value;
+    // Coalesce in-flight requests, but do not cache a temporary failure for
+    // the full successful-report lifetime. Retrying still bounds upstream work.
+    if (report.status !== 'available' && reports.get(key)?.value === value) {
+      reports.set(key, { until: now() + 60000, value });
+    }
+    return report;
   }
   return { feed, analytics };
 }

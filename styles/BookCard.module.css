@@ -4,11 +4,13 @@
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid #4a8dcf3d;
-  background: linear-gradient(145deg, #0b1d32, #06101d);
+  background: var(--content-card-bg);
   transition:
     transform 0.3s,
     box-shadow 0.3s,
     border-color 0.3s;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .cover {
   position: relative;
@@ -23,7 +25,7 @@
   object-fit: contain;
   display: block;
   border-radius: 5px 8px 8px 5px;
-  box-shadow: 5px 12px 25px #00000099;
+  box-shadow: 5px 12px 25px #214f7b1a;
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .cover::after {
@@ -31,13 +33,13 @@
   position: absolute;
   inset: 1.15rem auto 1.15rem 1.15rem;
   width: 7px;
-  background: linear-gradient(90deg, #00000066, #85cfff15, transparent);
+  background: linear-gradient(90deg, #f3f6f966, #85cfff15, transparent);
   pointer-events: none;
 }
 .fallback {
   aspect-ratio: 2 / 3;
   padding: 1rem;
-  background: linear-gradient(140deg, #193c5f, #0e233c);
+  background: linear-gradient(140deg, #dbe8f5, var(--surface-raised));
   border: 1px solid #5ea8ec50;
   display: flex;
   flex-direction: column;
@@ -46,7 +48,7 @@
 }
 .fallback span {
   font-size: 0.7rem;
-  color: #d1e1f3;
+  color: #17334f;
 }
 .fallback strong {
   font:
@@ -63,7 +65,7 @@
   border-radius: 6px;
   font-size: 0.6rem;
   font-weight: 650;
-  box-shadow: 0 4px 15px #00000055;
+  box-shadow: 0 4px 15px #214f7b1a;
 }
 .body {
   padding: 0.3rem 1.15rem 1.2rem;
@@ -75,12 +77,12 @@
   margin-bottom: 0.5rem;
 }
 .author {
-  color: #b2c4db;
+  color: #425f7a;
   font-size: 0.75rem;
   line-height: 1.7;
 }
 .rating {
-  color: #d6e6f7;
+  color: #17334f;
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   margin: 0.7rem 0;
@@ -96,7 +98,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   cursor: pointer;
-  color: #d4e3f5;
+  color: #17334f;
   font-size: 0.7rem;
   list-style: none;
   min-height: 30px;
@@ -114,7 +116,7 @@
   margin-top: 0.8rem;
   font-size: 0.78rem;
   line-height: 1.9;
-  color: #bdcee4;
+  color: #425f7a;
   animation: detailArrival 0.35s ease-out;
 }
 @keyframes detailArrival {

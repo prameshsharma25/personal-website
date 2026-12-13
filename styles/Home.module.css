@@ -8,12 +8,13 @@
 .sectionHeader h2 { font: 500 1.85rem/1.3 var(--font-display), sans-serif; letter-spacing: -.025em; margin-bottom: .75rem; }
 .sectionHeader p { color: var(--text-dim); font-size: .9rem; }
 .guideGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
-.guideCard { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; background: var(--bg-secondary); position: relative; overflow: hidden; transition: border-color .3s, transform .35s, box-shadow .35s; }
-.guideCard:hover { border-color: var(--accent); }
-.number { color: var(--accent); font-size: .75rem; margin-bottom: 1.6rem; }
+.guideCard { display: flex; flex-direction: column; border: 1px solid var(--content-card-border); border-radius: 14px; padding: 1.5rem; background: var(--content-card-bg); color: var(--content-card-text); position: relative; overflow: hidden; transition: border-color .3s, transform .35s, box-shadow .35s; }
+.guideCard:hover { border-color: var(--path-blue-deep); }
+.guideCard:focus-visible { outline-color: var(--content-card-border); }
+.number { color: var(--content-card-accent); font-size: .75rem; margin-bottom: 1.6rem; }
 .guideCard h3 { font: 600 1.3rem/1.35 var(--font-display), sans-serif; margin-bottom: 1rem; }
-.guideCard p { font-size: .84rem; color: var(--text-dim); line-height: 1.8; }
-.arrow { margin-top: auto; padding-top: 1rem; color: var(--accent); }
+.guideCard p { font-size: .84rem; color: var(--content-card-muted); line-height: 1.8; }
+.arrow { margin-top: auto; padding-top: 1rem; color: var(--content-card-accent); }
 .about { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3.5rem; border-top: 1px solid var(--border); padding: 3rem 0 1rem; }
 .about h2 { font: 500 1.7rem/1.25 var(--font-display), sans-serif; margin-bottom: 1rem; letter-spacing: -.025em; }
 .about p { color: var(--text-dim); font-size: .9rem; margin: 1rem 0; }
@@ -28,7 +29,7 @@
 
 .guideCard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at var(--pointer-x) var(--pointer-y), #70bef526, transparent 65%); opacity: 0; transition: opacity .4s; pointer-events: none; }
 .arrow { transition: transform .3s; width: fit-content; }
-@media(hover:hover) { .guideCard:hover { transform: translateY(-5px); box-shadow: 0 15px 35px #00000066; } .guideCard:hover::before { opacity: 1; } .guideCard:hover .arrow { transform: translate(4px,-3px); } }
+@media(hover:hover) { .guideCard:hover { transform: translateY(-5px); box-shadow: 0 15px 35px #214f7b1a; } .guideCard:hover::before { opacity: 1; } .guideCard:hover .arrow { transform: translate(4px,-3px); } }
 @media(max-width:900px) { .hero { gap: 2rem; grid-template-columns: 1.3fr 1fr; } .hero .actions { flex-direction: column; } }
 @media(max-width:720px) { .hero { grid-template-columns: 1fr; } .hero > figure { max-width: 400px; width: 100%; margin: .5rem auto 0; } }
 @media(prefers-reduced-motion:reduce) { .guideCard:hover,.guideCard:hover .arrow { transform: none; } }
@@ -42,13 +43,25 @@
 @media(max-width:720px) { .hero > figure { max-width: 480px; } .heroTitle > span { display: inline; } .hero h1 { font-size: clamp(3.5rem,12vw,5.4rem); } }
 @media(prefers-reduced-motion:reduce) { .heroTitle > span { animation: none; } }
 
-.guideCard { border-radius: 14px; border-color: #5094d73d; background: linear-gradient(145deg,#0b1d32,#071221); }
 .number { border-bottom: 1px solid #549add2b; padding-bottom: 1.2rem; }
-.note { --accent: #245a9b; border: 1px solid #c4d4e6; border-radius: 14px; background: linear-gradient(135deg, #f3f3ed, #e6eff9); padding: 1.7rem; }
-.note h2 { color: #174780; }
-.note p { color: #3e6088; }
-.note a { color: #245a9b; text-decoration-color: currentColor; }
-.note a:hover { color: #103868; }
-.note a:focus-visible { outline-color: #245a9b; }
+.note {
+  --content-card-bg: #e6ca88;
+  --content-card-border: #826936;
+  --content-card-text: #3b2c12;
+  --content-card-muted: #594728;
+  --content-card-accent: #5e4612;
+  --accent: var(--content-card-accent);
+  border: 1px solid var(--content-card-border);
+  border-radius: 14px;
+  background: var(--content-card-bg);
+  padding: 1.7rem;
+}
+.note h2 { color: var(--content-card-text); }
+.note p { color: var(--content-card-muted); }
+.note a { color: var(--content-card-accent); text-decoration-color: currentColor; }
+.note a:hover { color: var(--content-card-text); }
+.note a:focus-visible { outline-color: var(--content-card-accent); }
 .about { align-items: start; }
 @media(max-width:720px) { .note { padding: 1.4rem; } }
+
+.heroTitle > .name { background-image: linear-gradient(120deg, #174b83, #247eb6); }

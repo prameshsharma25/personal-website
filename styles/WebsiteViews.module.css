@@ -7,7 +7,9 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: linear-gradient(135deg, #0c2038, var(--bg-secondary));
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .panel h2 {
   font-size: 0.8rem;

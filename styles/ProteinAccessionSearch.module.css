@@ -19,26 +19,26 @@
 .search .hint,
 .search .chosen {
   font-size: 0.72rem;
-  color: #acc6df;
+  color: #425f7a;
   margin: 0.6rem 0 0;
   line-height: 1.6;
 }
 .search .chosen {
-  color: #b6e3ff;
+  color: #186595;
 }
 .dropdown {
   margin: 0.75rem 0 1rem;
   border: 1px solid #5597c4;
   border-radius: 12px;
   overflow: hidden;
-  background: #071525;
-  box-shadow: 0 8px 24px #0003;
+  background: #f0f6fc;
+  box-shadow: 0 8px 24px #214f7b1a;
 }
 .search .status {
   margin: 0;
   padding: 0.75rem 1rem;
   font-size: 0.7rem;
-  color: #a7d9fc;
+  color: #186295;
   border-bottom: 1px solid #31577c;
 }
 .results {
@@ -62,7 +62,7 @@
 }
 .results li:hover,
 .results li[aria-selected='true'] {
-  background: #173954;
+  background: #dbeaf5;
   box-shadow: inset 3px 0 #83caff;
 }
 .resultTop {
@@ -74,11 +74,11 @@
 }
 .resultTop strong {
   font-size: 0.8rem;
-  color: #9ddcff;
+  color: #186995;
 }
 .resultTop span {
   font-size: 0.62rem;
-  color: #bfd7eb;
+  color: #425f7a;
   border: 1px solid #31577c;
   border-radius: 999px;
   padding: 0.1rem 0.45rem;
@@ -87,28 +87,28 @@
   font-size: 0.82rem;
   font-weight: 550;
   line-height: 1.4;
-  color: #e4effe;
+  color: #17334f;
 }
 .organism {
   font-size: 0.74rem;
-  color: #d0e0ef;
+  color: #17334f;
 }
 .results small {
   font-size: 0.67rem;
-  color: #9eb6ce;
+  color: #425f7a;
 }
 .search .footer {
   border-top: 1px solid #31577c;
   padding: 0.7rem 1rem;
   margin: 0;
   font-size: 0.67rem;
-  color: #a4bed7;
+  color: #425f7a;
 }
 .error {
   padding: 0.75rem 1rem;
 }
 .error p {
-  color: #ffd1c5;
+  color: #953218;
   font-size: 0.74rem;
 }
 @media (max-width: 600px) {

@@ -711,7 +711,7 @@ export default function PaperReadingRoom({
                 <svg viewBox="0 0 400 210" focusable="false">
                   <path
                     d="M45 24h77l28 28v124a10 10 0 0 1-10 10H45a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10Z"
-                    fill="#0d263b"
+                    fill="var(--navy-inset)"
                     stroke="#8ed3ff"
                     strokeWidth="1.5"
                   />

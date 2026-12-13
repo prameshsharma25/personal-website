@@ -204,3 +204,58 @@ test('API rejects unsupported methods and unbounded report parameters before ups
   await handler({ method: 'POST', query: {} } as any, res as any);
   assert.equal(code, 405);
 });
+
+for (const failure of ['authorization', 'reports'] as const) {
+  test(`analytics recover from temporary ${failure} failures after one minute, then retain successful reports`, async () => {
+    let now = Date.parse('2026-11-25T20:00:00Z');
+    let fail = true;
+    let calls = 0;
+    const service = createYouTubeService(
+      async (input) => {
+        calls++;
+        const url = String(input);
+        if (url.includes('/token'))
+          return fail && failure === 'authorization'
+            ? response({ error: 'temporarily_unavailable' }, 503)
+            : response({ access_token: 'private-access', expires_in: 3600 });
+        if (url.includes('/channels?'))
+          return response({ items: [{ id: YOUTUBE_CHANNEL_ID }] });
+        if (fail) return response({ error: 'temporarily_unavailable' }, 503);
+        const dimension = new URL(url).searchParams.get('dimensions');
+        if (dimension === 'day')
+          return response(table(['day', 'views'], [['2026-11-24', 5]]));
+        if (dimension === 'insightTrafficSourceDetail')
+          return response(
+            table(['insightTrafficSourceDetail', 'views'], [['biology', 5]])
+          );
+        return response(
+          table(
+            ['views', 'estimatedMinutesWatched', 'averageViewDuration'],
+            [[5, 10, 120]]
+          )
+        );
+      },
+      env,
+      () => now
+    );
+    const failed = await service.analytics('oDGqUMBvrpY', 28);
+    assert.equal(failed.status, 'unavailable');
+    const failedCalls = calls;
+    fail = false;
+    now += 59000;
+    assert.deepEqual(await service.analytics('oDGqUMBvrpY', 28), failed);
+    assert.equal(calls, failedCalls);
+    now += 2000;
+    const [fresh, coalesced] = await Promise.all([
+      service.analytics('oDGqUMBvrpY', 28),
+      service.analytics('oDGqUMBvrpY', 28),
+    ]);
+    assert.equal(fresh.status, 'available');
+    assert.deepEqual(fresh, coalesced);
+    assert.equal(calls - failedCalls, failure === 'authorization' ? 5 : 3);
+    const freshCalls = calls;
+    now += 61000;
+    assert.deepEqual(await service.analytics('oDGqUMBvrpY', 28), fresh);
+    assert.equal(calls, freshCalls);
+  });
+}

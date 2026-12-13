@@ -8,9 +8,9 @@
   margin: 0 0 1.2rem;
 }
 .mode button[aria-pressed='true'] {
-  background: #193f60;
+  background: #dbe9f6;
   border-color: #82cfff;
-  color: #d5efff;
+  color: #17334f;
 }
 .setup {
   padding: 0.2rem 0 1rem;
@@ -18,7 +18,7 @@
   margin-bottom: 1rem;
 }
 .setup h3 {
-  color: #c4e8ff;
+  color: #186495;
   font-size: 1.1rem;
 }
 .setup p {
@@ -32,11 +32,11 @@
 .method,
 .legend {
   font-size: 0.73rem;
-  color: #b1c8e3;
+  color: #425f7a;
 }
 .warning {
   padding: 0.8rem;
-  background: #47362666;
+  background: #f0e8e066;
   border-left: 3px solid #efba7c;
 }
 .metrics {
@@ -47,14 +47,16 @@
 }
 .metrics > div {
   padding: 0.9rem 0.7rem;
-  background: #0b2138;
+  background: var(--content-card-bg);
   border: 1px solid #31577c;
   border-radius: 10px;
   display: grid;
   gap: 0.4rem;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .metrics strong {
-  color: #b1e7ff;
+  color: #186f95;
   font-size: clamp(1.25rem, 2vw, 1.8rem);
   font-weight: 500;
 }
@@ -63,7 +65,7 @@
 }
 .metrics span {
   font-size: 0.65rem;
-  color: #aec6e0;
+  color: #425f7a;
 }
 .coverage {
   margin: 0.9rem 0 1.2rem !important;
@@ -83,7 +85,8 @@
   top: 1rem;
   left: 1rem;
   right: 1rem;
-  background: #081525ed;
+  background: var(--navy-inset);
+  color: var(--on-navy);
   padding: 0.8rem;
   font-size: 0.8rem;
 }
@@ -92,7 +95,7 @@
   bottom: 12px;
   left: 12px;
   right: 12px;
-  background: #061525ee;
+  background: #f0f6fcee;
   border: 1px solid #78beef;
   padding: 0.8rem;
   border-radius: 8px;
@@ -102,7 +105,7 @@
   overflow: hidden;
 }
 .tooltip strong {
-  color: #c6e9ff;
+  color: #186595;
 }
 .tooltip p {
   margin: 0.3rem 0 !important;
@@ -123,17 +126,19 @@
   flex: 1 1 auto;
 }
 .legend span:first-child {
-  color: #73c5ff;
+  color: #186195;
 }
 .legend span:nth-child(2) {
-  color: #f6a66a;
+  color: #954e18;
 }
 .chartPanel {
   margin: 1.25rem 0;
   padding: 1rem;
   border: 1px solid #31577c;
   border-radius: 12px;
-  background: #071525;
+  background: var(--content-card-bg);
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .chart {
   width: 100%;
@@ -143,7 +148,7 @@
   touch-action: pan-y;
 }
 .chart text {
-  fill: #b7d1e9;
+  fill: #425f7a;
   font:
     12px system-ui,
     sans-serif;
@@ -160,10 +165,10 @@
   gap: 0.5rem 1rem;
   margin: 0.75rem 0;
   font-size: 0.75rem;
-  color: #bdd4ee;
+  color: #425f7a;
 }
 .readout strong {
-  color: #f2b4ff;
+  color: #7f1895;
 }
 .method p {
   font-size: 0.74rem;
@@ -199,8 +204,8 @@
 }
 .viewSwitcher button[aria-pressed='true'] {
   border-color: #8bd3ff;
-  background: #1c4467;
-  color: #e3f4ff;
+  background: #dbe9f5;
+  color: #17334f;
   box-shadow: inset 0 -2px #8bd3ff;
 }
 .proteinKey {
@@ -216,23 +221,25 @@
   padding: 0.7rem;
   border: 1px solid #31577c;
   border-radius: 8px;
-  background: #071525;
+  background: var(--content-card-bg);
   font-size: 0.72rem;
   overflow-wrap: anywhere;
+  border-color: var(--content-card-border);
+  color: var(--content-card-text);
 }
 .proteinKey strong {
-  color: #73c5ff;
+  color: #186195;
   font-weight: 500;
 }
 .proteinKey [data-protein='comparison'] strong {
-  color: #f6a66a;
+  color: #954e18;
 }
 .proteinKey [data-visible='false'] {
   border-style: dashed;
-  background: #080f1b;
+  background: #f1f5fb;
 }
 .proteinKey small {
-  color: #b1c8e3;
+  color: #425f7a;
 }
 @media (max-width: 500px) {
   .viewSwitcher {
@@ -293,7 +300,7 @@
 .multiTable small {
   display: block;
   overflow-wrap: anywhere;
-  color: #b5c9df;
+  color: #425f7a;
   font-size: 0.72rem;
   margin-top: 0.35rem;
 }
@@ -336,3 +343,6 @@
 .paperViewer .canvas {
   height: clamp(220px, 28vw, 280px);
 }
+
+.canvas { background-color: var(--navy); }
+.overlayMessage { color: #e7f0ff; }
