@@ -17,20 +17,6 @@
 .header svg {
   flex-shrink: 0;
 }
-.resume {
-  margin-left: auto;
-  min-width: 8.5rem;
-  min-height: 44px;
-  padding: .4rem .65rem;
-  border: 1px solid var(--path-blue);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--path-blue-deep);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.resume:focus-visible { outline: 3px solid var(--path-blue); outline-offset: 3px; }
 .illustration {
   position: relative;
   display: grid;

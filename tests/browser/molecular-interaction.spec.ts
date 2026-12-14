@@ -154,11 +154,10 @@ test('The paper preview holds its scene while a protein is being explored', asyn
   await drag(page, model);
   await expect(preview).toHaveAttribute('data-scanning', 'false');
   await expect(model).toBeVisible();
-  await preview.getByRole('button', { name: 'Resume preview' }).click();
-  await expect(preview).toHaveAttribute('data-scanning', 'true');
   await page.setViewportSize({ width: 320, height: 844 });
   await preview.scrollIntoViewIfNeeded();
-  await preview.getByRole('button', { name: 'Pause preview' }).click();
+  await expect(preview).toHaveAttribute('data-scanning', 'false');
+  await expect(model).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 

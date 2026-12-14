@@ -209,7 +209,6 @@ export default function PaperStructurePreview() {
           />
         </svg>
         <span>From The Paper Into 3D</span>
-        {enabled && !reduced && <button type="button" className={styles.resume} onClick={() => setInteracting(value => !value)}>{interacting ? 'Resume preview' : 'Pause preview'}</button>}
       </figcaption>
       <div ref={illustration} className={styles.illustration}>
         <div ref={documentFrame} className={styles.documentFrame}>
