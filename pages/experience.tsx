@@ -2,7 +2,6 @@ import PageIntro from '../components/PageIntro';
 import ui from '../styles/Interface.module.css';
 import Link from 'next/link';
 import RelatedContent from '../components/RelatedContent';
-import SubstackInvitation from '../components/SubstackInvitation';
 import { pageRelatedLinks } from '../lib/content-links';
 import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
@@ -200,6 +199,11 @@ export default function Experience() {
               <li>Interpretable Machine Learning</li>
               <li>Research Software</li>
             </ul>
+            <div className={styles.links}>
+              <Link href="/biology/amino-acids" className={styles.textLink}>
+                Explore Biology Behind The Work →
+              </Link>
+            </div>
           </div>
         </section>
         <ResearchProjects />
@@ -236,7 +240,6 @@ export default function Experience() {
             </ol>
           </div>
         </section>
-        <SubstackInvitation source="experience" />
       </main>
     </>
   );

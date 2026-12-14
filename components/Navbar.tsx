@@ -16,6 +16,9 @@ const links = [
 
 export default function Navbar() {
   const { pathname } = useRouter();
+  const mentorshipResource =
+    pathname === '/resources/lab-search-tracker' ||
+    pathname.startsWith('/resources/phd-essay-bundle');
 
   return (
     <nav className={styles.navbar} aria-label="Main Navigation">
@@ -28,7 +31,13 @@ export default function Navbar() {
         </div>
         <ul className={styles.navLinks}>
           {links.map(({ href, label }) => {
-            const active = pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+            const active =
+              href === '/resources'
+                ? pathname === '/resources' || pathname.startsWith('/biology/')
+                : href === '/mentorship'
+                  ? pathname.startsWith('/mentorship') || mentorshipResource
+                  : pathname === href ||
+                    (href !== '/' && pathname.startsWith(`${href}/`));
             return (
               <li key={href}>
                 <Link

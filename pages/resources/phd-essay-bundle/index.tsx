@@ -30,9 +30,9 @@ export default function EssayBundle({ available, cancelled, gumroadUrl }: { avai
       window.location.assign(data.url);
     } catch (err) { setError(err instanceof Error ? err.message : 'Please try again.'); setBusy(false); }
   }
-  return <><Seo title="PhD Application Essays: Statement of Purpose & Personal Statement" description="Two PhD application essays by Pramesh Sharma, on research and the experiences behind it. Individual PDFs and a companion reading note. The collection is $5." path={ESSAY_PRODUCT.path} image="/images/social/phd-essay-bundle.png" breadcrumbs={[{name:'Home',path:'/'},{name:'Resources',path:'/resources'},{name:'PhD Application Essays',path:ESSAY_PRODUCT.path}]} schema={{ '@type': 'Product', name: ESSAY_PRODUCT.name, description: ESSAY_PRODUCT.description, image: `${SITE_URL}/images/social/phd-essay-bundle.png`, ...(available ? { offers: { '@type':'Offer', price:'5.00', priceCurrency:'USD', availability:'https://schema.org/InStock', url:`${SITE_URL}${ESSAY_PRODUCT.path}` } } : {}) }} />
+  return <><Seo title="PhD Application Essays: Statement of Purpose & Personal Statement" description="Two PhD application essays by Pramesh Sharma, on research and the experiences behind it. Individual PDFs and a companion reading note. The collection is $5." path={ESSAY_PRODUCT.path} image="/images/social/phd-essay-bundle.png" breadcrumbs={[{name:'Home',path:'/'},{name:'Mentorship',path:'/mentorship'},{name:'PhD Application Essays',path:ESSAY_PRODUCT.path}]} schema={{ '@type': 'Product', name: ESSAY_PRODUCT.name, description: ESSAY_PRODUCT.description, image: `${SITE_URL}/images/social/phd-essay-bundle.png`, ...(available ? { offers: { '@type':'Offer', price:'5.00', priceCurrency:'USD', availability:'https://schema.org/InStock', url:`${SITE_URL}${ESSAY_PRODUCT.path}` } } : {}) }} />
     <main className={styles.page}>
-      <nav className={resource.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/resources">Resources</Link><span>/ Application Essays</span></nav>
+      <nav className={resource.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/mentorship#downloads">Mentorship</Link><span>/ Application Essays</span></nav>
       <header className={styles.masthead}>
         <p>THE APPLICATION ESSAYS</p><p>PRAMESH SHARMA</p>
       </header>

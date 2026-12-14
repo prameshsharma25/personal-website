@@ -146,7 +146,7 @@ export default function Contact() {
             <Link
               data-reveal
               data-tilt
-              href="/resources"
+              href="/mentorship#downloads"
               className={`${ui.panel} ${styles.contactLink}`}
             >
               <div className={ui.meta}>

@@ -13,8 +13,8 @@ const date = (value: string) =>
     timeZone: 'UTC',
   });
 const LEFT = 48,
-  TOP = 22,
-  BOTTOM = 190;
+  TOP = 12,
+  BOTTOM = 150;
 
 export default function YouTubeViewsChart({
   report,
@@ -90,6 +90,7 @@ export default function YouTubeViewsChart({
   return (
     <div className={styles.interactiveChart} data-mode={mode}>
       <div className={styles.chartToolbar}>
+        <h4>Views Over Time</h4>
         <ChoiceGroup
           label="Views Chart Display"
           value={mode}
@@ -99,8 +100,14 @@ export default function YouTubeViewsChart({
             { value: 'cumulative', label: 'Cumulative' },
           ]}
         />
-        <button type="button" className={styles.chartButton} onClick={download}>
-          Download CSV <span aria-hidden="true">↓</span>
+        <button
+          type="button"
+          className={styles.chartButton}
+          onClick={download}
+          aria-label="Download CSV"
+          title="Download daily data as CSV"
+        >
+          CSV <span aria-hidden="true">↓</span>
         </button>
       </div>
       <div
@@ -127,7 +134,7 @@ export default function YouTubeViewsChart({
         <svg
           ref={svg}
           className={styles.chart}
-          viewBox={`0 0 ${width} 230`}
+          viewBox={`0 0 ${width} 185`}
           role="img"
           aria-label={
             mode === 'daily'
@@ -213,10 +220,10 @@ export default function YouTubeViewsChart({
               className={styles.activeDot}
             />
           )}
-          <text x={LEFT} y="220">
+          <text x={LEFT} y="178">
             {date(report.startDate)}
           </text>
-          <text x={LEFT + WIDTH} y="220" textAnchor="end">
+          <text x={LEFT + WIDTH} y="178" textAnchor="end">
             {date(report.endDate)}
           </text>
         </svg>
@@ -243,63 +250,65 @@ export default function YouTubeViewsChart({
           }}
         />
       </label>
-      <p id={`${id}-help`} className={styles.caption}>
-        Hover to explore. Click or tap to pin a day. Use the slider or arrow
-        keys to move through dates.
+      <p id={`${id}-help`} className={styles.chartHint}>
+        Hover to explore · Tap to pin · Arrow keys change days
       </p>
-      <div className={styles.chartActions}>
-        <button
-          type="button"
-          className={styles.chartButton}
-          onClick={() => {
-            setSelected(peak);
-            setPinned(true);
-          }}
-        >
-          Peak Day <span>{number(points[peak].views!)} Views ↗</span>
-        </button>
-        {pinned && (
+      <div className={styles.chartFooter}>
+        <div className={styles.chartActions}>
           <button
             type="button"
             className={styles.chartButton}
-            onClick={() => setPinned(false)}
+            onClick={() => {
+              setSelected(peak);
+              setPinned(true);
+            }}
           >
-            Unpin Day
+            Peak Day <span>{number(points[peak].views!)} Views ↗</span>
           </button>
-        )}
-      </div>
-      <p className={styles.caption}>
-        {reported} of {points.length} days reported. Missing dates are not
-        treated as zero.
-        {mode === 'cumulative' &&
-          ' Cumulative views sum the reported days in this period, not lifetime views.'}
-      </p>
-      <details className={styles.dataTable}>
-        <summary>View Daily Data</summary>
-        <div className={styles.scroll}>
-          <table>
-            <caption>Reported Days Only</caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Views</th>
-                <th scope="col">Cumulative</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points
-                .filter((point) => point.views !== null)
-                .map((point) => (
-                  <tr key={point.date}>
-                    <td>{date(point.date)}</td>
-                    <td>{number(point.views!)}</td>
-                    <td>{number(point.cumulative!)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          {pinned && (
+            <button
+              type="button"
+              className={styles.chartButton}
+              onClick={() => setPinned(false)}
+            >
+              Unpin Day
+            </button>
+          )}
         </div>
-      </details>
+        <details className={styles.dataTable}>
+          <summary>View Daily Data</summary>
+          <p className={styles.caption}>
+            {reported} of {points.length} days reported. Missing dates are not
+            treated as zero. YouTube reports can lag behind the requested date
+            range.
+            {mode === 'cumulative' &&
+              ' Cumulative views sum the reported days in this period, not lifetime views.'}
+          </p>
+          <div className={styles.scroll}>
+            <table>
+              <caption>Reported Days Only</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Views</th>
+                  <th scope="col">Cumulative</th>
+                </tr>
+              </thead>
+              <tbody>
+                {points
+                  .filter((point) => point.views !== null)
+                  .map((point) => (
+                    <tr key={point.date}>
+                      <td>{date(point.date)}</td>
+                      <td>{number(point.views!)}</td>
+                      <td>{number(point.cumulative!)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

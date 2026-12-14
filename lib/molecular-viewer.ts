@@ -1,6 +1,8 @@
 // Loaded only in the browser when the homepage structure enters the viewport.
 export type MolecularViewer = {
   addModel: (data: string, format: string, options?: object) => unknown;
+  addCylinder: (spec: object) => unknown;
+  removeAllShapes: () => void;
   removeAllModels: () => void;
   addLabel: (text: string, style: object, selection?: object, noShow?: boolean) => unknown;
   removeLabels: (labels: unknown[]) => void;

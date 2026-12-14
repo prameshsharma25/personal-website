@@ -1,0 +1,274 @@
+.topicIntro {
+  padding: 1.1rem 1.4rem;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  border-bottom: 1px solid #1d5c9a40;
+}
+.topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--path-blue);
+}
+.topics li {
+  min-width: 0;
+}
+.topics button {
+  width: 100%;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.3rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--path-blue-deep);
+  font-size: 1rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.topics button > span {
+  font-size: 0.8rem;
+  color: var(--path-blue);
+}
+.topics button[aria-pressed='true'] {
+  background: #e5eff4;
+  box-shadow: inset 0 -3px var(--path-blue);
+  font-weight: 600;
+}
+.molecule {
+  position: relative;
+  width: 100%;
+  height: clamp(310px, 35vw, 440px);
+}
+.poster {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.molecule[data-viewer='ready'] .poster {
+  visibility: hidden;
+}
+.molecule[data-viewer='ready'] .canvas {
+  opacity: 1;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.molecule[data-viewer='ready'] .canvas:active {
+  cursor: grabbing;
+}
+.canvas:focus-visible {
+  outline: 3px solid var(--path-blue);
+  outline-offset: -4px;
+}
+.gestureHint {
+  margin: 0 0 1rem;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.preview .molecule {
+  height: 280px;
+}
+.caption {
+  margin: 0.7rem 0 1rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--path-blue-deep);
+}
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  margin: 0 0 1.4rem;
+  padding: 0;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.legend span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.controls button {
+  padding: 0.65rem 0.9rem;
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  border: 1px solid var(--path-blue);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--path-blue-deep);
+  cursor: pointer;
+}
+.controls button[aria-pressed='true'] {
+  background: #e5eff4;
+  box-shadow: inset 0 0 0 1px var(--path-blue);
+}
+.controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.controls button:focus-visible,
+.topics button:focus-visible,
+.detail summary:focus-visible {
+  outline: 3px solid var(--path-blue);
+  outline-offset: -4px;
+}
+.modelNote {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.detail {
+  padding: 1.4rem;
+  border-top: 1px solid #1d5c9a40;
+  color: var(--text);
+}
+.detail summary {
+  cursor: pointer;
+  color: var(--path-blue);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.detail p {
+  max-width: 850px;
+  margin-top: 1rem;
+  line-height: 1.8;
+}
+.spacingActivity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-top: 1px solid #1d5c9a40;
+}
+.spacingActivity h3 {
+  color: var(--path-blue-deep);
+  font-size: 1.5rem;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+.spacingActivity p {
+  line-height: 1.75;
+}
+.spacingActivity .controls {
+  margin: 1rem 0;
+}
+.spacingFeedback {
+  min-height: 3.5em;
+}
+.spacingPicture {
+  align-self: center;
+  text-align: center;
+  color: var(--path-blue-deep);
+  font-weight: 600;
+}
+.spacingPicture svg {
+  width: 100%;
+  height: auto;
+  max-width: 400px;
+  display: block;
+  margin: auto;
+}
+.together {
+  margin: 3rem 0;
+}
+.together > h2 {
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  color: var(--path-blue-deep);
+  margin-bottom: 1rem;
+}
+.together > p {
+  max-width: 800px;
+  line-height: 1.8;
+}
+.takeaways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.takeaways > div {
+  border: 1px solid var(--path-blue);
+  border-radius: 14px;
+  padding: 1.5rem;
+  background: var(--bg);
+}
+.takeaways span {
+  color: var(--path-blue);
+  font-size: 0.85rem;
+}
+.takeaways h3 {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--path-blue-deep);
+  margin: 0.7rem 0;
+}
+.takeaways p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 280px;
+  object-fit: contain;
+}
+.nextLesson {
+  margin-top: 2rem;
+}
+.researchLinks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .topics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .topics button {
+    padding: 0.8rem;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .spacingActivity,
+  .takeaways {
+    grid-template-columns: 1fr;
+  }
+  .spacingActivity {
+    gap: 0.5rem;
+  }
+  .molecule {
+    height: 320px;
+  }
+  .previewImage {
+    height: 240px;
+  }
+}

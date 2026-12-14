@@ -68,8 +68,13 @@ export default function PaperStructurePreview() {
   const [reduced, setReduced] = useState(false);
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
+  const [interacting, setInteracting] = useState(false);
   const id = useId();
-  const running = enabled && visible && tabVisible && !reduced;
+  const running = enabled && visible && tabVisible && !reduced && !interacting;
+
+  function pauseForMolecule(event: { target: EventTarget }) {
+    if (event.target instanceof Element && event.target.closest('[data-molecule]')) setInteracting(true);
+  }
 
   useEffect(() => {
     const container = illustration.current;
@@ -174,6 +179,9 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
+      onPointerDownCapture={pauseForMolecule}
+      onWheelCapture={pauseForMolecule}
+      onKeyDownCapture={pauseForMolecule}
     >
       <noscript>
         <style>{`
@@ -325,7 +333,7 @@ export default function PaperStructurePreview() {
                 <div className={styles.structure}>
                   <div
                     className={styles.model}
-                    role="img"
+                    role="group"
                     aria-label={`${conformation.name}, experimental coordinates from PDB ${conformation.pdb}`}
                   >
                     <ProjectMolecule

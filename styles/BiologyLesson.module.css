@@ -1,0 +1,520 @@
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 3vw, 2rem) 4rem;
+  color: var(--text);
+}
+.lessonNavigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 2.5rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--path-blue);
+}
+.lessonNavigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--path-blue);
+  line-height: 1.6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-bottom: 1.5rem;
+  font-size: .9rem;
+  color: var(--path-blue);
+}
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.intro {
+  max-width: 840px;
+  padding: clamp(2rem, 6vw, 4rem) 0 2rem;
+}
+.eyebrow {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--path-blue);
+  margin-bottom: 0.75rem;
+}
+.intro h1 {
+  color: var(--path-blue-deep);
+  font-size: clamp(2.2rem, 4.7vw, 3.9rem);
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  margin-bottom: 1rem;
+}
+.intro > p:last-child {
+  max-width: 620px;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+.lesson {
+  border: 1px solid var(--content-card-border);
+  border-radius: 22px;
+  background: var(--content-card-bg);
+  overflow: hidden;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  border-bottom: 1px solid var(--content-card-border);
+}
+.steps li {
+  min-width: 0;
+}
+.steps li + li {
+  border-left: 1px solid #1d5c9a40;
+}
+.steps button {
+  border: 0;
+  width: 100%;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.steps button span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 1px solid #1d5c9a66;
+  border-radius: 50%;
+  font-size: 0.9rem;
+}
+.steps button[aria-pressed='true'] {
+  background: #e5eff4;
+  color: var(--path-blue-deep);
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--path-blue);
+}
+.steps button[aria-pressed='true'] span {
+  background: var(--path-blue);
+  color: #fff;
+}
+.lessonBody {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.8fr) minmax(0, 1.6fr);
+}
+.explanation {
+  padding: clamp(1.25rem, 3vw, 2.3rem);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1d5c9a40;
+}
+.stepCount {
+  color: var(--path-blue);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+.explanation h2 {
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  line-height: 1.25;
+  color: var(--path-blue-deep);
+  letter-spacing: -0.025em;
+  margin-bottom: 1.2rem;
+  text-wrap: balance;
+}
+.explanation p {
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+.tryThis {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #1d5c9a40;
+}
+.tryThis > span {
+  display: block;
+  color: var(--path-blue);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+.stepNavigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 2rem;
+}
+.stepNavigation button,
+.modelControls button,
+.answers button {
+  min-height: 46px;
+  border: 1px solid var(--path-blue);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--path-blue-deep);
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.stepNavigation button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.modelControls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.stage {
+  padding: 1.5rem;
+  min-width: 0;
+  background:
+    linear-gradient(#1d5c9a05 1px, transparent 1px),
+    linear-gradient(90deg, #1d5c9a05 1px, transparent 1px), var(--bg);
+  background-size: 28px 28px;
+}
+.visualHeader {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 1rem;
+}
+.chainScene {
+  padding: 1.5rem 0 0.5rem;
+}
+.chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem 0;
+  padding: 1rem 0;
+  max-width: 500px;
+  margin: 0 auto;
+}
+.beadSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.beadSlot:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  background: var(--path-blue);
+  top: calc(50% - 1.5px);
+  left: 50%;
+  width: 100%;
+  pointer-events: none;
+}
+.beadSlot:nth-child(n + 5):nth-child(-n + 7)::after {
+  left: auto;
+  right: 50%;
+}
+.beadSlot:nth-child(4)::after,
+.beadSlot:nth-child(8)::after {
+  top: 50%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: calc(100% + 1.5rem);
+}
+.bead {
+  --bead-color: #70bcce;
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 44px;
+  width: calc(100% - 8px);
+  max-width: 64px;
+  justify-self: center;
+  border: 2px solid var(--path-blue);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, #ffffffbb, transparent 65%),
+    var(--bead-color);
+  color: #17334f;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: inset -3px -4px 7px #174b8320;
+}
+.bead[aria-pressed='true'] {
+  outline: 3px solid #b55a08;
+  outline-offset: 4px;
+}
+.beadDetail {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+  border-top: 1px solid #1d5c9a40;
+  margin-top: 2rem;
+  padding: 2rem 0;
+  min-height: 200px;
+}
+.largeBead {
+  width: 90px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--path-blue);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, #ffffffcc, transparent 65%),
+    var(--bead-color);
+  font-size: 2rem;
+  color: var(--path-blue-deep);
+}
+.beadDetail h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+.beadDetail p {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.figureNote {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.65;
+  margin-top: 1rem;
+}
+.models {
+  display: grid;
+  justify-items: stretch;
+  min-height: 390px;
+}
+.models[data-compare='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.modelCard {
+  min-width: 0;
+  text-align: center;
+}
+.model {
+  width: 100%;
+  height: 340px;
+}
+.modelLabel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.modelSubLabel {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
+}
+.modelControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+.modelControls .highlightButton {
+  flex-basis: 100%;
+  border-color: #b55a08;
+  color: #864307;
+}
+.highlightButton[aria-pressed='true'] {
+  background: #f9e8cb;
+}
+.check {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 2rem;
+  border: 1px solid var(--content-card-border);
+  border-radius: 18px;
+  background: var(--content-card-bg);
+  margin-top: 2rem;
+}
+.check h2,
+.workConnection h2 {
+  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+  line-height: 1.4;
+  color: var(--path-blue-deep);
+}
+.answers {
+  display: flex;
+  gap: 0.75rem;
+}
+.answers button {
+  min-width: 90px;
+  font-size: 1rem;
+}
+.answers button[aria-pressed='true'] {
+  background: #e5eff4;
+  box-shadow: inset 0 0 0 1px var(--path-blue);
+}
+.feedback {
+  margin-top: 1rem;
+  line-height: 1.75;
+  min-height: 85px;
+}
+.more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  margin-top: 3rem;
+}
+.workConnection > p:not(.eyebrow) {
+  margin: 1rem 0;
+  line-height: 1.8;
+}
+.more a {
+  color: var(--path-blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sources {
+  border-top: 1px solid #1d5c9a80;
+  padding-top: 1rem;
+}
+.sources summary {
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--path-blue-deep);
+}
+.sources p,
+.sources ul {
+  margin: 1rem 0;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.sources ul {
+  list-style: disc;
+  padding-left: 1.3rem;
+}
+.lesson button:focus-visible {
+  outline: 3px solid var(--path-blue);
+  outline-offset: -4px;
+}
+.bead:focus-visible {
+  outline-offset: 4px !important;
+}
+@media (hover: hover) {
+  .stepNavigation button:not(:disabled):hover,
+  .modelControls button:hover,
+  .answers button:hover {
+    background: #e5eff4;
+  }
+}
+@media (max-width: 960px) {
+  .lessonBody {
+    grid-template-columns: 1fr;
+  }
+  .explanation {
+    border-right: 0;
+    border-bottom: 1px solid #1d5c9a40;
+  }
+  .explanation h2 {
+    max-width: 650px;
+  }
+  .explanation > div[aria-live] p {
+    max-width: 650px;
+  }
+  .tryThis {
+    margin-top: 1rem;
+  }
+  .stepNavigation {
+    padding-top: 1rem;
+  }
+  .models {
+    min-height: 390px;
+  }
+  .model {
+    height: 340px;
+  }
+  .chain {
+    max-width: 500px;
+  }
+}
+@media (max-width: 600px) {
+  .intro {
+    padding-top: 2rem;
+  }
+  .intro h1 {
+    font-size: 2.25rem;
+  }
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .steps li:nth-child(3) {
+    border-left: 0;
+  }
+  .steps li:nth-child(n + 3) {
+    border-top: 1px solid #1d5c9a40;
+  }
+  .steps button {
+    min-height: 72px;
+    padding: 0.7rem;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .stage {
+    padding: 1rem;
+  }
+  .beadDetail {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .largeBead {
+    width: 64px;
+    font-size: 1.5rem;
+  }
+  .models[data-compare='true'] {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .models[data-compare='true'] .modelCard + .modelCard {
+    border-top: 1px solid #1d5c9a40;
+    padding-top: 1rem;
+  }
+  .model {
+    height: 300px;
+  }
+  .modelControls button {
+    flex: 1 1 110px;
+  }
+  .check,
+  .more {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .check {
+    padding: 1.25rem;
+  }
+  .feedback {
+    min-height: 0;
+  }
+}

@@ -11,7 +11,8 @@ export default function Footer() {
           <p>&copy; 2026 Pramesh Sharma. All rights reserved.</p>
           <div className={styles.links}>
             <ActionLink href={SUBSTACK_URL} event="substack_visit" source="footer" className={styles.link}>Substack ↗</ActionLink>
-            <Link href="/resources" className={styles.link}>Resources</Link>
+            <Link href="/resources" className={styles.link}>Biology Lessons</Link>
+            <Link href="/mentorship" className={styles.link}>Mentorship</Link>
             <Link href="/road-to-10000" className={styles.link}>Road To $10,000</Link>
             <Link href="/research-opportunities" className={styles.link}>Lab Directory</Link>
             <Link href="/feed.xml" prefetch={false} className={styles.link}>RSS</Link>

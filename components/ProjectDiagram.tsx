@@ -561,7 +561,7 @@ export default function ProjectDiagram({
     <svg
       className={styles.diagram}
       viewBox="0 0 500 320"
-      role="img"
+      role="group"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
     >

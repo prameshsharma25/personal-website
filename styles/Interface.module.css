@@ -15,6 +15,14 @@
   gap: 3.5rem;
   align-items: center;
 }
+.stackedIntro {
+  align-items: start;
+}
+.asideStack {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
 .eyebrow {
   display: flex;
   align-items: center;

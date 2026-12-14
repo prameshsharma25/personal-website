@@ -221,7 +221,12 @@
 }
 .molecule[data-viewer='ready'] .moleculeCanvas {
   opacity: 1;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
 }
+.molecule[data-viewer='ready'] .moleculeCanvas:active { cursor: grabbing; }
+.moleculeCanvas:focus-visible { outline: 3px solid var(--path-blue); outline-offset: -4px; }
 .molecule[data-viewer='ready'] .moleculePoster {
   opacity: 0;
 }

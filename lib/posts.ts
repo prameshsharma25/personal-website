@@ -12,6 +12,7 @@ export interface PostMetadata {
   category: string;
   date?: string;
   substackUrl?: string;
+  cover?: string | null;
   slug: string;
   content?: string;
   draft: boolean;
@@ -40,6 +41,7 @@ export function getPostBySlug(slug: string): Post {
     category: data.category || 'Personal essays',
     date: data.date || null,
     substackUrl: data.substackUrl || null,
+    cover: typeof data.cover === 'string' ? data.cover : null,
     draft: data.draft === true,
     relatedLinks: data.relatedLinks || [],
     content,

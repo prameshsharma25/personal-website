@@ -168,7 +168,7 @@ export default function AmyloidStructurePreview() {
         <div className={styles.halo} aria-hidden="true" />
         <div
           className={styles.model}
-          role="img"
+          role="group"
           aria-label="Experimental amyloid beta 40 fibril, PDB 2LMN, first deposited model with all twelve chains"
         >
           <ProjectMolecule

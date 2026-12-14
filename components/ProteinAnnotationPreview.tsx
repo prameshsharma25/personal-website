@@ -154,7 +154,7 @@ export default function ProteinAnnotationPreview() {
       <div className={styles.scene}>
         <div
           className={styles.model}
-          role="img"
+          role="group"
           aria-label={`Experimental lysozyme structure, chain A, with ${detail.names.join(' and ')} highlighted and labeled`}
         >
           <ProjectMolecule
