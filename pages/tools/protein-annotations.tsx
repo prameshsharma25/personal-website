@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import ProteinAnnotationExplorer from '../../components/ProteinAnnotationExplorer';
+import RelatedContent from '../../components/RelatedContent';
+import { pageRelatedLinks } from '../../lib/content-links';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -41,6 +43,7 @@ export default function ProteinAnnotations() {
           description="Select a region. Explore what is known. Compare multiple conformations and connect structural differences to reference annotations."
         />
         <ProteinAnnotationExplorer />
+        <RelatedContent links={pageRelatedLinks['/tools/protein-annotations']} source="/tools/protein-annotations" title="Explore Related Tools And Research" />
       </main>
     </>
   );

@@ -9,6 +9,10 @@ import ArticleContents from '../../components/ArticleContents';
 import LabTrackerInvitation from '../../components/LabTrackerInvitation';
 import AdSlot from '../../components/AdSlot';
 import WebsitePostViews from '../../components/WebsitePostViews';
+import RelatedContent from '../../components/RelatedContent';
+import SubstackInvitation from '../../components/SubstackInvitation';
+import ActionLink from '../../components/ActionLink';
+import { SUBSTACK_URL } from '../../lib/site';
 import { prepareArticle, type Heading } from '../../lib/article';
 import { getAllPosts, getPostBySlug, type PostMetadata } from '../../lib/posts';
 import styles from '../../styles/Posts.module.css';
@@ -27,14 +31,15 @@ export default function PostPage({ post, source, headings, readingMinutes }: Pro
         {post.draft && <p className={styles.draftNotice}>Draft Preview</p>}
         <header className={styles.postHeader}><p className={resource.badge}>{labelCase(post.category)}</p><h1 className={styles.title}>{post.title}</h1><p className={styles.postDescription}>{post.description}</p>
           <p className={resource.meta}>By <Link href="/experience">Pramesh Sharma</Link> · {readingMinutes} min read{post.date && <> · <time dateTime={post.date}>{new Date(post.date).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})}</time></>}</p>
-          {post.substackUrl && <p className={styles.substackNote}>Also published on <a href={post.substackUrl}>Substack</a>.</p>}
+          <p className={styles.substackNote}><ActionLink href={post.substackUrl || SUBSTACK_URL} event="substack_visit" source={`/posts/${post.slug}`}>{post.substackUrl ? 'Read This Essay On Substack' : 'Follow My Writing On Substack'} ↗</ActionLink></p>
         </header>
         {post.slug === 'how-i-found-an-nih-postbac-lab' && <LabTrackerInvitation source={`post_${post.slug}`} />}
         <ReadingProgress /><ArticleContents headings={headings} />
         <div className={styles.postContent}><MDXRemote {...source} components={{ img: PostImage }} /></div>
         {!post.draft && <WebsitePostViews key={post.slug} slug={post.slug} />}
-        {post.relatedLinks.length > 0 && <nav className={styles.relatedTopics} aria-label="Related Reading"><h2 className={styles.postTitle}>Continue Exploring</h2><ul>{post.relatedLinks.map(link=><li key={link.href}><Link href={link.href}>{labelCase(link.label)}</Link></li>)}</ul></nav>}
+        <RelatedContent links={post.relatedLinks} source={`/posts/${post.slug}`} />
       </article>
+      <SubstackInvitation source={`/posts/${post.slug}`} />
       {career && post.slug !== 'how-i-found-an-nih-postbac-lab' && <LabTrackerInvitation source={`post_${post.slug}`} />}
       <AdSlot /><Link href="/posts" className={resource.textLink}>← Read More Essays</Link>
     </div></main>

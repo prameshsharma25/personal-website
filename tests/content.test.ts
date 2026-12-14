@@ -5,6 +5,7 @@ import path from 'node:path';
 import { getAllPosts } from '../lib/posts';
 import { getAllGuides } from '../lib/guides';
 import { prepareArticle } from '../lib/article';
+import { pageRelatedLinks } from '../lib/content-links';
 test('every published essay and guide has distinct metadata and an existing share image',()=>{
   const titles=new Set();
   for (const [kind,items] of [['posts',getAllPosts()],['guides',getAllGuides()]] as const) for (const item of items) {assert.ok(item.seoTitle);assert.ok(item.description.length>60);assert.ok(item.description.length<200);assert.ok(!titles.has(item.seoTitle));titles.add(item.seoTitle);assert.ok(fs.existsSync(`public/images/social/${kind}-${item.slug}.png`));}
@@ -12,6 +13,37 @@ test('every published essay and guide has distinct metadata and an existing shar
 test('article headings get stable unique anchors; fenced code is not included',async()=>{
   const result=await prepareArticle('# One\n\n## One\n\n### Detail\n\n```text\n## Not a heading\n```\n\n## Final');
   assert.deepEqual(result.headings,[{id:'one',label:'One'},{id:'one-1',label:'One'},{id:'final',label:'Final'}]);assert.equal(result.readingMinutes,1);
+});
+test('related reading resolves to published pages and gives every essay and guide an incoming recommendation', () => {
+  const articles = [
+    ...getAllPosts().map(post => ({ path: `/posts/${post.slug}`, links: post.relatedLinks })),
+    ...getAllGuides().map(guide => ({ path: `/mentorship/${guide.slug}`, links: guide.relatedLinks })),
+  ];
+  function pagePaths(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      if (entry.name === 'api' || entry.name.startsWith('_')) return [];
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) return pagePaths(file);
+      if (!/\.tsx?$/.test(file) || file.includes('[')) return [];
+      return ['/' + path.relative('pages', file).replace(/\.tsx?$/, '').replace(/(^|\/)index$/, '')];
+    });
+  }
+  const published = new Set([...pagePaths('pages'), ...articles.map(article => article.path)]);
+  const recommendations = [...articles, ...Object.entries(pageRelatedLinks).map(([page, links]) => ({ path: page, links }))];
+  const incoming = new Set<string>();
+  for (const page of recommendations) {
+    const seen = new Set<string>();
+    for (const link of page.links) {
+      const target = link.href.split('#')[0];
+      assert.ok(link.label.trim(), `Empty link label on ${page.path}`);
+      assert.ok(published.has(target), `${page.path} links to unpublished page ${link.href}`);
+      assert.notEqual(target, page.path, `Self recommendation on ${page.path}`);
+      assert.ok(!seen.has(target), `Duplicate recommendation on ${page.path}: ${target}`);
+      seen.add(target);
+      incoming.add(target);
+    }
+  }
+  for (const article of articles) assert.ok(incoming.has(article.path), `Add a relevant recommendation to ${article.path} from another page`);
 });
 test('public tree contains no paid documents or full private essay text',()=>{
   function walk(dir:string):string[]{return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}

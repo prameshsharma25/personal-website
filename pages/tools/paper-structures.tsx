@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import PaperStructureExplorer from '../../components/PaperStructureExplorer';
+import RelatedContent from '../../components/RelatedContent';
+import { pageRelatedLinks } from '../../lib/content-links';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -41,6 +43,7 @@ export default function PaperStructuresPage() {
           description="A visual companion for reading research. Open a publication link or upload a PDF, follow its structure references, and see the coordinates alongside the authors’ words."
         />
         <PaperStructureExplorer />
+        <RelatedContent links={pageRelatedLinks['/tools/paper-structures']} source="/tools/paper-structures" title="Explore Related Tools And Research" />
       </main>
     </>
   );
