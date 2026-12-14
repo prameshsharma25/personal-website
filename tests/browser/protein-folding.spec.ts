@@ -179,15 +179,15 @@ test('Resources and Lesson 01 both lead to the folding lesson', async ({
   );
   await page
     .getByRole('navigation', { name: 'Lesson navigation' })
-    .getByRole('link', { name: 'Lesson 01: Protein Shapes' })
+    .getByRole('link', { name: 'Lesson 01: Amino Acids' })
     .click();
   await page
     .getByRole('link', { name: 'Next: What Helps A Protein Fold?' })
     .click();
   await expect(page).toHaveURL(/\/biology\/protein-folding$/);
   await page
-    .getByRole('navigation', { name: 'Continue learning' })
-    .getByRole('link', { name: 'All Biology Lessons' })
+    .getByRole('navigation', { name: 'Lesson navigation' })
+    .getByRole('link', { name: 'Biology Lessons' })
     .click();
   await expect(page).toHaveURL(/\/resources#biology$/);
 });

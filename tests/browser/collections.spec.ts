@@ -70,7 +70,7 @@ test('Resources leads to biology lessons while career pages return to Mentorship
   ).toHaveCount(0);
   await page.getByRole('link', { name: 'Start The Visual Lesson' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'How can one protein have two shapes?'
+    'How do tiny building blocks shape a protein?'
   );
   await expect(
     page

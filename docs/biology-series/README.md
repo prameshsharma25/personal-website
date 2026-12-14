@@ -4,23 +4,24 @@ Working series brief · December 14, 2026
 
 Audience: undergraduates exploring biology or research, with the main explanations simple enough for a fourth grader to follow. Publication: the personal website only. The current direction is a guided, interactive visualization modeled on the site's research section.
 
-The first working prototype is implemented at `/biology/fold-switching`. It has four steps: a tappable bead chain, the first protein shape, the second shape, and a comparison that highlights the same piece in both. The models use experimental coordinates and support direct dragging, wheel zoom, and touch rotation/pinch zoom. Buttons and keyboard controls remain available. It is a local review draft, marked `noindex`, and has not been deployed. Reach it through Resources → Start The Visual Lesson, or About → Research → Explore Biology Behind The Work. Links above the lesson return to the biology lessons and Research.
+The lesson sequence is now amino acids → folding interactions → fold switching. All three pages use real experimental structures with direct dragging, wheel/pinch zoom, and keyboard controls. They remain review drafts marked `noindex`. Start at Resources → Lesson 01. Existing lesson URLs remain stable. See [Lesson 01's implementation notes](01-amino-acids.md).
 
 The series starts with a biological question, introduces the concepts needed to understand it, and connects them to Pramesh's publicly described work. A reader should finish each installment able to explain one idea and ask a better research question.
 
-## First seven installments
+## Series sequence
 
 | # | Working title | What the visualization teaches | Connection to the work | Student activity |
 | --- | --- | --- | --- | --- |
-| 1 | Same Sequence, Different Folds | Sequence, fold, and binding surfaces; RfaH's C-terminal domain as the example | Fold switching and the existing RfaH viewer | Distinguish rotation, mutation, and a change in fold |
+| 1 | How Do Tiny Building Blocks Shape a Protein? | Amino acids, side-chain properties, and a protein’s job | Lysozyme and the annotation viewer | Compare five real residues and find the catalytic pair |
 | 2 | What Helps a Protein Fold? | Peptide bonds, water, hydrogen bonds, charges, close packing, and disulfides | Understanding contacts in structural models | Inspect real contacts and compare atom spacing |
-| 3 | How to Read a Protein Structure | What ribbons, helices, sheets, loops, and residue colors represent | Protein Annotation Explorer and structure comparison | Identify a region, then inspect its annotations |
-| 4 | What Does AlphaFold's Confidence Actually Mean? | Separate predicted geometry, confidence, and experimental evidence | Interpreting predictions of alternative conformations | Decide which claims a confidence-colored model can support |
-| 5 | What Can One Amino-Acid Change Teach Us? | A controlled comparison: starting sequence, selected change, new prediction, comparison | CAAT and in silico mutagenesis | Design a comparison that tests a specific hypothesis about a model |
-| 6 | How Do You Compare Thousands of Protein Models? | Rotation, structural comparison, clusters, outliers, and representative models | Backbone Rigid Invariants, HDBSCAN, and structural medoids | Explain why a shortlist of near-duplicates can miss useful alternatives |
-| 7 | What Makes an Amyloid Model Worth a Closer Look? | Assembly geometry, packing, and energetic evidence, with model confidence kept separate | Amyloid candidate analysis | Compare two schematic candidates and identify missing evidence |
+| 3 | Same Sequence, Different Folds | Sequence, fold, and binding surfaces; RfaH’s C-terminal domain | Fold switching and the existing RfaH viewer | Compare the same residues in two experimental folds |
+| 4 | How to Read a Protein Structure | What ribbons, helices, sheets, loops, and residue colors represent | Protein Annotation Explorer and structure comparison | Identify a region, then inspect its annotations |
+| 5 | What Does AlphaFold's Confidence Actually Mean? | Separate predicted geometry, confidence, and experimental evidence | Interpreting predictions of alternative conformations | Decide which claims a confidence-colored model can support |
+| 6 | What Can One Amino-Acid Change Teach Us? | A controlled comparison: starting sequence, selected change, new prediction, comparison | CAAT and in silico mutagenesis | Design a comparison that tests a specific hypothesis about a model |
+| 7 | How Do You Compare Thousands of Protein Models? | Rotation, structural comparison, clusters, outliers, and representative models | Backbone Rigid Invariants, HDBSCAN, and structural medoids | Explain why a shortlist of near-duplicates can miss useful alternatives |
+| 8 | What Makes an Amyloid Model Worth a Closer Look? | Assembly geometry, packing, and energetic evidence, with model confidence kept separate | Amyloid candidate analysis | Compare two schematic candidates and identify missing evidence |
 
-A later branch can cover the NASA AMMPER work: individual yeast cells, radiation exposure, cell fates, and population-level readouts. Keep this as a separate arc so the first seven lessons build on one another.
+A later branch can cover the NASA AMMPER work: individual yeast cells, radiation exposure, cell fates, and population-level readouts. Keep this as a separate arc so the first eight lessons build on one another.
 
 ## Repeatable lesson format
 
@@ -47,13 +48,13 @@ Keep the main walkthrough to short, concrete sentences. Explain an unfamiliar wo
 
 ## Website placement
 
-The lesson hub is `/resources`, with Lesson 01 at `/biology/fold-switching` and Lesson 02 at `/biology/protein-folding`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
+The lesson hub is `/resources`, with Lesson 01 at `/biology/amino-acids`, Lesson 02 at `/biology/protein-folding`, and Lesson 03 at `/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
 
 Career and application guides, the lab-search tracker, and the paid essay bundle are grouped under Mentorship. Existing download and purchase URLs still work, with breadcrumbs and navigation highlighting Mentorship as their parent.
 
 Add discovery links from About → Research, the relevant tool pages, and Resources. Keep this series separate from Substack Essays. No Substack publication or automatic syndication is planned for these lessons.
 
-## First installment package
+## Fold-switching package (now Lesson 03)
 
 - [Interactive lesson component](../../components/BiologyFoldLesson.tsx)
 - [Lesson page](../../pages/biology/fold-switching.tsx)
@@ -63,6 +64,6 @@ Add discovery links from About → Research, the relevant tool pages, and Resour
 - [Archived infographic brief and generation prompts](01-infographic-brief.md)
 - Coordinate-rendered references: [alpha-helical domain](assets/rfah-alpha-reference.png) and [beta-barrel domain](assets/rfah-beta-reference.png)
 
-The interactive lesson replaces the static infographic as the main teaching experience. Earlier images and prompts remain available for design history; the first generated concept is marked unsuitable for publication in the brief. The interactive comparison uses the research section's existing molecular renderer and experimental coordinate files. The orange selection identifies residues 117–130 in both states. Still images remain available if the 3D viewer cannot load.
+The fold-switching lesson replaces the static infographic as the main teaching experience. Earlier images and prompts remain available for design history; the first generated concept is marked unsuitable for publication in the brief. The interactive comparison uses the research section's existing molecular renderer and experimental coordinate files. The orange selection identifies residues 117–130 in both states. Still images remain available if the 3D viewer cannot load.
 
 The companion article develops the scientific background. The interactive lesson uses plain-language labels, a bead activity, keyboard-operable model controls, a two-answer question with feedback, and optional sources. Browser checks cover all four steps at 320, 390, 768, and 1440 pixels, verify actual rendered rotation, and check the fallback when the 3D library is unavailable. Direct manipulation also works in both lesson previews on Resources and the shared research visuals. Arrow keys rotate a focused model, +/− zoom, and Home restores its view. Highlight changes preserve the reader's camera position; Reset View also works after dragging when the button rotation count is already zero.

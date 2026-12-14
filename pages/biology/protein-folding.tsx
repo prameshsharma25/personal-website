@@ -24,9 +24,7 @@ export default function ProteinFoldingPage() {
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
-            <Link href="/biology/fold-switching">
-              ← Lesson 01: Protein Shapes
-            </Link>
+            <Link href="/biology/amino-acids">← Lesson 01: Amino Acids</Link>
           </nav>
           <p className={styles.eyebrow}>Biology Behind the Work · 02</p>
           <h1>What helps a protein fold?</h1>
@@ -37,10 +35,10 @@ export default function ProteinFoldingPage() {
         </header>
         <ProteinFoldingLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
+          <Link href="/biology/amino-acids">← Lesson 01: Amino Acids</Link>
           <Link href="/biology/fold-switching">
-            ← Lesson 01: Protein Shapes
+            Next: How Can One Protein Have Two Shapes? →
           </Link>
-          <Link href="/resources#biology">All Biology Lessons →</Link>
         </nav>
       </main>
     </>

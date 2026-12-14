@@ -112,6 +112,7 @@ for (const lesson of ['fold-switching', 'protein-folding']) {
 test('All Resources protein previews respond directly', async ({ page }) => {
   await page.goto('/resources');
   for (const selector of [
+    '[data-amino-scene="chain"]',
     '[data-molecule="rfahAlpha"]',
     '[data-molecule="rfahBeta"]',
     '[data-topic="disulfide"]',
@@ -167,7 +168,7 @@ test.describe('Touch gestures', () => {
     hasTouch: true,
     isMobile: true,
   });
-  for (const lesson of ['fold-switching', 'protein-folding']) {
+  for (const lesson of ['amino-acids', 'fold-switching', 'protein-folding']) {
     test(`${lesson}: one finger rotates and two fingers zoom`, async ({
       page,
     }) => {

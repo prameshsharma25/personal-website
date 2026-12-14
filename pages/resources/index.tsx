@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Seo from '../../components/Seo';
+import AminoAcidPreview from '../../components/AminoAcidPreview';
 import BiologyLessonPreview from '../../components/BiologyLessonPreview';
 import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
 import ui from '../../styles/Interface.module.css';
@@ -33,9 +34,51 @@ export default function Resources() {
             <p>No Background Needed</p>
           </div>
           <article className={styles.feature}>
+            <AminoAcidPreview />
+            <div className={styles.featureCopy}>
+              <p className={styles.eyebrow}>Lesson 01 / Amino Acids</p>
+              <h3>How Do Tiny Building Blocks Shape A Protein?</h3>
+              <p>
+                Meet amino acids, compare their side chains, and see how the
+                tiny parts help a protein do its job.
+              </p>
+              <ul className={styles.lessonSkills} aria-label="Things to try">
+                <li>Find A Building Block</li>
+                <li>Compare Side Chains</li>
+                <li>Explore A Protein’s Job</li>
+              </ul>
+              <Link href="/biology/amino-acids" className={styles.startLink}>
+                Start The Visual Lesson <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+          <article className={`${styles.feature} ${folding.nextLesson}`}>
+            <ProteinFoldingPreview />
+            <div className={styles.featureCopy}>
+              <p className={styles.eyebrow}>Lesson 02 / Bonds & Interactions</p>
+              <h3>What Helps A Protein Fold?</h3>
+              <p>
+                Look inside a protein to explore hydrogen bonds, charges, close
+                contacts, sulfur bridges, and the role of water.
+              </p>
+              <ul className={styles.lessonSkills} aria-label="Things to try">
+                <li>Zoom Into A Bond</li>
+                <li>Explore Six Ideas</li>
+                <li>Try The Spacing</li>
+              </ul>
+              <Link
+                href="/biology/protein-folding"
+                className={styles.startLink}
+              >
+                Explore What Helps Proteins Fold{' '}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+          <article className={`${styles.feature} ${folding.nextLesson}`}>
             <BiologyLessonPreview />
             <div className={styles.featureCopy}>
-              <p className={styles.eyebrow}>Lesson 01 / Protein Shapes</p>
+              <p className={styles.eyebrow}>Lesson 03 / Protein Shapes</p>
               <h3>How Can One Protein Have Two Shapes?</h3>
               <p>
                 A protein is a chain of tiny parts. See how those parts can fit
@@ -47,20 +90,8 @@ export default function Resources() {
                 <li>Compare Two Shapes</li>
               </ul>
               <Link href="/biology/fold-switching" className={styles.startLink}>
-                Start The Visual Lesson <span aria-hidden="true">→</span>
+                Compare Two Protein Shapes <span aria-hidden="true">→</span>
               </Link>
-            </div>
-          </article>
-          <article className={`${styles.feature} ${folding.nextLesson}`}>
-            <ProteinFoldingPreview />
-            <div className={styles.featureCopy}>
-              <p className={styles.eyebrow}>Lesson 02 / Bonds & Interactions</p>
-              <h3>What Helps A Protein Fold?</h3>
-              <p>Look inside a protein to explore hydrogen bonds, charges, close contacts, sulfur bridges, and the role of water.</p>
-              <ul className={styles.lessonSkills} aria-label="Things to try">
-                <li>Zoom Into A Bond</li><li>Explore Six Ideas</li><li>Try The Spacing</li>
-              </ul>
-              <Link href="/biology/protein-folding" className={styles.startLink}>Explore What Helps Proteins Fold <span aria-hidden="true">→</span></Link>
             </div>
           </article>
         </section>

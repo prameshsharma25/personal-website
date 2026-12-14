@@ -1,6 +1,6 @@
 # Same Sequence, Different Folds
 
-Biology Behind the Work · Lesson 1 · Website-only editorial draft
+Biology Behind the Work · Lesson 3 · Website-only editorial draft
 
 This is companion reading. The primary lesson is now the [interactive walkthrough](../../pages/biology/fold-switching.tsx), with simple explanations and a detailed protein comparison. The static illustration below is retained as an earlier concept.
 

@@ -366,7 +366,7 @@ export default function ProteinFoldingLesson() {
           </p>
           <div className={styles.researchLinks}>
             <Link href="/biology/fold-switching">
-              Revisit one protein with two shapes →
+              Next: explore one protein with two shapes →
             </Link>
             <Link href="/tools/amyloid-inspector">
               Explore the structure analysis tool →

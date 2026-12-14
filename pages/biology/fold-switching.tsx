@@ -21,9 +21,11 @@ export default function FoldSwitchingLesson() {
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
-            <Link href="/experience#research">My Research</Link>
+            <Link href="/biology/protein-folding">
+              ← Lesson 02: Protein Folding
+            </Link>
           </nav>
-          <p className={styles.eyebrow}>Biology Behind the Work · 01</p>
+          <p className={styles.eyebrow}>Biology Behind the Work · 03</p>
           <h1>How can one protein have two shapes?</h1>
           <p>
             Proteins are tiny tools inside living things. Let’s look at how
@@ -32,8 +34,10 @@ export default function FoldSwitchingLesson() {
         </header>
         <BiologyFoldLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
-          <Link href="/resources#biology">All Biology Lessons</Link>
-          <Link href="/biology/protein-folding">Next: What Helps A Protein Fold? →</Link>
+          <Link href="/biology/protein-folding">
+            ← Lesson 02: Protein Folding
+          </Link>
+          <Link href="/resources#biology">All Biology Lessons →</Link>
         </nav>
       </main>
     </>
