@@ -2,7 +2,6 @@ import Link from 'next/link';
 import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
 import ActionLink from '../components/ActionLink';
-import SubstackInvitation from '../components/SubstackInvitation';
 import { STARTING_GUIDES } from '../lib/site';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
@@ -50,7 +49,6 @@ export default function Home() {
         </div>
       </section>
 
-      <SubstackInvitation source="home" />
       <p className={styles.personalNote}>Views are my own.</p>
     </main>
   </>;
