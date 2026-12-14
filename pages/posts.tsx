@@ -269,7 +269,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
     youtube: await youtubeService.feed(),
     posts: getAllPosts().map(({ content, ...post }) => {
       const image = content?.match(/^!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/m);
-      return { ...post, cover: image?.[1] ?? null };
+      return { ...post, cover: post.cover ?? image?.[1] ?? null };
     }),
   },
   revalidate: 60,
