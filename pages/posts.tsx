@@ -102,7 +102,7 @@ export default function Posts({ posts, youtube }: Props) {
             </>
           }
         />
-        <GoalsNote />
+        <GoalsNote className={styles.goalsDock} />
         <nav className={styles.formatLinks} aria-label="Explore Posts">
           <a href="#videos" className={ui.textLink}>
             YouTube Videos & Analytics <span aria-hidden="true">↘</span>

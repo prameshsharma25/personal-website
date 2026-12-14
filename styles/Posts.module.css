@@ -592,7 +592,7 @@
     grid-column: 1;
     grid-row: 1;
   }
-  .withGoals > aside {
+  .withGoals > .goalsDock {
     grid-column: 2;
     grid-row: 1;
   }

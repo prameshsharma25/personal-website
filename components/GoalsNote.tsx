@@ -10,7 +10,7 @@ const goals = [
   { label: 'Build my VOO investment to $200,000', completed: false },
 ];
 
-export default function GoalsNote() {
+export default function GoalsNote({ className = '' }: { className?: string }) {
   const [hidden, setHidden] = useState(false);
   const dismissButton = useRef<HTMLButtonElement>(null);
   const restoreButton = useRef<HTMLButtonElement>(null);
@@ -25,7 +25,7 @@ export default function GoalsNote() {
   }
 
   return (
-    <aside className={styles.dock} aria-label="2026 Goals">
+    <aside className={`${styles.dock} ${className}`} aria-label="2026 Goals">
       <button
         ref={restoreButton}
         type="button"
