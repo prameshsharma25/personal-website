@@ -189,7 +189,6 @@ export default function YouTubeSection({
           </YouTubeVideoFeature>
           <div className={styles.analyticsHeader}>
             <div>
-              <p className={ui.miniLabel}>Behind The Views</p>
               <h3>Video Analytics</h3>
             </div>
             <div className={styles.analyticsActions}>
