@@ -235,14 +235,13 @@ export default function YouTubeSection({
                 )}
                 {ready && (
                   <div aria-label="Video Analytics Results">
-                    <p className={styles.caption}>
-                      {date(report.startDate)} to {date(report.endDate)}.
-                      YouTube reports can lag behind the requested date range.
+                    <p className={styles.reportPeriod}>
+                      {date(report.startDate)} – {date(report.endDate)}
                     </p>
                     {summary && (
                       <dl className={styles.metrics}>
                         <div>
-                          <dt>Views In This Period</dt>
+                          <dt>Views</dt>
                           <dd>{number(summary.views)}</dd>
                         </div>
                         <div>
@@ -256,7 +255,7 @@ export default function YouTubeSection({
                           </dd>
                         </div>
                         <div>
-                          <dt>Average View Duration</dt>
+                          <dt>Avg. View Duration</dt>
                           <dd>
                             {Math.floor(summary.averageSeconds / 60)}:
                             {String(
@@ -273,18 +272,20 @@ export default function YouTubeSection({
                     )}
                     <div className={styles.reportGrid}>
                       <div className={styles.reportPanel}>
-                        <h4>Views Over Time</h4>
                         {daily?.length ? (
                           <YouTubeViewsChart
                             key={`${videoId}:${days}:${report.checkedAt}`}
                             report={report}
                           />
                         ) : (
-                          <p>
-                            {daily === null
-                              ? 'Daily views are unavailable for this period.'
-                              : 'YouTube has not returned daily measurements for this period.'}
-                          </p>
+                          <>
+                            <h4>Views Over Time</h4>
+                            <p>
+                              {daily === null
+                                ? 'Daily views are unavailable for this period.'
+                                : 'YouTube has not returned daily measurements for this period.'}
+                            </p>
+                          </>
                         )}
                       </div>
                       <div className={styles.reportPanel}>
@@ -298,7 +299,10 @@ export default function YouTubeSection({
                               <li key={item.term}>
                                 <span>{item.term}</span>
                                 <strong>
-                                  {number(item.views)} <small>Views</small>
+                                  {number(item.views)}{' '}
+                                  <small>
+                                    {item.views === 1 ? 'View' : 'Views'}
+                                  </small>
                                 </strong>
                               </li>
                             ))}
