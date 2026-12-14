@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import AmyloidInspector from '../../components/AmyloidInspector';
+import RelatedContent from '../../components/RelatedContent';
+import { pageRelatedLinks } from '../../lib/content-links';
 import { PACKAGE_COMMIT, PACKAGE_URL } from '../../lib/amyloid-inspector';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
@@ -128,6 +130,7 @@ export default function AmyloidTool() {
             . Molecular rendering uses the locally hosted 3Dmol.js viewer.
           </p>
         </section>
+        <RelatedContent links={pageRelatedLinks['/tools/amyloid-inspector']} source="/tools/amyloid-inspector" title="Explore Related Tools And Research" />
       </main>
     </>
   );

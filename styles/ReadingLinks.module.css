@@ -1,0 +1,89 @@
+.related,
+.substack {
+  margin-block: 2.5rem;
+  color: var(--content-card-text);
+}
+.related h2,
+.substack h2 {
+  font:
+    500 1.4rem/1.3 var(--font-display),
+    sans-serif;
+  color: var(--content-card-text);
+  margin: 0 0 1rem;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.85rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.links li {
+  min-width: 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 1.2rem;
+  background: var(--content-card-bg);
+  border: 1px solid var(--content-card-border);
+  border-radius: 12px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.label {
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--content-card-text);
+}
+.description {
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--content-card-muted);
+}
+.card:hover .label {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.card:focus-visible,
+.substackLink:focus-visible {
+  outline: 2px solid var(--content-card-border);
+  outline-offset: 4px;
+}
+.substack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: clamp(1.2rem, 3vw, 1.7rem);
+  background: var(--content-card-bg);
+  border: 1px solid var(--content-card-border);
+  border-radius: 12px;
+}
+.substack > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.substack h2 {
+  margin-bottom: 0.65rem;
+}
+.substack p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--content-card-muted);
+}
+.substackLink {
+  color: var(--content-card-accent);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.substackLink:hover {
+  color: var(--content-card-text);
+}

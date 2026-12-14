@@ -4,6 +4,8 @@ import PageIntro from '../../components/PageIntro';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
+import RelatedContent from '../../components/RelatedContent';
+import { pageRelatedLinks } from '../../lib/content-links';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -236,6 +238,7 @@ export default function Tools() {
           Candidates package. The annotation explorer connects your proteins to
           credited public resources.
         </p>
+        <RelatedContent links={pageRelatedLinks['/tools']} source="/tools" title="Behind The Research" />
       </main>
     </>
   );

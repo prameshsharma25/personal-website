@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import type { ContentLink } from './content-links';
 
 const guidesDirectory = path.join(process.cwd(), 'guides');
 
@@ -10,6 +11,7 @@ export interface GuideMetadata {
   seoTitle?: string;
   date?: string;
   slug: string;
+  relatedLinks: ContentLink[];
 }
 
 export interface Guide extends GuideMetadata {
@@ -32,6 +34,7 @@ export function getGuideBySlug(slug: string): Guide {
     description: data.description || '',
     seoTitle: data.seoTitle || data.title || 'Untitled',
     date: data.date,
+    relatedLinks: data.relatedLinks || [],
     content,
   };
 }
@@ -56,6 +59,7 @@ export function getAllGuides(): GuideMetadata[] {
         description: data.description || '',
         seoTitle: data.seoTitle || data.title || 'Untitled',
         date: data.date,
+        relatedLinks: data.relatedLinks || [],
       };
     });
 

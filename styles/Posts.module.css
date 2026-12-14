@@ -232,10 +232,22 @@
   background: var(--bg);
 }
 .masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .8rem 1.5rem;
   text-align: left;
   padding-bottom: 1.5rem;
   margin-bottom: 1.3rem;
   border-bottom: 1px solid var(--news-rule);
+}
+.substackBrowse {
+  color: var(--path-blue);
+  font-size: .85rem;
+  line-height: 1.7;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .masthead h2 {
   font:
@@ -580,7 +592,7 @@
     grid-column: 1;
     grid-row: 1;
   }
-  .withGoals > aside {
+  .withGoals > .goalsDock {
     grid-column: 2;
     grid-row: 1;
   }

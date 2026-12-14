@@ -7,6 +7,9 @@ import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
+import ActionLink from '../components/ActionLink';
+import SubstackInvitation from '../components/SubstackInvitation';
+import { SUBSTACK_URL } from '../lib/site';
 import { youtubeService } from '../lib/youtube-server';
 import type { YouTubeFeed } from '../lib/youtube';
 import { getAllPosts, type PostMetadata } from '../lib/posts';
@@ -99,7 +102,7 @@ export default function Posts({ posts, youtube }: Props) {
             </>
           }
         />
-        <GoalsNote />
+        <GoalsNote className={styles.goalsDock} />
         <nav className={styles.formatLinks} aria-label="Explore Posts">
           <a href="#videos" className={ui.textLink}>
             YouTube Videos & Analytics <span aria-hidden="true">↘</span>
@@ -116,6 +119,7 @@ export default function Posts({ posts, youtube }: Props) {
         >
           <header className={styles.masthead}>
             <h2>Substack Essays</h2>
+            <ActionLink href={SUBSTACK_URL} event="substack_visit" source="posts_heading" className={styles.substackBrowse}>Visit My Substack ↗</ActionLink>
           </header>
           <div className={`${ui.toolbar} ${styles.newsToolbar}`}>
             <ChoiceGroup
@@ -227,6 +231,7 @@ export default function Posts({ posts, youtube }: Props) {
             </div>
           )}
         </section>
+        <SubstackInvitation source="posts" />
       </main>
     </>
   );

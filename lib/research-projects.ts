@@ -9,6 +9,7 @@ export type ResearchProject = {
   description: string;
   methods: string[];
   link: { label: string; url: string };
+  relatedLink?: { label: string; url: string };
   steps: { label: string; description: string; visual: string }[];
 };
 
@@ -104,6 +105,7 @@ export const researchProjects: ResearchProject[] = [
   },
   {
     id: 'amyloid',
+    relatedLink: { label: 'Try Amyloid Structure Analysis', url: '/tools/amyloid-inspector' },
     name: 'Searching For Amyloid Structures',
     field: 'Collaborative Research',
     status: 'Ongoing',
@@ -148,6 +150,7 @@ export const researchProjects: ResearchProject[] = [
   },
   {
     id: 'ammper',
+    relatedLink: { label: 'Read About My NASA Internship', url: '/posts/nsa-internship-guide' },
     name: 'AMMPER: Microbial Life Under Radiation',
     field: 'NASA Ames / Space Biology',
     status: 'NASA Research',

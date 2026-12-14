@@ -7,13 +7,15 @@ import ArticleContents from '../../components/ArticleContents';
 import LabTrackerInvitation from '../../components/LabTrackerInvitation';
 import AdSlot from '../../components/AdSlot';
 import EssayAnnotationsOffer from '../../components/EssayAnnotationsOffer';
+import RelatedContent from '../../components/RelatedContent';
+import SubstackInvitation from '../../components/SubstackInvitation';
 import { gumroadProductUrl } from '../../lib/gumroad';
 import { prepareArticle, type Heading } from '../../lib/article';
 import { getGuideBySlug, getAllGuides, type GuideMetadata } from '../../lib/guides';
 import styles from '../../styles/Guide.module.css';
 import resource from '../../styles/Resources.module.css';
-interface Props { guide: GuideMetadata; source: MDXRemoteSerializeResult; allGuides: GuideMetadata[]; headings: Heading[]; readingMinutes: number; annotationsUrl: string | null }
-export default function GuidePage({guide,source,allGuides,headings,readingMinutes,annotationsUrl}: Props) {
+interface Props { guide: GuideMetadata; source: MDXRemoteSerializeResult; headings: Heading[]; readingMinutes: number; annotationsUrl: string | null }
+export default function GuidePage({guide,source,headings,readingMinutes,annotationsUrl}: Props) {
   const components = {
     h2: (props: Record<string, unknown>) => <h2 className={styles.h2} {...props} />,
     h3: (props: Record<string, unknown>) => <h3 className={styles.h3} {...props} />,
@@ -32,12 +34,14 @@ export default function GuidePage({guide,source,allGuides,headings,readingMinute
       {guide.slug === 'cold-emailing' && <LabTrackerInvitation source="guide_cold-emailing" />}<ReadingProgress /><ArticleContents headings={headings}/><div className={styles.content}><MDXRemote {...source} components={components}/></div></article>
       {guide.slug === 'college-essay' && <EssayAnnotationsOffer purchaseUrl={annotationsUrl} />}
       {guide.slug === 'phd-toolkit' && <aside className={resource.callout}><p className={resource.eyebrow}>FROM MY APPLICATION WRITING / $5</p><h2>Read my statement of purpose and personal statement.</h2><p>Two complete essays in PDF, with a reading note on research, motivation, and the choices behind an application.</p><Link href="/resources/phd-essay-bundle" className={resource.textLink}>Explore The Essay Bundle →</Link></aside>}
-      <aside data-reveal className={styles.sidebar}><h2 className={styles.sidebarTitle}>Other Guides</h2><ul className={styles.guidesList}>{allGuides.filter(g=>g.slug!==guide.slug).map(g=><li key={g.slug}><Link href={`/mentorship/${g.slug}`} className={styles.guideLink}>{g.title}</Link></li>)}</ul></aside>
+      <RelatedContent links={guide.relatedLinks} source={`/mentorship/${guide.slug}`} />
+      <p><Link href="/resources" className={resource.textLink}>Browse All Guides And Resources →</Link></p>
+      <SubstackInvitation source={`/mentorship/${guide.slug}`} />
       <AdSlot />
     </main></>;
 }
 export const getStaticProps: GetStaticProps<Props> = async ({params}) => {
   const {content,...guide} = getGuideBySlug(params?.slug as string);
-  return {props:{guide,annotationsUrl:guide.slug === 'college-essay' ? gumroadProductUrl('uc-annotations') : null,allGuides:getAllGuides(),...await prepareArticle(content)},revalidate:3600};
+  return {props:{guide,annotationsUrl:guide.slug === 'college-essay' ? gumroadProductUrl('uc-annotations') : null,...await prepareArticle(content)},revalidate:3600};
 };
 export const getStaticPaths: GetStaticPaths = async () => ({paths:getAllGuides().map(g=>({params:{slug:g.slug}})),fallback:false});

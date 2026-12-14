@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   researchProjects,
   type ResearchProject,
@@ -94,15 +95,22 @@ function ProjectCard({
               <li key={method}>{method}</li>
             ))}
           </ul>
-          <a
-            className={styles.sourceLink}
-            href={project.link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {project.link.label}
-            <span aria-hidden="true"> ↗</span>
-          </a>
+          <div className={styles.projectLinks}>
+            <a
+              className={styles.sourceLink}
+              href={project.link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {project.link.label}
+              <span aria-hidden="true"> ↗</span>
+            </a>
+            {project.relatedLink && (
+              <Link href={project.relatedLink.url} className={styles.sourceLink}>
+                {project.relatedLink.label}<span aria-hidden="true"> →</span>
+              </Link>
+            )}
+          </div>
         </div>
         <figure
           className={styles.visual}

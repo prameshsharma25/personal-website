@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import type { ContentLink } from './content-links';
 
 const postsDirectory = path.join(process.cwd(), 'posts');
 
@@ -14,7 +15,7 @@ export interface PostMetadata {
   slug: string;
   content?: string;
   draft: boolean;
-  relatedLinks: { label: string; href: string }[];
+  relatedLinks: ContentLink[];
 }
 
 export interface Post extends PostMetadata {

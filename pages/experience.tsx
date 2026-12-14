@@ -1,6 +1,9 @@
 import PageIntro from '../components/PageIntro';
 import ui from '../styles/Interface.module.css';
 import Link from 'next/link';
+import RelatedContent from '../components/RelatedContent';
+import SubstackInvitation from '../components/SubstackInvitation';
+import { pageRelatedLinks } from '../lib/content-links';
 import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
@@ -200,6 +203,7 @@ export default function Experience() {
           </div>
         </section>
         <ResearchProjects />
+        <RelatedContent links={pageRelatedLinks['/experience']} source="/experience" title="Try The Research Tools" />
         <section
           data-reveal
           id="publications"
@@ -232,6 +236,7 @@ export default function Experience() {
             </ol>
           </div>
         </section>
+        <SubstackInvitation source="experience" />
       </main>
     </>
   );
