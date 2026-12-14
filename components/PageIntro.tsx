@@ -8,6 +8,7 @@ export default function PageIntro({
   description,
   children,
   aside,
+  asideAfter,
 }: {
   eyebrow: string;
   title: string;
@@ -15,9 +16,10 @@ export default function PageIntro({
   description: ReactNode;
   children?: ReactNode;
   aside?: ReactNode;
+  asideAfter?: ReactNode;
 }) {
   return (
-    <header className={`${styles.intro} ${aside ? styles.splitIntro : ''}`}>
+    <header className={`${styles.intro} ${aside ? styles.splitIntro : ''} ${asideAfter ? styles.stackedIntro : ''}`}>
       <div>
         <p className={styles.eyebrow}>{eyebrow}</p>
         <h1 className={styles.title}>
@@ -32,7 +34,12 @@ export default function PageIntro({
         <div className={styles.description}>{description}</div>
         {children}
       </div>
-      {aside && <aside className={styles.aside}>{aside}</aside>}
+      {aside && (asideAfter ? (
+        <div className={styles.asideStack}>
+          <aside className={styles.aside}>{aside}</aside>
+          {asideAfter}
+        </div>
+      ) : <aside className={styles.aside}>{aside}</aside>)}
     </header>
   );
 }

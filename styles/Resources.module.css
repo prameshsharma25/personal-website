@@ -92,7 +92,7 @@
   background: radial-gradient(circle at var(--pointer-x, 50%) var(--pointer-y, 0%), var(--tool-glow), transparent 65%);
 }
 .featuredTool > h3 { color: var(--tool-heading); }
-.featuredTool > p, .featuredTool .toolMeta { color: var(--tool-copy); }
+.featuredTool.featuredTool > p, .featuredTool .toolMeta { color: var(--tool-copy); }
 .featuredTool .toolMeta > span:last-child { color: var(--accent); }
 .trackerTool .trackerPreview {
   border-color: #438760;
@@ -138,6 +138,7 @@
 
 /* Guide cards share the heading blue and warm white editorial palette. */
 .guideCard.guideCard {
+  display: block;
   --accent: var(--content-card-accent);
   color: var(--content-card-text);
   border-color: var(--content-card-border);

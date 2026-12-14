@@ -5,6 +5,10 @@ import {
   type MolecularViewer,
 } from '../lib/molecular-viewer';
 import styles from '../styles/ResearchProjects.module.css';
+import {
+  bindMolecularControls,
+  molecularControlHint,
+} from '../lib/molecular-controls';
 
 export type ProjectStructure = keyof typeof structures;
 export type MolecularStyleLayer = { selection: object; style: object };
@@ -45,12 +49,20 @@ export default function ProjectMolecule({
   model,
   enabled,
   running,
+  viewRotation = 0,
+  resetViewKey = 0,
+  fitToViewport = false,
+  onReadyChange,
   layers = NO_LAYERS,
   labels = NO_LABELS,
 }: {
   model: ProjectStructure;
   enabled: boolean;
   running: boolean;
+  viewRotation?: number;
+  resetViewKey?: number;
+  fitToViewport?: boolean;
+  onReadyChange?: (ready: boolean) => void;
   layers?: readonly MolecularStyleLayer[];
   labels?: readonly MolecularPreviewLabel[];
 }) {
@@ -58,11 +70,43 @@ export default function ProjectMolecule({
   const viewer = useRef<MolecularViewer | null>(null);
   const [state, setState] = useState<'poster' | 'loading' | 'ready'>('poster');
   const [motionAllowed, setMotionAllowed] = useState(false);
+  const [manuallyPaused, setManuallyPaused] = useState(false);
   const structure = structures[model];
   const latestLayers = useRef(layers);
   const latestLabels = useRef(labels);
   const labelHandles = useRef<unknown[]>([]);
   const chains = useRef<string[]>([]);
+  const initialView = useRef<number[]>([]);
+  const latestRotation = useRef(viewRotation);
+  const lastReset = useRef(resetViewKey);
+
+  useEffect(() => {
+    onReadyChange?.(state === 'ready');
+    return () => onReadyChange?.(false);
+  }, [state, onReadyChange]);
+
+  useEffect(() => {
+    const delta = viewRotation - latestRotation.current;
+    latestRotation.current = viewRotation;
+    if (viewer.current && state === 'ready' && delta) {
+      viewer.current.rotate(delta, 'vy');
+      viewer.current.render();
+    }
+  }, [viewRotation, state]);
+
+  useEffect(() => {
+    if (
+      resetViewKey !== lastReset.current &&
+      viewer.current &&
+      initialView.current.length
+    ) {
+      viewer.current.setView(initialView.current);
+      viewer.current.render();
+    }
+    lastReset.current = resetViewKey;
+  }, [resetViewKey]);
+
+  useEffect(() => setManuallyPaused(false), [running]);
 
   // Keep an in-flight model load in sync with callouts selected before it finishes.
   useEffect(() => {
@@ -100,6 +144,15 @@ export default function ProjectMolecule({
     let cancelled = false;
     let scene: MolecularViewer | null = null;
     let resize: ResizeObserver | undefined;
+    let unbind: (() => void) | undefined;
+    // 3Dmol's orthographic zoom is based on viewport width. Wide lesson
+    // panels need a smaller zoom to leave room above and below the model.
+    const viewportZoom = () =>
+      fitToViewport
+        ? structure.zoom *
+          Math.min(1, element.clientHeight / Math.max(1, element.clientWidth)) *
+          0.9
+        : structure.zoom;
     const lost = (event: Event) => {
       event.preventDefault();
       scene?.spin(false);
@@ -124,7 +177,7 @@ export default function ProjectMolecule({
           antialias: true,
           cartoonQuality: 8,
           disableFog: true,
-          nomouse: true,
+          nomouse: false,
         });
         viewer.current = scene;
         scene.setProjection('orthographic');
@@ -150,14 +203,40 @@ export default function ProjectMolecule({
         scene.zoomTo();
         scene.rotate(structure.rotateY, 'y');
         scene.rotate(structure.rotateX, 'x');
-        scene.zoom(structure.zoom);
+        scene.zoom(viewportZoom());
+        initialView.current = scene.getView();
+        scene.rotate(latestRotation.current, 'vy');
         scene.render();
-        resize = new ResizeObserver(() => scene?.resize());
+        unbind = bindMolecularControls(
+          element,
+          scene,
+          () => {
+            scene?.setView(initialView.current);
+          },
+          () => setManuallyPaused(true)
+        );
+        resize = new ResizeObserver(() => {
+          if (!scene) return;
+          const pose = scene.getView();
+          scene.resize();
+          if (fitToViewport && element.clientWidth && element.clientHeight) {
+            // Refit the reset view, retaining the reader's chosen orientation.
+            scene.setView(initialView.current);
+            scene.zoomTo();
+            scene.zoom(viewportZoom());
+            initialView.current = scene.getView();
+            const fitted = [...initialView.current];
+            fitted.splice(4, 4, ...pose.slice(4, 8));
+            scene.setView(fitted);
+            scene.render();
+          }
+        });
         resize.observe(element);
         setState('ready');
       } catch {
         if (!cancelled) {
           scene?.destroy();
+          unbind?.();
           viewer.current = null;
           scene = null;
           element.replaceChildren();
@@ -170,6 +249,7 @@ export default function ProjectMolecule({
       cancelled = true;
       controller.abort();
       resize?.disconnect();
+      unbind?.();
       element.removeEventListener('webglcontextlost', lost, true);
       scene?.spin(false);
       scene?.removeLabels(labelHandles.current);
@@ -178,9 +258,10 @@ export default function ProjectMolecule({
       viewer.current = null;
       element.replaceChildren();
     };
-  }, [enabled, structure]);
+  }, [enabled, structure, fitToViewport]);
 
-  const spinning = enabled && running && motionAllowed && state === 'ready';
+  const spinning =
+    enabled && running && motionAllowed && !manuallyPaused && state === 'ready';
   useEffect(() => {
     viewer.current?.spin(spinning ? 'vy' : false, 0.35);
   }, [spinning, state]);
@@ -191,7 +272,6 @@ export default function ProjectMolecule({
       data-molecule={model}
       data-viewer={state}
       data-spinning={spinning}
-      aria-hidden="true"
     >
       {/* The parent provides the accessible name and molecular provenance. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -202,7 +282,14 @@ export default function ProjectMolecule({
         height="600"
         className={styles.moleculePoster}
       />
-      <div ref={host} className={styles.moleculeCanvas} />
+      <div
+        ref={host}
+        className={styles.moleculeCanvas}
+        tabIndex={state === 'ready' ? 0 : undefined}
+        role="group"
+        aria-label={`${structure.name}. ${molecularControlHint}`}
+        title={molecularControlHint}
+      />
     </div>
   );
 }

@@ -68,6 +68,10 @@ function ProjectCard({
     setStep(next);
   }
 
+  function pauseForMolecule(event: { target: EventTarget }) {
+    if (event.target instanceof Element && event.target.closest('[data-molecule]')) setPlaying(false);
+  }
+
   return (
     <article
       ref={root}
@@ -115,6 +119,9 @@ function ProjectCard({
         <figure
           className={styles.visual}
           aria-label={`${project.name} Walkthrough`}
+          onPointerDownCapture={pauseForMolecule}
+          onWheelCapture={pauseForMolecule}
+          onKeyDownCapture={pauseForMolecule}
         >
           <div className={styles.visualHeader}>
             <span>

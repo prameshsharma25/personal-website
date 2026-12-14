@@ -38,7 +38,7 @@ test('the overlay loader is requested once across client-side product navigation
   });
   await page.goto('/resources/phd-essay-bundle');
   await expect.poll(() => loads).toBe(1);
-  await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name: 'Resources', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name: 'Mentorship', exact: true }).click();
   await page.locator('main a[href="/mentorship/college-essay"]').click();
   await expect(page.getByRole('link', { name: /Get The Annotations/ })).toHaveAttribute('href', 'https://pramesh6.gumroad.com/l/uc-essay-annotations');
   await expect(page.locator('script[src="https://gumroad.com/js/gumroad.js"]')).toHaveCount(1);

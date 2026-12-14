@@ -3,6 +3,8 @@
   padding: 0 1.5rem 4rem;
   margin: 0 auto;
 }
+.sectionNav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem; margin-bottom: 2rem; border: 1px solid var(--path-blue); border-radius: 12px; background: var(--bg); color: var(--path-blue-deep); }
+.sectionNav a { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .7rem; font-size: .95rem; text-decoration: underline; text-underline-offset: 4px; }
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);

@@ -5,6 +5,18 @@
   padding: 1rem 0;
   border-block: 1px solid #5297da42;
 }
+.substackCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 17rem;
+}
+.substackMark {
+  flex-shrink: 0;
+  margin-bottom: 0.8rem;
+  color: var(--content-card-accent);
+}
 .formatLinks ~ section {
   scroll-margin-top: 6rem;
 }

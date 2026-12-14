@@ -24,10 +24,10 @@ test('essay search combines with category filters and resets cleanly', async ({
   await expect(page.getByRole('heading', { name: /doppelg/ })).toBeVisible();
 });
 
-test('resource goals show relevant guides and keep product links available', async ({
+test('mentorship goals show relevant guides and keep product links available', async ({
   page,
 }) => {
-  await page.goto('/resources');
+  await page.goto('/mentorship');
   const guides = page.getByRole('region', { name: 'Start With A Guide' });
   await guides.getByRole('button', { name: 'Write An Application' }).click();
   await expect(guides.getByRole('status')).toHaveText('2 Guides');
@@ -49,6 +49,62 @@ test('resource goals show relevant guides and keep product links available', asy
   ).toHaveAttribute('href', '/resources/phd-essay-bundle');
 });
 
+test('Resources leads to biology lessons while career pages return to Mentorship', async ({
+  page,
+}) => {
+  await page.goto('/resources');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Biology, One Idea At A Time.'
+  );
+  await expect(
+    page.getByRole('region', { name: 'Start With A Guide' })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Tools You Can Use' })
+  ).toHaveCount(0);
+  await expect(
+    page.locator('main a[href="/resources/phd-essay-bundle"]')
+  ).toHaveCount(0);
+  await expect(
+    page.locator('main a[href="/resources/lab-search-tracker"]')
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: 'Start The Visual Lesson' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'How can one protein have two shapes?'
+  );
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main Navigation' })
+      .getByRole('link', { name: 'Resources', exact: true })
+  ).toHaveAttribute('aria-current', 'page');
+  await page
+    .getByRole('navigation', { name: 'Lesson navigation' })
+    .getByRole('link', { name: '← Biology Lessons' })
+    .click();
+  await expect(page).toHaveURL(/\/resources#biology$/);
+  for (const path of [
+    '/resources/lab-search-tracker',
+    '/resources/phd-essay-bundle',
+    '/mentorship/cold-emailing',
+  ]) {
+    await page.goto(path);
+    const navigation = page.getByRole('navigation', {
+      name: 'Main Navigation',
+    });
+    await expect(
+      navigation.getByRole('link', { name: 'Mentorship', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(
+      navigation.getByRole('link', { name: 'Resources', exact: true })
+    ).not.toHaveAttribute('aria-current', 'page');
+    await page
+      .getByRole('navigation', { name: 'Breadcrumb' })
+      .getByRole('link', { name: 'Mentorship' })
+      .click();
+    await expect(page).toHaveURL(/\/mentorship#(downloads|guides)$/);
+  }
+});
+
 test('book shelves, search, and descriptions work with keyboard controls', async ({
   page,
 }) => {
@@ -56,7 +112,9 @@ test('book shelves, search, and descriptions work with keyboard controls', async
   const shelf = page.getByRole('group', { name: 'Filter Books By Status' });
   await shelf.getByRole('button', { name: 'Reading', exact: true }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('main article')).toHaveCount(1);
+  await expect(
+    shelf.getByRole('button', { name: 'Reading', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page
       .locator('main article')
@@ -65,6 +123,8 @@ test('book shelves, search, and descriptions work with keyboard controls', async
   await expect(
     page.getByRole('heading', { name: 'Snow Crash', exact: true })
   ).toHaveCount(0);
+  await page.getByLabel('Search Books').fill('A City on Mars');
+  await expect(page.locator('main article')).toHaveCount(1);
   await page.getByText('About This Book', { exact: false }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('details')).toHaveAttribute('open', '');

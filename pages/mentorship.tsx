@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GetStaticProps } from 'next';
 import Link from 'next/link';
-import LabTrackerInvitation from '../components/LabTrackerInvitation';
+import MentorshipResources from '../components/MentorshipResources';
 import Seo from '../components/Seo';
 import { getAllGuides, type GuideMetadata } from '../lib/guides';
 import styles from '../styles/Mentorship.module.css';
@@ -72,8 +72,8 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
   return (
     <>
       <Seo
-        title="Research Career Mentorship & Free Application Guides"
-        description="One-on-one mentorship with Pramesh Sharma on finding a research lab, preparing applications, reviewing your CV, and moving from software into science. Free guides included."
+        title="Mentorship, Research Guides & Application Tools"
+        description="Find research-career guides, a free lab-search tracker, PhD essay examples, and one-on-one mentorship with Pramesh Sharma on labs, applications, and career changes."
         path="/mentorship"
       />
       <main className={styles.page}>
@@ -81,19 +81,19 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               <span aria-hidden="true" />
-              One-On-One Mentorship
+              Mentorship & Career Guides
             </p>
             <h1 className={styles.title}>
               <span>Your Next Step.</span> <span>A Clearer Direction.</span>
             </h1>
             <p className={styles.intro}>
               I found my way from community college to software engineering,
-              then into research. If you’re figuring out your own next step, we
-              can work through it together.
+              then into research. Start with a guide, organize your search, or
+              book a conversation to work through your next step together.
             </p>
             <div className={resource.actions}>
-              <a href="#paths" className={resource.primaryButton}>
-                Find Your Starting Point <span aria-hidden="true">↗</span>
+              <a href="#guides" className={resource.primaryButton}>
+                Browse Free Guides <span aria-hidden="true">↗</span>
               </a>
               <a href="#book" className={resource.secondaryButton}>
                 Book A Session
@@ -154,13 +154,23 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </header>
 
+        <nav
+          className={styles.sectionNav}
+          aria-label="Mentorship Page Sections"
+        >
+          <a href="#paths">Mentorship Options</a>
+          <a href="#guides">Free Guides</a>
+          <a href="#downloads">Downloads & Essays</a>
+          <a href="#book">Book A Session</a>
+        </nav>
+
         <section
           className={styles.pathSection}
           id="paths"
           aria-labelledby="paths-heading"
         >
           <div data-reveal className={styles.sectionHeading}>
-            <p className={styles.eyebrow}>01 / Your Starting Point</p>
+            <p className={styles.eyebrow}>Your Starting Point</p>
             <h2 id="paths-heading">What Are You Working Toward?</h2>
             <p>
               Choose the path that feels closest. It’s a place to start the
@@ -234,13 +244,15 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </section>
 
+        <MentorshipResources guides={guides} />
+
         <section
           id="book"
           className={styles.booking}
           aria-labelledby="booking-heading"
         >
           <div data-reveal className={styles.bookingCopy}>
-            <p className={styles.eyebrow}>02 / Work Through It Together</p>
+            <p className={styles.eyebrow}>Work Through It Together</p>
             <h2 id="booking-heading">
               Bring The Question.
               <br />
@@ -331,49 +343,6 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
                 height="720"
               />
             )}
-          </div>
-        </section>
-
-        <section
-          className={styles.guidesSection}
-          id="guides"
-          aria-labelledby="guides-heading"
-        >
-          <div data-reveal className={styles.sectionHeading}>
-            <p className={styles.eyebrow}>03 / Read At Your Own Pace</p>
-            <h2 id="guides-heading">Start With A Guide</h2>
-            <p>
-              Examples, reflections, and tools from my own path into research.
-            </p>
-          </div>
-          <div className={styles.guideGrid}>
-            {guides.length ? (
-              guides.map((guide, index) => (
-                <Link
-                  data-reveal
-                  data-reveal-delay={(index % 2) * 80}
-                  data-tilt
-                  href={`/mentorship/${guide.slug}`}
-                  key={guide.slug}
-                  className={`${styles.guideCard} ${resource.guideCard}`}
-                >
-                  <div className={`${styles.guideMeta} ${resource.guideMeta}`}>
-                    <span>Free Guide</span>
-                    <span aria-hidden="true">↗</span>
-                  </div>
-                  <h3>{guide.title}</h3>
-                  <p>{guide.description}</p>
-                  <span className={`${styles.readGuide} ${resource.guideAction}`}>
-                    Read The Guide <span aria-hidden="true">→</span>
-                  </span>
-                </Link>
-              ))
-            ) : (
-              <p className={styles.noGuides}>More guides are on the way.</p>
-            )}
-          </div>
-          <div data-reveal>
-            <LabTrackerInvitation source="mentorship" />
           </div>
         </section>
       </main>

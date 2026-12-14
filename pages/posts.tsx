@@ -8,7 +8,6 @@ import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
 import ActionLink from '../components/ActionLink';
-import SubstackInvitation from '../components/SubstackInvitation';
 import { SUBSTACK_URL } from '../lib/site';
 import { youtubeService } from '../lib/youtube-server';
 import type { YouTubeFeed } from '../lib/youtube';
@@ -100,6 +99,36 @@ export default function Posts({ posts, youtube }: Props) {
                 How I Found My NIH Lab <span aria-hidden="true">↗</span>
               </Link>
             </>
+          }
+          asideAfter={
+            <aside
+              className={`${ui.aside} ${styles.substackCard}`}
+              aria-label="Substack Newsletter"
+            >
+              <svg
+                className={styles.substackMark}
+                viewBox="0 0 24 28"
+                width="36"
+                height="42"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M0 0h24v3H0zm0 6h24v3H0zm0 6h24v16l-12-7-12 7z" />
+              </svg>
+              <h2>Follow Along On Substack</h2>
+              <p>
+                Essays on research, books, and finding my way. Subscribe to get
+                new essays in your inbox.
+              </p>
+              <ActionLink
+                href={SUBSTACK_URL}
+                event="substack_visit"
+                source="posts_intro"
+                className={ui.textLink}
+              >
+                Read & Subscribe <span aria-hidden="true">↗</span>
+              </ActionLink>
+            </aside>
           }
         />
         <GoalsNote className={styles.goalsDock} />
@@ -231,7 +260,6 @@ export default function Posts({ posts, youtube }: Props) {
             </div>
           )}
         </section>
-        <SubstackInvitation source="posts" />
       </main>
     </>
   );
