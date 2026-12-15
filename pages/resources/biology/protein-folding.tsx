@@ -19,7 +19,7 @@ export default function ProteinFoldingPage() {
           },
         ]}
       />
-      <main id="main-content" className={styles.page}>
+      <main className={styles.page}>
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
