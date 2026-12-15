@@ -34,7 +34,7 @@ export const researchProjects: ResearchProject[] = [
         description:
           'A protein’s position or orientation should not change how we describe its shape. Backbone Rigid Invariants encode geometry without depending on those rigid motions.',
         visual:
-          'The same RfaH molecular structure rotating in three dimensions leads to the same schematic geometry descriptor.',
+          'The same ubiquitin molecular structure rotating in three dimensions leads to the same schematic geometry descriptor.',
       },
       {
         label: 'Compare Models',

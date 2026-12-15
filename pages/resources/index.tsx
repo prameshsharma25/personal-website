@@ -4,6 +4,7 @@ import AminoAcidPreview from '../../components/AminoAcidPreview';
 import BiologyLessonPreview from '../../components/BiologyLessonPreview';
 import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
 import ContinueLearning from '../../components/ContinueLearning';
+import PageIllustration from '../../components/PageIllustration';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/BiologyResources.module.css';
 import folding from '../../styles/ProteinFolding.module.css';
@@ -21,20 +22,26 @@ export default function Resources() {
         ]}
       />
       <main className={ui.page}>
-        <header className={styles.intro}>
+        <header className={`${styles.intro} ${styles.notebookIntro}`}>
           <p className={styles.eyebrow}>Resources / Biology Behind The Work</p>
           <h1>Biology, One Idea At A Time.</h1>
           <p>
             Start with a question. Explore a real shape. Try it for yourself.
             These visual lessons connect simple ideas to the research I do.
           </p>
+          <PageIllustration topic="resources" className={styles.lessonDrawing} />
         </header>
         <ContinueLearning />
+        <nav className={styles.lessonIndex} aria-label="Choose A Biology Lesson">
+          <a href="#amino-acids"><span>01</span><strong>Amino Acids</strong><span aria-hidden="true">↘</span></a>
+          <a href="#protein-folding"><span>02</span><strong>Bonds & Interactions</strong><span aria-hidden="true">↘</span></a>
+          <a href="#fold-switching"><span>03</span><strong>Two Protein Shapes</strong><span aria-hidden="true">↘</span></a>
+        </nav>
         <section id="biology" aria-labelledby="biology-heading">
           <div className={styles.sectionHeading}>
             <h2 id="biology-heading">Explore The Visual Lessons</h2>
           </div>
-          <article className={styles.feature}>
+          <article id="amino-acids" className={styles.feature}>
             <AminoAcidPreview />
             <div className={styles.featureCopy}>
               <p className={styles.eyebrow}>Lesson 01 / Amino Acids</p>
@@ -53,7 +60,7 @@ export default function Resources() {
               </Link>
             </div>
           </article>
-          <article className={`${styles.feature} ${folding.nextLesson}`}>
+          <article id="protein-folding" className={`${styles.feature} ${folding.nextLesson}`}>
             <ProteinFoldingPreview />
             <div className={styles.featureCopy}>
               <p className={styles.eyebrow}>Lesson 02 / Bonds & Interactions</p>
@@ -76,7 +83,7 @@ export default function Resources() {
               </Link>
             </div>
           </article>
-          <article className={`${styles.feature} ${folding.nextLesson}`}>
+          <article id="fold-switching" className={`${styles.feature} ${folding.nextLesson}`}>
             <BiologyLessonPreview />
             <div className={styles.featureCopy}>
               <p className={styles.eyebrow}>Lesson 03 / Protein Shapes</p>

@@ -134,7 +134,7 @@ function BriDiagram({ step, running, visible }: DiagramMotion) {
     <>
       <Scene active={step === 0}>
         <MolecularCartoon
-          model="rfahAlpha"
+          model="ubiquitin"
           x={133}
           y={142}
           size={230}
@@ -172,7 +172,7 @@ function BriDiagram({ step, running, visible }: DiagramMotion) {
           Same Descriptor
         </text>
         <text x="133" y="293" textAnchor="middle" className={styles.svgMuted}>
-          RfaH · 2OUG
+          Ubiquitin · 1UBQ
         </text>
       </Scene>
       <Scene active={step === 1}>

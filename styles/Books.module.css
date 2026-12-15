@@ -1,8 +1,109 @@
+.readingIntro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+  padding: 4rem 0 3rem;
+  border-bottom: 3px double #1d5c9a45;
+}
+.readingCopy {
+  min-width: 0;
+}
+.readingCopy h1 {
+  font:
+    400 clamp(2.7rem, 5vw, 4.4rem)/1.08 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.05em;
+  color: var(--path-blue-deep);
+  margin: 0 0 1.6rem;
+}
+.readingCopy h1 span {
+  font-style: italic;
+}
+.shelfCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1.8rem;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+.shelfCounts strong {
+  color: var(--path-blue-deep);
+  margin-right: 0.35rem;
+}
+.readingDesk {
+  text-align: center;
+  padding: 1.5rem 0;
+  min-width: 0;
+}
+.deskLabel {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--path-blue);
+}
+.deskBooks {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 2rem 1.3rem 1.3rem;
+  margin-bottom: 1.2rem;
+  border-bottom: 2px solid #1d5c9a55;
+  background: radial-gradient(ellipse at 50% 100%, #c7a76c1f, transparent 70%);
+}
+.deskBook {
+  display: block;
+  width: min(42%, 170px);
+  transform: rotate(-6deg);
+  transform-origin: bottom;
+  transition: transform 0.2s;
+}
+.deskBook:nth-child(2) {
+  transform: rotate(7deg) translateY(-8px);
+}
+.deskBook img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: 6px 10px 18px #3e3c3626;
+}
+.deskBook:hover,
+.deskBook:focus-visible {
+  transform: translateY(-10px) rotate(0deg);
+}
+.readingDesk > a {
+  font-size: 0.8rem;
+}
 .shelf {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.1rem;
   align-items: stretch;
+}
+@media (max-width: 700px) {
+  .readingIntro {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-top: 3rem;
+  }
+  .readingDesk {
+    max-width: 360px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .deskBook {
+    max-width: 135px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deskBook:hover,
+  .deskBook:focus-visible {
+    transform: none;
+  }
 }
 @media (max-width: 1000px) {
   .shelf {

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
+import ToolsStructureStudy from '../../components/ToolsStructureStudy';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
@@ -172,11 +173,14 @@ export default function Tools() {
       />
       <main className={`${ui.page} ${styles.toolsPage}`}>
         <PageIntro
+          className={styles.workbenchIntro}
           eyebrow="Tools / Structural Biology"
           title="A Closer Look At"
           accent="Your Structures."
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
-        />
+        >
+          <ToolsStructureStudy className={styles.structureStudy} />
+        </PageIntro>
         {tools.map(
           ({
             id,

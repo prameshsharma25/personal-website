@@ -1,12 +1,60 @@
 {
+  "aboutGfp": {
+    "pdb": "1EMA",
+    "name": "Green Fluorescent Protein Variant",
+    "file": "/structures/showcase/1EMA.pdb",
+    "poster": "/images/projects/about-gfp.webp",
+    "colors": ["#427dae"],
+    "rotateX": 20,
+    "rotateY": -25,
+    "zoom": 1.65
+  },
+  "aboutHemoglobin": {
+    "pdb": "4HHB",
+    "name": "Human Deoxyhemoglobin",
+    "file": "/structures/showcase/4HHB.pdb",
+    "poster": "/images/projects/about-hemoglobin.webp",
+    "colors": ["#427dae"],
+    "rotateX": 20,
+    "rotateY": 35,
+    "zoom": 1.65
+  },
+  "gfp": {
+    "pdb": "1EMA",
+    "name": "Green Fluorescent Protein Variant",
+    "file": "/structures/showcase/1EMA.pdb",
+    "poster": "/images/projects/gfp-1ema.webp",
+    "colors": ["#98f5c8"],
+    "rotateX": 20,
+    "rotateY": -25,
+    "zoom": 1.65
+  },
+  "hemoglobin": {
+    "pdb": "4HHB",
+    "name": "Human Deoxyhemoglobin",
+    "file": "/structures/showcase/4HHB.pdb",
+    "poster": "/images/projects/hemoglobin-4hhb.webp",
+    "colors": ["#88cfff", "#c6afff", "#88cfff", "#c6afff"],
+    "rotateX": 20,
+    "rotateY": 35,
+    "zoom": 1.65
+  },
+  "ubiquitin": {
+    "pdb": "1UBQ",
+    "name": "Human Ubiquitin",
+    "file": "/structures/showcase/1UBQ.pdb",
+    "poster": "/images/projects/ubiquitin-1ubq.webp",
+    "colors": ["#ffc67c"],
+    "rotateX": 20,
+    "rotateY": -30,
+    "zoom": 1.8
+  },
   "rfahAlpha": {
     "pdb": "2OUG",
     "name": "RfaH Alpha-Helical Hairpin",
     "file": "/structures/rfah/2OUG-CTD.pdb",
     "poster": "/images/projects/rfah-alpha.webp",
-    "colors": [
-      "#98f5c8"
-    ],
+    "colors": ["#98f5c8"],
     "rotateX": 25,
     "rotateY": 45,
     "zoom": 2.0
@@ -16,9 +64,7 @@
     "name": "RfaH Beta-Barrel",
     "file": "/structures/rfah/2LCL-CTD.pdb",
     "poster": "/images/projects/rfah-beta.webp",
-    "colors": [
-      "#b9b4ff"
-    ],
+    "colors": ["#b9b4ff"],
     "rotateX": 25,
     "rotateY": 45,
     "zoom": 2.0
@@ -28,11 +74,7 @@
     "name": "Amyloid-Beta 40 Reference Fibril",
     "file": "/structures/amyloid/2M4J-model1.pdb",
     "poster": "/images/projects/amyloid-2m4j.webp",
-    "colors": [
-      "#84d6c3",
-      "#a5e9da",
-      "#c9f5e9"
-    ],
+    "colors": ["#84d6c3", "#a5e9da", "#c9f5e9"],
     "rotateX": 65,
     "rotateY": -35,
     "zoom": 1.85
@@ -42,11 +84,7 @@
     "name": "Amyloid-Beta 40 Two-Fold Fibril",
     "file": "/structures/amyloid/2LMN-model1.pdb",
     "poster": "/images/projects/amyloid-2lmn.webp",
-    "colors": [
-      "#74bce6",
-      "#a2d5f4",
-      "#c0e8ff"
-    ],
+    "colors": ["#74bce6", "#a2d5f4", "#c0e8ff"],
     "rotateX": 65,
     "rotateY": -35,
     "zoom": 1.85
@@ -56,11 +94,7 @@
     "name": "Amyloid-Beta 40 Three-Fold Fibril",
     "file": "/structures/amyloid/2LMP-model1.pdb",
     "poster": "/images/projects/amyloid-2lmp.webp",
-    "colors": [
-      "#aa99df",
-      "#c6b9f3",
-      "#e1d5ff"
-    ],
+    "colors": ["#aa99df", "#c6b9f3", "#e1d5ff"],
     "rotateX": 65,
     "rotateY": -35,
     "zoom": 1.85
@@ -70,9 +104,7 @@
     "name": "RfaH Crystal Structure, Chain A",
     "file": "/structures/rfah/2OUG-chainA.pdb",
     "poster": "/images/projects/rfah-2oug.webp",
-    "colors": [
-      "#8ed3ff"
-    ],
+    "colors": ["#8ed3ff"],
     "rotateX": 25,
     "rotateY": 45,
     "zoom": 2.2
@@ -82,9 +114,7 @@
     "name": "Hen Egg White Lysozyme, Chain A",
     "file": "/tools/protein-annotations/1LYZ.pdb",
     "poster": "/images/projects/lysozyme-1lyz.webp",
-    "colors": [
-      "#78bddb"
-    ],
+    "colors": ["#78bddb"],
     "rotateX": 15,
     "rotateY": -25,
     "zoom": 1.9
@@ -94,9 +124,7 @@
     "name": "KaiB Fold Switch Stabilized Variant, Chain A, Model 1",
     "file": "/structures/kaib/5JYT-model1.pdb",
     "poster": "/images/projects/kaib-5jyt.webp",
-    "colors": [
-      "#ffc67c"
-    ],
+    "colors": ["#ffc67c"],
     "rotateX": 25,
     "rotateY": -30,
     "zoom": 1.9
@@ -106,11 +134,19 @@
     "name": "Amyloid-Beta 40 Two-Fold Fibril",
     "file": "/structures/amyloid/2LMN-model1.pdb",
     "poster": "/images/projects/amyloid-2lmn-chainbow.webp",
-    "colors": [
-      "spectrum"
-    ],
+    "colors": ["spectrum"],
     "rotateX": 65,
     "rotateY": -35,
     "zoom": 1.85
+  },
+  "toolsUbiquitin": {
+    "pdb": "1UBQ",
+    "name": "Human Ubiquitin",
+    "file": "/structures/showcase/1UBQ.pdb",
+    "poster": "/images/projects/tools-ubiquitin.webp",
+    "colors": ["#427dae"],
+    "rotateX": 20,
+    "rotateY": -30,
+    "zoom": 2.4
   }
 }

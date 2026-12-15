@@ -9,6 +9,7 @@ export default function PageIntro({
   children,
   aside,
   asideAfter,
+  className = '',
 }: {
   eyebrow: string;
   title: string;
@@ -17,9 +18,10 @@ export default function PageIntro({
   children?: ReactNode;
   aside?: ReactNode;
   asideAfter?: ReactNode;
+  className?: string;
 }) {
   return (
-    <header className={`${styles.intro} ${aside ? styles.splitIntro : ''} ${asideAfter ? styles.stackedIntro : ''}`}>
+    <header className={`${styles.intro} ${aside ? styles.splitIntro : ''} ${asideAfter ? styles.stackedIntro : ''} ${className}`}>
       <div>
         <p className={styles.eyebrow}>{eyebrow}</p>
         <h1 className={styles.title}>

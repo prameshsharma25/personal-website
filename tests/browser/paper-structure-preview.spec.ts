@@ -45,9 +45,9 @@ test('the page scan reveals one protein only after its label is scanned and clea
         .getAttribute('transform')!;
       const y = Number(transform.match(/translate\(0 ([\d.]+)\)/)![1]);
       const thresholds: Record<string, number> = {
-        '2OUG': 114,
-        '2LCL': 181,
-        '5JYT': 248,
+        '1EMA': 114,
+        '4HHB': 181,
+        '1UBQ': 248,
       };
       const early = visible.some(
         (card) => y + 0.02 < thresholds[card.getAttribute('data-conformation')!]
@@ -70,78 +70,78 @@ test('the page scan reveals one protein only after its label is scanned and clea
   await expect(frame).toHaveAttribute('data-scanning', 'true');
   await expect(frame.locator('[data-viewer="ready"]')).toHaveCount(3);
   await expect(frame).toHaveAttribute('data-phase', '1');
-  await expect(frame.locator('[data-conformation="2OUG"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="1EMA"]')).toHaveAttribute(
     'data-revealed',
     'true'
   );
-  await expect(frame.locator('[data-conformation="2LCL"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
-  await expect(frame.locator('[data-molecule="rfahAlpha"]')).toHaveAttribute(
+  await expect(frame.locator('[data-molecule="gfp"]')).toHaveAttribute(
     'data-spinning',
     'true'
   );
-  await expect(frame.locator('[data-molecule="rfahBeta"]')).toHaveAttribute(
+  await expect(frame.locator('[data-molecule="hemoglobin"]')).toHaveAttribute(
     'data-spinning',
     'false'
   );
 
   await expect(frame.getByRole('button', { name: /Animation/ })).toHaveCount(0);
   await expect(frame).toHaveAttribute('data-phase', '2', { timeout: 6000 });
-  await expect(frame.locator('[data-conformation="2OUG"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="1EMA"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
-  await expect(frame.getByRole('link', { name: /PDB 2LCL/ })).toBeVisible();
-  await frame.screenshot({ path: '.local/paper-active-2lcl.png' });
-  await expect(frame.locator('[data-conformation="2LCL"]')).toHaveAttribute(
+  await expect(frame.getByRole('link', { name: /PDB 4HHB/ })).toBeVisible();
+  await frame.screenshot({ path: '.local/paper-active-4hhb.png' });
+  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
     'data-revealed',
     'true'
   );
-  await expect(frame.locator('[data-conformation="5JYT"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="1UBQ"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
   await expect(frame).toHaveAttribute('data-phase', '3');
-  await expect(frame.locator('[data-conformation="2OUG"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="1EMA"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
-  await expect(frame.locator('[data-conformation="2LCL"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
-  await expect(frame.getByRole('link', { name: /PDB 5JYT/ })).toBeVisible();
-  await frame.screenshot({ path: '.local/paper-active-5jyt.png' });
-  await expect(frame.locator('[data-conformation="5JYT"]')).toHaveAttribute(
+  await expect(frame.getByRole('link', { name: /PDB 1UBQ/ })).toBeVisible();
+  await frame.screenshot({ path: '.local/paper-active-1ubq.png' });
+  await expect(frame.locator('[data-conformation="1UBQ"]')).toHaveAttribute(
     'data-revealed',
     'true'
   );
-  await expect(frame.locator('[data-molecule="paperKaiB"]')).toHaveAttribute(
+  await expect(frame.locator('[data-molecule="ubiquitin"]')).toHaveAttribute(
     'data-spinning',
     'true'
   );
-  await expect(frame.getByRole('link', { name: /PDB 5JYT/ })).toHaveAttribute(
+  await expect(frame.getByRole('link', { name: /PDB 1UBQ/ })).toHaveAttribute(
     'href',
-    'https://www.rcsb.org/structure/5JYT'
+    'https://www.rcsb.org/structure/1UBQ'
   );
   await expect(
-    frame.getByRole('link', { name: /PDB 2OUG/, includeHidden: true })
-  ).toHaveAttribute('href', 'https://www.rcsb.org/structure/2OUG');
+    frame.getByRole('link', { name: /PDB 1EMA/, includeHidden: true })
+  ).toHaveAttribute('href', 'https://www.rcsb.org/structure/1EMA');
   await expect(
-    frame.getByRole('link', { name: /PDB 2LCL/, includeHidden: true })
-  ).toHaveAttribute('href', 'https://www.rcsb.org/structure/2LCL');
-  expect(coordinates.some((url) => url.endsWith('/2OUG-CTD.pdb'))).toBe(true);
-  expect(coordinates.some((url) => url.endsWith('/2LCL-CTD.pdb'))).toBe(true);
-  expect(coordinates.some((url) => url.endsWith('/5JYT-model1.pdb'))).toBe(
+    frame.getByRole('link', { name: /PDB 4HHB/, includeHidden: true })
+  ).toHaveAttribute('href', 'https://www.rcsb.org/structure/4HHB');
+  expect(coordinates.some((url) => url.endsWith('/1EMA.pdb'))).toBe(true);
+  expect(coordinates.some((url) => url.endsWith('/4HHB.pdb'))).toBe(true);
+  expect(coordinates.some((url) => url.endsWith('/1UBQ.pdb'))).toBe(
     true
   );
   await expect(frame.getByText('RfaH · Crystal Structure')).toHaveCount(0);
   await expect(frame.getByText(/2.10 Å/)).toHaveCount(0);
   await expect(frame).toHaveAttribute('data-phase', '0', { timeout: 6000 });
   await expect(frame.locator('[data-conformation]:visible')).toHaveCount(0);
-  await expect(frame.locator('[data-conformation="5JYT"]')).toHaveAttribute(
+  await expect(frame.locator('[data-conformation="1UBQ"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
@@ -195,7 +195,7 @@ test('scanning and rotation stop offscreen, in a hidden tab and for reduced moti
     frame.locator('[data-conformation][data-revealed="true"]')
   ).toHaveCount(1);
   await expect(frame.getByRole('button', { name: /Animation/ })).toHaveCount(0);
-  for (const model of ['rfahAlpha', 'rfahBeta', 'paperKaiB'])
+  for (const model of ['gfp', 'hemoglobin', 'ubiquitin'])
     await expect(frame.locator(`[data-molecule="${model}"]`)).toHaveAttribute(
       'data-spinning',
       'false'
@@ -238,7 +238,7 @@ test('one visible protein retains compact layout and all models fit mobile and d
         () => document.documentElement.scrollWidth <= innerWidth + 1
       )
     ).toBe(true);
-    for (const pdb of ['2OUG', '2LCL', '5JYT']) {
+    for (const pdb of ['1EMA', '4HHB', '1UBQ']) {
       const link = frame.getByRole('link', {
         name: new RegExp(`PDB ${pdb}`),
         includeHidden: true,
@@ -247,7 +247,7 @@ test('one visible protein retains compact layout and all models fit mobile and d
         'href',
         `https://www.rcsb.org/structure/${pdb}`
       );
-      if (pdb === '2OUG') await expect(link).toBeVisible();
+      if (pdb === '1EMA') await expect(link).toBeVisible();
       else await expect(link).toBeHidden();
       const tile = frame.locator(`[data-conformation="${pdb}"]`);
       expect(
@@ -264,7 +264,7 @@ test('one visible protein retains compact layout and all models fit mobile and d
     await expect
       .poll(() =>
         page.evaluate(() => {
-          return ['rfahAlpha', 'rfahBeta', 'paperKaiB'].every((model) => {
+          return ['gfp', 'hemoglobin', 'ubiquitin'].every((model) => {
             const scene = (window as any).paperPreviewScenes[model];
             const canvas = document.querySelector(
               `[data-molecule="${model}"] canvas`

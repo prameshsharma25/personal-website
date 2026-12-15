@@ -5,6 +5,7 @@ import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
+import PageIllustration from '../components/PageIllustration';
 import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
@@ -116,6 +117,7 @@ export default function Posts({ posts, youtube }: Props) {
           `}</style>
         </noscript>
         <PageIntro
+          className={styles.editorialIntro}
           eyebrow="Essays & Videos"
           title="Notes From"
           accent="The Path."
@@ -191,7 +193,9 @@ export default function Posts({ posts, youtube }: Props) {
               </ActionLink>
             </aside>
           }
-        />
+        >
+          <PageIllustration topic="posts" className={styles.editorialDrawing} />
+        </PageIntro>
         <GoalsNote className={styles.goalsDock} />
         <div
           className={styles.formatTabs}

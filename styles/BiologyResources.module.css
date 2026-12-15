@@ -2,6 +2,38 @@
   padding: clamp(2.5rem, 6vw, 4.5rem) 0 2.5rem;
   max-width: 820px;
 }
+.intro.notebookIntro {
+  position: relative;
+  max-width: none;
+  padding: 3.5rem min(32%, 320px) 3rem 2rem;
+  margin: 2.5rem 0 1.5rem;
+  border-left: 2px solid #1d5c9a60;
+  background: linear-gradient(90deg, #e5eff44d, transparent 75%);
+}
+.notebookIntro::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: .45rem;
+  width: 1px;
+  background: #1d5c9a26;
+}
+.lessonDrawing { position: absolute; width: 32%; height: auto; right: 0; top: 50%; transform: translateY(-50%); color: var(--path-blue); opacity: .7; pointer-events: none; }
+.lessonIndex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 3rem; }
+.lessonIndex a { display: flex; align-items: center; gap: .8rem; min-width: 0; min-height: 70px; padding: 1rem; border-block: 1px solid #1d5c9a55; color: var(--path-blue-deep); }
+.lessonIndex a > span:first-child { font: 400 1.7rem/1 Georgia, serif; opacity: .65; }
+.lessonIndex strong { font-size: .85rem; font-weight: 500; }
+.lessonIndex a > span:last-child { margin-left: auto; }
+.lessonIndex a:hover { background: #e5eff4; }
+.feature[id] { scroll-margin-top: 1.5rem; }
+@media (max-width: 760px) {
+  .intro.notebookIntro { margin-top: 1.5rem; padding: 2rem 0 1.5rem 1.25rem; }
+  .lessonDrawing { position: static; transform: none; width: 210px; max-width: 100%; margin: 1.3rem auto 0; display: block; }
+  .lessonIndex { grid-template-columns: 1fr; gap: 0; margin-bottom: 2rem; }
+  .lessonIndex a { min-height: 60px; }
+  .lessonIndex a + a { border-top: 0; }
+}
 .eyebrow {
   color: var(--path-blue);
   font-size: 0.85rem;
@@ -16,7 +48,7 @@
   margin-bottom: 1.4rem;
   text-wrap: balance;
 }
-.intro > p:last-child {
+.intro > p:not(.eyebrow) {
   max-width: 640px;
   font-size: 1.1rem;
   line-height: 1.8;

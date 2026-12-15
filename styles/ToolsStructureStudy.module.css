@@ -1,0 +1,118 @@
+.study {
+  position: relative;
+  aspect-ratio: 1.25;
+  color: #285e8e;
+  margin: 0;
+  isolation: isolate;
+}
+.caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #6b95b54d;
+  font-size: 0.82rem;
+}
+.caption a {
+  text-decoration: none;
+}
+.caption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.caption a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.caption a span,
+.residueCount {
+  color: #53748f;
+  font-size: 0.63rem;
+}
+.caption a span {
+  margin-left: 0.5rem;
+}
+.molecule {
+  position: absolute;
+  width: 61%;
+  height: 77%;
+  left: -7%;
+  top: 8%;
+  filter: drop-shadow(3px 10px 9px #22538316);
+}
+.molecule > div {
+  width: 100%;
+  height: 100%;
+}
+.connection {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #628db1;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.structureLabel {
+  position: absolute;
+  left: 3%;
+  bottom: 9%;
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.68rem;
+}
+.index {
+  color: #7b9fbd;
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.map {
+  position: absolute;
+  width: 44%;
+  right: -1%;
+  top: 29%;
+  transform: rotate(7deg);
+  padding: 0.6rem 0.35rem 0.45rem;
+  background: var(--bg);
+  border-top: 2px solid #427dae;
+  box-shadow:
+    3px 6px 0 #b6cbd52b,
+    0 10px 25px #214f7b0e;
+}
+.mapHeading {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding-left: 0.45rem;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+}
+.map p {
+  color: #53748f;
+  text-align: center;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  margin: 0.15rem 0 0;
+}
+@media (max-width: 400px) {
+  .caption {
+    font-size: 0.75rem;
+  }
+  .caption a span,
+  .residueCount {
+    font-size: 0.58rem;
+  }
+  .mapHeading {
+    gap: 0.3rem;
+    font-size: 0.6rem;
+  }
+}

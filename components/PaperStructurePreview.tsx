@@ -5,36 +5,36 @@ import styles from '../styles/PaperStructurePreview.module.css';
 
 const conformations = [
   {
-    model: 'rfahAlpha',
-    pdb: '2OUG',
-    label: 'RfaH · α CTD',
-    name: 'RfaH Alpha Helical CTD',
+    model: 'gfp',
+    pdb: '1EMA',
+    label: 'GFP · Barrel',
+    name: 'Green Fluorescent Protein Variant',
     color: '#98f5c8',
-    documentName: 'RfaH α',
+    documentName: 'GFP',
     x: 27,
     width: 61,
     y: 103,
   },
   {
-    model: 'rfahBeta',
-    pdb: '2LCL',
-    label: 'RfaH · β CTD',
-    name: 'RfaH Beta Barrel CTD',
+    model: 'hemoglobin',
+    pdb: '4HHB',
+    label: 'Hemoglobin · Four Chains',
+    name: 'Human Deoxyhemoglobin',
     color: '#c6afff',
-    documentName: 'RfaH β',
-    x: 93,
-    width: 61,
+    documentName: 'Hemoglobin',
+    x: 85,
+    width: 82,
     y: 170,
   },
   {
-    model: 'paperKaiB',
-    pdb: '5JYT',
-    label: 'KaiB · Variant',
-    name: 'KaiB Fold Switch Stabilized Variant, Model 1',
+    model: 'ubiquitin',
+    pdb: '1UBQ',
+    label: 'Ubiquitin · Compact Fold',
+    name: 'Human Ubiquitin',
     color: '#ffc67c',
-    documentName: 'KaiB',
-    x: 58,
-    width: 47,
+    documentName: 'Ubiquitin',
+    x: 52,
+    width: 70,
     y: 237,
   },
 ] satisfies {
@@ -60,7 +60,9 @@ export default function PaperStructurePreview() {
   const illustration = useRef<HTMLDivElement>(null);
   const documentFrame = useRef<HTMLDivElement>(null);
   const documentSvg = useRef<SVGSVGElement>(null);
-  const [connections, setConnections] = useState<{ path: string; head: string }[]>([]);
+  const [connections, setConnections] = useState<
+    { path: string; head: string }[]
+  >([]);
   const elapsed = useRef(0);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -73,7 +75,11 @@ export default function PaperStructurePreview() {
   const running = enabled && visible && tabVisible && !reduced && !interacting;
 
   function pauseForMolecule(event: { target: EventTarget }) {
-    if (event.target instanceof Element && event.target.closest('[data-molecule]')) setInteracting(true);
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-molecule]')
+    )
+      setInteracting(true);
   }
 
   useEffect(() => {
@@ -81,7 +87,9 @@ export default function PaperStructurePreview() {
     const document = documentSvg.current;
     const page = documentFrame.current;
     if (!container || !document || !page) return;
-    const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-conformation]'));
+    const cards = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-conformation]')
+    );
     const measure = () => {
       // Layout coordinates stay stable during the page's perspective/reveal
       // animations. Screen coordinates would bake that temporary transform
@@ -89,24 +97,32 @@ export default function PaperStructurePreview() {
       const width = document.clientWidth;
       const height = document.clientHeight;
       const scale = Math.min(width / 190, height / 310);
-      setConnections(conformations.map((conformation, index) => {
-        const target = cards[index];
-        const x1 = page.offsetLeft + (width - 190 * scale) / 2 + 175 * scale + 3;
-        const y1 = page.offsetTop + (height - 310 * scale) / 2 + conformation.y * scale;
-        const x2 = target.offsetLeft - 4;
-        const y2 = target.offsetTop + target.offsetHeight / 2;
-        const headBase = x2 - 8;
-        const middle = (x1 + headBase) / 2;
-        return {
-          // Join the shaft inside the filled head so its round cap cannot
-          // protrude beyond the tip or leave a seam at the triangle's base.
-          path: `M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${headBase + 1} ${y2}`,
-          head: `M${headBase} ${y2 - 4.5} L${x2} ${y2} L${headBase} ${y2 + 4.5} Z`,
-        };
-      }));
+      setConnections(
+        conformations.map((conformation, index) => {
+          const target = cards[index];
+          const x1 =
+            page.offsetLeft + (width - 190 * scale) / 2 + 175 * scale + 3;
+          const y1 =
+            page.offsetTop +
+            (height - 310 * scale) / 2 +
+            conformation.y * scale;
+          const x2 = target.offsetLeft - 4;
+          const y2 = target.offsetTop + target.offsetHeight / 2;
+          const headBase = x2 - 8;
+          const middle = (x1 + headBase) / 2;
+          return {
+            // Join the shaft inside the filled head so its round cap cannot
+            // protrude beyond the tip or leave a seam at the triangle's base.
+            path: `M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${headBase + 1} ${y2}`,
+            head: `M${headBase} ${y2 - 4.5} L${x2} ${y2} L${headBase} ${y2 + 4.5} Z`,
+          };
+        })
+      );
     };
     const observer = new ResizeObserver(measure);
-    [container, page, document, ...cards].forEach((element) => observer.observe(element));
+    [container, page, document, ...cards].forEach((element) =>
+      observer.observe(element)
+    );
     measure();
     return () => observer.disconnect();
   }, []);
@@ -186,8 +202,8 @@ export default function PaperStructurePreview() {
       <noscript>
         <style>{`
           .${styles.preview} .${styles.scan} { display: none; }
-          .${styles.preview} [data-conformation="2OUG"],
-          .${styles.preview} [data-conformation="2OUG"] .${styles.structure} {
+          .${styles.preview} [data-conformation="1EMA"],
+          .${styles.preview} [data-conformation="1EMA"] .${styles.structure} {
             visibility: visible !important; opacity: 1; pointer-events: auto;
           }
         `}</style>
@@ -218,7 +234,7 @@ export default function PaperStructurePreview() {
             viewBox="0 0 190 310"
             fill="none"
             role="img"
-            aria-label="Publication scanned from top to bottom, finding RfaH alpha, RfaH beta, and KaiB mentions in the text and showing one matching structure at a time"
+            aria-label="Publication scanned from top to bottom, finding GFP, hemoglobin, and ubiquitin mentions in the text and showing one matching structure at a time"
           >
             <defs>
               <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
@@ -248,7 +264,7 @@ export default function PaperStructurePreview() {
               strokeLinecap="round"
             />
             <path
-              d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M119 237h32M30 254h121M30 270h99M30 283h121"
+              d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M131 237h20M30 254h121M30 270h99M30 283h121"
               stroke="#7198b8"
               strokeWidth="3"
               strokeLinecap="round"
@@ -271,7 +287,7 @@ export default function PaperStructurePreview() {
                   x={conformation.x + conformation.width / 2}
                   y={conformation.y + 4.5}
                   textAnchor="middle"
-                  fontSize="13"
+                  fontSize={conformation.documentName.length > 8 ? 11 : 13}
                   fontFamily="sans-serif"
                 >
                   {conformation.documentName}
@@ -279,7 +295,11 @@ export default function PaperStructurePreview() {
               </g>
             ))}
             <g clipPath={`url(#${id}-page)`} className={styles.scan}>
-              <g ref={beam} data-scan-beam transform={`translate(0 ${SCAN_TOP})`}>
+              <g
+                ref={beam}
+                data-scan-beam
+                transform={`translate(0 ${SCAN_TOP})`}
+              >
                 <rect
                   x="11"
                   y="-48"
@@ -294,11 +314,7 @@ export default function PaperStructurePreview() {
             </g>
           </svg>
         </div>
-        <svg
-          className={styles.connections}
-          fill="none"
-          aria-hidden="true"
-        >
+        <svg className={styles.connections} fill="none" aria-hidden="true">
           {conformations.map((conformation, index) => {
             const connection = connections[index];
             if (!connection) return null;

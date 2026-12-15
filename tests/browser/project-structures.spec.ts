@@ -36,7 +36,7 @@ test('real molecular cartoons load, pause, and release their canvases between st
   const bri = page.locator('#project-bri');
   await bri.getByRole('button', { name: /Encode Geometry/ }).click();
   await bri.locator('figure').scrollIntoViewIfNeeded();
-  const molecule = bri.locator('[data-molecule="rfahAlpha"]');
+  const molecule = bri.locator('[data-molecule="ubiquitin"]');
   await expect(molecule).toHaveAttribute('data-viewer', 'ready', {
     timeout: 20000,
   });
@@ -90,7 +90,7 @@ test('shaded molecular posters survive viewer failure and remain visible without
   await page.goto('/experience');
   const bri = page.locator('#project-bri');
   await bri.locator('figure').scrollIntoViewIfNeeded();
-  const molecule = bri.locator('[data-molecule="rfahAlpha"]');
+  const molecule = bri.locator('[data-molecule="ubiquitin"]');
   await expect(molecule).toHaveAttribute('data-viewer', 'poster');
   await expect(molecule.locator('img')).toBeVisible();
   expect(
