@@ -21,8 +21,10 @@ const date = (value: string) =>
 
 export default function YouTubeSection({
   initialFeed,
+  active = true,
 }: {
   initialFeed: YouTubeFeed;
+  active?: boolean;
 }) {
   const [feed, setFeed] = useState(initialFeed);
   const [selected, setSelected] = useState(initialFeed.videos[0]?.id ?? '');
@@ -30,7 +32,7 @@ export default function YouTubeSection({
     feed.videos.find((item) => item.id === selected) ?? feed.videos[0];
   const videoId = video?.id;
   const [days, setDays] = useState('28');
-  const [analyticsVisible, setAnalyticsVisible] = useState(true);
+  const [analyticsVisible, setAnalyticsVisible] = useState(false);
   const [retry, setRetry] = useState(0);
   const [response, setResponse] = useState<{
     key: string;
@@ -42,6 +44,7 @@ export default function YouTubeSection({
   const loading = !!videoId && !matching;
   const failed = matching && response.error;
   useEffect(() => {
+    if (!active) return;
     let controller: AbortController | null = null;
     const refresh = () => {
       if (document.hidden) return;
@@ -68,9 +71,9 @@ export default function YouTubeSection({
       clearInterval(interval);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, []);
+  }, [active]);
   useEffect(() => {
-    if (!analyticsVisible || !videoId) return;
+    if (!active || !analyticsVisible || !videoId) return;
     setResponse(null);
     const controller = new AbortController();
     const key = `${videoId}:${days}`;
@@ -90,7 +93,7 @@ export default function YouTubeSection({
           setResponse({ key, data: null, error: true });
       });
     return () => controller.abort();
-  }, [videoId, days, analyticsVisible, retry]);
+  }, [active, videoId, days, analyticsVisible, retry]);
   const ready = report?.status === 'available';
   const daily = ready ? report.daily : null;
   const summary = ready ? report.summary : null;
@@ -126,7 +129,7 @@ export default function YouTubeSection({
       </div>
       {video ? (
         <>
-          <YouTubeVideoFeature key={video.id} video={video}>
+          <YouTubeVideoFeature key={`${video.id}:${active}`} video={video}>
             <aside
               className={styles.snapshot}
               aria-label="Latest YouTube Counts"

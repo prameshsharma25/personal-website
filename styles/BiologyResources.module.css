@@ -179,3 +179,18 @@
     margin-top: 1.1rem;
   }
 }
+.continueLearning {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border: 1px solid var(--path-blue);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.continueLearning h2 { font-size: 1.35rem; color: var(--path-blue-deep); margin-bottom: 0.65rem; }
+.continueLearning p, .continueLearning small { color: var(--text-dim); line-height: 1.7; }
+.continueLearning .startLink { flex-shrink: 0; }

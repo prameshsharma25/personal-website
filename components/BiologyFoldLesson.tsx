@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ProjectMolecule, { type MolecularStyleLayer } from './ProjectMolecule';
 import structures from '../data/rfah.json';
 import styles from '../styles/BiologyLesson.module.css';
+import useSavedLessonTopic from './useSavedLessonTopic';
 
 const steps = [
   {
@@ -106,7 +107,7 @@ function Molecule({
 
 export default function BiologyFoldLesson() {
   const id = useId();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useSavedLessonTopic('fold-switching');
   const [selectedBead, setSelectedBead] = useState<number | null>(null);
   const [rotation, setRotation] = useState(0);
   const [resetViewKey, setResetViewKey] = useState(0);
@@ -145,6 +146,7 @@ export default function BiologyFoldLesson() {
   return (
     <>
       <section
+        id="lesson"
         className={styles.lesson}
         aria-label="Explore protein shapes"
         data-step={step}

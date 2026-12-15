@@ -40,19 +40,21 @@ export default function BookCard({
         )}
       </div>
       <div className={styles.body}>
-        <h2>{book.title}</h2>
-        <p className={styles.author}>{book.author}</p>
-        {book.rating && (
-          <p
-            className={styles.rating}
-            aria-label={`My Rating: ${book.rating} Out Of 5`}
-          >
-            <span aria-hidden="true">
-              {'★'.repeat(book.rating)}
-              {'☆'.repeat(5 - book.rating)}
-            </span>
-          </p>
-        )}
+        <div>
+          <h2>{book.title}</h2>
+          <p className={styles.author}>{book.author}</p>
+          {book.rating && (
+            <p
+              className={styles.rating}
+              aria-label={`My Rating: ${book.rating} Out Of 5`}
+            >
+              <span aria-hidden="true">
+                {'★'.repeat(book.rating)}
+                {'☆'.repeat(5 - book.rating)}
+              </span>
+            </p>
+          )}
+        </div>
         {book.description && (
           <details className={styles.details}>
             <summary>

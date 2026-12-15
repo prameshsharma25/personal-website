@@ -38,26 +38,42 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     const invitation = page.getByRole('complementary', {
       name: 'Substack Newsletter',
     });
-    await expect(page.getByRole('complementary', { name: 'Follow On Substack' })).toHaveCount(0);
+    await expect(
+      page.getByRole('complementary', { name: 'Follow On Substack' })
+    ).toHaveCount(0);
     const note = goals.locator('#yearly-goals-note');
     const restore = goals.getByRole('button', { name: 'My 2026 Goals' });
     const dismiss = goals.getByRole('button', { name: 'Hide Goals Note' });
-    const expectInvitationBelowResearch = async () => {
-      const research = await page.getByRole('heading', { name: 'Finding Your Way Into Research?' }).locator('..').boundingBox();
-      const card = await invitation.boundingBox();
-      expect(card!.y).toBeGreaterThanOrEqual(research!.y + research!.height);
-    };
+    await expect(note).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Visit My YouTube Channel' })
+    ).toHaveAttribute('href', 'https://www.youtube.com/@prameshsharma2343');
+    const tabs = page.getByRole('tablist', { name: 'Explore Posts' });
+    const tabBox = await tabs.boundingBox();
+    for (const card of [
+      goals,
+      invitation,
+      page
+        .getByRole('heading', { name: 'Check Out My YouTube' })
+        .locator('..'),
+    ]) {
+      const box = await card.boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(tabBox!.y);
+    }
+    const youtube = await page
+      .getByRole('heading', { name: 'Check Out My YouTube' })
+      .locator('..')
+      .boundingBox();
+    const substack = await invitation.boundingBox();
+    expect(substack!.y).toBeGreaterThanOrEqual(youtube!.y + youtube!.height);
 
     await expectSeparate(note, invitation);
-    await expectInvitationBelowResearch();
     await dismiss.click();
     await expect(restore).toBeFocused();
     await expectSeparate(restore, invitation);
-    await expectInvitationBelowResearch();
     await restore.click();
     await expect(dismiss).toBeFocused();
     await expectSeparate(note, invitation);
-    await expectInvitationBelowResearch();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width + 1);

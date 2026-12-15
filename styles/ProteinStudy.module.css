@@ -39,3 +39,13 @@
   color: var(--text);
   color-scheme: dark;
 }
+.lessonLink {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding-block: 0.5rem;
+  color: #fff7ed;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lessonLink:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }

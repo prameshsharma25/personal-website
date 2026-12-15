@@ -3,6 +3,7 @@ import Seo from '../../components/Seo';
 import AminoAcidPreview from '../../components/AminoAcidPreview';
 import BiologyLessonPreview from '../../components/BiologyLessonPreview';
 import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
+import ContinueLearning from '../../components/ContinueLearning';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/BiologyResources.module.css';
 import folding from '../../styles/ProteinFolding.module.css';
@@ -28,10 +29,10 @@ export default function Resources() {
             These visual lessons connect simple ideas to the research I do.
           </p>
         </header>
+        <ContinueLearning />
         <section id="biology" aria-labelledby="biology-heading">
           <div className={styles.sectionHeading}>
             <h2 id="biology-heading">Explore The Visual Lessons</h2>
-            <p>No Background Needed</p>
           </div>
           <article className={styles.feature}>
             <AminoAcidPreview />

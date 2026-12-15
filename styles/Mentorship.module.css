@@ -450,6 +450,9 @@
   color: var(--content-card-muted);
   font-size: 0.86rem;
 }
+.bookingCard > p + p {
+  margin-top: 0.75rem;
+}
 .selectedFocus {
   padding: 1.3rem 0;
   margin: 1.5rem 0;
@@ -799,3 +802,11 @@
 }
 
 .title > span + span { background-image: linear-gradient(120deg, #174b83, #247eb6); }
+.bookingCard .sessionPrice {
+  display: inline-block;
+  color: var(--path-blue-deep);
+  font-weight: 600;
+  border: 1px solid var(--path-blue);
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
+}

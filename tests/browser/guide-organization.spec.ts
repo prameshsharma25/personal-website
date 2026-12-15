@@ -30,7 +30,7 @@ test('standalone guides redirect to Mentorship and appear once in discovery meta
 });
 
 test('Posts lists essays and Mentorship lists guides without duplicate cards', async ({ page }) => {
-  await page.goto('/posts');
+  await page.goto('/posts#essays');
   await expect(page.locator('a[href="/posts/nasa-internship-guide"]').first()).toBeVisible();
   await expect(page.locator('a[href*="how-i-found-an-nih-postbac-lab"]')).toHaveCount(0);
   await page.goto('/mentorship');
