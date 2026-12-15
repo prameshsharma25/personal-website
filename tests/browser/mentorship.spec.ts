@@ -29,7 +29,7 @@ test('mentorship paths update the discussion plan and calendar loads only when o
   );
   await expect(panel.getByRole('link')).toHaveAttribute(
     'href',
-    '/mentorship/phd-toolkit'
+    '/resources/phd-toolkit'
   );
   await choices.getByRole('button', { name: /Move Into Research/ }).click();
   await expect(panel.getByRole('link')).toHaveAttribute(

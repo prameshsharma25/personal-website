@@ -6,6 +6,19 @@ import { getAllPosts } from '../lib/posts';
 import { getAllGuides } from '../lib/guides';
 import { prepareArticle } from '../lib/article';
 import { pageRelatedLinks } from '../lib/content-links';
+import { STARTING_GUIDES } from '../lib/site';
+test('Substack essays and standalone guides have separate canonical collections', () => {
+  const posts = getAllPosts();
+  const guides = getAllGuides();
+  assert.ok(posts.every(post => post.substackUrl), 'Posts should contain Substack essays');
+  assert.ok(!posts.some(post => post.slug === 'how-i-found-an-nih-postbac-lab'));
+  assert.ok(posts.some(post => post.slug === 'nasa-internship-guide'));
+  assert.ok(guides.some(guide => guide.path === '/resources/how-i-found-an-nih-postbac-lab'));
+  assert.ok(!guides.some(guide => guide.slug === 'nasa-internship-guide'));
+  const guidePaths = new Set(guides.map(guide => guide.path));
+  for (const guide of guides) assert.equal(guide.path, `/resources/${guide.slug}`);
+  for (const card of STARTING_GUIDES) assert.ok(guidePaths.has(card.href), `Guide card points to an essay: ${card.href}`);
+});
 test('every published essay and guide has distinct metadata and an existing share image',()=>{
   const titles=new Set();
   for (const [kind,items] of [['posts',getAllPosts()],['guides',getAllGuides()]] as const) for (const item of items) {assert.ok(item.seoTitle);assert.ok(item.description.length>60);assert.ok(item.description.length<200);assert.ok(!titles.has(item.seoTitle));titles.add(item.seoTitle);assert.ok(fs.existsSync(`public/images/social/${kind}-${item.slug}.png`));}
@@ -17,7 +30,7 @@ test('article headings get stable unique anchors; fenced code is not included',a
 test('related reading resolves to published pages and gives every essay and guide an incoming recommendation', () => {
   const articles = [
     ...getAllPosts().map(post => ({ path: `/posts/${post.slug}`, links: post.relatedLinks })),
-    ...getAllGuides().map(guide => ({ path: `/mentorship/${guide.slug}`, links: guide.relatedLinks })),
+    ...getAllGuides().map(guide => ({ path: guide.path, links: guide.relatedLinks })),
   ];
   function pagePaths(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

@@ -11,6 +11,7 @@ export interface GuideMetadata {
   seoTitle?: string;
   date?: string;
   slug: string;
+  path: string;
   relatedLinks: ContentLink[];
 }
 
@@ -30,6 +31,7 @@ export function getGuideBySlug(slug: string): Guide {
 
   return {
     slug,
+    path: `/resources/${slug}`,
     title: data.title || 'Untitled',
     description: data.description || '',
     seoTitle: data.seoTitle || data.title || 'Untitled',
@@ -48,18 +50,15 @@ export function getAllGuides(): GuideMetadata[] {
   const guides = files
     .filter((file) => file.endsWith('.mdx'))
     .map((file) => {
-      const slug = file.replace(/\.mdx$/, '');
-      const filePath = path.join(guidesDirectory, file);
-      const fileContent = fs.readFileSync(filePath, 'utf8');
-      const { data } = matter(fileContent);
-
+      const guide = getGuideBySlug(file.replace(/\.mdx$/, ''));
       return {
-        slug,
-        title: data.title || 'Untitled',
-        description: data.description || '',
-        seoTitle: data.seoTitle || data.title || 'Untitled',
-        date: data.date,
-        relatedLinks: data.relatedLinks || [],
+        slug: guide.slug,
+        path: guide.path,
+        title: guide.title,
+        description: guide.description,
+        seoTitle: guide.seoTitle,
+        date: guide.date,
+        relatedLinks: guide.relatedLinks,
       };
     });
 

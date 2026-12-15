@@ -33,7 +33,7 @@ test('homepage leads to a working free download without signup',async({page})=>{
   await expect(page.locator('a[href*="substack.com/subscribe"]')).toHaveCount(0);
 });
 test('NIH and cold-email articles have tracker invitations and usable contents links',async({page})=>{
-  for(const url of ['/posts/how-i-found-an-nih-postbac-lab','/mentorship/cold-emailing']){
+  for(const url of ['/resources/how-i-found-an-nih-postbac-lab','/resources/cold-emailing']){
     await page.goto(url);await expect(page.getByRole('link',{name:'Get The Lab-Search Tracker'})).toBeVisible();
     await page.getByText('On This Page',{exact:true}).click();const first=page.getByRole('navigation',{name:'Article Contents'}).getByRole('link').first();const href=await first.getAttribute('href');await first.click();expect(await page.locator(href!).count()).toBe(1);
     await expect(page.locator('h1')).toHaveCount(1);await expect(page.locator('head script[src*="adsbygoogle"]')).toHaveCount(1);
@@ -69,5 +69,5 @@ test('sitemap, feed, ad authorization and rendered book content are served',asyn
   const feed=await request.get('/feed.xml');expect(feed.status()).toBe(200);expect(await feed.text()).toContain('<rss version="2.0"');
   const ads=await request.get('/ads.txt');expect(ads.status()).toBe(200);expect(await ads.text()).toContain('pub-2651199811728382');
   const books=await request.get('/books');expect(await books.text()).toContain('Snow Crash');
-  await page.goto('/posts');await page.getByRole('button',{name:'Research Careers',exact:true}).click();await expect(page.getByRole('heading',{name:/How I Found an NIH/})).toBeVisible();await expect(page.getByRole('heading',{name:/doppelg/})).toHaveCount(0);
+  await page.goto('/posts');await page.getByRole('button',{name:'Research Careers',exact:true}).click();await expect(page.getByRole('heading',{name:/I interned at NASA/})).toBeVisible();await expect(page.getByRole('heading',{name:/doppelg/})).toHaveCount(0);
 });

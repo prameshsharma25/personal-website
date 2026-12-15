@@ -14,7 +14,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/resources/biology/amino-acids', '/resources/biology/protein-folding', '/resources/biology/fold-switching',
     ...(dataset.opportunities.length ? ['/research-opportunities'] : []),
     ...getAllPosts().map(post => `/posts/${encodeURIComponent(post.slug)}`),
-    ...getAllGuides().map(guide => `/mentorship/${encodeURIComponent(guide.slug)}`),
+    ...getAllGuides().map(guide => guide.path),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>${SITE_URL}${path}</loc></url>`).join('')}</urlset>`;
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

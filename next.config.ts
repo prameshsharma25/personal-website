@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
         destination: '/posts/nasa-internship-guide',
         permanent: true,
       },
+      {
+        source: '/posts/how-i-found-an-nih-postbac-lab',
+        destination: '/resources/how-i-found-an-nih-postbac-lab',
+        permanent: true,
+      },
+      ...['cold-emailing', 'phd-toolkit', 'early-career-programs', 'college-essay'].map(slug => ({
+        source: `/mentorship/${slug}`,
+        destination: `/resources/${slug}`,
+        permanent: true,
+      })),
     ];
   },
   async headers() {

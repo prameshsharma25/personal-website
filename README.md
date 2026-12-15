@@ -175,16 +175,16 @@ remain Google's decision; metadata changes do not guarantee traffic.
 Set `draft: true` in a post's frontmatter to preview it with `sh scripts/local.sh`
 (`npm run dev`). Drafts appear in the local post index and have a `noindex` tag.
 Production builds omit them from the index, article routes, and sitemap.
-The NIH article is at `/posts/how-i-found-an-nih-postbac-lab` in development.
-Search its MDX file for `TODO`, replace all prompts, verify the details, update the
-publication date, then set `draft: false` to publish it on the next deployment.
+Standalone guides live in `guides/` and publish under `/resources/`. Substack essays
+live in `posts/` and publish under `/posts/`. See [content organization](docs/content-organization.md)
+for the current mapping and redirects.
 
 Use `relatedLinks` in post frontmatter for the footer's topic links:
 
 ```yaml
 relatedLinks:
   - label: "Cold email templates for research opportunities"
-    href: "/mentorship/cold-emailing"
+    href: "/resources/cold-emailing"
 ```
 
 Choose a few relevant destinations and descriptive labels, rather than adding

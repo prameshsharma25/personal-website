@@ -134,7 +134,7 @@ Inside:
 
 You will receive one {pages}-page PDF. These are my personal reflections, rather than admissions-committee feedback. The guide does not include individual essay review.
 
-Read the free essay: https://prameshsharma.com/mentorship/college-essay
+Read the free essay: https://prameshsharma.com/resources/college-essay
 
 By Pramesh Sharma, computational biologist.
 

@@ -20,7 +20,7 @@ test('UC annotation purchase remains a working link without JavaScript', async (
       contentType: 'text/html', body: '<h1>Gumroad Product</h1>',
     }));
     const page = await context.newPage();
-    await page.goto('/mentorship/college-essay');
+    await page.goto('/resources/college-essay');
     await expect(page.getByRole('heading', { name: 'The Full Essay' })).toBeVisible();
     await page.getByRole('link', { name: /Get The Annotations/ }).click();
     await expect(page).toHaveURL('https://pramesh6.gumroad.com/l/uc-essay-annotations');
@@ -38,8 +38,8 @@ test('the overlay loader is requested once across client-side product navigation
   });
   await page.goto('/resources/phd-essay-bundle');
   await expect.poll(() => loads).toBe(1);
-  await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name: 'Mentorship', exact: true }).click();
-  await page.locator('main a[href="/mentorship/college-essay"]').click();
+  await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name: 'Resources', exact: true }).click();
+  await page.locator('main a[href="/resources/college-essay"]').click();
   await expect(page.getByRole('link', { name: /Get The Annotations/ })).toHaveAttribute('href', 'https://pramesh6.gumroad.com/l/uc-essay-annotations');
   await expect(page.locator('script[src="https://gumroad.com/js/gumroad.js"]')).toHaveCount(1);
   expect(loads).toBe(1);

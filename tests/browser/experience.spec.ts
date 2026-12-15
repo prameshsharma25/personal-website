@@ -89,7 +89,7 @@ test('reduced motion suppresses effects while reading progress and controls rema
   await expect(page.locator('figure[data-fold]')).toHaveAttribute('data-spinning', 'false');
   await expect(page.getByRole('button', { name: 'Rotation Paused', exact: true })).toBeDisabled();
   expect(await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0);
-  await page.goto('/posts/how-i-found-an-nih-postbac-lab');
+  await page.goto('/resources/how-i-found-an-nih-postbac-lab');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
   await expect.poll(() => page.locator('.readingProgress > div').evaluate(element => getComputedStyle(element).transform)).not.toBe('matrix(0, 0, 0, 1, 0, 0)');
   expect(await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0);

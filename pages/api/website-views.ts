@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPostBySlug } from '../../lib/posts';
+import { getGuideBySlug } from '../../lib/guides';
 import { validViewSlug, validViewSession } from '../../lib/website-views';
 import { websiteViewsService } from '../../lib/website-views-server';
 
@@ -38,7 +39,8 @@ export default async function handler(
   if (!validViewSlug(slug))
     return res.status(400).json({ error: 'Choose a valid article' });
   try {
-    if (getPostBySlug(slug).draft)
+    const article = slug === 'how-i-found-an-nih-postbac-lab' ? getGuideBySlug(slug) : getPostBySlug(slug);
+    if ('draft' in article && article.draft)
       return res.status(404).json({ error: 'Article not found' });
   } catch {
     return res.status(404).json({ error: 'Article not found' });

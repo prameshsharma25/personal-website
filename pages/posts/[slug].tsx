@@ -33,14 +33,13 @@ export default function PostPage({ post, source, headings, readingMinutes }: Pro
           <p className={resource.meta}>By <Link href="/experience">Pramesh Sharma</Link> · {readingMinutes} min read{post.date && <> · <time dateTime={post.date}>{new Date(post.date).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})}</time></>}</p>
           <p className={styles.substackNote}><ActionLink href={post.substackUrl || SUBSTACK_URL} event="substack_visit" source={`/posts/${post.slug}`}>{post.substackUrl ? 'Read This Essay On Substack' : 'Follow My Writing On Substack'} ↗</ActionLink></p>
         </header>
-        {post.slug === 'how-i-found-an-nih-postbac-lab' && <LabTrackerInvitation source={`post_${post.slug}`} />}
         <ReadingProgress /><ArticleContents headings={headings} />
         <div className={styles.postContent}><MDXRemote {...source} components={{ img: PostImage }} /></div>
         {!post.draft && <WebsitePostViews key={post.slug} slug={post.slug} />}
         <RelatedContent links={post.relatedLinks} source={`/posts/${post.slug}`} />
       </article>
       <SubstackInvitation source={`/posts/${post.slug}`} />
-      {career && post.slug !== 'how-i-found-an-nih-postbac-lab' && <LabTrackerInvitation source={`post_${post.slug}`} />}
+      {career && <LabTrackerInvitation source={`post_${post.slug}`} />}
       <AdSlot /><Link href="/posts" className={resource.textLink}>← Read More Essays</Link>
     </div></main>
   </>;

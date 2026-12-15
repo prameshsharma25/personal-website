@@ -7,9 +7,9 @@ test('essay search combines with category filters and resets cleanly', async ({
   await page
     .getByRole('button', { name: 'Research Careers', exact: true })
     .click();
-  await page.getByLabel('Search Essays').fill('how i found');
+  await page.getByLabel('Search Essays').fill('I interned at NASA');
   await expect(
-    page.getByRole('heading', { name: /How I Found an NIH/ })
+    page.getByRole('heading', { name: /I interned at NASA/ })
   ).toBeVisible();
   await expect(page.locator('main article')).toHaveCount(1);
   await page.getByLabel('Search Essays').fill('unmatched-search-98765');
@@ -24,23 +24,25 @@ test('essay search combines with category filters and resets cleanly', async ({
   await expect(page.getByRole('heading', { name: /doppelg/ })).toBeVisible();
 });
 
-test('mentorship goals show relevant guides and keep product links available', async ({
+test('Resources filters real guides while Mentorship keeps product links available', async ({
   page,
 }) => {
-  await page.goto('/mentorship');
+  await page.goto('/resources');
   const guides = page.getByRole('region', { name: 'Start With A Guide' });
   await guides.getByRole('button', { name: 'Write An Application' }).click();
   await expect(guides.getByRole('status')).toHaveText('2 Guides');
   await expect(
     guides.getByRole('link', { name: /Prepare For PhD Applications/ })
-  ).toHaveAttribute('href', '/mentorship/phd-toolkit');
+  ).toHaveAttribute('href', '/resources/phd-toolkit');
   await expect(
     guides.getByRole('link', { name: /How I Found My NIH Lab/ })
   ).toHaveCount(0);
   await guides.getByRole('button', { name: 'Find A Lab' }).click();
-  await expect(guides.getByRole('status')).toHaveText('4 Guides');
+  await expect(guides.getByRole('status')).toHaveText('3 Guides');
   await guides.getByRole('button', { name: 'All Guides' }).click();
-  await expect(guides.getByRole('status')).toHaveText('6 Guides');
+  await expect(guides.getByRole('status')).toHaveText('5 Guides');
+  await page.goto('/mentorship');
+  await expect(page.getByRole('region', { name: 'Start With A Guide' })).toHaveCount(0);
   await expect(
     page.getByRole('link', { name: 'Get The Free Tracker' })
   ).toHaveAttribute('href', '/resources/lab-search-tracker');
@@ -49,7 +51,7 @@ test('mentorship goals show relevant guides and keep product links available', a
   ).toHaveAttribute('href', '/resources/phd-essay-bundle');
 });
 
-test('Resources leads to biology lessons while career pages return to Mentorship', async ({
+test('Resources hosts lessons and guides while paid products return to Mentorship', async ({
   page,
 }) => {
   await page.goto('/resources');
@@ -58,7 +60,7 @@ test('Resources leads to biology lessons while career pages return to Mentorship
   );
   await expect(
     page.getByRole('region', { name: 'Start With A Guide' })
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await expect(
     page.getByRole('heading', { name: 'Tools You Can Use' })
   ).toHaveCount(0);
@@ -85,7 +87,6 @@ test('Resources leads to biology lessons while career pages return to Mentorship
   for (const path of [
     '/resources/lab-search-tracker',
     '/resources/phd-essay-bundle',
-    '/mentorship/cold-emailing',
   ]) {
     await page.goto(path);
     const navigation = page.getByRole('navigation', {

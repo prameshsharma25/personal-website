@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import type { GetStaticProps } from 'next';
 import Link from 'next/link';
-import MentorshipResources from '../components/MentorshipResources';
+import MentorshipDownloads from '../components/MentorshipDownloads';
 import Seo from '../components/Seo';
-import { getAllGuides, type GuideMetadata } from '../lib/guides';
 import styles from '../styles/Mentorship.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -23,7 +21,7 @@ const paths = [
     ],
     bring:
       'A lab you’re curious about, an email draft, or a question you haven’t known how to ask.',
-    href: '/mentorship/cold-emailing',
+    href: '/resources/cold-emailing',
     guide: 'Read The Cold-Email Guide',
   },
   {
@@ -41,7 +39,7 @@ const paths = [
     ],
     bring:
       'A draft, a program description, and the part of the application you’re finding hardest.',
-    href: '/mentorship/phd-toolkit',
+    href: '/resources/phd-toolkit',
     guide: 'Explore The PhD Application Guide',
   },
   {
@@ -64,7 +62,7 @@ const paths = [
   },
 ] as const;
 
-export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
+export default function Mentorship() {
   const [selected, setSelected] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const path = paths[selected];
@@ -72,7 +70,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
   return (
     <>
       <Seo
-        title="Mentorship, Research Guides & Application Tools"
+        title="Research Mentorship & Application Support"
         description="Find research-career guides, a free lab-search tracker, PhD essay examples, and one-on-one mentorship with Pramesh Sharma on labs, applications, and career changes."
         path="/mentorship"
       />
@@ -81,7 +79,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               <span aria-hidden="true" />
-              Mentorship & Career Guides
+              Mentorship & Career Support
             </p>
             <h1 className={styles.title}>
               <span>Your Next Step.</span> <span>A Clearer Direction.</span>
@@ -92,9 +90,9 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
               book a conversation to work through your next step together.
             </p>
             <div className={resource.actions}>
-              <a href="#guides" className={resource.primaryButton}>
+              <Link href="/resources#guides" className={resource.primaryButton}>
                 Browse Free Guides <span aria-hidden="true">↗</span>
-              </a>
+              </Link>
               <a href="#book" className={resource.secondaryButton}>
                 Book A Session
               </a>
@@ -159,7 +157,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           aria-label="Mentorship Page Sections"
         >
           <a href="#paths">Mentorship Options</a>
-          <a href="#guides">Free Guides</a>
+          <Link href="/resources#guides">Free Guides</Link>
           <a href="#downloads">Downloads & Essays</a>
           <a href="#book">Book A Session</a>
         </nav>
@@ -244,7 +242,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </section>
 
-        <MentorshipResources guides={guides} />
+        <MentorshipDownloads />
 
         <section
           id="book"
@@ -349,8 +347,3 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
     </>
   );
 }
-
-export const getStaticProps: GetStaticProps = async () => ({
-  props: { guides: getAllGuides() },
-  revalidate: 3600,
-});
