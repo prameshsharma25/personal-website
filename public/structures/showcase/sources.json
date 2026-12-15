@@ -1,0 +1,47 @@
+[
+  {
+    "pdb": "1EMA",
+    "name": "Green fluorescent protein variant",
+    "source": "https://files.rcsb.org/download/1EMA.pdb",
+    "record": "https://www.rcsb.org/structure/1EMA",
+    "retrieved": "2026-12-15",
+    "chains": [
+      "A"
+    ],
+    "file": "/structures/showcase/1EMA.pdb",
+    "sourceSha256": "f1b9fdc2b871cc41f21f645a21b4948ce12d79b29197256330b108c9b503b088",
+    "excerptSha256": "a28e898a1496b2f7ad2b97560509eb5aecfae06f852bc77e4b0bc14d91e6ff32",
+    "selection": "Deposited chains, blank/A alternate locations, heavy atoms; waters omitted. HELIX/SHEET records and non-water ligands retained. Original coordinates and numbering unchanged."
+  },
+  {
+    "pdb": "4HHB",
+    "name": "Human deoxyhemoglobin",
+    "source": "https://files.rcsb.org/download/4HHB.pdb",
+    "record": "https://www.rcsb.org/structure/4HHB",
+    "retrieved": "2026-12-15",
+    "chains": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "file": "/structures/showcase/4HHB.pdb",
+    "sourceSha256": "abf382e0fd84b53bd4c08b373d37c0d7fe9fbe1a9a9c3851b2f5f2fbbe627101",
+    "excerptSha256": "88a691073bc432fff6202dacf03e8e007eea969627005e638a76c511912ee217",
+    "selection": "Deposited chains, blank/A alternate locations, heavy atoms; waters omitted. HELIX/SHEET records and non-water ligands retained. Original coordinates and numbering unchanged."
+  },
+  {
+    "pdb": "1UBQ",
+    "name": "Human ubiquitin",
+    "source": "https://files.rcsb.org/download/1UBQ.pdb",
+    "record": "https://www.rcsb.org/structure/1UBQ",
+    "retrieved": "2026-12-15",
+    "chains": [
+      "A"
+    ],
+    "file": "/structures/showcase/1UBQ.pdb",
+    "sourceSha256": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
+    "excerptSha256": "1b843c21cc9a3709e4c5548d085ba1dd6db815b840d687d3369333824033593d",
+    "selection": "Deposited chains, blank/A alternate locations, heavy atoms; waters omitted. HELIX/SHEET records and non-water ligands retained. Original coordinates and numbering unchanged."
+  }
+]

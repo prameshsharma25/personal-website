@@ -1,3 +1,17 @@
+.letterIntro {
+  position: relative;
+  margin: 2.5rem 0 2rem;
+  padding: 2.7rem 30% 2.7rem 2.5rem;
+  border-block: 1px solid #1d5c9a66;
+  background: linear-gradient(90deg, var(--bg) 67%, #e5eff473);
+}
+.letterIntro h1 { font-size: clamp(2.5rem, 4.5vw, 3.8rem); }
+.letterDrawing { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: 30%; color: var(--path-blue); pointer-events: none; }
+.letterIntro::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 5px; background: repeating-linear-gradient(135deg, #1d5c9a66 0 12px, transparent 12px 26px); }
+@media (max-width: 700px) {
+  .letterIntro { margin-top: 1.5rem; padding: 1.75rem 0; background: none; }
+  .letterDrawing { position: static; transform: none; display: block; width: 175px; margin: 1.5rem 0 0 auto; }
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
@@ -53,12 +67,13 @@
 }
 .formPanel {
   padding: 2.2rem;
-  border-radius: 18px;
+  border-radius: 4px;
   border: 1px solid #59a1e54a;
   background:
     var(--content-card-bg);
   box-shadow: 0 24px 70px #214f7b1a;
   border-color: var(--content-card-border);
+  border-top: 4px double var(--content-card-border);
   color: var(--content-card-text);
 }
 .formHeader {

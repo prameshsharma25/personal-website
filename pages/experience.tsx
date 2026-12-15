@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
+import AboutBackdrop from '../components/AboutBackdrop';
 
 const publications = [
   {
@@ -66,6 +67,7 @@ export default function Experience() {
         }}
       />
       <main className={styles.page}>
+        <AboutBackdrop />
         <PageIntro
           eyebrow="About / Computational Biologist"
           title="Pramesh Sharma"

@@ -1,4 +1,6 @@
 .page {
+  position: relative;
+  isolation: isolate;
   max-width: 1100px;
   margin: 0 auto;
   padding: 0 1.5rem 4rem;

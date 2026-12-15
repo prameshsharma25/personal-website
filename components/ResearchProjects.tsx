@@ -69,7 +69,11 @@ function ProjectCard({
   }
 
   function pauseForMolecule(event: { target: EventTarget }) {
-    if (event.target instanceof Element && event.target.closest('[data-molecule]')) setPlaying(false);
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-molecule]')
+    )
+      setPlaying(false);
   }
 
   return (
@@ -110,8 +114,12 @@ function ProjectCard({
               <span aria-hidden="true"> ↗</span>
             </a>
             {project.relatedLink && (
-              <Link href={project.relatedLink.url} className={styles.sourceLink}>
-                {project.relatedLink.label}<span aria-hidden="true"> →</span>
+              <Link
+                href={project.relatedLink.url}
+                className={styles.sourceLink}
+              >
+                {project.relatedLink.label}
+                <span aria-hidden="true"> →</span>
               </Link>
             )}
           </div>
@@ -254,7 +262,15 @@ export default function ResearchProjects() {
       <p className={styles.figureNote}>
         The walkthroughs illustrate the methods, with example values and
         schematic groupings. The molecular cartoons use experimental reference
-        coordinates: RfaH from{' '}
+        coordinates: ubiquitin from{' '}
+        <a
+          href="https://www.rcsb.org/structure/1UBQ"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          1UBQ
+        </a>
+        ; RfaH from{' '}
         <a
           href="https://www.rcsb.org/structure/2OUG"
           target="_blank"

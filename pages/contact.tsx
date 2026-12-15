@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
+import PageIllustration from '../components/PageIllustration';
 import { CONTACT_EMAIL } from '../lib/site';
 import {
   CONTACT_LIMITS,
@@ -108,11 +109,14 @@ export default function Contact() {
       />
       <main className={ui.page}>
         <PageIntro
+          className={styles.letterIntro}
           eyebrow="Get In Touch"
           title="Let’s Start"
           accent="A Conversation."
           description="Tell me about a research question, a project idea, or something you read here."
-        />
+        >
+          <PageIllustration topic="contact" className={styles.letterDrawing} />
+        </PageIntro>
         <div className={styles.layout}>
           <aside className={styles.sidebar}>
             <div data-reveal className={styles.conversation}>

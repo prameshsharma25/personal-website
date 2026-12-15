@@ -1,6 +1,6 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import Seo from '../components/Seo';
-import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import BookCard from '../components/BookCard';
 import useCollectionFilters from '../components/useCollectionFilters';
@@ -12,7 +12,10 @@ import styles from '../styles/Books.module.css';
 import resource from '../styles/Resources.module.css';
 
 export default function Books() {
-  const [filters, updateFilters] = useCollectionFilters({ shelf: 'completed', q: '' });
+  const [filters, updateFilters] = useCollectionFilters({
+    shelf: 'completed',
+    q: '',
+  });
   const status = filters.shelf === 'reading' ? 'reading' : 'completed';
   const query = filters.q;
   const setStatus = (value: string) => updateFilters({ shelf: value });
@@ -34,44 +37,65 @@ export default function Books() {
         path="/books"
       />
       <main className={ui.page}>
-        <PageIntro
-          eyebrow="The Bookshelf"
-          title="Other Worlds."
-          accent="New Perspectives."
-          description="Science fiction, science, and stories I’m spending time with. A few have stayed with me long after the last page."
-          aside={
-            <>
-              <p className={ui.miniLabel}>On My Desk</p>
-              {reading.length ? (
-                <>
-                  <h2>{reading[0].title}</h2>
-                  <p>{reading[0].author}</p>
-                  <Link
-                    href="/books?shelf=reading#bookshelf"
-                    className={ui.textLink}
-                  >
-                    Explore The Reading Shelf <span aria-hidden="true">↗</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <h2>Between Books</h2>
-                  <p>Explore the books I’ve finished below.</p>
-                </>
-              )}
-              <div className={ui.statRow}>
-                <div>
-                  <strong>{completed.length}</strong>
-                  <span>Completed</span>
+        <header className={styles.readingIntro}>
+          <div className={styles.readingCopy}>
+            <p className={ui.eyebrow}>The Bookshelf</p>
+            <h1>
+              Other Worlds. <br />
+              <span>New Perspectives.</span>
+            </h1>
+            <p className={ui.description}>
+              Science fiction, science, and stories I’m spending time with. A
+              few have stayed with me long after the last page.
+            </p>
+            <div className={styles.shelfCounts}>
+              <span>
+                <strong>{completed.length}</strong> Completed
+              </span>
+              <span>
+                <strong>{reading.length}</strong> Reading
+              </span>
+            </div>
+          </div>
+          <aside className={styles.readingDesk} aria-label="Currently Reading">
+            <p className={styles.deskLabel}>On My Desk</p>
+            {reading.length ? (
+              <>
+                <div className={styles.deskBooks}>
+                  {reading.slice(0, 2).map((book) => (
+                    <Link
+                      key={book.id}
+                      href={{
+                        pathname: '/books',
+                        query: { shelf: 'reading', q: book.title },
+                        hash: 'bookshelf',
+                      }}
+                      aria-label={`Find ${book.title} on the reading shelf`}
+                      className={styles.deskBook}
+                    >
+                      <Image
+                        src={book.cover}
+                        alt={`${book.title} cover`}
+                        sizes="(max-width: 700px) 135px, 170px"
+                      />
+                    </Link>
+                  ))}
                 </div>
-                <div>
-                  <strong>{reading.length}</strong>
-                  <span>Reading</span>
-                </div>
-              </div>
-            </>
-          }
-        />
+                <Link
+                  href="/books?shelf=reading#bookshelf"
+                  className={ui.textLink}
+                >
+                  Explore The Reading Shelf <span aria-hidden="true">↗</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2>Between Books</h2>
+                <p>Explore the books I’ve finished below.</p>
+              </>
+            )}
+          </aside>
+        </header>
         <section
           id="bookshelf"
           className={ui.section}
@@ -127,7 +151,11 @@ export default function Books() {
             </div>
           )}
         </section>
-        <RelatedContent links={pageRelatedLinks['/books']} source="/books" title="Essays On Books And Ideas" />
+        <RelatedContent
+          links={pageRelatedLinks['/books']}
+          source="/books"
+          title="Essays On Books And Ideas"
+        />
       </main>
     </>
   );

@@ -12,6 +12,7 @@ test('RfaH fallback hydrates cleanly and keeps an accessible title for both fold
   // Keep the server-rendered SVG visible after hydration, including when WebGL is unavailable.
   await page.route('**/vendor/3dmol/**', route => route.abort());
   await page.goto('/');
+  await page.getByRole('button', { name: 'RfaH', exact: true }).click();
   const figure = page.locator('figure[data-fold]');
   await expect(figure).toHaveAttribute('data-viewer', 'fallback');
   expect(hydrationErrors).toEqual([]);
@@ -22,6 +23,7 @@ test('RfaH fallback hydrates cleanly and keeps an accessible title for both fold
   await page.getByRole('button', { name: /α-Helical State/ }).click();
   await expect(preview).toHaveAccessibleName('RfaH α-helical hairpin: backbone trace from 2OUG');
   await page.reload();
+  await page.getByRole('button', { name: 'RfaH', exact: true }).click();
   await expect(figure).toHaveAttribute('data-viewer', 'fallback');
   await expect(preview).toHaveAccessibleName('RfaH α-helical hairpin: backbone trace from 2OUG');
   expect(hydrationErrors).toEqual([]);

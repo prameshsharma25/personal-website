@@ -132,7 +132,7 @@ test('Research proteins support dragging and pause automatic rotation on interac
   await page.goto('/experience');
   const project = page.locator('#project-bri');
   await project.getByRole('button', { name: /Encode Geometry/ }).click();
-  const model = project.locator('[data-molecule="rfahAlpha"]');
+  const model = project.locator('[data-molecule="ubiquitin"]');
   await model.scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-viewer', 'ready');
   await drag(page, model);

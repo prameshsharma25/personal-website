@@ -7,6 +7,7 @@ test('RfaH viewer switches experimental states and offers keyboard controls', as
   await page.route('**/2LCL-CTD.pdb', async route => { await structureGate; await route.continue(); });
   page.on('request', request => { if (/fonts\.(googleapis|gstatic)\.com/.test(request.url())) externalFonts.push(request.url()); });
   await page.goto('/');
+  await page.getByRole('button', { name: 'RfaH', exact: true }).click();
   const figure = page.locator('figure[data-fold]');
   await expect(figure).toHaveAttribute('data-viewer', 'ready', { timeout: 20000 });
   await expect(figure.locator('canvas')).toBeVisible();
@@ -84,6 +85,7 @@ test('newsletter pages and APIs are removed and do not trigger background reques
 test('reduced motion suppresses effects while reading progress and controls remain usable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await page.getByRole('button', { name: 'RfaH', exact: true }).click();
   await page.getByRole('button', { name: /β-Barrel State/ }).click();
   await expect(page.locator('figure[data-fold]')).toHaveAttribute('data-fold', 'beta');
   await expect(page.locator('figure[data-fold]')).toHaveAttribute('data-spinning', 'false');
@@ -111,6 +113,7 @@ test('public reading content remains visible with JavaScript disabled', async ({
 test('actual-coordinate fallback remains usable when the viewer cannot load', async ({ page }) => {
   await page.route('**/vendor/3dmol/**', route => route.abort());
   await page.goto('/');
+  await page.getByRole('button', { name: 'RfaH', exact: true }).click();
   const figure = page.locator('figure[data-fold]');
   await expect(figure).toHaveAttribute('data-viewer', 'fallback');
   await expect(figure.locator('svg')).toBeVisible();

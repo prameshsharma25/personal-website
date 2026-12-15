@@ -1,3 +1,17 @@
+.editorialIntro > div:first-child {
+  padding: 1.4rem 0 0 1.5rem;
+  border-top: 3px double var(--path-blue);
+  border-left: 1px solid #1d5c9a40;
+}
+.editorialIntro h1 { font-size: clamp(2.7rem, 5vw, 4.6rem); letter-spacing: -.055em; }
+.editorialIntro > div:first-child > p:first-child { letter-spacing: .18em; }
+.editorialDrawing { display: block; width: min(100%, 360px); height: auto; margin: 2rem auto 0; color: var(--path-blue); opacity: .7; pointer-events: none; }
+.editorialIntro aside { border-radius: 4px 16px 16px 4px; border-left-width: 3px; box-shadow: 5px 5px 0 #1d5c9a0d; }
+.editorialIntro aside::before { background: none; }
+@media (max-width: 700px) {
+  .editorialIntro > div:first-child { padding-left: 1rem; }
+  .editorialDrawing { max-width: 260px; margin-top: 1.3rem; }
+}
 .formatTabs {
   display: flex;
   gap: 1.5rem;
