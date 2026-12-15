@@ -50,7 +50,7 @@ def package():
             Paragraph('INSIDE THIS EDITION', LABEL),
             Paragraph('01 / The original essay<br/>02 / What worked<br/>03 / Structure and themes<br/>04 / Writing lessons and takeaways', BODY),
             Spacer(1, 24), Paragraph('A Note on Reading', H3),
-            Paragraph('The essay remains free to read at prameshsharma.com/resources/college-essay. This edition brings it together with my writing notes. The essay is reproduced as written. These are personal reflections on the writing, not feedback from an admissions committee or an explanation of an admission decision.', BODY),
+            Paragraph('The essay remains free to read at prameshsharma.com/mentorship/college-essay. This edition brings it together with my writing notes. The essay is reproduced as written. These are personal reflections on the writing, not feedback from an admissions committee or an explanation of an admission decision.', BODY),
             Paragraph('PDF edition · November 2026<br/>For personal reading and reference. Redistribution and resale are not included.', LABEL),
             PageBreak(), Paragraph('The Original Essay', H2)]
     for block in free.split('\n\n'):

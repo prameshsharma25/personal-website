@@ -1,26 +1,22 @@
 import Link from 'next/link';
-import type { GetStaticProps } from 'next';
-import { getAllGuides, type GuideMetadata } from '../../lib/guides';
-import ResearchGuides from '../../components/ResearchGuides';
 import Seo from '../../components/Seo';
 import AminoAcidPreview from '../../components/AminoAcidPreview';
 import BiologyLessonPreview from '../../components/BiologyLessonPreview';
 import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
-import resource from '../../styles/Resources.module.css';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/BiologyResources.module.css';
 import folding from '../../styles/ProteinFolding.module.css';
 
-export default function Resources({ guides }: { guides: GuideMetadata[] }) {
+export default function Resources() {
   return (
     <>
       <Seo
-        title="Biology Lessons & Research Guides"
-        description="Explore interactive biology lessons and practical guides to finding a research lab, writing cold emails, and preparing college and PhD applications."
+        title="Interactive Biology Lessons"
+        description="Explore biology one idea at a time with simple explanations, real protein structures, and interactive lessons connected to Pramesh Sharma’s research."
         path="/resources"
         breadcrumbs={[
           { name: 'Home', path: '/' },
-          { name: 'Resources', path: '/resources' },
+          { name: 'Biology Lessons', path: '/resources' },
         ]}
       />
       <main id="main-content" className={ui.page}>
@@ -32,10 +28,6 @@ export default function Resources({ guides }: { guides: GuideMetadata[] }) {
             These visual lessons connect simple ideas to the research I do.
           </p>
         </header>
-        <nav className={resource.actions} aria-label="Resource collections">
-          <a href="#biology" className={resource.textLink}>Biology Lessons ↓</a>
-          <a href="#guides" className={resource.textLink}>Research & Application Guides ↓</a>
-        </nav>
         <section id="biology" aria-labelledby="biology-heading">
           <div className={styles.sectionHeading}>
             <h2 id="biology-heading">Explore The Visual Lessons</h2>
@@ -103,17 +95,11 @@ export default function Resources({ guides }: { guides: GuideMetadata[] }) {
             </div>
           </article>
         </section>
-        <ResearchGuides guides={guides} />
         <p className={styles.mentorshipLink}>
-          Want to work through your next step together?{' '}
-          <Link href="/mentorship">Explore Mentorship →</Link>
+          Looking for lab-search advice, application guides, or essay examples?{' '}
+          <Link href="/mentorship#guides">Find them in Mentorship →</Link>
         </p>
       </main>
     </>
   );
 }
-
-export const getStaticProps: GetStaticProps = async () => ({
-  props: { guides: getAllGuides() },
-  revalidate: 3600,
-});

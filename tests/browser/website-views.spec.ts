@@ -87,7 +87,7 @@ test('blocked session storage still displays the public total without recording'
     if (r.request().method() === 'POST') writes++;
     return r.fulfill({ json: result(0) });
   });
-  await page.goto('/resources/how-i-found-an-nih-postbac-lab');
+  await page.goto('/mentorship/how-i-found-an-nih-postbac-lab');
   await expect(
     page
       .getByRole('region', { name: 'Website Views', exact: true })

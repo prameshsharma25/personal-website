@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
+import type { GetStaticProps } from 'next';
+import { getAllGuides, type GuideMetadata } from '../lib/guides';
+import ResearchGuides from '../components/ResearchGuides';
 import MentorshipDownloads from '../components/MentorshipDownloads';
 import Seo from '../components/Seo';
 import styles from '../styles/Mentorship.module.css';
@@ -21,7 +24,7 @@ const paths = [
     ],
     bring:
       'A lab you’re curious about, an email draft, or a question you haven’t known how to ask.',
-    href: '/resources/cold-emailing',
+    href: '/mentorship/cold-emailing',
     guide: 'Read The Cold-Email Guide',
   },
   {
@@ -39,7 +42,7 @@ const paths = [
     ],
     bring:
       'A draft, a program description, and the part of the application you’re finding hardest.',
-    href: '/resources/phd-toolkit',
+    href: '/mentorship/phd-toolkit',
     guide: 'Explore The PhD Application Guide',
   },
   {
@@ -62,7 +65,7 @@ const paths = [
   },
 ] as const;
 
-export default function Mentorship() {
+export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
   const [selected, setSelected] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const path = paths[selected];
@@ -70,7 +73,7 @@ export default function Mentorship() {
   return (
     <>
       <Seo
-        title="Research Mentorship & Application Support"
+        title="Mentorship, Research Guides & Application Tools"
         description="Find research-career guides, a free lab-search tracker, PhD essay examples, and one-on-one mentorship with Pramesh Sharma on labs, applications, and career changes."
         path="/mentorship"
       />
@@ -90,9 +93,9 @@ export default function Mentorship() {
               book a conversation to work through your next step together.
             </p>
             <div className={resource.actions}>
-              <Link href="/resources#guides" className={resource.primaryButton}>
+              <a href="#guides" className={resource.primaryButton}>
                 Browse Free Guides <span aria-hidden="true">↗</span>
-              </Link>
+              </a>
               <a href="#book" className={resource.secondaryButton}>
                 Book A Session
               </a>
@@ -157,7 +160,7 @@ export default function Mentorship() {
           aria-label="Mentorship Page Sections"
         >
           <a href="#paths">Mentorship Options</a>
-          <Link href="/resources#guides">Free Guides</Link>
+          <a href="#guides">Free Guides</a>
           <a href="#downloads">Downloads & Essays</a>
           <a href="#book">Book A Session</a>
         </nav>
@@ -242,6 +245,7 @@ export default function Mentorship() {
           </div>
         </section>
 
+        <ResearchGuides guides={guides} />
         <MentorshipDownloads />
 
         <section
@@ -347,3 +351,8 @@ export default function Mentorship() {
     </>
   );
 }
+
+export const getStaticProps: GetStaticProps = async () => ({
+  props: { guides: getAllGuides() },
+  revalidate: 3600,
+});

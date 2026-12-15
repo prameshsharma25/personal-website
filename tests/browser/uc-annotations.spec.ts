@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('UC essay is free and the paid edition has no public download or hidden commentary', async ({ page, request }) => {
-  const response = await page.goto('/resources/college-essay');
+  const response = await page.goto('/mentorship/college-essay');
   const html = await response!.text();
   await expect(page.getByRole('heading', { name: 'The Full Essay' })).toBeVisible();
   await expect(page.getByText('Computer Science became my new track', { exact: false })).toBeVisible();
@@ -13,7 +13,7 @@ test('UC essay is free and the paid edition has no public download or hidden com
     expect(await page.locator('#__NEXT_DATA__').textContent()).not.toContain(section);
   }
   const buildId = await page.evaluate(() => JSON.parse(document.querySelector('#__NEXT_DATA__')!.textContent!).buildId);
-  const data = await request.get(`/_next/data/${buildId}/resources/college-essay.json`);
+  const data = await request.get(`/_next/data/${buildId}/mentorship/college-essay.json`);
   expect(data.status()).toBe(200);
   expect((await data.json()).pageProps.headings.map((heading: { label: string }) => heading.label)).toEqual(['The Full Essay']);
   for (const path of ['/private-products/uc-essay-annotations/UC_Essay_Annotated_Edition.pdf', '/downloads/UC_Essay_Annotated_Edition.pdf']) {

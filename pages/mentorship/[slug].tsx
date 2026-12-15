@@ -8,11 +8,11 @@ export default GuideArticle;
 
 export const getStaticProps: GetStaticProps<GuideArticleProps> = async ({ params }) => {
   const { content, ...guide } = getGuideBySlug(params?.slug as string);
-  if (!guide.path.startsWith('/resources/')) return { notFound: true };
+  if (!guide.path.startsWith('/mentorship/')) return { notFound: true };
   return { props: { guide, annotationsUrl: guide.slug === 'college-essay' ? gumroadProductUrl('uc-annotations') : null, ...await prepareArticle(content) }, revalidate: 3600 };
 };
 
 export const getStaticPaths: GetStaticPaths = async () => ({
-  paths: getAllGuides().filter(guide => guide.path.startsWith('/resources/')).map(guide => ({ params: { slug: guide.slug } })),
+  paths: getAllGuides().filter(guide => guide.path.startsWith('/mentorship/')).map(guide => ({ params: { slug: guide.slug } })),
   fallback: false,
 });

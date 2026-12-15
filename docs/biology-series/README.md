@@ -50,7 +50,7 @@ Keep the main walkthrough to short, concrete sentences. Explain an unfamiliar wo
 
 The lesson hub is `/resources`, with Lesson 01 at `/resources/biology/amino-acids`, Lesson 02 at `/resources/biology/protein-folding`, and Lesson 03 at `/resources/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
 
-Standalone career and application guides are listed in Resources below the biology lessons, with canonical URLs under `/resources/`. Mentorship contains conversation options and the download/product cards. Existing download and purchase URLs retain Mentorship breadcrumbs. Substack essays remain in Posts.
+Standalone career and application guides are listed under Mentorship, with canonical URLs under `/mentorship/`. Resources remains dedicated to biology lessons. Mentorship also contains conversation options and the download/product cards. Existing download and purchase URLs retain Mentorship breadcrumbs. Substack essays remain in Posts.
 
 Add discovery links from About → Research, the relevant tool pages, and Resources. Keep this series separate from Substack Essays. No Substack publication or automatic syndication is planned for these lessons.
 

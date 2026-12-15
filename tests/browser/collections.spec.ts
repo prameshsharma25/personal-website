@@ -24,16 +24,16 @@ test('essay search combines with category filters and resets cleanly', async ({
   await expect(page.getByRole('heading', { name: /doppelg/ })).toBeVisible();
 });
 
-test('Resources filters real guides while Mentorship keeps product links available', async ({
+test('Mentorship filters real guides and keeps product links available', async ({
   page,
 }) => {
-  await page.goto('/resources');
+  await page.goto('/mentorship');
   const guides = page.getByRole('region', { name: 'Start With A Guide' });
   await guides.getByRole('button', { name: 'Write An Application' }).click();
   await expect(guides.getByRole('status')).toHaveText('2 Guides');
   await expect(
     guides.getByRole('link', { name: /Prepare For PhD Applications/ })
-  ).toHaveAttribute('href', '/resources/phd-toolkit');
+  ).toHaveAttribute('href', '/mentorship/phd-toolkit');
   await expect(
     guides.getByRole('link', { name: /How I Found My NIH Lab/ })
   ).toHaveCount(0);
@@ -41,8 +41,6 @@ test('Resources filters real guides while Mentorship keeps product links availab
   await expect(guides.getByRole('status')).toHaveText('3 Guides');
   await guides.getByRole('button', { name: 'All Guides' }).click();
   await expect(guides.getByRole('status')).toHaveText('5 Guides');
-  await page.goto('/mentorship');
-  await expect(page.getByRole('region', { name: 'Start With A Guide' })).toHaveCount(0);
   await expect(
     page.getByRole('link', { name: 'Get The Free Tracker' })
   ).toHaveAttribute('href', '/resources/lab-search-tracker');
@@ -51,7 +49,7 @@ test('Resources filters real guides while Mentorship keeps product links availab
   ).toHaveAttribute('href', '/resources/phd-essay-bundle');
 });
 
-test('Resources hosts lessons and guides while paid products return to Mentorship', async ({
+test('Resources hosts biology lessons while guides and products return to Mentorship', async ({
   page,
 }) => {
   await page.goto('/resources');
@@ -60,7 +58,7 @@ test('Resources hosts lessons and guides while paid products return to Mentorshi
   );
   await expect(
     page.getByRole('region', { name: 'Start With A Guide' })
-  ).toHaveCount(1);
+  ).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Tools You Can Use' })
   ).toHaveCount(0);
@@ -87,6 +85,7 @@ test('Resources hosts lessons and guides while paid products return to Mentorshi
   for (const path of [
     '/resources/lab-search-tracker',
     '/resources/phd-essay-bundle',
+    '/mentorship/cold-emailing',
   ]) {
     await page.goto(path);
     const navigation = page.getByRole('navigation', {

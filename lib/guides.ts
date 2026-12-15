@@ -31,7 +31,7 @@ export function getGuideBySlug(slug: string): Guide {
 
   return {
     slug,
-    path: `/resources/${slug}`,
+    path: `/mentorship/${slug}`,
     title: data.title || 'Untitled',
     description: data.description || '',
     seoTitle: data.seoTitle || data.title || 'Untitled',

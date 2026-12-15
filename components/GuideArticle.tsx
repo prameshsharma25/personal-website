@@ -15,8 +15,8 @@ import styles from '../styles/Guide.module.css';
 import resource from '../styles/Resources.module.css';
 export interface GuideArticleProps { guide: GuideMetadata; source: MDXRemoteSerializeResult; headings: Heading[]; readingMinutes: number; annotationsUrl: string | null }
 export default function GuideArticle({guide,source,headings,readingMinutes,annotationsUrl}: GuideArticleProps) {
-  const parentPath = '/resources';
-  const parentLabel = 'Resources';
+  const parentPath = '/mentorship';
+  const parentLabel = 'Mentorship';
   const labGuide = guide.slug === 'how-i-found-an-nih-postbac-lab';
   const components = {
     h2: (props: Record<string, unknown>) => <h2 className={styles.h2} {...props} />,

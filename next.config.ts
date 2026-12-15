@@ -16,12 +16,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/posts/how-i-found-an-nih-postbac-lab',
-        destination: '/resources/how-i-found-an-nih-postbac-lab',
+        destination: '/mentorship/how-i-found-an-nih-postbac-lab',
         permanent: true,
       },
-      ...['cold-emailing', 'phd-toolkit', 'early-career-programs', 'college-essay'].map(slug => ({
-        source: `/mentorship/${slug}`,
-        destination: `/resources/${slug}`,
+      ...['how-i-found-an-nih-postbac-lab', 'cold-emailing', 'phd-toolkit', 'early-career-programs', 'college-essay'].map(slug => ({
+        source: `/resources/${slug}`,
+        destination: `/mentorship/${slug}`,
         permanent: true,
       })),
     ];
