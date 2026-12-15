@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { GetStaticProps } from 'next';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
-import ActionLink from '../components/ActionLink';
+import ActionLink, { recordAction } from '../components/ActionLink';
 import { SUBSTACK_URL } from '../lib/site';
 import { youtubeService } from '../lib/youtube-server';
-import type { YouTubeFeed } from '../lib/youtube';
+import { YOUTUBE_CHANNEL_URL, type YouTubeFeed } from '../lib/youtube';
 import { getAllPosts, type PostMetadata } from '../lib/posts';
 import { labelCase } from '../lib/labels';
 import ui from '../styles/Interface.module.css';
@@ -40,6 +40,37 @@ function StoryImage({ src, sizes }: { src: string; sizes: string }) {
 }
 
 export default function Posts({ posts, youtube }: Props) {
+  const [format, setFormat] = useState<'essays' | 'videos'>('videos');
+  useEffect(() => {
+    const sync = () =>
+      setFormat(window.location.hash === '#essays' ? 'essays' : 'videos');
+    sync();
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
+  function selectFormat(next: 'essays' | 'videos') {
+    setFormat(next);
+    if (window.location.hash !== `#${next}`)
+      window.history.pushState(null, '', `#${next}`);
+  }
+  function navigateFormats(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next =
+      event.key === 'Home'
+        ? 'videos'
+        : event.key === 'End'
+          ? 'essays'
+          : format === 'essays'
+            ? 'videos'
+            : 'essays';
+    selectFormat(next);
+    document.getElementById(`format-${next}`)?.focus();
+  }
   const [category, setCategory] = useState('All posts');
   const [query, setQuery] = useState('');
   const categories = [
@@ -74,6 +105,12 @@ export default function Posts({ posts, youtube }: Props) {
         }}
       />
       <main className={`${styles.collectionPage} ${styles.withGoals}`}>
+        <noscript>
+          <style>{`
+            .${styles.formatTabs} { display: none; }
+            .${styles.collectionPage} [role='tabpanel'][hidden] { display: block; }
+          `}</style>
+        </noscript>
         <PageIntro
           eyebrow="Essays & Videos"
           title="Notes From"
@@ -86,18 +123,38 @@ export default function Posts({ posts, youtube }: Props) {
           }
           aside={
             <>
-              <p className={ui.miniLabel}>A Place To Begin</p>
-              <h2>Getting A NASA Internship</h2>
-              <p>
-                Two years of rejections, another application, and the projects
-                that helped me find my way to NASA.
-              </p>
-              <Link
-                href="/posts/nasa-internship-guide"
-                className={ui.textLink}
+              <svg
+                className={styles.substackMark}
+                viewBox="0 0 32 24"
+                width="42"
+                height="32"
+                aria-hidden="true"
               >
-                Read My NASA Story <span aria-hidden="true">↗</span>
-              </Link>
+                <rect
+                  x="0"
+                  y="1"
+                  width="32"
+                  height="22"
+                  rx="6"
+                  fill="currentColor"
+                />
+                <path d="M13 7v10l9-5z" fill="var(--bg)" />
+              </svg>
+              <h2>Check Out My YouTube</h2>
+              <p>
+                Videos about computational biology, research, and life around
+                the lab. Watch and subscribe to follow along.
+              </p>
+              <ActionLink
+                href={YOUTUBE_CHANNEL_URL}
+                event="youtube_channel_visit"
+                source="posts_intro"
+                className={ui.textLink}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visit My YouTube Channel <span aria-hidden="true">↗</span>
+              </ActionLink>
             </>
           }
           asideAfter={
@@ -132,23 +189,54 @@ export default function Posts({ posts, youtube }: Props) {
           }
         />
         <GoalsNote className={styles.goalsDock} />
-        <nav className={styles.formatLinks} aria-label="Explore Posts">
-          <a href="#videos" className={ui.textLink}>
-            YouTube Videos & Analytics <span aria-hidden="true">↘</span>
-          </a>
-          <a href="#essays" className={ui.textLink}>
-            Browse Essays <span aria-hidden="true">↘</span>
-          </a>
-        </nav>
-        <YouTubeSection initialFeed={youtube} />
+        <div
+          className={styles.formatTabs}
+          role="tablist"
+          aria-label="Explore Posts"
+        >
+          {(['videos', 'essays'] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              id={`format-${item}`}
+              aria-selected={format === item}
+              aria-controls={item === 'essays' ? 'essays' : 'videos-panel'}
+              tabIndex={format === item ? 0 : -1}
+              onClick={() => selectFormat(item)}
+              onKeyDown={navigateFormats}
+            >
+              {item === 'essays' ? 'Essays' : 'Videos'}
+            </button>
+          ))}
+        </div>
+        <div
+          id="videos-panel"
+          role="tabpanel"
+          aria-labelledby="format-videos"
+          hidden={format !== 'videos'}
+          tabIndex={0}
+        >
+          <YouTubeSection initialFeed={youtube} active={format === 'videos'} />
+        </div>
         <section
           id="essays"
+          role="tabpanel"
+          aria-labelledby="format-essays"
+          hidden={format !== 'essays'}
+          tabIndex={0}
           className={styles.newspaper}
-          aria-label="Browse Essays"
         >
           <header className={styles.masthead}>
             <h2>Substack Essays</h2>
-            <ActionLink href={SUBSTACK_URL} event="substack_visit" source="posts_heading" className={styles.substackBrowse}>Visit My Substack ↗</ActionLink>
+            <ActionLink
+              href={SUBSTACK_URL}
+              event="substack_visit"
+              source="posts_heading"
+              className={styles.substackBrowse}
+            >
+              Visit My Substack ↗
+            </ActionLink>
           </header>
           <div className={`${ui.toolbar} ${styles.newsToolbar}`}>
             <ChoiceGroup
@@ -200,6 +288,7 @@ export default function Posts({ posts, youtube }: Props) {
                   <Link
                     href={`/posts/${post.slug}`}
                     className={styles.storyLink}
+                    onClick={() => recordAction('essay_open', post.slug)}
                   >
                     {post.cover && (
                       <StoryImage

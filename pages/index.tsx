@@ -17,7 +17,7 @@ export default function Home() {
         <p className={styles.description}>At the NIH, I study proteins that can switch between different shapes. My work uses code and machine learning to understand these changes and the limits of protein structure prediction.</p>
         <p className={styles.description}>Getting here took a few changes of direction. I’ve shared what helped me find a lab, reach out to mentors, and move from software engineering into research.</p>
         <div className={resource.actions}>
-          <ActionLink href="/resources/lab-search-tracker" event="tracker_invitation_click" source="home" className={resource.primaryButton}>Get The Free Lab-Search Tracker →</ActionLink>
+          <ActionLink href="/resources" event="biology_lessons_open" source="home" className={resource.primaryButton}>Explore Biology Lessons →</ActionLink>
           <Link href="/experience" className={resource.secondaryButton}>About My Work</Link>
         </div>
         </div>
@@ -27,6 +27,7 @@ export default function Home() {
         <div className={styles.sectionHeader}>
           <h2 id="start-heading">Looking for your first research lab?</h2>
           <p>Here’s what helped me get started, including the emails I actually sent.</p>
+          <ActionLink href="/resources/lab-search-tracker" event="tracker_invitation_click" source="home" className={resource.textLink}>Get The Free Lab-Search Tracker →</ActionLink>
         </div>
         <div className={styles.guideGrid}>{STARTING_GUIDES.map((guide, i) =>
           <Link data-tilt data-reveal data-reveal-delay={i * 70} href={guide.href} key={guide.href} data-theme={guide.theme} className={styles.guideCard}>

@@ -66,7 +66,9 @@ test('Posts shows public videos, future uploads, and measured analytics without 
   page.on('pageerror', (e) => errors.push(e.message));
   await mock(page);
   await page.goto('/posts');
-  await page.getByRole('link', { name: 'YouTube Videos & Analytics' }).click();
+  await page.getByRole('tab', { name: 'Videos', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show Analytics' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   const section = page.getByRole('region', {
     name: 'YouTube Videos',
     exact: true,
@@ -139,6 +141,7 @@ test('missing counts and failed reports are not displayed as zero or synthetic t
         })
   );
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   const section = page.getByRole('region', {
     name: 'YouTube Videos',
     exact: true,
@@ -163,6 +166,7 @@ test('mobile video analytics remain readable with reduced motion', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mock(page);
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   const section = page.getByRole('region', {
     name: 'YouTube Videos',
     exact: true,
@@ -183,6 +187,7 @@ test('views chart supports hover, pinning, keyboard dates, cumulative views, pea
 }, info) => {
   await mock(page);
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   const details = page.getByLabel('Selected Day Details');
   const firstBar = page.locator('svg rect[data-date="2026-11-20"]');
   const peakBar = page.locator('svg rect[data-date="2026-11-22"]');
@@ -268,6 +273,7 @@ test('chart resets when the video or date range changes without requesting data 
     });
   });
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   await expect(page.getByLabel('Selected Day Details')).toContainText(
     'Nov 22, 2026'
   );
@@ -318,6 +324,7 @@ test('touch selects and pins days while the mobile chart and controls stay withi
     await page.goto(
       (process.env.TEST_BASE_URL || 'http://127.0.0.1:3817') + '/posts#videos'
     );
+    await page.getByRole('button', { name: 'Show Analytics' }).click();
     await page.locator('svg rect[data-date="2026-11-20"]').tap();
     const details = page.getByLabel('Selected Day Details');
     await expect(details).toContainText('Nov 20, 2026');
@@ -345,6 +352,7 @@ test('approved chapters jump and replay, and new videos start with a clean playe
     route.abort()
   );
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   const chapters = page.getByRole('region', { name: 'Video Chapters' });
   await expect(
     chapters.getByRole('button', { name: /^Play Chapter:/ })
@@ -411,6 +419,7 @@ for (const blocked of [false, true]) {
     }, blocked);
     await mock(page);
     await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
     await page
       .getByRole('button', {
         name: 'Copy Link To Reviewing Protein Structures',
@@ -469,6 +478,7 @@ test('chapter controls work on touch screens with reduced motion', async ({
     await page.goto(
       (process.env.TEST_BASE_URL || 'http://127.0.0.1:3817') + '/posts#videos'
     );
+    await page.getByRole('button', { name: 'Show Analytics' }).click();
     await page
       .getByRole('button', {
         name: 'Play Chapter: Writing And Building Code (0:14)',
@@ -501,6 +511,7 @@ test('analytics can be hidden without hiding videos, and reopening uses the sele
 }) => {
   await mock(page);
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
   const toggle = page.getByRole('button', {
     name: 'Hide Analytics',
@@ -545,6 +556,7 @@ test('analytics retry recovers from a failed request without reloading the page'
       : route.fulfill({ json: report });
   });
   await page.goto('/posts#videos');
+  await page.getByRole('button', { name: 'Show Analytics' }).click();
   await page
     .getByRole('button', { name: 'Retry Analytics', exact: true })
     .click();

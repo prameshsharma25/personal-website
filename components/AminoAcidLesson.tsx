@@ -9,6 +9,7 @@ import {
 } from '../lib/amino-acids';
 import shared from '../styles/BiologyLesson.module.css';
 import styles from '../styles/AminoAcids.module.css';
+import useSavedLessonTopic from './useSavedLessonTopic';
 
 const steps = [
   {
@@ -33,7 +34,7 @@ const steps = [
 
 export default function AminoAcidLesson() {
   const id = useId();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useSavedLessonTopic('amino-acids');
   const [selected, setSelected] = useState<AminoAcidKey>('serine');
   const [close, setClose] = useState(false);
   const [ready, setReady] = useState(false);
@@ -57,6 +58,7 @@ export default function AminoAcidLesson() {
   return (
     <>
       <section
+        id="lesson"
         className={shared.lesson}
         aria-label="Explore amino acids"
         data-step={step}

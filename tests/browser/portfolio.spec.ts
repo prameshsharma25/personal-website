@@ -394,11 +394,7 @@ test('navigation and support remain accessible without JavaScript', async ({
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name: /Road To/ })
   ).toHaveCount(0);
-  await expect(
-    page
-      .getByRole('link', { name: 'Road To $10,000', exact: true })
-      .filter({ has: page.locator('svg') })
-  ).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('footer').getByRole('link', { name: 'Road To $10,000', exact: true })).toHaveAttribute('href', '/road-to-10000');
   await context.close();
 });
 

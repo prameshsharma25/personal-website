@@ -97,11 +97,11 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
                 Browse Free Guides <span aria-hidden="true">↗</span>
               </a>
               <a href="#book" className={resource.secondaryButton}>
-                Book A Session
+                Book A Free Session
               </a>
             </div>
             <p className={styles.heroNote}>
-              Research Careers · Applications · Career Changes
+              30 Minutes · Free For Now · Research Careers & Applications
             </p>
           </div>
           <div className={styles.signal} aria-hidden="true">
@@ -304,7 +304,9 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           >
             <p className={styles.eyebrow}>A Conversation With Pramesh</p>
             <h3>Book A Session</h3>
+            <p className={styles.sessionPrice}>30 Minutes · Free For Now</p>
             <p>Choose an available time that works for you.</p>
+            <p>Bring one priority: a cold-email draft, an application question, or a decision about moving into research. We’ll work toward a concrete next step you can take afterward.</p>
             <div className={styles.selectedFocus}>
               <span>Your Starting Point</span>
               <strong>{path.label}</strong>

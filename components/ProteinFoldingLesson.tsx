@@ -4,6 +4,7 @@ import ProteinForcesModel from './ProteinForcesModel';
 import { foldingTopics } from '../lib/protein-folding';
 import base from '../styles/BiologyLesson.module.css';
 import styles from '../styles/ProteinFolding.module.css';
+import useSavedLessonTopic from './useSavedLessonTopic';
 
 const spacingStates = [
   {
@@ -26,7 +27,7 @@ const spacingStates = [
 
 export default function ProteinFoldingLesson() {
   const id = useId();
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useSavedLessonTopic('protein-folding');
   const [close, setClose] = useState(false);
   const [guides, setGuides] = useState(true);
   const [rotation, setRotation] = useState(0);
@@ -46,6 +47,7 @@ export default function ProteinFoldingLesson() {
   return (
     <>
       <section
+        id="lesson"
         className={base.lesson}
         aria-label="Explore what helps proteins fold"
       >

@@ -24,7 +24,6 @@
   flex-wrap: wrap;
 }
 .breadcrumb a,
-.footerNote a,
 .method a,
 .notice a {
   color: #17334f;
@@ -210,12 +209,6 @@
     radial-gradient(ellipse, #56a9e715, transparent 70%),
     repeating-linear-gradient(0deg, transparent 0 39px, #63b4ee08 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #63b4ee08 39px 40px);
-}
-.footerNote {
-  color: #425f7a;
-  font-size: 0.85rem;
-  line-height: 1.8;
-  margin: 2rem 0;
 }
 .inspector {
   min-width: 0;

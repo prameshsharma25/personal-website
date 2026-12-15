@@ -1,4 +1,5 @@
 import { labelCase } from '../lib/labels';
+import ActionLink from './ActionLink';
 import { useEffect, useId, useRef, useState } from 'react';
 import structures from '../data/rfah.json';
 import { loadMolecularViewer, type MolecularViewer } from '../lib/molecular-viewer';
@@ -104,7 +105,7 @@ export default function ProteinStudy() {
       <button type="button" disabled={!displayReady} aria-label="Zoom Out" onClick={() => { viewer.current?.zoom(.8); viewer.current?.render(); }}>−</button>
       <button type="button" disabled={!displayReady} onClick={reset}>Reset View</button>
     </div>
-    <figcaption className={styles.description}><strong>One protein. Two folds.</strong><p>RfaH’s C-terminal domain can form an α-helical hairpin or a β-barrel.</p><p className={styles.stateLabel} aria-live="polite">{labelCase(structure.label)} · {labelCase(structure.method)}</p></figcaption>
+    <figcaption className={styles.description}><strong>One protein. Two folds.</strong><p>RfaH’s C-terminal domain can form an α-helical hairpin or a β-barrel.</p><p className={styles.stateLabel} aria-live="polite">{labelCase(structure.label)} · {labelCase(structure.method)}</p><ActionLink href="/resources/biology/fold-switching" event="lesson_open" source="home_protein" className={styles.lessonLink}>Explore How One Protein Has Two Shapes →</ActionLink></figcaption>
     <details className={styles.details}><summary>Structures &amp; Sources</summary><p>Deposited coordinates from <a href="https://www.rcsb.org/structure/2OUG" target="_blank" rel="noreferrer">2OUG</a> (α: chain A, residues 115 to 156) and <a href="https://www.rcsb.org/structure/2LCL" target="_blank" rel="noreferrer">2LCL</a> (β: chain A, residues 115 to 162, NMR model 1 of 20).</p><p>The α state is cropped from full-length RfaH; the β state was determined for the isolated domain. Unresolved crystal residues are omitted. Switching views compares structures; it does not simulate a folding pathway.</p><p><a href={structure.file} download>Download The Displayed Coordinates</a> · <a href="https://doi.org/10.1016/j.cell.2012.05.042" target="_blank" rel="noreferrer">Read The Study</a> · Rendering by <a href="https://3dmol.org" target="_blank" rel="noreferrer">3Dmol.js</a></p></details>
   </figure>;
 }

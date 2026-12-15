@@ -1,10 +1,21 @@
-.formatLinks {
+.formatTabs {
   display: flex;
   gap: 1.5rem;
   flex-wrap: wrap;
   padding: 1rem 0;
   border-block: 1px solid #5297da42;
 }
+.formatTabs button {
+  min-height: 44px;
+  padding: 0.65rem 1.3rem;
+  border: 1px solid var(--path-blue);
+  border-radius: 9px;
+  color: var(--path-blue-deep);
+  background: var(--bg);
+}
+.formatTabs button[aria-selected='true'] { background: #e5eff4; font-weight: 600; }
+.formatTabs button:focus-visible { outline: 2px solid var(--path-blue); outline-offset: 3px; }
+.collectionPage [role='tabpanel'][hidden] { display: none; }
 .substackCard {
   display: flex;
   flex-direction: column;
@@ -17,7 +28,7 @@
   margin-bottom: 0.8rem;
   color: var(--content-card-accent);
 }
-.formatLinks ~ section {
+.formatTabs ~ section {
   scroll-margin-top: 6rem;
 }
 .container {
@@ -238,7 +249,7 @@
   --news-accent: var(--accent);
   --news-highlight: #e5eef0;
   color-scheme: light;
-  margin-block: 2.5rem;
+  margin-block: 0 2rem;
   padding-block: clamp(1.5rem, 3vw, 2.5rem);
   color: var(--ink);
   background: var(--bg);

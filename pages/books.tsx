@@ -4,7 +4,6 @@ import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import BookCard from '../components/BookCard';
 import RelatedContent from '../components/RelatedContent';
-import SubstackInvitation from '../components/SubstackInvitation';
 import { pageRelatedLinks } from '../lib/content-links';
 import { books } from '../lib/books';
 import ui from '../styles/Interface.module.css';
@@ -129,7 +128,6 @@ export default function Books() {
           )}
         </section>
         <RelatedContent links={pageRelatedLinks['/books']} source="/books" title="Essays On Books And Ideas" />
-        <SubstackInvitation source="books" />
       </main>
     </>
   );

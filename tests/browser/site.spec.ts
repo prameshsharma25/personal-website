@@ -17,7 +17,7 @@ test('NASA internship URL redirects correctly and supplies matching discovery me
     expect(xml).toContain(url);
     expect(xml).not.toContain('/posts/nsa-internship-guide');
   }
-  await page.goto('/posts');
+  await page.goto('/posts#essays');
   await expect(page.locator(`a[href="${path}"]`).first()).toBeVisible();
   await expect(page.locator('a[href="/posts/nsa-internship-guide"]')).toHaveCount(0);
   expect((await request.get('/posts/interrogated-by-nsa')).status()).toBe(200);
@@ -69,5 +69,5 @@ test('sitemap, feed, ad authorization and rendered book content are served',asyn
   const feed=await request.get('/feed.xml');expect(feed.status()).toBe(200);expect(await feed.text()).toContain('<rss version="2.0"');
   const ads=await request.get('/ads.txt');expect(ads.status()).toBe(200);expect(await ads.text()).toContain('pub-2651199811728382');
   const books=await request.get('/books');expect(await books.text()).toContain('Snow Crash');
-  await page.goto('/posts');await page.getByRole('button',{name:'Research Careers',exact:true}).click();await expect(page.getByRole('heading',{name:/I interned at NASA/})).toBeVisible();await expect(page.getByRole('heading',{name:/doppelg/})).toHaveCount(0);
+  await page.goto('/posts#essays');await page.getByRole('button',{name:'Research Careers',exact:true}).click();await expect(page.getByRole('heading',{name:/I interned at NASA/})).toBeVisible();await expect(page.getByRole('heading',{name:/doppelg/})).toHaveCount(0);
 });

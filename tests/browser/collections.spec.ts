@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('essay search combines with category filters and resets cleanly', async ({
   page,
 }) => {
-  await page.goto('/posts');
+  await page.goto('/posts#essays');
   await page
     .getByRole('button', { name: 'Research Careers', exact: true })
     .click();
@@ -127,8 +127,8 @@ test('book shelves, search, and descriptions work with keyboard controls', async
   await expect(page.locator('main article')).toHaveCount(1);
   await page.getByText('About This Book', { exact: false }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('details')).toHaveAttribute('open', '');
-  await expect(page.locator('details p')).toBeVisible();
+  await expect(page.locator('#bookshelf details')).toHaveAttribute('open', '');
+  await expect(page.locator('#bookshelf details p')).toBeVisible();
   await page.getByLabel('Search Books').fill('unknown-book-98765');
   await expect(
     page.getByRole('heading', { name: 'No Matching Books' })
