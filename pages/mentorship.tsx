@@ -4,6 +4,7 @@ import type { GetStaticProps } from 'next';
 import { getAllGuides, type GuideMetadata } from '../lib/guides';
 import ResearchGuides from '../components/ResearchGuides';
 import MentorshipDownloads from '../components/MentorshipDownloads';
+import useCollectionFilters from '../components/useCollectionFilters';
 import Seo from '../components/Seo';
 import styles from '../styles/Mentorship.module.css';
 import resource from '../styles/Resources.module.css';
@@ -66,7 +67,9 @@ const paths = [
 ] as const;
 
 export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
-  const [selected, setSelected] = useState(0);
+  const [filters, updateFilters] = useCollectionFilters({ path: 'lab', goal: 'All Guides' });
+  const selected = Math.max(0, paths.findIndex((path) => path.id === filters.path));
+  const setSelected = (index: number) => updateFilters({ path: paths[index].id });
   const [calendarOpen, setCalendarOpen] = useState(false);
   const path = paths[selected];
 
@@ -245,7 +248,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </section>
 
-        <ResearchGuides guides={guides} />
+        <ResearchGuides guides={guides} topic={filters.goal} onTopicChange={(goal) => updateFilters({ goal })} />
         <MentorshipDownloads />
 
         <section

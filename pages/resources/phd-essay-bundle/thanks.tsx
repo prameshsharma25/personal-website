@@ -1,18 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import Seo from '../../../components/Seo';
 import { ESSAY_PRODUCT } from '../../../lib/site';
 import styles from '../../../styles/Resources.module.css';
 export default function PurchaseDownload() {
+  const router = useRouter();
+  const initialized = useRef(false);
   const [sessionId,setSessionId] = useState(''), [busy,setBusy] = useState(false), [error,setError] = useState(''), [downloaded,setDownloaded] = useState(false);
   useEffect(() => {
+    if (!router.isReady || initialized.current) return;
+    initialized.current = true;
     const id = new URLSearchParams(window.location.hash.slice(1)).get('session_id');
     try {
       if (id) sessionStorage.setItem('essay-purchase-reference', id);
       setSessionId(id || sessionStorage.getItem('essay-purchase-reference') || '');
     } catch { setSessionId(id || ''); }
-    if (id) window.history.replaceState(null,'',window.location.pathname);
-  },[]);
+    if (id) void router.replace(router.pathname, undefined, { shallow: true, scroll: false });
+  },[router]);
   async function download() {
     setBusy(true); setError('');
     try {

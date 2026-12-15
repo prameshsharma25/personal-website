@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { GetStaticProps } from 'next';
+import { useRouter } from 'next/router';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
+import useCollectionFilters from '../components/useCollectionFilters';
 import ActionLink, { recordAction } from '../components/ActionLink';
 import { SUBSTACK_URL } from '../lib/site';
 import { youtubeService } from '../lib/youtube-server';
@@ -21,6 +23,11 @@ interface Props {
   youtube: YouTubeFeed;
 }
 const FEATURED_POST = 'nasa-internship-guide';
+// Match server HTML during hydration, but choose the tab immediately on return
+// navigation so the router restores scroll against the visible list.
+const subscribeToClient = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 function StoryImage({ src, sizes }: { src: string; sizes: string }) {
   const [failed, setFailed] = useState(false);
@@ -40,22 +47,17 @@ function StoryImage({ src, sizes }: { src: string; sizes: string }) {
 }
 
 export default function Posts({ posts, youtube }: Props) {
-  const [format, setFormat] = useState<'essays' | 'videos'>('videos');
-  useEffect(() => {
-    const sync = () =>
-      setFormat(window.location.hash === '#essays' ? 'essays' : 'videos');
-    sync();
-    window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', sync);
-    return () => {
-      window.removeEventListener('hashchange', sync);
-      window.removeEventListener('popstate', sync);
-    };
-  }, []);
+  const router = useRouter();
+  const clientReady = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
+  const [filters, updateFilters, filterQuery] = useCollectionFilters({ category: 'All posts', q: '', format: 'videos' });
+  const format = clientReady && (filters.format === 'essays' ||
+    (!router.query.format && router.asPath.split('#')[1] === 'essays')) ? 'essays' : 'videos';
   function selectFormat(next: 'essays' | 'videos') {
-    setFormat(next);
-    if (window.location.hash !== `#${next}`)
-      window.history.pushState(null, '', `#${next}`);
+    void router.push(
+      { pathname: '/posts', query: { ...filterQuery, format: next }, hash: '' },
+      undefined,
+      { shallow: true, scroll: false }
+    );
   }
   function navigateFormats(event: KeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -65,18 +67,20 @@ export default function Posts({ posts, youtube }: Props) {
         ? 'videos'
         : event.key === 'End'
           ? 'essays'
-          : format === 'essays'
+          : event.currentTarget.id === 'format-essays'
             ? 'videos'
             : 'essays';
     selectFormat(next);
     document.getElementById(`format-${next}`)?.focus();
   }
-  const [category, setCategory] = useState('All posts');
-  const [query, setQuery] = useState('');
   const categories = [
     'All posts',
     ...new Set(posts.map((post) => post.category)),
   ];
+  const category = categories.includes(filters.category) ? filters.category : 'All posts';
+  const query = filters.q;
+  const setCategory = (value: string) => updateFilters({ category: value, format });
+  const setQuery = (value: string) => updateFilters({ q: value, format });
   const visible = posts.filter(
     (post) =>
       (category === 'All posts' || post.category === category) &&
@@ -340,8 +344,7 @@ export default function Posts({ posts, youtube }: Props) {
                 className={styles.resetFilters}
                 type="button"
                 onClick={() => {
-                  setCategory('All posts');
-                  setQuery('');
+                  updateFilters({ category: 'All posts', q: '', format });
                 }}
               >
                 Reset Filters

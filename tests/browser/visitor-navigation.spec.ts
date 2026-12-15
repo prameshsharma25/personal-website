@@ -78,10 +78,11 @@ test('Posts starts with videos and keeps filters, keyboard tabs, and browser his
   await essays.focus();
   await essays.press('Home');
   await expect(videos).toBeFocused();
-  await expect(page).toHaveURL(/#videos$/);
+  await expect.poll(() => new URL(page.url()).searchParams.get('format')).toBe('videos');
   await expect(page.getByLabel('Search Essays')).toBeHidden();
   await videos.press('ArrowRight');
   await expect(essays).toBeFocused();
+  await expect(essays).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByLabel('Search Essays')).toHaveValue('NASA');
   await page.goBack();
   await expect(videos).toHaveAttribute('aria-selected', 'true');
@@ -93,7 +94,7 @@ test('Posts starts with videos and keeps filters, keyboard tabs, and browser his
 });
 
 test('Posts exposes videos and essay links without JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(`${baseURL}/posts`);
   const mainBox = await page.locator('main').boundingBox();
