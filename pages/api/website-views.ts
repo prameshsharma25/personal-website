@@ -43,6 +43,8 @@ export default async function handler(
   } catch {
     return res.status(404).json({ error: 'Article not found' });
   }
+  // Keep the existing counter and session deduplication when correcting this URL.
+  const counterSlug = slug === 'nasa-internship-guide' ? 'nsa-internship-guide' : slug;
   if (req.method === 'POST') {
     if (!sameOrigin(req))
       return res
@@ -67,9 +69,9 @@ export default async function handler(
     if (userAgent && !BOT.test(userAgent) && !prefetch) {
       return res
         .status(200)
-        .json(await websiteViewsService.record(slug, req.body.session));
+        .json(await websiteViewsService.record(counterSlug, req.body.session));
     }
   }
   // GET requests, crawlers, and link previews never increase the total.
-  return res.status(200).json(await websiteViewsService.read(slug));
+  return res.status(200).json(await websiteViewsService.read(counterSlug));
 }

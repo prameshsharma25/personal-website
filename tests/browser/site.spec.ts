@@ -1,4 +1,27 @@
 import { test, expect } from '@playwright/test';
+test('NASA internship URL redirects correctly and supplies matching discovery metadata',async({page,request})=>{
+  const path='/posts/nasa-internship-guide';
+  const url=`https://prameshsharma.com${path}`;
+  const redirect=await request.get('/posts/nsa-internship-guide?ref=shared',{maxRedirects:0});
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toBe(`${path}?ref=shared`);
+  expect((await page.goto(path))?.status()).toBe(200);
+  await expect(page.getByRole('heading',{level:1})).toContainText('NASA');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',url);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content',url);
+  const image=await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(image).toBe('https://prameshsharma.com/images/social/posts-nasa-internship-guide.png');
+  expect((await request.get(new URL(image!).pathname)).status()).toBe(200);
+  for(const discovery of ['/sitemap.xml','/feed.xml']){
+    const xml=await (await request.get(discovery)).text();
+    expect(xml).toContain(url);
+    expect(xml).not.toContain('/posts/nsa-internship-guide');
+  }
+  await page.goto('/posts');
+  await expect(page.locator(`a[href="${path}"]`).first()).toBeVisible();
+  await expect(page.locator('a[href="/posts/nsa-internship-guide"]')).toHaveCount(0);
+  expect((await request.get('/posts/interrogated-by-nsa')).status()).toBe(200);
+});
 test('homepage leads to a working free download without signup',async({page})=>{
   await page.goto('/');await expect(page.getByRole('heading',{level:1})).toContainText('Hi, I’m Pramesh.');
   await page.getByRole('link',{name:'Get The Free Lab-Search Tracker'}).click();
