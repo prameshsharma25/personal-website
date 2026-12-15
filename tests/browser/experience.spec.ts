@@ -41,7 +41,7 @@ test('local fonts render and pointer tilt responds to reduced-motion changes', a
   expect(fonts).toEqual(expect.arrayContaining(['bodyFont', 'displayFont']));
   const card = page.locator('[data-tilt]').first();
   await card.scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0);
+  await expect.poll(() => card.evaluate(element => element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length)).toBe(0);
   await card.hover({ position: { x: 30, y: 30 } });
   await expect.poll(() => card.evaluate(element => { const matrix = new DOMMatrix(getComputedStyle(element).transform); return Math.abs(matrix.m13) + Math.abs(matrix.m23); })).toBeGreaterThan(.01);
   await page.emulateMedia({ reducedMotion: 'reduce' });

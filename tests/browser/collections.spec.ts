@@ -227,11 +227,13 @@ test('every navigation tab remains readable on small screens with reduced motion
     'Contact',
     'Home',
   ]) {
+    const nav = page.getByRole('navigation', { name: 'Main Navigation' });
+    await nav.locator('summary').click();
     const link = page
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name, exact: true });
     await link.click();
-    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('details').getByRole('link', { name, exact: true, includeHidden: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('main h1')).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)

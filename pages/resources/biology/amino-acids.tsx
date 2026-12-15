@@ -16,7 +16,7 @@ export default function AminoAcidsPage() {
           { name: 'Amino acids', path: '/resources/biology/amino-acids' },
         ]}
       />
-      <main id="main-content" className={styles.page}>
+      <main className={styles.page}>
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>

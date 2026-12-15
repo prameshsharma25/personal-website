@@ -20,7 +20,7 @@ export default function Resources() {
           { name: 'Biology Lessons', path: '/resources' },
         ]}
       />
-      <main id="main-content" className={ui.page}>
+      <main className={ui.page}>
         <header className={styles.intro}>
           <p className={styles.eyebrow}>Resources / Biology Behind The Work</p>
           <h1>Biology, One Idea At A Time.</h1>

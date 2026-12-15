@@ -62,6 +62,8 @@ export default function PrivacyPolicy() {
           <h2>Website Article Views</h2>
           <p>When enabled, article pages display a shared total of views recorded on this website since tracking began. A random identifier and a list of counted articles are stored in your browser’s session storage to reduce repeated counts when you reload or reopen an article in the same tab session. The server stores a hash of this identifier for each counted article for up to 30 days in an Upstash Redis database. Aggregate article totals have no automatic expiry. This counter does not store names, email addresses, IP addresses, or browsing history outside this site. If session storage is blocked, the counter can display totals but does not record a visit. These counts are separate from Substack statistics and are not a count of unique people.</p>
 
+          <h2>Navigation Preferences</h2>
+          <p>Collection search terms and filters are kept in the page URL so they survive Back, Forward, and reload. Browser session storage keeps page scroll positions for return navigation.</p>
           <h2>Biology Lesson Progress</h2>
           <p>Your last biology lesson, selected topic, and explored topics are saved in your browser’s local storage so you can continue on the same device. Clearing this site’s browser data removes that progress. Lessons still work when local storage is blocked. We also use Vercel Analytics to count lesson-topic selections, essay opens, and Substack link clicks; these events contain the lesson, topic number, article, or link location, without names or email addresses.</p>
 

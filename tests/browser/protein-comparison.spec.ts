@@ -596,10 +596,14 @@ test('view buttons change actual rendered proteins while preserving the camera, 
   const viewer = page.locator('[data-comparison-viewer]');
   const colors = async () => {
     await page.mouse.move(1, 1);
-    const png = await viewer.locator('canvas').first().screenshot();
-    return page.evaluate(async (base64) => {
+    // Export the actual renderer so the navy CSS background cannot be counted
+    // as Protein 1. Transparent pixels contain no visible protein geometry.
+    const png = await page.evaluate(() =>
+      (window as any).__comparisonScene.pngURI()
+    );
+    return page.evaluate(async (png) => {
       const image = new Image();
-      image.src = `data:image/png;base64,${base64}`;
+      image.src = png;
       await image.decode();
       const canvas = document.createElement('canvas');
       canvas.width = image.width;
@@ -610,7 +614,8 @@ test('view buttons change actual rendered proteins while preserving the camera, 
       let blue = 0,
         orange = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        // Ignore the blue frame around the canvas, which is visible in every mode.
+        if (pixels[i + 3] < 200) continue;
+        // Exclude crop-edge pixels from the color comparison.
         const x = (i / 4) % canvas.width,
           y = Math.floor(i / 4 / canvas.width);
         if (x < 5 || y < 5 || x >= canvas.width - 5 || y >= canvas.height - 5)
@@ -621,7 +626,7 @@ test('view buttons change actual rendered proteins while preserving the camera, 
         if (r > 70 && r > g * 1.2 && g > b * 1.2) orange++;
       }
       return { blue, orange };
-    }, png.toString('base64'));
+    }, png);
   };
   // Rotate once so an inadvertent camera reset is detectable.
   await page.evaluate(() => {

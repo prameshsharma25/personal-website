@@ -110,6 +110,7 @@ test('posts collection prefetch does not count; a hidden article waits until vis
     return r.fulfill({ json: result(writes, r.request().method() === 'POST') });
   });
   await page.goto('/posts');
+  await page.getByRole('tab', { name: 'Essays', exact: true }).click();
   await page.locator('a[href="/posts/a-vision-of-the-future"]').first().hover();
   await page.waitForTimeout(500);
   expect(reads).toBe(0);
@@ -169,6 +170,7 @@ test('polling updates totals without recounting and navigation uses the destinat
     .getByRole('navigation', { name: 'Main Navigation' })
     .getByRole('link', { name: 'Posts', exact: true })
     .click();
+  await page.getByRole('tab', { name: 'Essays', exact: true }).click();
   await page
     .locator('a[href="/posts/have-you-ever-met-my-doppelganger"]')
     .first()

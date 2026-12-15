@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import Link from 'next/link';
 import ChoiceGroup from './ChoiceGroup';
 import { STARTING_GUIDES } from '../lib/site';
@@ -14,10 +13,15 @@ const guideLabels: Record<string, string> = {
 
 export default function ResearchGuides({
   guides,
+  topic: requestedTopic,
+  onTopicChange,
 }: {
   guides: GuideMetadata[];
+  topic: string;
+  onTopicChange: (value: string) => void;
 }) {
-  const [topic, setTopic] = useState('All Guides');
+  const topic = ['Find A Lab', 'Write An Application'].includes(requestedTopic)
+    ? requestedTopic : 'All Guides';
   const starting = STARTING_GUIDES.map((guide) => ({
     ...guide,
     topic: 'Find A Lab',
@@ -55,7 +59,7 @@ export default function ResearchGuides({
         <ChoiceGroup
           label="Filter Guides By Goal"
           value={topic}
-          onChange={setTopic}
+          onChange={onTopicChange}
           options={['All Guides', 'Find A Lab', 'Write An Application'].map(
             (value) => ({ value, label: value })
           )}

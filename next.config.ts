@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 const nextConfig: NextConfig = {
+  experimental: { scrollRestoration: true },
   async redirects() {
     return [
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({

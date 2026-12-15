@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import Link from 'next/link';
 import Seo from '../components/Seo';
 import PageIntro from '../components/PageIntro';
 import ChoiceGroup from '../components/ChoiceGroup';
 import BookCard from '../components/BookCard';
+import useCollectionFilters from '../components/useCollectionFilters';
 import RelatedContent from '../components/RelatedContent';
 import { pageRelatedLinks } from '../lib/content-links';
 import { books } from '../lib/books';
@@ -11,8 +12,11 @@ import styles from '../styles/Books.module.css';
 import resource from '../styles/Resources.module.css';
 
 export default function Books() {
-  const [status, setStatus] = useState('completed');
-  const [query, setQuery] = useState('');
+  const [filters, updateFilters] = useCollectionFilters({ shelf: 'completed', q: '' });
+  const status = filters.shelf === 'reading' ? 'reading' : 'completed';
+  const query = filters.q;
+  const setStatus = (value: string) => updateFilters({ shelf: value });
+  const setQuery = (value: string) => updateFilters({ q: value });
   const reading = books.filter((book) => book.status === 'reading');
   const completed = books.filter((book) => book.status === 'completed');
   const visible = books.filter(
@@ -42,16 +46,12 @@ export default function Books() {
                 <>
                   <h2>{reading[0].title}</h2>
                   <p>{reading[0].author}</p>
-                  <a
-                    href="#bookshelf"
-                    onClick={() => {
-                      setStatus('reading');
-                      setQuery('');
-                    }}
+                  <Link
+                    href="/books?shelf=reading#bookshelf"
                     className={ui.textLink}
                   >
                     Explore The Reading Shelf <span aria-hidden="true">↗</span>
-                  </a>
+                  </Link>
                 </>
               ) : (
                 <>
