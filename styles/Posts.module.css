@@ -611,7 +611,7 @@
     grid-column: 1 / -1;
     min-width: 0;
   }
-  .withGoals > :first-child {
+  .withGoals > header {
     grid-column: 1;
     grid-row: 1;
   }

@@ -96,6 +96,10 @@ test('Posts exposes videos and essay links without JavaScript', async ({ browser
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(`${baseURL}/posts`);
+  const mainBox = await page.locator('main').boundingBox();
+  const introBox = await page.locator('main > header').boundingBox();
+  expect(Math.abs(introBox!.y - mainBox!.y)).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Life Around The Lab.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Substack Essays' })).toBeVisible();
   await expect(page.getByRole('tablist', { name: 'Explore Posts' })).toBeHidden();

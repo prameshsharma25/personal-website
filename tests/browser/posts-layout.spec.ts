@@ -31,6 +31,13 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     await page.goto('/posts', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => document.fonts.ready);
 
+    const main = page.locator('main');
+    const intro = main.locator(':scope > header');
+    const mainBox = await main.boundingBox();
+    const introBox = await intro.boundingBox();
+    expect(Math.abs(introBox!.y - mainBox!.y)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+
     const goals = page.getByRole('complementary', {
       name: '2026 Goals',
       exact: true,
@@ -42,6 +49,10 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
       page.getByRole('complementary', { name: 'Follow On Substack' })
     ).toHaveCount(0);
     const note = goals.locator('#yearly-goals-note');
+    if (width >= 1200) {
+      const goalsBox = await goals.boundingBox();
+      expect(introBox!.x + introBox!.width).toBeLessThanOrEqual(goalsBox!.x);
+    }
     const restore = goals.getByRole('button', { name: 'My 2026 Goals' });
     const dismiss = goals.getByRole('button', { name: 'Hide Goals Note' });
     await expect(note).toBeVisible();
