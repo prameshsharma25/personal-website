@@ -2,6 +2,13 @@ import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return ['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
+      source: `/biology/${slug}`,
+      destination: `/resources/biology/${slug}`,
+      permanent: true,
+    }));
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'}] },

@@ -33,7 +33,7 @@ export default function Navbar() {
           {links.map(({ href, label }) => {
             const active =
               href === '/resources'
-                ? pathname === '/resources' || pathname.startsWith('/biology/')
+                ? pathname === '/resources' || pathname.startsWith('/resources/biology/')
                 : href === '/mentorship'
                   ? pathname.startsWith('/mentorship') || mentorshipResource
                   : pathname === href ||

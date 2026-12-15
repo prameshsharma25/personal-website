@@ -2,7 +2,7 @@
 
 Biology Behind the Work · Lesson 3 · Website-only editorial draft
 
-This is companion reading. The primary lesson is now the [interactive walkthrough](../../pages/biology/fold-switching.tsx), with simple explanations and a detailed protein comparison. The static illustration below is retained as an earlier concept.
+This is companion reading. The primary lesson is now the [interactive walkthrough](../../pages/resources/biology/fold-switching.tsx), with simple explanations and a detailed protein comparison. The static illustration below is retained as an earlier concept.
 
 **Learning goal:** distinguish a protein's amino-acid sequence from its fold, and explain why finding one structure may leave important biological questions unanswered.
 

@@ -52,7 +52,7 @@ for (const width of [320, 390, 768, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/biology/amino-acids');
+    await page.goto('/resources/biology/amino-acids');
     const model = page.locator('[data-amino-scene]');
     await model.scrollIntoViewIfNeeded();
     await expect(model).toHaveAttribute('data-viewer', 'ready');
@@ -100,7 +100,7 @@ for (const width of [320, 390, 768, 1440]) {
 test('amino-acid models support direct drag, zoom, keyboard controls, and reset', async ({
   page,
 }) => {
-  await page.goto('/biology/amino-acids');
+  await page.goto('/resources/biology/amino-acids');
   await page
     .getByRole('button', { name: 'Different side chains', exact: true })
     .click();
@@ -144,7 +144,7 @@ test('all amino-acid scenes retain their matching images without WebGL', async (
   page,
 }) => {
   await page.route('**/vendor/3dmol/**', (route) => route.abort());
-  await page.goto('/biology/amino-acids');
+  await page.goto('/resources/biology/amino-acids');
   const model = page.locator('[data-amino-scene]');
   await model.scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-viewer', 'poster');
@@ -178,7 +178,7 @@ test('the hub and next/previous links follow amino acids, folding, then two shap
     'How Can One Protein Have Two Shapes?',
   ]);
   await page.getByRole('link', { name: 'Start The Visual Lesson' }).click();
-  await expect(page).toHaveURL(/\/biology\/amino-acids$/);
+  await expect(page).toHaveURL(/\/resources\/biology\/amino-acids$/);
   await expect(page.locator('header')).toContainText(
     'Biology Behind the Work · 01'
   );
@@ -204,5 +204,5 @@ test('the hub and next/previous links follow amino acids, folding, then two shap
     .getByRole('navigation', { name: 'Continue learning' })
     .getByRole('link', { name: 'Lesson 01: Amino Acids' })
     .click();
-  await expect(page).toHaveURL(/\/biology\/amino-acids$/);
+  await expect(page).toHaveURL(/\/resources\/biology\/amino-acids$/);
 });

@@ -1,6 +1,6 @@
 # What helps a protein fold?
 
-Website lesson 02: `/biology/protein-folding`. Local review draft; noindex, not deployed.
+Website lesson 02: `/resources/biology/protein-folding`. Public, indexable lesson included in the sitemap.
 
 The lesson covers the peptide backbone, hydrophobic effect, hydrogen bonds, ionic interactions, van der Waals contacts, and disulfide bonds. Optional reading also introduces metal coordination, aromatic contacts, chaperones, and the balance between contact energies, solvent, and conformational freedom. The six topics are concepts to explore in any order, not a proposed folding pathway.
 

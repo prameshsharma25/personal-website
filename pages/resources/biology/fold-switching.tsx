@@ -1,7 +1,7 @@
-import Seo from '../../components/Seo';
+import Seo from '../../../components/Seo';
 import Link from 'next/link';
-import BiologyFoldLesson from '../../components/BiologyFoldLesson';
-import styles from '../../styles/BiologyLesson.module.css';
+import BiologyFoldLesson from '../../../components/BiologyFoldLesson';
+import styles from '../../../styles/BiologyLesson.module.css';
 
 export default function FoldSwitchingLesson() {
   return (
@@ -9,19 +9,18 @@ export default function FoldSwitchingLesson() {
       <Seo
         title="One protein, two shapes"
         description="Explore how a protein is made of tiny parts, how those parts form a shape, and how some proteins can fold in another way."
-        path="/biology/fold-switching"
-        noindex
+        path="/resources/biology/fold-switching"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Biology Lessons', path: '/resources' },
-          { name: 'One protein, two shapes', path: '/biology/fold-switching' },
+          { name: 'One protein, two shapes', path: '/resources/biology/fold-switching' },
         ]}
       />
       <main id="main-content" className={styles.page}>
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
-            <Link href="/biology/protein-folding">
+            <Link href="/resources/biology/protein-folding">
               ← Lesson 02: Protein Folding
             </Link>
           </nav>
@@ -34,7 +33,7 @@ export default function FoldSwitchingLesson() {
         </header>
         <BiologyFoldLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
-          <Link href="/biology/protein-folding">
+          <Link href="/resources/biology/protein-folding">
             ← Lesson 02: Protein Folding
           </Link>
           <Link href="/resources#biology">All Biology Lessons →</Link>

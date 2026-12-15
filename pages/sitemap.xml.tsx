@@ -11,6 +11,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/', '/experience', '/posts', '/mentorship', '/books', '/contact', '/privacy', '/road-to-10000',
     '/tools', '/tools/amyloid-inspector', '/tools/protein-annotations', '/tools/paper-structures',
     '/resources', '/resources/lab-search-tracker', '/resources/phd-essay-bundle',
+    '/resources/biology/amino-acids', '/resources/biology/protein-folding', '/resources/biology/fold-switching',
     ...(dataset.opportunities.length ? ['/research-opportunities'] : []),
     ...getAllPosts().map(post => `/posts/${encodeURIComponent(post.slug)}`),
     ...getAllGuides().map(guide => `/mentorship/${encodeURIComponent(guide.slug)}`),

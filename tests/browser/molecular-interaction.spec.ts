@@ -51,7 +51,7 @@ for (const lesson of ['fold-switching', 'protein-folding']) {
   test(`${lesson}: drag, zoom, highlight, reset, and keyboard controls work together`, async ({
     page,
   }) => {
-    await page.goto(`/biology/${lesson}`);
+    await page.goto(`/resources/biology/${lesson}`);
     const first = lesson === 'fold-switching';
     if (first)
       await page
@@ -171,7 +171,7 @@ test.describe('Touch gestures', () => {
     test(`${lesson}: one finger rotates and two fingers zoom`, async ({
       page,
     }) => {
-      await page.goto(`/biology/${lesson}`);
+      await page.goto(`/resources/biology/${lesson}`);
       if (lesson === 'fold-switching')
         await page
           .getByRole('button', { name: 'One shape', exact: true })

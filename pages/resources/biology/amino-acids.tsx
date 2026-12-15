@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import Seo from '../../components/Seo';
-import AminoAcidLesson from '../../components/AminoAcidLesson';
-import styles from '../../styles/BiologyLesson.module.css';
+import Seo from '../../../components/Seo';
+import AminoAcidLesson from '../../../components/AminoAcidLesson';
+import styles from '../../../styles/BiologyLesson.module.css';
 
 export default function AminoAcidsPage() {
   return (
@@ -9,12 +9,11 @@ export default function AminoAcidsPage() {
       <Seo
         title="How do tiny building blocks shape a protein?"
         description="Explore amino acids, compare their side chains, and see how tiny parts help a real protein do its job."
-        path="/biology/amino-acids"
-        noindex
+        path="/resources/biology/amino-acids"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Biology Lessons', path: '/resources' },
-          { name: 'Amino acids', path: '/biology/amino-acids' },
+          { name: 'Amino acids', path: '/resources/biology/amino-acids' },
         ]}
       />
       <main id="main-content" className={styles.page}>
@@ -33,7 +32,7 @@ export default function AminoAcidsPage() {
         <AminoAcidLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
           <Link href="/resources#biology">All Biology Lessons</Link>
-          <Link href="/biology/protein-folding">
+          <Link href="/resources/biology/protein-folding">
             Next: What Helps A Protein Fold? →
           </Link>
         </nav>

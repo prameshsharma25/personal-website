@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import Seo from '../../components/Seo';
-import ProteinFoldingLesson from '../../components/ProteinFoldingLesson';
-import styles from '../../styles/BiologyLesson.module.css';
+import Seo from '../../../components/Seo';
+import ProteinFoldingLesson from '../../../components/ProteinFoldingLesson';
+import styles from '../../../styles/BiologyLesson.module.css';
 
 export default function ProteinFoldingPage() {
   return (
@@ -9,14 +9,13 @@ export default function ProteinFoldingPage() {
       <Seo
         title="What helps a protein fold?"
         description="Explore hydrogen bonds, charges, van der Waals contacts, the hydrophobic effect, and disulfide bonds in an interactive protein structure."
-        path="/biology/protein-folding"
-        noindex
+        path="/resources/biology/protein-folding"
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Biology Lessons', path: '/resources' },
           {
             name: 'What helps a protein fold?',
-            path: '/biology/protein-folding',
+            path: '/resources/biology/protein-folding',
           },
         ]}
       />
@@ -24,7 +23,7 @@ export default function ProteinFoldingPage() {
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
-            <Link href="/biology/amino-acids">← Lesson 01: Amino Acids</Link>
+            <Link href="/resources/biology/amino-acids">← Lesson 01: Amino Acids</Link>
           </nav>
           <p className={styles.eyebrow}>Biology Behind the Work · 02</p>
           <h1>What helps a protein fold?</h1>
@@ -35,8 +34,8 @@ export default function ProteinFoldingPage() {
         </header>
         <ProteinFoldingLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
-          <Link href="/biology/amino-acids">← Lesson 01: Amino Acids</Link>
-          <Link href="/biology/fold-switching">
+          <Link href="/resources/biology/amino-acids">← Lesson 01: Amino Acids</Link>
+          <Link href="/resources/biology/fold-switching">
             Next: How Can One Protein Have Two Shapes? →
           </Link>
         </nav>

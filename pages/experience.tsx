@@ -200,7 +200,7 @@ export default function Experience() {
               <li>Research Software</li>
             </ul>
             <div className={styles.links}>
-              <Link href="/biology/amino-acids" className={styles.textLink}>
+              <Link href="/resources/biology/amino-acids" className={styles.textLink}>
                 Explore Biology Behind The Work →
               </Link>
             </div>
