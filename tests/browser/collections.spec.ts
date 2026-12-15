@@ -7,9 +7,9 @@ test('essay search combines with category filters and resets cleanly', async ({
   await page
     .getByRole('button', { name: 'Research Careers', exact: true })
     .click();
-  await page.getByLabel('Search Essays').fill('how i found');
+  await page.getByLabel('Search Essays').fill('I interned at NASA');
   await expect(
-    page.getByRole('heading', { name: /How I Found an NIH/ })
+    page.getByRole('heading', { name: /I interned at NASA/ })
   ).toBeVisible();
   await expect(page.locator('main article')).toHaveCount(1);
   await page.getByLabel('Search Essays').fill('unmatched-search-98765');
@@ -24,7 +24,7 @@ test('essay search combines with category filters and resets cleanly', async ({
   await expect(page.getByRole('heading', { name: /doppelg/ })).toBeVisible();
 });
 
-test('mentorship goals show relevant guides and keep product links available', async ({
+test('Mentorship filters real guides and keeps product links available', async ({
   page,
 }) => {
   await page.goto('/mentorship');
@@ -38,9 +38,9 @@ test('mentorship goals show relevant guides and keep product links available', a
     guides.getByRole('link', { name: /How I Found My NIH Lab/ })
   ).toHaveCount(0);
   await guides.getByRole('button', { name: 'Find A Lab' }).click();
-  await expect(guides.getByRole('status')).toHaveText('4 Guides');
+  await expect(guides.getByRole('status')).toHaveText('3 Guides');
   await guides.getByRole('button', { name: 'All Guides' }).click();
-  await expect(guides.getByRole('status')).toHaveText('6 Guides');
+  await expect(guides.getByRole('status')).toHaveText('5 Guides');
   await expect(
     page.getByRole('link', { name: 'Get The Free Tracker' })
   ).toHaveAttribute('href', '/resources/lab-search-tracker');
@@ -49,7 +49,7 @@ test('mentorship goals show relevant guides and keep product links available', a
   ).toHaveAttribute('href', '/resources/phd-essay-bundle');
 });
 
-test('Resources leads to biology lessons while career pages return to Mentorship', async ({
+test('Resources hosts biology lessons while guides and products return to Mentorship', async ({
   page,
 }) => {
   await page.goto('/resources');

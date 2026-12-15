@@ -150,7 +150,7 @@ export const researchProjects: ResearchProject[] = [
   },
   {
     id: 'ammper',
-    relatedLink: { label: 'Read About My NASA Internship', url: '/posts/nsa-internship-guide' },
+    relatedLink: { label: 'Read About My NASA Internship', url: '/posts/nasa-internship-guide' },
     name: 'AMMPER: Microbial Life Under Radiation',
     field: 'NASA Ames / Space Biology',
     status: 'NASA Research',

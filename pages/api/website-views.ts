@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPostBySlug } from '../../lib/posts';
+import { getGuideBySlug } from '../../lib/guides';
 import { validViewSlug, validViewSession } from '../../lib/website-views';
 import { websiteViewsService } from '../../lib/website-views-server';
 
@@ -38,11 +39,14 @@ export default async function handler(
   if (!validViewSlug(slug))
     return res.status(400).json({ error: 'Choose a valid article' });
   try {
-    if (getPostBySlug(slug).draft)
+    const article = slug === 'how-i-found-an-nih-postbac-lab' ? getGuideBySlug(slug) : getPostBySlug(slug);
+    if ('draft' in article && article.draft)
       return res.status(404).json({ error: 'Article not found' });
   } catch {
     return res.status(404).json({ error: 'Article not found' });
   }
+  // Keep the existing counter and session deduplication when correcting this URL.
+  const counterSlug = slug === 'nasa-internship-guide' ? 'nsa-internship-guide' : slug;
   if (req.method === 'POST') {
     if (!sameOrigin(req))
       return res
@@ -67,9 +71,9 @@ export default async function handler(
     if (userAgent && !BOT.test(userAgent) && !prefetch) {
       return res
         .status(200)
-        .json(await websiteViewsService.record(slug, req.body.session));
+        .json(await websiteViewsService.record(counterSlug, req.body.session));
     }
   }
   // GET requests, crawlers, and link previews never increase the total.
-  return res.status(200).json(await websiteViewsService.read(slug));
+  return res.status(200).json(await websiteViewsService.read(counterSlug));
 }

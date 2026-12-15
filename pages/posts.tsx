@@ -20,7 +20,7 @@ interface Props {
   posts: (Omit<PostMetadata, 'content'> & { cover: string | null })[];
   youtube: YouTubeFeed;
 }
-const FEATURED_POST = 'how-i-found-an-nih-postbac-lab';
+const FEATURED_POST = 'nasa-internship-guide';
 
 function StoryImage({ src, sizes }: { src: string; sizes: string }) {
   const [failed, setFailed] = useState(false);
@@ -87,16 +87,16 @@ export default function Posts({ posts, youtube }: Props) {
           aside={
             <>
               <p className={ui.miniLabel}>A Place To Begin</p>
-              <h2>Finding Your Way Into Research?</h2>
+              <h2>Getting A NASA Internship</h2>
               <p>
-                I’ve written about finding a lab, sending that first email, and
-                deciding to change direction as I’ve taken those steps.
+                Two years of rejections, another application, and the projects
+                that helped me find my way to NASA.
               </p>
               <Link
-                href="/posts/how-i-found-an-nih-postbac-lab"
+                href="/posts/nasa-internship-guide"
                 className={ui.textLink}
               >
-                How I Found My NIH Lab <span aria-hidden="true">↗</span>
+                Read My NASA Story <span aria-hidden="true">↗</span>
               </Link>
             </>
           }

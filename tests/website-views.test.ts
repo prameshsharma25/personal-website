@@ -250,11 +250,14 @@ test('API only counts published articles with same-origin valid browser POST req
     originalRecord = websiteViewsService.record;
   let reads = 0,
     writes = 0;
-  websiteViewsService.read = async () => {
+  let readKey = '', writeKey = '';
+  websiteViewsService.read = async (key) => {
+    readKey = key;
     reads++;
     return { status: 'available', views: 7, recorded: false };
   };
-  websiteViewsService.record = async () => {
+  websiteViewsService.record = async (key) => {
+    writeKey = key;
     writes++;
     return { status: 'available', views: 8, recorded: true };
   };
@@ -343,6 +346,11 @@ test('API only counts published articles with same-origin valid browser POST req
       200
     );
     assert.equal(writes, 2);
+    // Correcting the NASA article URL must retain its accumulated view count.
+    assert.equal((await invoke({ method: 'GET', query: { slug: 'nasa-internship-guide' } })).code, 200);
+    assert.equal(readKey, 'nsa-internship-guide');
+    assert.equal((await invoke({ query: { slug: 'nasa-internship-guide' } })).code, 200);
+    assert.equal(writeKey, 'nsa-internship-guide');
   } finally {
     websiteViewsService.read = originalRead;
     websiteViewsService.record = originalRecord;

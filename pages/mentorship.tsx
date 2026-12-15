@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { GetStaticProps } from 'next';
 import Link from 'next/link';
-import MentorshipResources from '../components/MentorshipResources';
-import Seo from '../components/Seo';
+import type { GetStaticProps } from 'next';
 import { getAllGuides, type GuideMetadata } from '../lib/guides';
+import ResearchGuides from '../components/ResearchGuides';
+import MentorshipDownloads from '../components/MentorshipDownloads';
+import Seo from '../components/Seo';
 import styles from '../styles/Mentorship.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -81,7 +82,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               <span aria-hidden="true" />
-              Mentorship & Career Guides
+              Mentorship & Career Support
             </p>
             <h1 className={styles.title}>
               <span>Your Next Step.</span> <span>A Clearer Direction.</span>
@@ -244,7 +245,8 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </section>
 
-        <MentorshipResources guides={guides} />
+        <ResearchGuides guides={guides} />
+        <MentorshipDownloads />
 
         <section
           id="book"

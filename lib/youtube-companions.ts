@@ -47,11 +47,11 @@ const companions: Record<string, VideoCompanion> = {
       },
       {
         category: 'Research Careers',
-        title: 'How I Found An NIH Lab',
+        title: 'A Day In My Life At NIH',
         description:
-          'The emails, interviews, and decisions that led me to an NIH postbac position.',
-        href: '/posts/how-i-found-an-nih-postbac-lab',
-        action: 'Read The Story',
+          'The research, scientific questions, and daily work behind this video.',
+        href: '/posts/day-in-the-life-nih',
+        action: 'Read The Essay',
       },
     ],
   },

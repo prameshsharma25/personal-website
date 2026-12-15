@@ -3,11 +3,28 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return ['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
-      source: `/biology/${slug}`,
-      destination: `/resources/biology/${slug}`,
-      permanent: true,
-    }));
+    return [
+      ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
+        source: `/biology/${slug}`,
+        destination: `/resources/biology/${slug}`,
+        permanent: true,
+      })),
+      {
+        source: '/posts/nsa-internship-guide',
+        destination: '/posts/nasa-internship-guide',
+        permanent: true,
+      },
+      {
+        source: '/posts/how-i-found-an-nih-postbac-lab',
+        destination: '/mentorship/how-i-found-an-nih-postbac-lab',
+        permanent: true,
+      },
+      ...['how-i-found-an-nih-postbac-lab', 'cold-emailing', 'phd-toolkit', 'early-career-programs', 'college-essay'].map(slug => ({
+        source: `/resources/${slug}`,
+        destination: `/mentorship/${slug}`,
+        permanent: true,
+      })),
+    ];
   },
   async headers() {
     return [

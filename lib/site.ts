@@ -9,7 +9,7 @@ export const ESSAY_PRODUCT = {
   description: 'Two PhD application essays by Pramesh Sharma: a statement of purpose and a personal statement, presented as individual PDFs with a reading note.',
 } as const;
 export const STARTING_GUIDES = [
-  { theme: 'nih', href: '/posts/how-i-found-an-nih-postbac-lab', label: 'How I Found My NIH Lab', description: 'The search, the first email, and the conversation that helped me decide.' },
+  { theme: 'nih', href: '/mentorship/how-i-found-an-nih-postbac-lab', label: 'How I Found My NIH Lab', description: 'The search, the first email, and the conversation that helped me decide.' },
   { theme: 'outreach', href: '/mentorship/cold-emailing', label: 'The Cold Emails I Sent', description: 'Real examples and templates to help you write your own introduction.' },
-  { theme: 'nasa', href: '/posts/nsa-internship-guide', label: 'Getting A NASA Internship', description: 'Two rejections, another application, and what I learned from the process.' },
+  { theme: 'programs', href: '/mentorship/early-career-programs', label: 'Explore Undergraduate Opportunities', description: 'Research programs, internships, and places to begin your search.' },
 ];
