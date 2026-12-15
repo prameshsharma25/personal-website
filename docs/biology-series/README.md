@@ -4,7 +4,7 @@ Working series brief · December 14, 2026
 
 Audience: undergraduates exploring biology or research, with the main explanations simple enough for a fourth grader to follow. Publication: the personal website only. The current direction is a guided, interactive visualization modeled on the site's research section.
 
-The lesson sequence is now amino acids → folding interactions → fold switching. All three pages use real experimental structures with direct dragging, wheel/pinch zoom, and keyboard controls. They remain review drafts marked `noindex`. Start at Resources → Lesson 01. Existing lesson URLs remain stable. See [Lesson 01's implementation notes](01-amino-acids.md).
+The lesson sequence is now amino acids → folding interactions → fold switching. All three pages use real experimental structures with direct dragging, wheel/pinch zoom, and keyboard controls. The public lessons are indexable and included in the sitemap. Start at Resources → Lesson 01. Canonical URLs live under `/resources/biology/`; the former `/biology/` lesson URLs permanently redirect to their corresponding new addresses. See [Lesson 01's implementation notes](01-amino-acids.md).
 
 The series starts with a biological question, introduces the concepts needed to understand it, and connects them to Pramesh's publicly described work. A reader should finish each installment able to explain one idea and ask a better research question.
 
@@ -48,7 +48,7 @@ Keep the main walkthrough to short, concrete sentences. Explain an unfamiliar wo
 
 ## Website placement
 
-The lesson hub is `/resources`, with Lesson 01 at `/biology/amino-acids`, Lesson 02 at `/biology/protein-folding`, and Lesson 03 at `/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
+The lesson hub is `/resources`, with Lesson 01 at `/resources/biology/amino-acids`, Lesson 02 at `/resources/biology/protein-folding`, and Lesson 03 at `/resources/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
 
 Career and application guides, the lab-search tracker, and the paid essay bundle are grouped under Mentorship. Existing download and purchase URLs still work, with breadcrumbs and navigation highlighting Mentorship as their parent.
 
@@ -57,7 +57,7 @@ Add discovery links from About → Research, the relevant tool pages, and Resour
 ## Fold-switching package (now Lesson 03)
 
 - [Interactive lesson component](../../components/BiologyFoldLesson.tsx)
-- [Lesson page](../../pages/biology/fold-switching.tsx)
+- [Lesson page](../../pages/resources/biology/fold-switching.tsx)
 - Preview screenshots: [desktop](assets/interactive-lesson-desktop.png) and [mobile](assets/interactive-lesson-mobile.png)
 - [Companion article draft](01-fold-switching.md)
 - [Earlier static infographic](assets/01-fold-switching-illustrated-v3.png)

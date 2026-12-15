@@ -65,7 +65,7 @@ for (const width of [320, 390, 768, 1440]) {
   }) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/biology/fold-switching');
+    await page.goto('/resources/biology/fold-switching');
     await page.evaluate(() => document.fonts.ready);
     const lesson = page.getByRole('region', { name: 'Explore protein shapes' });
     const steps = page.getByRole('list', { name: 'Lesson steps' });
@@ -166,7 +166,7 @@ test('Static structures remain available if the 3D library cannot load', async (
   page,
 }) => {
   await page.route('**/vendor/3dmol/**', (route) => route.abort());
-  await page.goto('/biology/fold-switching');
+  await page.goto('/resources/biology/fold-switching');
   await page.getByRole('button', { name: 'Compare both', exact: true }).click();
   const models = page.locator('[data-molecule]');
   await models.first().scrollIntoViewIfNeeded();
@@ -200,7 +200,7 @@ test('Model framing follows resizing and stays complete through a full turn', as
 }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/biology/fold-switching');
+  await page.goto('/resources/biology/fold-switching');
   for (const label of ['One shape', 'Another shape']) {
     await page.getByRole('button', { name: label, exact: true }).click();
     const model = page.locator('[data-molecule]');

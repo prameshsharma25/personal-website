@@ -51,7 +51,7 @@ for (const width of [320, 390, 768, 1440]) {
   test(`Folding interactions work and fit at ${width}px`, async ({ page }) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/biology/protein-folding');
+    await page.goto('/resources/biology/protein-folding');
     const lesson = page.getByRole('region', {
       name: 'Explore what helps proteins fold',
     });
@@ -125,7 +125,7 @@ test('Folding stays readable when WebGL library is unavailable', async ({
   page,
 }) => {
   await page.route('**/vendor/3dmol/**', (route) => route.abort());
-  await page.goto('/biology/protein-folding');
+  await page.goto('/resources/biology/protein-folding');
   const model = page.locator('[data-viewer]');
   await model.scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-viewer', 'poster');
@@ -150,7 +150,7 @@ test('Folding stays readable when WebGL library is unavailable', async ({
 
 test('Close-ups stay framed while turning and resizing', async ({ page }) => {
   test.setTimeout(90000);
-  await page.goto('/biology/protein-folding');
+  await page.goto('/resources/biology/protein-folding');
   const model = page.locator('[data-viewer]');
   await model.scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-viewer', 'ready');
@@ -184,7 +184,7 @@ test('Resources and Lesson 01 both lead to the folding lesson', async ({
   await page
     .getByRole('link', { name: 'Next: What Helps A Protein Fold?' })
     .click();
-  await expect(page).toHaveURL(/\/biology\/protein-folding$/);
+  await expect(page).toHaveURL(/\/resources\/biology\/protein-folding$/);
   await page
     .getByRole('navigation', { name: 'Lesson navigation' })
     .getByRole('link', { name: 'Biology Lessons' })

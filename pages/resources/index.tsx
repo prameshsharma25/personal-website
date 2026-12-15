@@ -47,7 +47,7 @@ export default function Resources() {
                 <li>Compare Side Chains</li>
                 <li>Explore A Protein’s Job</li>
               </ul>
-              <Link href="/biology/amino-acids" className={styles.startLink}>
+              <Link href="/resources/biology/amino-acids" className={styles.startLink}>
                 Start The Visual Lesson <span aria-hidden="true">→</span>
               </Link>
             </div>
@@ -67,7 +67,7 @@ export default function Resources() {
                 <li>Try The Spacing</li>
               </ul>
               <Link
-                href="/biology/protein-folding"
+                href="/resources/biology/protein-folding"
                 className={styles.startLink}
               >
                 Explore What Helps Proteins Fold{' '}
@@ -89,7 +89,7 @@ export default function Resources() {
                 <li>Turn A Model</li>
                 <li>Compare Two Shapes</li>
               </ul>
-              <Link href="/biology/fold-switching" className={styles.startLink}>
+              <Link href="/resources/biology/fold-switching" className={styles.startLink}>
                 Compare Two Protein Shapes <span aria-hidden="true">→</span>
               </Link>
             </div>

@@ -277,7 +277,7 @@ export default function AminoAcidLesson() {
             fold. A change to a side chain can affect a protein’s shape or job,
             but not every change has the same effect.
           </p>
-          <Link href="/biology/protein-folding">Continue to Lesson 02 →</Link>
+          <Link href="/resources/biology/protein-folding">Continue to Lesson 02 →</Link>
         </div>
         <details className={shared.sources}>
           <summary>Go deeper: names and sources</summary>
