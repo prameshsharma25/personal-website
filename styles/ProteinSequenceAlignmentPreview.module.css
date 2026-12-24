@@ -50,6 +50,15 @@
   color: var(--content-card-text);
   white-space: nowrap;
 }
+.sequenceRow {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.sequenceRow:not(.emphasized) {
+  opacity: 0.68;
+}
+.emphasized {
+  transform: translateX(3px);
+}
 .sequenceRow i {
   color: #bd8c30;
   font-style: normal;
@@ -71,6 +80,49 @@
 .note p {
   margin: 0;
 }
+.interaction {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--content-card-border);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.controls button {
+  border: 1px solid color-mix(in srgb, var(--card-accent, #a8d8ff) 50%, #23455f);
+  border-radius: 5px;
+  padding: 0.35rem 0.65rem;
+  background: transparent;
+  color: var(--content-card-text);
+  font: inherit;
+  font-size: 0.65rem;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.controls button:hover {
+  transform: translateY(-1px);
+}
+.controls button[aria-pressed='true'] {
+  background: var(--card-accent, #a8d8ff);
+  color: #17334f;
+}
+.interaction > p {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0.65rem 0 0;
+  color: var(--content-card-muted);
+  font-size: 0.67rem;
+  line-height: 1.5;
+}
+.interaction strong {
+  flex: 0 0 auto;
+  color: var(--content-card-text);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+}
 .footer {
   margin: 0;
   color: var(--content-card-muted);
@@ -80,5 +132,11 @@
   .sequenceRow {
     grid-template-columns: 4.8rem minmax(0, 1fr);
     font-size: 0.63rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sequenceRow,
+  .controls button {
+    transition: none;
   }
 }

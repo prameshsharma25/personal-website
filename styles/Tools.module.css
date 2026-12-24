@@ -75,6 +75,9 @@
 .toolCard[data-tool='papers'] {
   --card-accent: #c6adff;
 }
+.toolCard[data-tool='alignment'] {
+  --card-accent: #f4b477;
+}
 .toolCopy {
   color: var(--content-card-text);
   display: flex;
