@@ -11,7 +11,7 @@ export default function ProteinSequenceAlignmentPage() {
     <>
       <Seo
         title="Protein Sequence Alignment Tool | Compare Amino Acid Sequences"
-        description="Compare two protein sequences in your browser. Paste amino acid sequences or FASTA, align the full sequences, and see identities, substitutions, and gaps clearly."
+        description="Compare protein sequences in your browser with global, local, or semiglobal alignment, selectable substitution matrices, and adjustable gap penalties."
         path="/tools/protein-sequence-alignment"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -56,9 +56,11 @@ export default function ProteinSequenceAlignmentPage() {
             properties.
           </p>
           <p>
-            This tool compares two complete sequences with BLOSUM62 scoring. It
-            does not search a protein database, calculate an E-value, or prove
-            that two proteins share a biological function.
+            Global alignment with BLOSUM62 is the default. Advanced settings
+            also offer local and semiglobal modes, BLOSUM45, BLOSUM80, PAM250,
+            adjustable gap penalties, and optional low complexity masking. The
+            tool does not search a protein database, calculate an E-value, or
+            prove that two proteins share a biological function.
           </p>
           <p>
             The example uses the chicken lysozyme precursor and its mature

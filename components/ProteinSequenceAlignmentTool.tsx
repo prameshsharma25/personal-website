@@ -7,22 +7,35 @@ import {
   lysozymeMature,
   lysozymePrecursor,
   type ProteinAlignment,
+  type ProteinAlignmentOptions,
+  type ProteinMatrix,
+  type AlignmentMode,
+  defaultAlignmentOptions,
 } from '../lib/protein-sequence-alignment';
 import styles from '../styles/ProteinSequenceAlignment.module.css';
 
 const exampleFirst = `>Chicken lysozyme precursor | UniProt P00698\n${lysozymePrecursor}`;
 const exampleSecond = `>Chicken lysozyme mature chain | UniProt P00698 residues 19–147\n${lysozymeMature}`;
+const exampleAlignmentOptions: ProteinAlignmentOptions = {
+  ...defaultAlignmentOptions,
+  secondResidueNumber: 19,
+};
 
 function percent(value: number, total: number) {
   return `${((value / total) * 100).toFixed(1)}%`;
 }
 
-function positionBefore(sequence: string, end: number) {
+function alignedRange(sequence: string, start: number) {
+  const residues = sequence.replace(/-/g, '').length;
+  return residues ? `${start}–${start + residues - 1}` : 'none';
+}
+
+function positionBefore(sequence: string, end: number, start = 0) {
   let position = 0;
   for (let index = 0; index < end; index++) {
     if (sequence[index] !== '-') position++;
   }
-  return position + 1;
+  return start + position + 1;
 }
 
 function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
@@ -35,13 +48,24 @@ function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
       const other = second[index];
       if (residue === other) return '|';
       if (residue === '-' || other === '-') return ' ';
-      return proteinSubstitutionScore(residue, other) > 0 ? ':' : '.';
+      return proteinSubstitutionScore(
+        residue,
+        other,
+        alignment.options.matrix
+      ) > 0
+        ? ':'
+        : '.';
     });
     blocks.push(
       <div className={styles.alignmentBlock} key={offset}>
         <div className={styles.alignmentRow}>
           <span className={styles.rowLabel}>
-            A {positionBefore(alignment.first, offset)}
+            A{' '}
+            {positionBefore(
+              alignment.first,
+              offset,
+              alignment.firstStart + alignment.options.firstResidueNumber - 1
+            )}
           </span>
           <code>
             {[...first].map((residue, index) => (
@@ -51,7 +75,11 @@ function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
                     ? styles.gap
                     : residue === second[index]
                       ? styles.identical
-                      : proteinSubstitutionScore(residue, second[index]) > 0
+                      : proteinSubstitutionScore(
+                            residue,
+                            second[index],
+                            alignment.options.matrix
+                          ) > 0
                         ? styles.similar
                         : styles.different
                 }
@@ -71,7 +99,12 @@ function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
         </div>
         <div className={styles.alignmentRow}>
           <span className={styles.rowLabel}>
-            B {positionBefore(alignment.second, offset)}
+            B{' '}
+            {positionBefore(
+              alignment.second,
+              offset,
+              alignment.secondStart + alignment.options.secondResidueNumber - 1
+            )}
           </span>
           <code>
             {[...second].map((residue, index) => (
@@ -81,7 +114,11 @@ function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
                     ? styles.gap
                     : residue === first[index]
                       ? styles.identical
-                      : proteinSubstitutionScore(residue, first[index]) > 0
+                      : proteinSubstitutionScore(
+                            residue,
+                            first[index],
+                            alignment.options.matrix
+                          ) > 0
                         ? styles.similar
                         : styles.different
                 }
@@ -118,17 +155,21 @@ function formatAlignment(alignment: ProteinAlignment) {
           ? '|'
           : residue === '-' || second[index] === '-'
             ? ' '
-            : proteinSubstitutionScore(residue, second[index]) > 0
+            : proteinSubstitutionScore(
+                  residue,
+                  second[index],
+                  alignment.options.matrix
+                ) > 0
               ? ':'
               : '.'
       )
       .join('');
     rows.push(
-      `A ${String(positionBefore(alignment.first, offset)).padStart(4)}  ${first}`
+      `A ${String(positionBefore(alignment.first, offset, alignment.firstStart + alignment.options.firstResidueNumber - 1)).padStart(4)}  ${first}`
     );
     rows.push(`             ${marks}`);
     rows.push(
-      `B ${String(positionBefore(alignment.second, offset)).padStart(4)}  ${second}`
+      `B ${String(positionBefore(alignment.second, offset, alignment.secondStart + alignment.options.secondResidueNumber - 1)).padStart(4)}  ${second}`
     );
     rows.push('');
   }
@@ -139,11 +180,18 @@ export default function ProteinSequenceAlignmentTool() {
   const [firstInput, setFirstInput] = useState(exampleFirst);
   const [secondInput, setSecondInput] = useState(exampleSecond);
   const [alignment, setAlignment] = useState<ProteinAlignment | null>(() =>
-    alignProteinSequences(lysozymePrecursor, lysozymeMature)
+    alignProteinSequences(
+      lysozymePrecursor,
+      lysozymeMature,
+      exampleAlignmentOptions
+    )
   );
   const [error, setError] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const [exampleLoaded, setExampleLoaded] = useState(true);
+  const [options, setOptions] = useState<ProteinAlignmentOptions>(
+    exampleAlignmentOptions
+  );
   const firstSequence = useMemo(() => {
     try {
       return normalizeProteinSequence(firstInput, 'Sequence A').length;
@@ -175,7 +223,7 @@ export default function ProteinSequenceAlignmentTool() {
     try {
       const first = normalizeProteinSequence(firstInput, 'Sequence A');
       const second = normalizeProteinSequence(secondInput, 'Sequence B');
-      setAlignment(alignProteinSequences(first, second));
+      setAlignment(alignProteinSequences(first, second, options));
     } catch (reason) {
       setAlignment(null);
       setError(
@@ -201,7 +249,11 @@ export default function ProteinSequenceAlignmentTool() {
   function loadExample() {
     setFirstInput(exampleFirst);
     setSecondInput(exampleSecond);
-    setAlignment(alignProteinSequences(lysozymePrecursor, lysozymeMature));
+    const exampleOptions = { ...options, secondResidueNumber: 19 };
+    setOptions(exampleOptions);
+    setAlignment(
+      alignProteinSequences(lysozymePrecursor, lysozymeMature, exampleOptions)
+    );
     setError('');
     setCopyMessage('');
     setExampleLoaded(true);
@@ -277,9 +329,156 @@ export default function ProteinSequenceAlignmentTool() {
           </label>
         </div>
 
+        <details className={styles.advancedSettings}>
+          <summary>Advanced settings</summary>
+          <button
+            className={styles.resetSettings}
+            type="button"
+            onClick={() => setOptions(defaultAlignmentOptions)}
+          >
+            Reset defaults
+          </button>
+          <div className={styles.settingsGrid}>
+            <label>
+              <span>Alignment mode</span>
+              <select
+                value={options.mode}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    mode: event.target.value as AlignmentMode,
+                  })
+                }
+              >
+                <option value="global">Global · align end to end</option>
+                <option value="local">
+                  Local · find the best matching region
+                </option>
+                <option value="semiglobal">
+                  Semiglobal · allow free terminal overhangs
+                </option>
+              </select>
+            </label>
+            <label>
+              <span>Substitution matrix</span>
+              <select
+                value={options.matrix}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    matrix: event.target.value as ProteinMatrix,
+                  })
+                }
+              >
+                <option value="BLOSUM45">
+                  BLOSUM45 · more distant proteins
+                </option>
+                <option value="BLOSUM62">BLOSUM62 · general purpose</option>
+                <option value="BLOSUM80">BLOSUM80 · closer proteins</option>
+                <option value="PAM250">PAM250 · more distant proteins</option>
+              </select>
+            </label>
+            <label>
+              <span>Gap open penalty</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={options.gapOpen}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    gapOpen: Number(event.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              <span>Gap extension penalty</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={options.gapExtend}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    gapExtend: Number(event.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              <span>Sequence A starts at residue</span>
+              <input
+                type="number"
+                min="1"
+                max="10000000"
+                step="1"
+                value={options.firstResidueNumber}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    firstResidueNumber: Number(event.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              <span>Sequence B starts at residue</span>
+              <input
+                type="number"
+                min="1"
+                max="10000000"
+                step="1"
+                value={options.secondResidueNumber}
+                onChange={(event) =>
+                  setOptions({
+                    ...options,
+                    secondResidueNumber: Number(event.target.value),
+                  })
+                }
+              />
+            </label>
+          </div>
+          <label className={styles.maskControl}>
+            <input
+              type="checkbox"
+              checked={options.maskLowComplexity}
+              onChange={(event) =>
+                setOptions({
+                  ...options,
+                  maskLowComplexity: event.target.checked,
+                })
+              }
+            />
+            <span>
+              <strong>Mask low complexity</strong>
+              <small>
+                Simple 12 residue entropy filter. Masked positions score as
+                unknown residues and remain visible in the alignment.
+              </small>
+            </span>
+          </label>
+          <p className={styles.settingsNote}>
+            Settings take effect when you compare. Defaults: global alignment,
+            BLOSUM62, gap open 10, extension 1.
+          </p>
+        </details>
+
         <div className={styles.formFooter}>
           <p>
-            Full-length alignment · BLOSUM62 · max 1,200 residues per sequence
+            {options.mode === 'global'
+              ? 'Global'
+              : options.mode === 'local'
+                ? 'Local'
+                : 'Semiglobal'}{' '}
+            alignment · {options.matrix} · gap open {options.gapOpen}, extension{' '}
+            {options.gapExtend} · A starts {options.firstResidueNumber}, B
+            starts {options.secondResidueNumber} · max 1,200 residues per
+            sequence
           </p>
           <button className={styles.compareButton} type="submit">
             Compare sequences <span aria-hidden="true">→</span>
@@ -340,7 +539,10 @@ export default function ProteinSequenceAlignmentTool() {
             <div>
               <strong>{alignment.similar}</strong>
               <span>Similar substitutions</span>
-              <small>Different residues with a positive BLOSUM62 score</small>
+              <small>
+                Different residues with a positive {alignment.options.matrix}{' '}
+                score
+              </small>
             </div>
             <div>
               <strong>{alignment.gaps}</strong>
@@ -353,9 +555,26 @@ export default function ProteinSequenceAlignmentTool() {
             <div>
               <strong>{alignment.score}</strong>
               <span>Alignment score</span>
-              <small>BLOSUM62 with gap-open 10, extension 1</small>
+              <small>
+                {alignment.options.matrix}, {alignment.options.mode} mode, gap
+                open {alignment.options.gapOpen}, extension{' '}
+                {alignment.options.gapExtend}
+              </small>
             </div>
           </div>
+          <p className={styles.rangeSummary}>
+            A{' '}
+            {alignedRange(
+              alignment.first,
+              alignment.options.firstResidueNumber + alignment.firstStart
+            )}{' '}
+            ({alignment.firstCoverage}% covered) · B{' '}
+            {alignedRange(
+              alignment.second,
+              alignment.options.secondResidueNumber + alignment.secondStart
+            )}{' '}
+            ({alignment.secondCoverage}% covered)
+          </p>
           <div className={styles.legend} aria-label="Alignment key">
             <span>
               <i className={styles.identicalKey} /> Identical
@@ -371,16 +590,26 @@ export default function ProteinSequenceAlignmentTool() {
             </span>
           </div>
           <AlignmentView alignment={alignment} />
+          {alignment.options.maskLowComplexity && (
+            <p className={styles.scoreNote}>
+              Low complexity regions were masked for scoring. The alignment view
+              keeps their original residue letters visible.
+            </p>
+          )}
           {copyMessage && (
             <p className={styles.copyStatus} role="status">
               {copyMessage}
             </p>
           )}
           <p className={styles.scoreNote}>
-            This lines up the complete sequences. The score describes this
-            alignment under the selected scoring rules; it is not a database
-            search or a statistical significance result. Unknown X residues are
-            scored neutrally against other residues.
+            {alignment.options.mode === 'global'
+              ? 'This lines up the complete sequences.'
+              : alignment.options.mode === 'semiglobal'
+                ? 'This aligns the sequences while allowing free terminal overhangs.'
+                : 'This reports the best matching subsequences.'}{' '}
+            The score describes this alignment under the selected scoring rules;
+            it is not a database search or a statistical significance result.
+            Unknown X residues are scored neutrally against other residues.
           </p>
         </section>
       ) : (
