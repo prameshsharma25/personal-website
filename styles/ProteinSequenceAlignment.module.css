@@ -1,4 +1,5 @@
 .page {
+  --alignment-accent: #f4b477;
   --alignment-border: var(--content-card-border);
   --alignment-text: var(--content-card-text);
   --alignment-muted: var(--content-card-muted);
@@ -157,15 +158,15 @@
   padding: 0.65rem 0.9rem;
   border: 1px solid var(--alignment-border);
   border-radius: 5px;
-  background: var(--accent);
-  color: var(--navy-inset);
+  background: var(--alignment-accent);
+  color: #17334f;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
 .compareButton:hover {
-  filter: brightness(1.04);
+  filter: brightness(0.97);
 }
 .error {
   margin: 0.9rem 0 0;
