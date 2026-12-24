@@ -273,12 +273,12 @@ export function alignProteinSequences(
   for (let i = 1; i <= n; i++) {
     const cell = i * width;
     gapSecond[cell] =
-      mode !== 'global' ? 0 : gapOpenPenalty + (i - 1) * gapExtendPenalty;
+      mode !== 'global' ? 0 : -gapOpenPenalty - (i - 1) * gapExtendPenalty;
     traceGapSecond[cell] = i === 1 ? 0 : 1;
   }
   for (let j = 1; j <= m; j++) {
     gapFirst[j] =
-      mode !== 'global' ? 0 : gapOpenPenalty + (j - 1) * gapExtendPenalty;
+      mode !== 'global' ? 0 : -gapOpenPenalty - (j - 1) * gapExtendPenalty;
     traceGapFirst[j] = j === 1 ? 0 : 2;
   }
 
@@ -305,8 +305,8 @@ export function alignProteinSequences(
       traceMatch[cell] = previousState;
 
       const above = cell - width;
-      const openSecond = match[above] + gapOpenPenalty;
-      const extendSecond = gapSecond[above] + gapExtendPenalty;
+      const openSecond = match[above] - gapOpenPenalty;
+      const extendSecond = gapSecond[above] - gapExtendPenalty;
       if (openSecond >= extendSecond) {
         gapSecond[cell] =
           mode === 'local' ? Math.max(0, openSecond) : openSecond;
@@ -318,8 +318,8 @@ export function alignProteinSequences(
       }
 
       const left = cell - 1;
-      const openFirst = match[left] + gapOpenPenalty;
-      const extendFirst = gapFirst[left] + gapExtendPenalty;
+      const openFirst = match[left] - gapOpenPenalty;
+      const extendFirst = gapFirst[left] - gapExtendPenalty;
       if (openFirst >= extendFirst) {
         gapFirst[cell] = mode === 'local' ? Math.max(0, openFirst) : openFirst;
         traceGapFirst[cell] = 0;
@@ -368,6 +368,16 @@ export function alignProteinSequences(
 
   const alignedFirst: string[] = [];
   const alignedSecond: string[] = [];
+  if (mode === 'semiglobal') {
+    for (let index = m - 1; index >= endJ; index--) {
+      alignedFirst.push('-');
+      alignedSecond.push(second[index]);
+    }
+    for (let index = n - 1; index >= endI; index--) {
+      alignedFirst.push(first[index]);
+      alignedSecond.push('-');
+    }
+  }
   while (
     (i > 0 || j > 0) &&
     (mode !== 'local' ||
@@ -403,14 +413,6 @@ export function alignProteinSequences(
     }
   }
   if (mode === 'semiglobal') {
-    for (let index = m - 1; index >= endJ; index--) {
-      alignedFirst.push('-');
-      alignedSecond.push(second[index]);
-    }
-    for (let index = n - 1; index >= endI; index--) {
-      alignedFirst.push(first[index]);
-      alignedSecond.push('-');
-    }
     while (i > 0) {
       alignedFirst.push(first[--i]);
       alignedSecond.push('-');
