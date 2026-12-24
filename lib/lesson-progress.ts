@@ -18,20 +18,20 @@ export const biologyLessons = {
       'Sulfur bridges',
     ],
   },
-  'fold-switching': {
-    title: 'How Can One Protein Have Two Shapes?',
-    number: '03',
-    topics: ['Tiny parts', 'One shape', 'Another shape', 'Compare both'],
-  },
   'protein-structure': {
     title: 'What Are The Four Levels Of Protein Structure?',
-    number: '04',
+    number: '03',
     topics: [
       'Primary structure',
       'Secondary structure',
       'Tertiary structure',
       'Quaternary structure',
     ],
+  },
+  'fold-switching': {
+    title: 'How Can One Protein Have Two Shapes?',
+    number: '04',
+    topics: ['Tiny parts', 'One shape', 'Another shape', 'Compare both'],
   },
 } as const;
 

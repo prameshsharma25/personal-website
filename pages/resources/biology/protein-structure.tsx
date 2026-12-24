@@ -23,11 +23,11 @@ export default function ProteinStructurePage() {
         <header className={styles.intro}>
           <nav className={styles.breadcrumbs} aria-label="Lesson navigation">
             <Link href="/resources#biology">← Biology Lessons</Link>
-            <Link href="/resources/biology/fold-switching">
-              ← Lesson 03: Protein Shapes
+            <Link href="/resources/biology/protein-folding">
+              ← Lesson 02: Protein Folding
             </Link>
           </nav>
-          <p className={styles.eyebrow}>Biology Behind the Work · 04</p>
+          <p className={styles.eyebrow}>Biology Behind the Work · 03</p>
           <h1>What are the four levels of protein structure?</h1>
           <p>
             Follow a protein from its amino-acid sequence to its folded
@@ -36,10 +36,12 @@ export default function ProteinStructurePage() {
         </header>
         <ProteinStructureHierarchyLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
-          <Link href="/resources/biology/fold-switching">
-            ← Lesson 03: Protein Shapes
+          <Link href="/resources/biology/protein-folding">
+            ← Lesson 02: Protein Folding
           </Link>
-          <Link href="/resources#biology">All Biology Lessons →</Link>
+          <Link href="/resources/biology/fold-switching">
+            Lesson 04: Protein Shapes →
+          </Link>
         </nav>
       </main>
     </>

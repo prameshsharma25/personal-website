@@ -50,14 +50,14 @@ export default function Resources() {
             <strong>Bonds & Interactions</strong>
             <span aria-hidden="true">↘</span>
           </a>
-          <a href="#fold-switching">
+          <a href="#protein-structure">
             <span>03</span>
-            <strong>Two Protein Shapes</strong>
+            <strong>Structure Levels</strong>
             <span aria-hidden="true">↘</span>
           </a>
-          <a href="#protein-structure">
+          <a href="#fold-switching">
             <span>04</span>
-            <strong>Structure Levels</strong>
+            <strong>Two Protein Shapes</strong>
             <span aria-hidden="true">↘</span>
           </a>
         </nav>
@@ -114,31 +114,6 @@ export default function Resources() {
             </div>
           </article>
           <article
-            id="fold-switching"
-            className={`${styles.feature} ${folding.nextLesson}`}
-          >
-            <BiologyLessonPreview />
-            <div className={styles.featureCopy}>
-              <p className={styles.eyebrow}>Lesson 03 / Protein Shapes</p>
-              <h3>How Can One Protein Have Two Shapes?</h3>
-              <p>
-                A protein is a chain of tiny parts. See how those parts can fit
-                together in different ways.
-              </p>
-              <ul className={styles.lessonSkills} aria-label="Things to try">
-                <li>Pick A Bead</li>
-                <li>Turn A Model</li>
-                <li>Compare Two Shapes</li>
-              </ul>
-              <Link
-                href="/resources/biology/fold-switching"
-                className={styles.startLink}
-              >
-                Compare Two Protein Shapes <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </article>
-          <article
             id="protein-structure"
             className={`${styles.feature} ${folding.nextLesson}`}
           >
@@ -155,7 +130,7 @@ export default function Resources() {
               </figcaption>
             </figure>
             <div className={styles.featureCopy}>
-              <p className={styles.eyebrow}>Lesson 04 / Protein Structure</p>
+              <p className={styles.eyebrow}>Lesson 03 / Protein Structure</p>
               <h3>What Are The Four Levels Of Protein Structure?</h3>
               <p>
                 Follow the chain from its amino-acid sequence to local shapes, a
@@ -172,6 +147,31 @@ export default function Resources() {
               >
                 Explore Protein Structure Levels{' '}
                 <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+          <article
+            id="fold-switching"
+            className={`${styles.feature} ${folding.nextLesson}`}
+          >
+            <BiologyLessonPreview />
+            <div className={styles.featureCopy}>
+              <p className={styles.eyebrow}>Lesson 04 / Protein Shapes</p>
+              <h3>How Can One Protein Have Two Shapes?</h3>
+              <p>
+                A protein is a chain of tiny parts. See how those parts can fit
+                together in different ways.
+              </p>
+              <ul className={styles.lessonSkills} aria-label="Things to try">
+                <li>Pick A Bead</li>
+                <li>Turn A Model</li>
+                <li>Compare Two Shapes</li>
+              </ul>
+              <Link
+                href="/resources/biology/fold-switching"
+                className={styles.startLink}
+              >
+                Compare Two Protein Shapes <span aria-hidden="true">→</span>
               </Link>
             </div>
           </article>

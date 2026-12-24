@@ -35,8 +35,8 @@ export default function ProteinFoldingPage() {
         <ProteinFoldingLesson />
         <nav className={styles.lessonNavigation} aria-label="Continue learning">
           <Link href="/resources/biology/amino-acids">← Lesson 01: Amino Acids</Link>
-          <Link href="/resources/biology/fold-switching">
-            Next: How Can One Protein Have Two Shapes? →
+          <Link href="/resources/biology/protein-structure">
+            Next: explore the four levels of protein structure →
           </Link>
         </nav>
       </main>
