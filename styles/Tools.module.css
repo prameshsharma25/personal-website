@@ -58,8 +58,11 @@
   --content-card-accent: var(--path-blue-deep);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
   border: 1px solid #5aa2e63d;
-  border-radius: 22px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--content-card-bg);
   box-shadow: 0 24px 80px #214f7b1a;
@@ -125,7 +128,7 @@
   min-width: 0;
   padding: 0.8rem 0.9rem;
   border: 1px solid #42678666;
-  border-radius: 0.85rem;
+  border-radius: 0.5rem;
   background: var(--content-card-bg);
   border-color: var(--content-card-border);
   color: var(--content-card-text);
@@ -136,12 +139,12 @@
 .capabilitySymbol {
   display: grid;
   place-items: center;
-  flex: 0 0 2.75rem;
-  height: 2.75rem;
+  flex: 0 0 2.4rem;
+  height: 2.4rem;
   color: var(--content-card-accent);
   background: color-mix(in srgb, var(--card-accent) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--card-accent) 25%, transparent);
-  border-radius: 0.7rem;
+  border-radius: 0.45rem;
 }
 .capabilitySymbol svg {
   width: 24px;
@@ -188,7 +191,8 @@
   color: var(--content-card-accent);
 }
 .toolLaunch .primary {
-  min-height: 46px;
+  min-height: 42px;
+  border-radius: 6px;
   background: var(--card-accent);
   border-color: var(--content-card-border);
 }
@@ -225,7 +229,7 @@
 .toolVisual {
   position: relative;
   isolation: isolate;
-  min-height: 380px;
+  min-height: 320px;
   overflow: hidden;
   background:
     radial-gradient(ellipse, #56a9e715, transparent 70%),
@@ -648,7 +652,7 @@
     grid-template-columns: 1fr;
   }
   .toolVisual {
-    min-height: 340px;
+    min-height: 300px;
   }
   .toolCopy {
     padding: 2rem;
