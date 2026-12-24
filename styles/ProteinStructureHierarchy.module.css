@@ -1,0 +1,213 @@
+.levels button {
+  justify-content: center;
+  font-weight: 600;
+}
+.stage {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #e5eff477, transparent 70%);
+}
+.sequenceView {
+  width: min(100%, 620px);
+  min-height: 360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.4rem;
+  color: var(--path-blue-deep);
+}
+.sequenceView > p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sequenceView > div {
+  display: grid;
+  gap: 0.55rem;
+}
+.sequenceView code {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid #68a7ba;
+  background: #e5eff477;
+  color: #183b5c;
+  font:
+    500 clamp(0.85rem, 2vw, 1.15rem)/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
+}
+.sequenceView code span {
+  min-width: 2.2rem;
+  color: var(--path-blue);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+.sequenceView small {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.secondaryDrawing {
+  width: min(100%, 700px);
+  margin: auto;
+}
+.secondaryDrawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.diagramLabel {
+  fill: var(--path-blue-deep);
+  font:
+    700 20px/1.2 var(--font-body),
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.diagramSmall {
+  fill: var(--text-dim);
+  font:
+    500 14px/1.4 var(--font-body),
+    sans-serif;
+}
+.helixOutline {
+  fill: none;
+  stroke: #205b67;
+  stroke-width: 25;
+  stroke-linecap: round;
+}
+.helixRibbon {
+  fill: none;
+  stroke: #69b1b4;
+  stroke-width: 17;
+  stroke-linecap: round;
+}
+.loop {
+  fill: none;
+  stroke: #487d94;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+}
+.sheetRibbon {
+  fill: #e7b963;
+  stroke: #9f702f;
+  stroke-width: 2;
+}
+.sheetRibbonAlt {
+  fill: #e7b963;
+  stroke: #9f702f;
+  stroke-width: 2;
+}
+.bondLine {
+  fill: none;
+  stroke: #396e8d;
+  stroke-width: 2.5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.callout {
+  fill: none;
+  stroke: #396e8d;
+  stroke-width: 1.5;
+}
+.model {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+}
+.canvas {
+  width: 100%;
+  height: min(58vw, 430px);
+  min-height: 300px;
+  border-radius: 12px;
+  outline: none;
+  touch-action: pan-y;
+}
+.canvas:focus-visible {
+  outline: 2px solid var(--path-blue);
+  outline-offset: 2px;
+}
+.structureLabel {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--path-blue-deep);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+.modelHint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.modelStatus {
+  position: absolute;
+  inset: 35% 0 auto;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+.compactModel .canvas {
+  height: 245px;
+  min-height: 220px;
+}
+.compactModel .structureLabel {
+  font-size: 0.8rem;
+}
+.compactModel .modelHint {
+  display: none;
+}
+.feedback {
+  margin-top: 1rem;
+  line-height: 1.6;
+}
+.takeaway {
+  margin: 1.5rem 0;
+  padding: 1.2rem 1.5rem;
+  border-left: 3px solid var(--path-blue);
+  background: #e5eff455;
+  color: var(--path-blue-deep);
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .levels button {
+    justify-content: flex-start;
+    min-height: 68px;
+    gap: 0.45rem;
+    padding: 0.55rem;
+    font-size: 0.85rem;
+  }
+  .sequenceView {
+    min-height: 290px;
+    gap: 1rem;
+  }
+  .sequenceView code {
+    gap: 0.5rem;
+    letter-spacing: 0.035em;
+  }
+  .canvas {
+    min-height: 260px;
+    height: 72vw;
+  }
+  .compactModel .canvas {
+    min-height: 180px;
+    height: 220px;
+  }
+}

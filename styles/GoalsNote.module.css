@@ -4,6 +4,91 @@
   margin: 6rem 0 2rem;
   min-width: 0;
 }
+.stack {
+  position: relative;
+}
+.paper {
+  position: relative;
+  z-index: 1;
+}
+.topNote {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 5px;
+  right: 0;
+  user-select: none;
+  transform-origin: 0 100%;
+  transition:
+    transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 520ms ease;
+}
+.dragging {
+  transition: none;
+}
+.note2027 {
+  min-height: 330px;
+  background: linear-gradient(145deg, #fff2b5, #f5df91);
+  transform: rotate(-2deg);
+  transform-origin: 0 100%;
+}
+.dragHint {
+  margin: 0.45rem 0 1rem;
+  color: #5e562f;
+  font-size: 0.68rem;
+  font-style: italic;
+}
+.goals2027 {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.goals2027 li {
+  position: relative;
+  padding-left: 1.35rem;
+}
+.goals2027 li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.25rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 1.5px solid #655b3580;
+  border-radius: 3px;
+}
+.peelHandle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 0 2px;
+  background: linear-gradient(45deg, #d0b665 0 49%, #f8e9ad 51% 100%);
+  color: #51492d;
+  cursor: grab;
+  touch-action: none;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+.peelHandle::after {
+  content: '↗';
+  position: absolute;
+  left: 9px;
+  bottom: 7px;
+  font-size: 1rem;
+}
+.peelHandle:active {
+  cursor: grabbing;
+}
+.peelHandle:focus-visible,
+.showGoals:focus-visible {
+  outline: 3px solid #216389;
+  outline-offset: 3px;
+}
 .note {
   position: relative;
   padding: 2rem 1.4rem 2.4rem;
@@ -123,6 +208,9 @@
     width: 100%;
     transform: none;
   }
+  .topNote {
+    left: 3px;
+  }
 }
 
 .paper {
@@ -134,16 +222,7 @@
 .sheet {
   min-height: 0;
 }
-.tucked {
-  grid-template-rows: 0fr;
-}
-.tucked .note {
-  transform: perspective(700px) translateX(130%) translateY(-65px) rotate(28deg)
-    rotateY(-28deg) scale(0.8);
-  opacity: 0;
-  pointer-events: none;
-}
-.dismiss {
+.showGoals {
   position: absolute;
   top: 0.5rem;
   right: 0.4rem;
@@ -154,61 +233,32 @@
   padding: 8px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: #f5dc83;
   color: #354839;
   cursor: pointer;
 }
-.dismiss svg {
-  width: 20px;
-  height: 20px;
+.showGoals span {
+  font-size: 1.25rem;
+  line-height: 1;
 }
-.dismiss:hover {
+.showGoals:hover {
   background: #655b351a;
 }
-.restore {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid #e4c86d;
-  border-radius: 8px 2px 2px 8px;
-  background: #f5dc83;
-  color: #203647;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  box-shadow: 0 4px 16px #0004;
-}
-.restore[hidden] {
-  display: none;
-}
-.dismiss:focus-visible,
-.restore:focus-visible {
-  outline: 3px solid #216389;
-  outline-offset: 3px;
-}
 @media (hover: hover) and (pointer: fine) {
-  .paper:not(.tucked):hover .note {
+  .paper:hover .note {
     transform: perspective(700px) translateY(-5px) rotate(-1deg) rotateX(5deg);
     box-shadow:
       7px 22px 32px #0007,
       inset 0 1px #fff8;
   }
-  .restore:hover {
-    background: #fff0a9;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .paper,
-  .note {
+  .note,
+  .topNote {
     transition: none;
   }
-  .paper:not(.tucked):hover .note {
+  .paper:hover .note {
     transform: none;
-  }
-  .tucked .note {
-    transform: none;
-    visibility: hidden;
   }
 }

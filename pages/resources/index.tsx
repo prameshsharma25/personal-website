@@ -3,6 +3,7 @@ import Seo from '../../components/Seo';
 import AminoAcidPreview from '../../components/AminoAcidPreview';
 import BiologyLessonPreview from '../../components/BiologyLessonPreview';
 import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
+import ProteinHierarchyModel from '../../components/ProteinHierarchyModel';
 import ContinueLearning from '../../components/ContinueLearning';
 import PageIllustration from '../../components/PageIllustration';
 import ui from '../../styles/Interface.module.css';
@@ -29,13 +30,36 @@ export default function Resources() {
             Start with a question. Explore a real shape. Try it for yourself.
             These visual lessons connect simple ideas to the research I do.
           </p>
-          <PageIllustration topic="resources" className={styles.lessonDrawing} />
+          <PageIllustration
+            topic="resources"
+            className={styles.lessonDrawing}
+          />
         </header>
         <ContinueLearning />
-        <nav className={styles.lessonIndex} aria-label="Choose A Biology Lesson">
-          <a href="#amino-acids"><span>01</span><strong>Amino Acids</strong><span aria-hidden="true">↘</span></a>
-          <a href="#protein-folding"><span>02</span><strong>Bonds & Interactions</strong><span aria-hidden="true">↘</span></a>
-          <a href="#fold-switching"><span>03</span><strong>Two Protein Shapes</strong><span aria-hidden="true">↘</span></a>
+        <nav
+          className={`${styles.lessonIndex} ${styles.fourLessons}`}
+          aria-label="Choose A Biology Lesson"
+        >
+          <a href="#amino-acids">
+            <span>01</span>
+            <strong>Amino Acids</strong>
+            <span aria-hidden="true">↘</span>
+          </a>
+          <a href="#protein-folding">
+            <span>02</span>
+            <strong>Bonds & Interactions</strong>
+            <span aria-hidden="true">↘</span>
+          </a>
+          <a href="#fold-switching">
+            <span>03</span>
+            <strong>Two Protein Shapes</strong>
+            <span aria-hidden="true">↘</span>
+          </a>
+          <a href="#protein-structure">
+            <span>04</span>
+            <strong>Structure Levels</strong>
+            <span aria-hidden="true">↘</span>
+          </a>
         </nav>
         <section id="biology" aria-labelledby="biology-heading">
           <div className={styles.sectionHeading}>
@@ -55,12 +79,18 @@ export default function Resources() {
                 <li>Compare Side Chains</li>
                 <li>Explore A Protein’s Job</li>
               </ul>
-              <Link href="/resources/biology/amino-acids" className={styles.startLink}>
+              <Link
+                href="/resources/biology/amino-acids"
+                className={styles.startLink}
+              >
                 Start The Visual Lesson <span aria-hidden="true">→</span>
               </Link>
             </div>
           </article>
-          <article id="protein-folding" className={`${styles.feature} ${folding.nextLesson}`}>
+          <article
+            id="protein-folding"
+            className={`${styles.feature} ${folding.nextLesson}`}
+          >
             <ProteinFoldingPreview />
             <div className={styles.featureCopy}>
               <p className={styles.eyebrow}>Lesson 02 / Bonds & Interactions</p>
@@ -83,7 +113,10 @@ export default function Resources() {
               </Link>
             </div>
           </article>
-          <article id="fold-switching" className={`${styles.feature} ${folding.nextLesson}`}>
+          <article
+            id="fold-switching"
+            className={`${styles.feature} ${folding.nextLesson}`}
+          >
             <BiologyLessonPreview />
             <div className={styles.featureCopy}>
               <p className={styles.eyebrow}>Lesson 03 / Protein Shapes</p>
@@ -97,8 +130,48 @@ export default function Resources() {
                 <li>Turn A Model</li>
                 <li>Compare Two Shapes</li>
               </ul>
-              <Link href="/resources/biology/fold-switching" className={styles.startLink}>
+              <Link
+                href="/resources/biology/fold-switching"
+                className={styles.startLink}
+              >
                 Compare Two Protein Shapes <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </article>
+          <article
+            id="protein-structure"
+            className={`${styles.feature} ${folding.nextLesson}`}
+          >
+            <figure
+              className={styles.preview}
+              aria-label="Interactive experimental hemoglobin structure"
+            >
+              <p className={styles.previewTitle}>Four chains. One protein.</p>
+              <div className={styles.hierarchyPreview}>
+                <ProteinHierarchyModel kind="quaternary" compact />
+              </div>
+              <figcaption>
+                Human hemoglobin · PDB 4HHB · Drag to rotate
+              </figcaption>
+            </figure>
+            <div className={styles.featureCopy}>
+              <p className={styles.eyebrow}>Lesson 04 / Protein Structure</p>
+              <h3>What Are The Four Levels Of Protein Structure?</h3>
+              <p>
+                Follow the chain from its amino-acid sequence to local shapes, a
+                whole folded chain, and assemblies of multiple chains.
+              </p>
+              <ul className={styles.lessonSkills} aria-label="Things to learn">
+                <li>Tell The Four Levels Apart</li>
+                <li>See How They Build On Each Other</li>
+                <li>Learn Real Protein Examples</li>
+              </ul>
+              <Link
+                href="/resources/biology/protein-structure"
+                className={styles.startLink}
+              >
+                Explore Protein Structure Levels{' '}
+                <span aria-hidden="true">→</span>
               </Link>
             </div>
           </article>

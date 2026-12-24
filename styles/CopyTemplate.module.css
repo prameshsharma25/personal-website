@@ -1,0 +1,59 @@
+.template {
+  margin: 1.5rem 0;
+  overflow: hidden;
+  border: 1px solid #4181c34d;
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid #4181c34d;
+  color: #425f7a;
+  font-size: 0.75rem;
+}
+.toolbar button {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #4181c370;
+  border-radius: 5px;
+  background: var(--content-card-bg);
+  color: #17334f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toolbar button:hover {
+  background: #dcecf8;
+}
+.toolbar button:focus-visible {
+  outline: 3px solid #216389;
+  outline-offset: 2px;
+}
+.preview {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.83rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview code {
+  padding: 0;
+  background: transparent;
+  font: inherit;
+}
+.status {
+  min-height: 1.3rem;
+  margin: 0;
+  padding: 0 1rem 0.6rem;
+  color: #315b40;
+  font-size: 0.75rem;
+}

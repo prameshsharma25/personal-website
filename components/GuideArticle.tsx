@@ -6,6 +6,8 @@ import ReadingProgress from './ReadingProgress';
 import ArticleContents from './ArticleContents';
 import LabTrackerInvitation from './LabTrackerInvitation';
 import AdSlot from './AdSlot';
+import ActionLink from './ActionLink';
+import CopyTemplate from './CopyTemplate';
 import EssayAnnotationsOffer from './EssayAnnotationsOffer';
 import RelatedContent from './RelatedContent';
 import SubstackInvitation from './SubstackInvitation';
@@ -29,6 +31,8 @@ export default function GuideArticle({guide,source,headings,readingMinutes,annot
     code: (props: Record<string, unknown>) => <code className={styles.code} {...props} />,
     pre: (props: Record<string, unknown>) => <pre className={styles.pre} {...props} />,
     a: (props: Record<string, unknown>) => <a className={styles.a} {...props} />,
+    ActionLink,
+    CopyTemplate,
   };
   return <><Seo title={guide.seoTitle || guide.title} description={guide.description} path={guide.path} date={guide.date} article image={`/images/social/guides-${guide.slug}.png`} breadcrumbs={[{name:'Home',path:'/'},{name:parentLabel,path:parentPath},{name:guide.title,path:guide.path}]} />
     <main className={styles.container}><nav className={resource.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href={`${parentPath}#guides`}>{parentLabel}</Link><span>/ Guide</span></nav>

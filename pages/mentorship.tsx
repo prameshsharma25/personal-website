@@ -158,16 +158,6 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </header>
 
-        <nav
-          className={styles.sectionNav}
-          aria-label="Mentorship Page Sections"
-        >
-          <a href="#paths">Mentorship Options</a>
-          <a href="#guides">Free Guides</a>
-          <a href="#downloads">Downloads & Essays</a>
-          <a href="#book">Book A Session</a>
-        </nav>
-
         <section
           className={styles.pathSection}
           id="paths"

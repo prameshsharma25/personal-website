@@ -13,7 +13,10 @@ export default function FoldSwitchingLesson() {
         breadcrumbs={[
           { name: 'Home', path: '/' },
           { name: 'Biology Lessons', path: '/resources' },
-          { name: 'One protein, two shapes', path: '/resources/biology/fold-switching' },
+          {
+            name: 'One protein, two shapes',
+            path: '/resources/biology/fold-switching',
+          },
         ]}
       />
       <main className={styles.page}>
@@ -36,7 +39,9 @@ export default function FoldSwitchingLesson() {
           <Link href="/resources/biology/protein-folding">
             ← Lesson 02: Protein Folding
           </Link>
-          <Link href="/resources#biology">All Biology Lessons →</Link>
+          <Link href="/resources/biology/protein-structure">
+            Next: Protein Structure Levels →
+          </Link>
         </nav>
       </main>
     </>
