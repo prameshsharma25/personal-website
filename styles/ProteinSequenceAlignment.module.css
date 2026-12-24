@@ -13,8 +13,7 @@
 .inputPanel,
 .results,
 .emptyResult,
-.explainer,
-.nextSteps article {
+.explainer {
   border: 1px solid var(--alignment-border);
   border-radius: 9px;
   background: var(--content-card-bg);
@@ -34,8 +33,7 @@
 }
 .panelHeading h2,
 .resultsHeading h2,
-.explainer h2,
-.nextSteps h2 {
+.explainer h2 {
   margin: 0 0 0.45rem;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(1.25rem, 2vw, 1.7rem);
@@ -45,8 +43,7 @@
 }
 .panelHeading p:not(.eyebrow),
 .resultsHeading p:not(.eyebrow),
-.explainer p:not(.eyebrow),
-.nextSteps p:not(.eyebrow) {
+.explainer p:not(.eyebrow) {
   max-width: 48rem;
   margin: 0;
   color: var(--alignment-muted);
@@ -216,7 +213,6 @@
 .inputActions button:focus-visible,
 .resultsHeading > button:focus-visible,
 .compareButton:focus-visible,
-.nextSteps a:focus-visible,
 .advancedSettings :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -446,26 +442,6 @@
   font-size: 0.7rem;
   line-height: 1.5;
 }
-.nextSteps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-.nextSteps article {
-  padding: 1rem 1.1rem;
-}
-.nextSteps h2 {
-  font-size: 1.05rem;
-}
-.nextSteps a {
-  display: inline-block;
-  margin-top: 0.8rem;
-  color: var(--alignment-text);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .explainer {
   max-width: 1240px;
   margin: 1.5rem auto 3rem;
@@ -489,9 +465,6 @@
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .nextSteps {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 480px) {

@@ -1,5 +1,4 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
   alignProteinSequences,
   normalizeProteinSequence,
@@ -623,31 +622,6 @@ export default function ProteinSequenceAlignmentTool() {
         </section>
       )}
 
-      <section
-        className={styles.nextSteps}
-        aria-label="Explore related biology tools"
-      >
-        <article>
-          <p className={styles.eyebrow}>Want to know what a region does?</p>
-          <h2>Take your sequence to the Annotation Explorer.</h2>
-          <p>
-            Connect protein regions to UniProt and InterPro evidence, or compare
-            their structures.
-          </p>
-          <Link href="/tools/protein-annotations">
-            Open Protein Annotation Explorer →
-          </Link>
-        </article>
-        <article>
-          <p className={styles.eyebrow}>New to protein sequences?</p>
-          <h2>Start with the amino acid building blocks.</h2>
-          <p>
-            See how the order of amino acids gives a protein its starting
-            instructions.
-          </p>
-          <Link href="/resources/biology/amino-acids">Explore Lesson 01 →</Link>
-        </article>
-      </section>
     </div>
   );
 }
