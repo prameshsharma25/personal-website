@@ -86,7 +86,7 @@ export default function ProteinHierarchyModel({
             {},
             {
               cartoon: {
-                color: kind === 'secondary' ? '#4d9ca2' : '#d29a4a',
+                color: '#d29a4a',
                 thickness: 0.58,
                 arrows: true,
               },
