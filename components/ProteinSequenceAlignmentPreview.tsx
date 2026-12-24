@@ -30,15 +30,15 @@ export default function ProteinSequenceAlignmentPreview() {
       </figcaption>
       <div className={styles.card}>
         <p>Same protein · two forms</p>
-        <div className={`${styles.sequenceRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
+        <div className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
           <span>Precursor</span>
           <code>MRSLLILVLCFLPLAALGKVFGRCELAA</code>
         </div>
-        <div className={`${styles.sequenceRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
+        <div className={`${styles.sequenceRow} ${styles.marksRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
           <span />
           <code className={styles.marks}> |||||||||||</code>
         </div>
-        <div className={`${styles.sequenceRow} ${focus === 'gaps' ? styles.emphasized : ''}`}>
+        <div className={`${styles.sequenceRow} ${styles.matureRow} ${focus === 'gaps' ? styles.emphasized : ''}`}>
           <span>Mature</span>
           <code>
             <i>------------------</i>KVFGRCELAAAMKRHGLDNY

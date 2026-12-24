@@ -53,6 +53,20 @@
 .sequenceRow {
   transition: opacity 180ms ease, transform 180ms ease;
 }
+.precursorRow {
+  animation: sequenceArrive 420ms ease-out both;
+}
+.matureRow {
+  animation: sequenceArrive 520ms 180ms ease-out both;
+}
+.marksRow code {
+  animation: marksReveal 520ms 520ms ease-out both;
+}
+.matureRow i {
+  display: inline-block;
+  transform-origin: left center;
+  animation: gapsResolve 420ms 350ms ease-out both;
+}
 .sequenceRow:not(.emphasized) {
   opacity: 0.68;
 }
@@ -128,6 +142,33 @@
   color: var(--content-card-muted);
   font-size: 0.65rem;
 }
+@keyframes sequenceArrive {
+  from {
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes marksReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes gapsResolve {
+  from {
+    transform: scaleX(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
 @media (max-width: 900px) {
   .sequenceRow {
     grid-template-columns: 4.8rem minmax(0, 1fr);
@@ -136,7 +177,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sequenceRow,
-  .controls button {
+  .controls button,
+  .precursorRow,
+  .matureRow,
+  .marksRow code,
+  .matureRow i {
     transition: none;
+    animation: none;
   }
 }
