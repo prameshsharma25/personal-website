@@ -23,6 +23,16 @@ export const biologyLessons = {
     number: '03',
     topics: ['Tiny parts', 'One shape', 'Another shape', 'Compare both'],
   },
+  'protein-structure': {
+    title: 'What Are The Four Levels Of Protein Structure?',
+    number: '04',
+    topics: [
+      'Primary structure',
+      'Secondary structure',
+      'Tertiary structure',
+      'Quaternary structure',
+    ],
+  },
 } as const;
 
 export type LessonId = keyof typeof biologyLessons;

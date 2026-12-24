@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import SecondaryStructureDrawing from './SecondaryStructureDrawing';
 import ProteinHierarchyModel from './ProteinHierarchyModel';
+import useSavedLessonTopic from './useSavedLessonTopic';
 import shared from '../styles/BiologyLesson.module.css';
 import styles from '../styles/ProteinStructureHierarchy.module.css';
 
@@ -49,13 +50,14 @@ const lysozymeSequence = [
 
 export default function ProteinStructureHierarchyLesson() {
   const id = useId();
-  const [level, setLevel] = useState(0);
+  const [level, setLevel] = useSavedLessonTopic('protein-structure');
   const [answer, setAnswer] = useState<'tertiary' | 'quaternary' | null>(null);
   const current = levels[level];
 
   return (
     <>
       <section
+        id="lesson"
         className={shared.lesson}
         aria-label="Explore protein structure levels"
       >
