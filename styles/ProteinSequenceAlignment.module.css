@@ -1,0 +1,422 @@
+.page {
+  --alignment-border: var(--content-card-border);
+  --alignment-text: var(--content-card-text);
+  --alignment-muted: var(--content-card-muted);
+}
+.tool {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.25rem auto 0;
+  max-width: 1240px;
+}
+.inputPanel,
+.results,
+.emptyResult,
+.explainer,
+.nextSteps article {
+  border: 1px solid var(--alignment-border);
+  border-radius: 9px;
+  background: var(--content-card-bg);
+  color: var(--alignment-text);
+}
+.inputPanel,
+.results,
+.explainer {
+  padding: clamp(1rem, 2.2vw, 1.6rem);
+}
+.panelHeading,
+.resultsHeading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.panelHeading h2,
+.resultsHeading h2,
+.explainer h2,
+.nextSteps h2 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.panelHeading p:not(.eyebrow),
+.resultsHeading p:not(.eyebrow),
+.explainer p:not(.eyebrow),
+.nextSteps p:not(.eyebrow) {
+  max-width: 48rem;
+  margin: 0;
+  color: var(--alignment-muted);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+.eyebrow {
+  margin: 0 0 0.45rem;
+  color: var(--alignment-muted);
+  font-size: 0.65rem;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+.inputActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+.inputActions button,
+.resultsHeading > button {
+  min-height: 2.3rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--alignment-text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.inputActions button:hover,
+.resultsHeading > button:hover {
+  background: var(--surface-inset);
+}
+.sequenceInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+.sequenceField {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.sequenceField > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.sequenceField strong {
+  color: var(--alignment-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+.sequenceField small {
+  color: var(--alignment-muted);
+  font-size: 0.65rem;
+}
+.sequenceField textarea {
+  width: 100%;
+  min-height: 8.5rem;
+  padding: 0.8rem;
+  resize: vertical;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: var(--surface-inset);
+  color: var(--alignment-text);
+  font:
+    0.72rem/1.65 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  tab-size: 2;
+}
+.sequenceField textarea::placeholder {
+  color: var(--alignment-muted);
+  opacity: 0.7;
+}
+.sequenceField textarea:focus-visible,
+.inputActions button:focus-visible,
+.resultsHeading > button:focus-visible,
+.compareButton:focus-visible,
+.nextSteps a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.formFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.9rem;
+}
+.formFooter p {
+  margin: 0;
+  color: var(--alignment-muted);
+  font-size: 0.67rem;
+  line-height: 1.5;
+}
+.compareButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 2.65rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--navy-inset);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.compareButton:hover {
+  filter: brightness(1.04);
+}
+.error {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-left: 3px solid #ad3e2c;
+  background: #ad3e2c12;
+  color: #8b2f22;
+  font-size: 0.78rem;
+}
+.exampleNote {
+  margin: 0.8rem 0 0;
+  color: var(--alignment-muted);
+  font-size: 0.7rem;
+  line-height: 1.55;
+}
+.exampleNote a,
+.explainer a {
+  color: var(--alignment-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.results {
+  display: grid;
+  gap: 1rem;
+}
+.resultsHeading > button {
+  flex: 0 0 auto;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 6px;
+  background: var(--surface-inset);
+}
+.metrics strong {
+  color: var(--alignment-text);
+  font:
+    600 clamp(1.1rem, 2vw, 1.45rem)/1.2 var(--font-display),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.metrics span {
+  color: var(--alignment-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.metrics small {
+  color: var(--alignment-muted);
+  font-size: 0.61rem;
+  line-height: 1.45;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  color: var(--alignment-muted);
+  font-size: 0.66rem;
+}
+.legend span {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.legend i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--alignment-border);
+}
+.identicalKey,
+.identical {
+  background: #d9f1e6;
+  color: #155b47;
+}
+.differentKey,
+.different {
+  background: #fff0cf;
+  color: #6c4b0c;
+}
+.similarKey,
+.similar {
+  background: #dceffc;
+  color: #235a7e;
+}
+.gapKey,
+.gap {
+  background: #e6e9ed;
+  color: #566577;
+}
+.alignmentViewport {
+  display: grid;
+  gap: 0.7rem;
+  max-height: 31rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  overscroll-behavior: contain;
+}
+.alignmentViewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.alignmentBlock {
+  display: grid;
+  gap: 0.12rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--alignment-border) 45%, transparent);
+}
+.alignmentRow {
+  display: grid;
+  grid-template-columns: 4.2rem max-content;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--alignment-text);
+  font:
+    0.72rem/1.55 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre;
+}
+.alignmentRow code {
+  font: inherit;
+  white-space: pre;
+}
+.rowLabel {
+  color: var(--alignment-muted);
+  font-size: 0.65rem;
+}
+.alignmentRow code span {
+  display: inline-block;
+  min-width: 0.68em;
+  text-align: center;
+}
+.matchRow code {
+  color: #327f78;
+}
+.copyStatus {
+  margin: -0.35rem 0 0;
+  color: var(--alignment-muted);
+  font-size: 0.7rem;
+}
+.scoreNote {
+  margin: 0;
+  color: var(--alignment-muted);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+.emptyResult {
+  display: grid;
+  min-height: 8rem;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  text-align: center;
+}
+.emptyResult > span {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+.emptyResult p,
+.emptyResult small {
+  margin: 0;
+}
+.emptyResult p {
+  color: var(--alignment-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.emptyResult small {
+  max-width: 25rem;
+  color: var(--alignment-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+.nextSteps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.nextSteps article {
+  padding: 1rem 1.1rem;
+}
+.nextSteps h2 {
+  font-size: 1.05rem;
+}
+.nextSteps a {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: var(--alignment-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.explainer {
+  max-width: 1240px;
+  margin: 1.5rem auto 3rem;
+}
+.explainer h2 {
+  margin-bottom: 0.7rem;
+}
+.explainer p + p {
+  margin-top: 0.7rem !important;
+}
+@media (max-width: 760px) {
+  .panelHeading,
+  .resultsHeading {
+    flex-direction: column;
+  }
+  .sequenceInputs {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nextSteps {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .inputActions {
+    width: 100%;
+  }
+  .inputActions button {
+    flex: 1;
+  }
+  .formFooter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .compareButton {
+    justify-content: center;
+  }
+  .alignmentRow {
+    grid-template-columns: 3.2rem max-content;
+    font-size: 0.64rem;
+  }
+  .alignmentRow code span {
+    min-width: 0.62em;
+  }
+}

@@ -19,6 +19,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/privacy',
     '/road-to-10000',
     '/tools',
+    '/tools/protein-sequence-alignment',
     '/tools/amyloid-inspector',
     '/tools/protein-annotations',
     '/tools/paper-structures',
