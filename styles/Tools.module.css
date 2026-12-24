@@ -77,14 +77,14 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: clamp(1.5rem, 3vw, 2.25rem);
+  gap: clamp(1rem, 1.8vw, 1.4rem);
   padding: var(--tool-panel-padding);
   border-left: 1px solid #5aa2e626;
   background: var(--content-card-bg);
   border-color: var(--content-card-border);
 }
 .toolCard + .toolCard {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 .toolCopy h2,
 .upload h2,
@@ -95,7 +95,7 @@
   letter-spacing: -0.035em;
   line-height: 1.2;
   font-size: clamp(1.5rem, 2.5vw, 2rem);
-  margin: 0 0 1rem;
+  margin: 0 0 0.65rem;
 }
 .toolCopy p,
 .toolCopy li,
@@ -111,9 +111,9 @@
 }
 .toolCopy .toolCapabilities {
   display: grid;
-  flex: 1;
-  grid-template-rows: repeat(3, minmax(min-content, 1fr));
-  gap: 0.8rem;
+  flex: 0 0 auto;
+  grid-template-rows: repeat(3, minmax(min-content, auto));
+  gap: 0.65rem;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -123,7 +123,7 @@
   align-items: center;
   gap: 1rem;
   min-width: 0;
-  padding: 1.125rem;
+  padding: 0.8rem 0.9rem;
   border: 1px solid #42678666;
   border-radius: 0.85rem;
   background: var(--content-card-bg);
@@ -167,9 +167,9 @@
 }
 .toolLaunch {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   margin-top: auto;
-  padding-top: 1.25rem;
+  padding-top: 0.9rem;
   border-top: 1px solid #42678666;
 }
 .toolLaunch > p {
@@ -188,7 +188,7 @@
   color: var(--content-card-accent);
 }
 .toolLaunch .primary {
-  min-height: 52px;
+  min-height: 46px;
   background: var(--card-accent);
   border-color: var(--content-card-border);
 }
