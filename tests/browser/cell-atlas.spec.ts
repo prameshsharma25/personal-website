@@ -31,3 +31,32 @@ test('Tools page renders the Cell Atlas preview as a live 3D canvas', async ({
   const stage = page.getByTestId('cell-atlas-3d-stage');
   await expect(stage.locator('canvas')).toHaveCount(1);
 });
+
+test('Cell Atlas guide cards update their detail panel on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/cell-atlas');
+
+  const guide = page.getByRole('region', {
+    name: 'Explore the atlas in three steps',
+  });
+  const findCard = guide.getByRole('button', { name: /Find a structure/ });
+  const inspectCard = guide.getByRole('button', { name: /Inspect in 3D/ });
+  const contextCard = guide.getByRole('button', { name: /Read in context/ });
+  const detail = guide.locator('#cell-atlas-guide-detail');
+
+  await expect(findCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')).toHaveCount(3);
+  await inspectCard.click();
+  await expect(inspectCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText('Drag to rotate');
+  await contextCard.click();
+  await expect(detail).toContainText('rough ER');
+
+  const widths = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+});

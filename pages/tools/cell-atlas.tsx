@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CellAtlasLearningCards from '../../components/CellAtlasLearningCards';
 import CellAtlasViewer from '../../components/CellAtlasViewer';
 import Seo from '../../components/Seo';
 import ui from '../../styles/Interface.module.css';
@@ -50,6 +51,7 @@ export default function ProteinCellAtlasPage() {
             illustrative and are not shown to scale.
           </p>
         </section>
+        <CellAtlasLearningCards />
       </main>
     </>
   );
