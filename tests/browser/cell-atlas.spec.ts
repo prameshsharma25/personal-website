@@ -22,3 +22,12 @@ test('Cell Atlas loads its styles and mounts the interactive viewer', async ({
   await atlas.getByRole('button', { name: 'Mitochondrion 06' }).click();
   await expect(atlas.locator('#detail-title')).toHaveText('Mitochondrion');
 });
+
+test('Tools page renders the Cell Atlas preview as a live 3D canvas', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+
+  const stage = page.getByTestId('cell-atlas-3d-stage');
+  await expect(stage.locator('canvas')).toHaveCount(1);
+});

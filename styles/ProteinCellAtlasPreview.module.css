@@ -3,9 +3,10 @@
   inset: 0;
   overflow: hidden;
   isolation: isolate;
+  margin: 0;
   color: #264858;
   background:
-    radial-gradient(ellipse at 50% 47%, #f0fff994 0, transparent 52%),
+    radial-gradient(ellipse at 50% 43%, #f6fff7c7 0, transparent 56%),
     repeating-linear-gradient(0deg, transparent 0 39px, #228c8710 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #228c8710 39px 40px),
     linear-gradient(145deg, #e9f7ef 0%, #c7eee2 58%, #9cddd0 100%);
@@ -13,95 +14,17 @@
 
 .cellStage {
   position: absolute;
-  inset: 2% 3% 7%;
-  display: grid;
-  place-items: center;
-  perspective: 900px;
+  inset: 0 0 2.9rem;
 }
 
-.cell {
+.canvas {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: min(100%, 35rem);
-  height: min(100%, 25rem);
-  overflow: visible;
-  filter: drop-shadow(0 20px 25px #21596b26);
+  width: 100%;
+  height: 100%;
+  outline: none;
 }
-
-.shadow {
-  fill: #225a67;
-  opacity: 0.17;
-  filter: blur(11px);
-  transform-origin: center;
-  animation: shadowBreath 5s ease-in-out infinite alternate;
-}
-
-.cellTurn {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform-style: preserve-3d;
-  animation: cellDrift 8s ease-in-out infinite alternate;
-}
-
-.erBack {
-  stroke: #4d9eac;
-  stroke-width: 10;
-  opacity: 0.92;
-  animation: erShimmer 5s ease-in-out infinite alternate;
-}
-
-.golgi {
-  stroke: #dd9a53;
-  stroke-width: 8;
-  opacity: 0.95;
-  transform-origin: 345px 140px;
-  animation: organelleDrift 6s ease-in-out infinite alternate;
-}
-
-.nucleus {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: nucleusPulse 4.8s ease-in-out infinite alternate;
-}
-
-.mitoOne,
-.mitoTwo {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.mitoOne { animation: mitoDrift 6s ease-in-out infinite alternate; }
-.mitoTwo { animation: mitoDrift 7.5s ease-in-out -2.5s infinite alternate-reverse; }
-
-.ribosomes { fill: #e1bb67; }
-.vesicles { fill: #f0bf6e; stroke: #a57f3d; stroke-width: 2.5; }
-
-.highlight {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.58;
-}
-
-.orbit {
-  fill: none;
-  stroke: #398e96;
-  stroke-width: 1.5;
-  stroke-dasharray: 2 9;
-  opacity: 0.32;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: orbitTurn 28s linear infinite;
-}
-
-.orbitDot {
-  fill: #f7fff9;
-  stroke: #438e95;
-  stroke-width: 2;
-  animation: dotPulse 2.8s ease-in-out infinite alternate;
-}
-
-.orbitDot:last-child { animation-delay: -1.4s; }
 
 .caption {
   position: absolute;
@@ -127,61 +50,12 @@
   box-shadow: 0 0 12px #268b8170;
 }
 
-@keyframes cellDrift {
-  from { transform: perspective(900px) rotateY(-5deg) rotateX(2deg) translateY(2px); }
-  to { transform: perspective(900px) rotateY(5deg) rotateX(-1deg) translateY(-5px); }
-}
-
-@keyframes shadowBreath {
-  from { transform: scaleX(.92); opacity: .12; }
-  to { transform: scaleX(1.04); opacity: .2; }
-}
-
-@keyframes nucleusPulse {
-  from { transform: scale(.985); }
-  to { transform: scale(1.015); }
-}
-
-@keyframes mitoDrift {
-  from { transform: translate(-2px, 2px) rotate(-2deg); }
-  to { transform: translate(3px, -3px) rotate(2deg); }
-}
-
-@keyframes organelleDrift {
-  from { transform: translateY(2px); }
-  to { transform: translateY(-3px); }
-}
-
-@keyframes erShimmer {
-  from { opacity: .78; }
-  to { opacity: 1; }
-}
-
-@keyframes orbitTurn {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes dotPulse {
-  from { opacity: .5; transform: scale(.8); }
-  to { opacity: 1; transform: scale(1.15); }
-}
-
 @media (max-width: 700px) {
-  .cellStage { inset: 3% 0 9%; }
-  .cell { width: 100%; height: auto; max-height: 100%; }
-  .caption { font-size: 0.65rem; }
-}
+  .cellStage {
+    inset: 0 0 2.6rem;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .shadow,
-  .cellTurn,
-  .erBack,
-  .golgi,
-  .nucleus,
-  .mitoOne,
-  .mitoTwo,
-  .orbit,
-  .orbitDot {
-    animation: none;
+  .caption {
+    font-size: 0.65rem;
   }
 }
