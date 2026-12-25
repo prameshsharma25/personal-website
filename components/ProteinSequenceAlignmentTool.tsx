@@ -11,6 +11,11 @@ import {
   type AlignmentMode,
   defaultAlignmentOptions,
 } from '../lib/protein-sequence-alignment';
+import {
+  formatProteinAlignmentExport,
+  type AlignmentExportFormat,
+  type AlignmentExportSelection,
+} from '../lib/protein-alignment-export';
 import styles from '../styles/ProteinSequenceAlignment.module.css';
 
 const exampleFirst = `>Chicken lysozyme precursor | UniProt P00698\n${lysozymePrecursor}`;
@@ -187,6 +192,10 @@ export default function ProteinSequenceAlignmentTool() {
   );
   const [error, setError] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
+  const [exportFormat, setExportFormat] =
+    useState<AlignmentExportFormat>('fasta');
+  const [exportSelection, setExportSelection] =
+    useState<AlignmentExportSelection>('both');
   const [exampleLoaded, setExampleLoaded] = useState(true);
   const [options, setOptions] = useState<ProteinAlignmentOptions>(
     exampleAlignmentOptions
@@ -243,6 +252,28 @@ export default function ProteinSequenceAlignmentTool() {
         'Copy is unavailable here. Select the alignment text and copy it.'
       );
     }
+  }
+
+  function downloadAlignment() {
+    if (!alignment) return;
+    const contents = formatProteinAlignmentExport(
+      alignment,
+      exportFormat,
+      exportSelection
+    );
+    const mimeType =
+      exportFormat === 'txt' ? 'text/plain' : 'text/plain;charset=utf-8';
+    const url = URL.createObjectURL(new Blob([contents], { type: mimeType }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `protein-alignment-${exportSelection}.${exportFormat}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setCopyMessage(
+      `Saved ${exportSelection === 'both' ? 'both sequences' : `Sequence ${exportSelection === 'first' ? 'A' : 'B'}`} as ${exportFormat.toUpperCase()}.`
+    );
   }
 
   function loadExample() {
@@ -521,9 +552,11 @@ export default function ProteinSequenceAlignmentTool() {
                   : 'Read across each block. Vertical bars mark exact matches; dashes show where a gap was added to line up the sequences.'}
               </p>
             </div>
-            <button type="button" onClick={copyAlignment}>
-              Copy alignment
-            </button>
+            <div className={styles.resultActions}>
+              <button type="button" onClick={copyAlignment}>
+                Copy TXT
+              </button>
+            </div>
           </div>
           <div className={styles.metrics}>
             <div>
@@ -588,6 +621,47 @@ export default function ProteinSequenceAlignmentTool() {
               <i className={styles.gapKey} /> Gap
             </span>
           </div>
+          <div
+            className={styles.exportControls}
+            aria-label="Alignment export options"
+          >
+            <label>
+              <span>Sequences to save</span>
+              <select
+                value={exportSelection}
+                onChange={(event) =>
+                  setExportSelection(
+                    event.target.value as AlignmentExportSelection
+                  )
+                }
+              >
+                <option value="both">Both aligned sequences</option>
+                <option value="first">Sequence A only</option>
+                <option value="second">Sequence B only</option>
+              </select>
+            </label>
+            <label>
+              <span>File format</span>
+              <select
+                value={exportFormat}
+                onChange={(event) =>
+                  setExportFormat(event.target.value as AlignmentExportFormat)
+                }
+              >
+                <option value="fasta">Aligned FASTA</option>
+                <option value="a3m">A3M</option>
+                <option value="clustal">Clustal</option>
+                <option value="txt">Plain text report</option>
+              </select>
+            </label>
+            <p>
+              FASTA keeps gap columns. A3M uses lowercase for insertions in
+              Sequence B relative to Sequence A.
+            </p>
+            <button type="button" onClick={downloadAlignment}>
+              Download {exportFormat.toUpperCase()}
+            </button>
+          </div>
           <AlignmentView alignment={alignment} />
           {alignment.options.maskLowComplexity && (
             <p className={styles.scoreNote}>
@@ -621,7 +695,6 @@ export default function ProteinSequenceAlignmentTool() {
           </small>
         </section>
       )}
-
     </div>
   );
 }

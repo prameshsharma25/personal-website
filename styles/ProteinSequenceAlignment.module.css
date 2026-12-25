@@ -211,7 +211,8 @@
 }
 .sequenceField textarea:focus-visible,
 .inputActions button:focus-visible,
-.resultsHeading > button:focus-visible,
+.resultsHeading button:focus-visible,
+.exportControls :focus-visible,
 .compareButton:focus-visible,
 .advancedSettings :focus-visible {
   outline: 2px solid var(--accent);
@@ -274,7 +275,73 @@
   display: grid;
   gap: 1rem;
 }
-.resultsHeading > button {
+.resultActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+.resultActions button {
+  min-height: 2.3rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--alignment-text);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.exportControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--content-card-bg) 78%, #fff);
+}
+.exportControls label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--alignment-text);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.exportControls select {
+  width: 100%;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: var(--content-card-bg);
+  color: var(--alignment-text);
+  font: inherit;
+  font-weight: 400;
+}
+.exportControls > p {
+  grid-column: 1 / 3;
+  margin: 0;
+  color: var(--alignment-muted);
+  font-size: 0.62rem;
+  line-height: 1.45;
+}
+.exportControls > button {
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 2.3rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--alignment-border);
+  border-radius: 5px;
+  background: var(--alignment-accent);
+  color: #17334f;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.resultActions button {
   flex: 0 0 auto;
 }
 .metrics {
@@ -465,6 +532,17 @@
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exportControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exportControls > button {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .exportControls > p {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 }
 @media (max-width: 480px) {
