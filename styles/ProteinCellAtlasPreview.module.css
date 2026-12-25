@@ -14,7 +14,15 @@
 
 .cellStage {
   position: absolute;
-  inset: 0 0 2.9rem;
+  inset: 0 0 52%;
+}
+
+.guideOverlay {
+  position: absolute;
+  z-index: 2;
+  inset: 48% 0 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .canvas {
@@ -30,7 +38,7 @@
   position: absolute;
   z-index: 1;
   left: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 1.6rem);
+  top: calc(48% - 1.55rem);
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -52,10 +60,15 @@
 
 @media (max-width: 700px) {
   .cellStage {
-    inset: 0 0 2.6rem;
+    inset: 0 0 56%;
+  }
+
+  .guideOverlay {
+    inset: 44% 0 0;
   }
 
   .caption {
+    top: calc(44% - 1.45rem);
     font-size: 0.65rem;
   }
 }

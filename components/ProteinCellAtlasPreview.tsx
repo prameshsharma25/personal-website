@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import CellAtlasLearningCards from './CellAtlasLearningCards';
 import styles from '../styles/ProteinCellAtlasPreview.module.css';
 
 type Point3 = [number, number, number];
@@ -690,6 +691,9 @@ export default function ProteinCellAtlasPreview() {
         data-testid="cell-atlas-3d-stage"
         aria-hidden="true"
       />
+      <div className={styles.guideOverlay}>
+        <CellAtlasLearningCards />
+      </div>
       <figcaption className={styles.caption}>
         <span className={styles.liveDot} />
         Cell Atlas · Live 3D Model

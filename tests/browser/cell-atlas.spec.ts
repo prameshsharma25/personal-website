@@ -14,6 +14,9 @@ test('Cell Atlas loads its styles and mounts the interactive viewer', async ({
 
   await expect(atlas).toHaveCSS('color', 'rgb(38, 72, 88)');
   await expect(atlas).toHaveCSS('background-color', 'rgb(255, 247, 237)');
+  await expect(
+    page.getByRole('region', { name: 'Explore the atlas in three steps' })
+  ).toHaveCount(0);
   await expect(atlas.locator('.organelle-item')).toHaveCount(13);
   await expect(atlas.locator('#three-canvas canvas')).toHaveCount(1);
   await expect(atlas.locator('#loading-cover')).toHaveClass(/hidden/, {
@@ -36,9 +39,10 @@ test('Cell Atlas guide cards update their detail panel on mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/tools/cell-atlas');
+  await page.goto('/tools');
 
-  const guide = page.getByRole('region', {
+  const previewCard = page.locator('[data-tool="cell-atlas"]');
+  const guide = previewCard.getByRole('region', {
     name: 'Explore the atlas in three steps',
   });
   const findCard = guide.getByRole('button', { name: /Find a structure/ });
@@ -47,7 +51,13 @@ test('Cell Atlas guide cards update their detail panel on mobile', async ({
   const detail = guide.locator('#cell-atlas-guide-detail');
 
   await expect(findCard).toHaveAttribute('aria-pressed', 'true');
-  await expect(guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')).toHaveCount(3);
+  await expect(
+    guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
+  ).toHaveCount(3);
+  await expect(guide.locator('button svg')).toHaveCount(3);
+  await expect(
+    previewCard.getByTestId('cell-atlas-3d-stage').locator('canvas')
+  ).toHaveCount(1);
   await inspectCard.click();
   await expect(inspectCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('Drag to rotate');
