@@ -53,26 +53,32 @@ const SCAN_MS = 7600;
 const SCAN_TOP = 32;
 const SCAN_BOTTOM = 284;
 const MENTION_HEIGHT = 22;
-const referenceDetails = [
+const toolFeatures = [
   {
-    title: 'Green Fluorescent Protein',
+    key: 'references',
+    title: 'Find structure references',
+    short: 'Find references',
     description:
-      'The scan line travels down the article and lights up the GFP mention. A connector traces to the resolved PDB entry, then the experimental barrel structure appears beside the text.',
-    pdb: '1EMA',
+      'A scan line moves through the paper and marks protein mentions as it finds them. The matching passage stays easy to locate while the viewer follows its structure reference.',
+    color: '#83efc6',
   },
   {
-    title: 'Human Deoxyhemoglobin',
+    key: 'structures',
+    title: 'Open structures in 3D',
+    short: 'Open in 3D',
     description:
-      'The scan pauses on the hemoglobin mention and highlights it. The viewer follows the link to PDB 4HHB, draws a path across the page, and loads the four-chain assembly beside the text.',
-    pdb: '4HHB',
+      'A highlighted mention connects to its resolved structure record. The connector draws across the page as the experimental coordinates load into the interactive 3D viewer.',
+    color: '#c6afff',
   },
   {
-    title: 'Human Ubiquitin',
+    key: 'context',
+    title: 'Keep paper and structure together',
+    short: 'Read in context',
     description:
-      'When the scan reaches ubiquitin, its mention glows in the paper. The matching PDB 1UBQ record is resolved and its compact fold fades into the structure card.',
-    pdb: '1UBQ',
+      'The paper passage and its 3D structure stay side by side. Follow the text to the model, inspect the structure, and return to the same context without losing your place.',
+    color: '#ffc67c',
   },
-];
+] as const;
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
@@ -90,10 +96,11 @@ export default function PaperStructurePreview() {
   const [reduced, setReduced] = useState(false);
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
-  const [selectedReference, setSelectedReference] = useState(0);
+  const [selectedFeature, setSelectedFeature] = useState(0);
   const [interacting, setInteracting] = useState(false);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced && !interacting;
+  const modelRunning = enabled && visible && tabVisible && !reduced;
 
   function pauseForMolecule(event: { target: EventTarget }) {
     if (
@@ -216,9 +223,10 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
+      data-feature={toolFeatures[selectedFeature].key}
       style={
         {
-          '--state-color': conformations[selectedReference].color,
+          '--state-color': toolFeatures[selectedFeature].color,
         } as CSSProperties
       }
       onPointerDownCapture={pauseForMolecule}
@@ -253,17 +261,16 @@ export default function PaperStructurePreview() {
         <span>From The Paper Into 3D</span>
       </figcaption>
       <div className={styles.flow} aria-label="Animation steps">
-        <span>
-          <b>01</b> Scan the paper
-        </span>
-        <span aria-hidden="true">→</span>
-        <span>
-          <b>02</b> Match the mention
-        </span>
-        <span aria-hidden="true">→</span>
-        <span>
-          <b>03</b> Load its structure
-        </span>
+        {toolFeatures.map((feature, index) => (
+          <span key={feature.key} data-active={selectedFeature === index}>
+            <b>{String(index + 1).padStart(2, '0')}</b>{' '}
+            {index === 0
+              ? 'Find a mention'
+              : index === 1
+                ? 'Open the structure'
+                : 'Keep reading in context'}
+          </span>
+        ))}
       </div>
       <div ref={illustration} className={styles.illustration}>
         <div ref={documentFrame} className={styles.documentFrame}>
@@ -394,7 +401,7 @@ export default function PaperStructurePreview() {
                     <ProjectMolecule
                       model={conformation.model}
                       enabled={enabled}
-                      running={running && revealed}
+                      running={modelRunning && revealed}
                     />
                   </div>
                   <a
@@ -416,36 +423,45 @@ export default function PaperStructurePreview() {
       <div
         className={styles.featureCards}
         role="group"
-        aria-label="Explore paper structure references"
+        aria-label="Explore paper viewer capabilities"
       >
-        {referenceDetails.map((reference, index) => (
+        {toolFeatures.map((feature, index) => (
           <button
-            key={reference.pdb}
+            key={feature.key}
             type="button"
-            aria-pressed={selectedReference === index}
+            aria-pressed={selectedFeature === index}
             onClick={() => {
-              setSelectedReference(index);
-              setPhase(index + 1);
-              setInteracting(true);
+              setSelectedFeature(index);
+              if (index === 0) {
+                elapsed.current = 0;
+                setPhase(0);
+                setInteracting(false);
+              } else {
+                setPhase(2);
+                beam.current?.setAttribute(
+                  'transform',
+                  `translate(0 ${conformations[1].y})`
+                );
+                setInteracting(true);
+              }
             }}
           >
             <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            <strong>{reference.pdb}</strong>
-            <small>{conformations[index].documentName}</small>
+            <strong>{feature.short}</strong>
+            <small>
+              {index === 0
+                ? 'Scan and locate'
+                : index === 1
+                  ? 'Resolve and inspect'
+                  : 'Passage beside model'}
+            </small>
           </button>
         ))}
       </div>
       <div className={styles.detail} aria-live="polite" aria-atomic="true">
-        <div key={selectedReference} className={styles.detailContent}>
-          <h3>{referenceDetails[selectedReference].title}</h3>
-          <p>{referenceDetails[selectedReference].description}</p>
-          <a
-            href={`https://www.rcsb.org/structure/${referenceDetails[selectedReference].pdb}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View PDB {referenceDetails[selectedReference].pdb} ↗
-          </a>
+        <div key={selectedFeature} className={styles.detailContent}>
+          <h3>{toolFeatures[selectedFeature].title}</h3>
+          <p>{toolFeatures[selectedFeature].description}</p>
         </div>
       </div>
     </figure>
