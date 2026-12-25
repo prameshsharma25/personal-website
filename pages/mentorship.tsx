@@ -67,7 +67,7 @@ const paths = [
 ] as const;
 
 export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
-  const [filters, updateFilters] = useCollectionFilters({ path: 'lab', goal: 'All Guides' });
+  const [filters, updateFilters] = useCollectionFilters({ path: 'lab' });
   const selected = Math.max(0, paths.findIndex((path) => path.id === filters.path));
   const setSelected = (index: number) => updateFilters({ path: paths[index].id });
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -238,7 +238,7 @@ export default function Mentorship({ guides }: { guides: GuideMetadata[] }) {
           </div>
         </section>
 
-        <ResearchGuides guides={guides} topic={filters.goal} onTopicChange={(goal) => updateFilters({ goal })} />
+        <ResearchGuides guides={guides} />
         <MentorshipDownloads />
 
         <section

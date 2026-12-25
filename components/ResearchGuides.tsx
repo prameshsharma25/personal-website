@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import ChoiceGroup from './ChoiceGroup';
 import { STARTING_GUIDES } from '../lib/site';
 import type { GuideMetadata } from '../lib/guides';
 import ui from '../styles/Interface.module.css';
@@ -73,15 +72,9 @@ function GuideMotif({ theme }: { theme: string }) {
 
 export default function ResearchGuides({
   guides,
-  topic: requestedTopic,
-  onTopicChange,
 }: {
   guides: GuideMetadata[];
-  topic: string;
-  onTopicChange: (value: string) => void;
 }) {
-  const topic = ['Find A Lab', 'Write An Application'].includes(requestedTopic)
-    ? requestedTopic : 'All Guides';
   const starting = STARTING_GUIDES.map((guide) => ({
     ...guide,
     topic: 'Find A Lab',
@@ -102,21 +95,49 @@ export default function ResearchGuides({
             : 'Write An Application',
       })),
   ];
-  const visible = allGuides.filter(
-    (guide) => topic === 'All Guides' || guide.topic === topic
-  );
+  const visible = allGuides;
   const viewport = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   useEffect(() => {
     setActiveIndex(0);
     viewport.current?.scrollTo({ left: 0, behavior: 'instant' });
-  }, [topic, visible.length]);
+  }, [visible.length]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!picker.current?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () =>
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (menuOpen) optionRefs.current[highlightedIndex]?.focus();
+  }, [menuOpen, highlightedIndex]);
 
   function goToGuide(index: number) {
     const frame = viewport.current;
     if (!frame) return;
     frame.scrollTo({ left: index * frame.clientWidth, behavior: 'smooth' });
+  }
+
+  function chooseGuide(index: number) {
+    goToGuide(index);
+    setMenuOpen(false);
+    trigger.current?.focus();
+  }
+
+  function moveHighlight(index: number) {
+    const next = (index + visible.length) % visible.length;
+    setHighlightedIndex(next);
   }
 
   return (
@@ -128,20 +149,99 @@ export default function ResearchGuides({
       >
         <div data-reveal className={ui.sectionHeading}>
           <h2 id="guides-heading">Start With A Guide</h2>
-          <p>Choose What You’re Working On</p>
+          <div className={carousel.pickerRow}>
+            <div className={carousel.selector} ref={picker}>
+              <div className={carousel.selectWrap}>
+                <button
+                  ref={trigger}
+                  type="button"
+                  className={carousel.selectTrigger}
+                  aria-label="Choose a guide"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls="guide-picker-menu"
+                  onClick={() => {
+                    setHighlightedIndex(activeIndex);
+                    setMenuOpen((isOpen) => !isOpen);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setHighlightedIndex(activeIndex);
+                      setMenuOpen(true);
+                    }
+                  }}
+                >
+                  <span>
+                    {String(activeIndex + 1).padStart(2, '0')} ·{' '}
+                    {visible[activeIndex]?.label}
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m5 7 5 5 5-5" />
+                  </svg>
+                </button>
+                {menuOpen && (
+                  <div
+                    id="guide-picker-menu"
+                    className={carousel.menu}
+                    role="menu"
+                    aria-label="Guides"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault();
+                        setMenuOpen(false);
+                        trigger.current?.focus();
+                      } else if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        moveHighlight(highlightedIndex + 1);
+                      } else if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        moveHighlight(highlightedIndex - 1);
+                      } else if (event.key === 'Home') {
+                        event.preventDefault();
+                        moveHighlight(0);
+                      } else if (event.key === 'End') {
+                        event.preventDefault();
+                        moveHighlight(visible.length - 1);
+                      }
+                    }}
+                  >
+                    {visible.map((guide, index) => (
+                      <button
+                        key={guide.href}
+                        ref={(element) => {
+                          optionRefs.current[index] = element;
+                        }}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={index === activeIndex}
+                        className={carousel.menuItem}
+                        data-current={index === activeIndex}
+                        data-highlighted={index === highlightedIndex}
+                        onFocus={() => setHighlightedIndex(index)}
+                        onClick={() => chooseGuide(index)}
+                      >
+                        <span className={carousel.menuNumber}>
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span>{guide.label}</span>
+                        {index === activeIndex && (
+                          <span
+                            className={carousel.menuCheck}
+                            aria-hidden="true"
+                          >
+                            ✓
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-        <ChoiceGroup
-          label="Filter Guides By Goal"
-          value={topic}
-          onChange={onTopicChange}
-          options={['All Guides', 'Find A Lab', 'Write An Application'].map(
-            (value) => ({ value, label: value })
-          )}
-        />
-        <p role="status" className={ui.results}>
-          {visible.length} Guides
-        </p>
-        <div className={carousel.carousel} key={topic}>
+        <div className={carousel.carousel}>
           <div
             className={carousel.viewport}
             ref={viewport}
@@ -217,7 +317,6 @@ export default function ResearchGuides({
           </div>
         </div>
       </section>
-
     </>
   );
 }
