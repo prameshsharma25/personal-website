@@ -53,6 +53,43 @@ const SCAN_MS = 7600;
 const SCAN_TOP = 32;
 const SCAN_BOTTOM = 284;
 const MENTION_HEIGHT = 22;
+function layoutPosition(element: HTMLElement, ancestor: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  let current: HTMLElement | null = element;
+  while (current && current !== ancestor) {
+    left += current.offsetLeft;
+    top += current.offsetTop;
+    current = current.offsetParent as HTMLElement | null;
+  }
+  return { left, top };
+}
+const toolFeatures = [
+  {
+    key: 'references',
+    title: 'Find structure references',
+    short: 'Find references',
+    description:
+      'A scan line moves through the paper and marks protein mentions as it finds them. The matching passage stays easy to locate while the viewer follows its structure reference.',
+    color: '#83efc6',
+  },
+  {
+    key: 'structures',
+    title: 'Open structures in 3D',
+    short: 'Open in 3D',
+    description:
+      'A highlighted mention connects to its resolved structure record. The connector draws across the page as the experimental coordinates load into the interactive 3D viewer.',
+    color: '#c6afff',
+  },
+  {
+    key: 'context',
+    title: 'Keep paper and structure together',
+    short: 'Read in context',
+    description:
+      'The paper passage and its 3D structure stay side by side. Follow the text to the model, inspect the structure, and return to the same context without losing your place.',
+    color: '#ffc67c',
+  },
+] as const;
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
@@ -70,9 +107,11 @@ export default function PaperStructurePreview() {
   const [reduced, setReduced] = useState(false);
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
+  const [selectedFeature, setSelectedFeature] = useState(0);
   const [interacting, setInteracting] = useState(false);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced && !interacting;
+  const modelRunning = enabled && visible && tabVisible && !reduced;
 
   function pauseForMolecule(event: { target: EventTarget }) {
     if (
@@ -97,17 +136,19 @@ export default function PaperStructurePreview() {
       const width = document.clientWidth;
       const height = document.clientHeight;
       const scale = Math.min(width / 190, height / 310);
+      const pagePosition = layoutPosition(page, container);
       setConnections(
         conformations.map((conformation, index) => {
           const target = cards[index];
           const x1 =
-            page.offsetLeft + (width - 190 * scale) / 2 + 175 * scale + 3;
+            pagePosition.left + (width - 190 * scale) / 2 + 175 * scale + 3;
           const y1 =
-            page.offsetTop +
+            pagePosition.top +
             (height - 310 * scale) / 2 +
             conformation.y * scale;
-          const x2 = target.offsetLeft - 4;
-          const y2 = target.offsetTop + target.offsetHeight / 2;
+          const targetPosition = layoutPosition(target, container);
+          const x2 = targetPosition.left - 4;
+          const y2 = targetPosition.top + target.offsetHeight / 2;
           const headBase = x2 - 8;
           const middle = (x1 + headBase) / 2;
           return {
@@ -195,6 +236,12 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
+      data-feature={toolFeatures[selectedFeature].key}
+      style={
+        {
+          '--state-color': toolFeatures[selectedFeature].color,
+        } as CSSProperties
+      }
       onPointerDownCapture={pauseForMolecule}
       onWheelCapture={pauseForMolecule}
       onKeyDownCapture={pauseForMolecule}
@@ -209,21 +256,6 @@ export default function PaperStructurePreview() {
         `}</style>
       </noscript>
       <figcaption className={styles.header}>
-        <svg
-          width="24"
-          height="28"
-          viewBox="0 0 24 28"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M5 2h9l5 5v18H5zM14 2v6h5M8 12h8M8 16h8M8 20h5"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        </svg>
         <span>From The Paper Into 3D</span>
       </figcaption>
       <div ref={illustration} className={styles.illustration}>
@@ -324,7 +356,7 @@ export default function PaperStructurePreview() {
                 data-revealed={phase === index + 1}
                 style={{ '--state-color': conformation.color } as CSSProperties}
               >
-                <path d={connection.path} />
+                <path d={connection.path} pathLength="1" />
                 <path className={styles.arrowhead} d={connection.head} />
               </g>
             );
@@ -355,7 +387,7 @@ export default function PaperStructurePreview() {
                     <ProjectMolecule
                       model={conformation.model}
                       enabled={enabled}
-                      running={running && revealed}
+                      running={modelRunning && revealed}
                     />
                   </div>
                   <a
@@ -372,6 +404,50 @@ export default function PaperStructurePreview() {
               </div>
             );
           })}
+        </div>
+      </div>
+      <div
+        className={styles.featureCards}
+        role="group"
+        aria-label="Explore paper viewer capabilities"
+      >
+        {toolFeatures.map((feature, index) => (
+          <button
+            key={feature.key}
+            type="button"
+            aria-pressed={selectedFeature === index}
+            onClick={() => {
+              setSelectedFeature(index);
+              if (index === 0) {
+                elapsed.current = 0;
+                setPhase(0);
+                setInteracting(false);
+              } else {
+                setPhase(2);
+                beam.current?.setAttribute(
+                  'transform',
+                  `translate(0 ${conformations[1].y})`
+                );
+                setInteracting(true);
+              }
+            }}
+          >
+            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <strong>{feature.short}</strong>
+            <small>
+              {index === 0
+                ? 'Scan and locate'
+                : index === 1
+                  ? 'Resolve and inspect'
+                  : 'Passage beside model'}
+            </small>
+          </button>
+        ))}
+      </div>
+      <div className={styles.detail} aria-live="polite" aria-atomic="true">
+        <div key={selectedFeature} className={styles.detailContent}>
+          <h3>{toolFeatures[selectedFeature].title}</h3>
+          <p>{toolFeatures[selectedFeature].description}</p>
         </div>
       </div>
     </figure>

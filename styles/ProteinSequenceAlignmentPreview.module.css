@@ -1,0 +1,309 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1rem;
+  min-height: 100%;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  margin: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  color: var(--content-card-muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+.card {
+  padding: clamp(1rem, 2vw, 1.4rem);
+  border: 1px solid var(--content-card-border);
+  border-radius: 8px;
+  background: var(--content-card-bg);
+  box-shadow: 0 12px 30px #183d5a12;
+}
+.card > p {
+  margin: 0 0 1.2rem;
+  color: var(--content-card-text);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.sequenceRow {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.56rem, 0.8vw, 0.72rem);
+  line-height: 1.9;
+}
+.sequenceRow > span {
+  color: var(--content-card-muted);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.64rem;
+}
+.sequenceRow code {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--content-card-text);
+  white-space: nowrap;
+}
+.sequenceRow code > span {
+  display: inline-block;
+  transition:
+    color 180ms ease,
+    transform 220ms ease,
+    text-shadow 220ms ease;
+}
+.sequenceRow {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+.precursorRow {
+  animation: sequenceArrive 420ms ease-out both;
+}
+.matureRow {
+  animation: sequenceArrive 520ms 180ms ease-out both;
+}
+.marksRow code {
+  animation: marksReveal 520ms 520ms ease-out both;
+}
+.matureRow i {
+  display: inline-block;
+  transform-origin: left center;
+  animation: gapsResolve 420ms 350ms ease-out both;
+}
+.sequenceRow:not(.emphasized) {
+  opacity: 0.68;
+}
+.emphasized {
+  transform: translateX(3px);
+}
+.emphasized code > span {
+  color: #174e79;
+  text-shadow: 0 0 10px #f4b47770;
+  transform: translateY(-1px);
+}
+.sequenceRow i {
+  color: #bd8c30;
+  font-style: normal;
+}
+.matureRow i[data-active='true'] {
+  color: #a95f11;
+  background: linear-gradient(transparent 65%, #f4b47770 65%);
+  animation: gapFocus 520ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.marks {
+  color: #327f78 !important;
+  white-space: pre !important;
+}
+.marks > span {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+.preview[data-focus='matches'] .marks > span {
+  animation: matchedResidue 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation-delay: calc(var(--mark-index) * 35ms);
+}
+.note {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin: 1rem 0 0 5.7rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--content-card-border);
+  color: #327f78;
+  font-size: 0.67rem;
+}
+.note p {
+  margin: 0;
+}
+.featureCards {
+  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+.featureCards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--card-accent, #a8d8ff) 50%, #23455f);
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.35rem;
+  background: var(--surface-panel);
+  color: var(--on-navy-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+.featureCards button > span {
+  color: #f4b477;
+  font-size: 1rem;
+  line-height: 1;
+}
+.featureCards strong {
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+.featureCards button:hover {
+  transform: translateY(-1px);
+}
+.featureCards button[aria-pressed='true'] {
+  border-color: #f4b477;
+  background: var(--navy-inset);
+  color: #ffc67c;
+}
+.detail {
+  min-height: 135px;
+  margin-top: 0.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid color-mix(in srgb, #f4b477 55%, transparent);
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  color: var(--on-navy-muted);
+}
+.detailContent {
+  animation: alignmentDetailAppear 180ms ease-out;
+}
+.detail h3 {
+  margin: 0 0 0.55rem;
+  color: #ffc67c;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.detail p {
+  margin: 0;
+  color: var(--on-navy-muted);
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+.scoreBreakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.scoreBreakdown span {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--on-navy-muted);
+  font-size: 0.56rem;
+}
+.scoreBreakdown span i {
+  display: block;
+  width: var(--bar-width);
+  height: 4px;
+  border-radius: 4px;
+  background: #ffc67c;
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: scoreFill 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.scoreBreakdown span:nth-child(2) i {
+  animation-delay: 90ms;
+}
+.scoreBreakdown span:nth-child(3) i {
+  animation-delay: 180ms;
+}
+.footer {
+  margin: 0;
+  color: var(--content-card-muted);
+  font-size: 0.65rem;
+}
+@keyframes alignmentDetailAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes sequenceArrive {
+  from {
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes marksReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes gapsResolve {
+  from {
+    transform: scaleX(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes matchedResidue {
+  from {
+    opacity: 0.25;
+    transform: translateY(4px) scaleY(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+@keyframes gapFocus {
+  0% {
+    letter-spacing: -0.08em;
+    opacity: 0.5;
+  }
+  65% {
+    letter-spacing: 0.015em;
+    opacity: 1;
+  }
+  100% {
+    letter-spacing: normal;
+  }
+}
+@keyframes scoreFill {
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (max-width: 900px) {
+  .sequenceRow {
+    grid-template-columns: 4.8rem minmax(0, 1fr);
+    font-size: 0.63rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sequenceRow,
+  .sequenceRow code > span,
+  .featureCards button,
+  .detailContent,
+  .precursorRow,
+  .matureRow,
+  .marksRow code,
+  .matureRow i,
+  .marks > span,
+  .scoreBreakdown span i {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

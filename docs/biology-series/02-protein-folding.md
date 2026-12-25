@@ -36,4 +36,4 @@ The gold peptide/disulfide guides mark actual covalent connections. Dotted guide
 
 ## Navigation
 
-Resources → Lesson 02 → Explore What Helps Proteins Fold. Lesson 01 (amino acids) leads here. Lesson 02 links back to amino acids and forward to Lesson 03 (fold switching), with links to the Resources hub and amyloid analysis tool. The series remains website-only.
+Resources → Lesson 02 → Explore What Helps Proteins Fold. Lesson 01 (amino acids) leads here. Lesson 02 links back to amino acids and forward to Lesson 03 (protein structure levels), with links to the Resources hub and amyloid analysis tool. The series remains website-only.

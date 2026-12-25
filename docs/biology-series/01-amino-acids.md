@@ -1,6 +1,6 @@
 # How do tiny building blocks shape a protein?
 
-Lesson 01: `/resources/biology/amino-acids`. Follow with Lesson 02, `/resources/biology/protein-folding`, then Lesson 03, `/resources/biology/fold-switching`. All three public lessons are indexable and included in the sitemap.
+Lesson 01: `/resources/biology/amino-acids`. Follow with Lesson 02, `/resources/biology/protein-folding`, then Lesson 03, `/resources/biology/protein-structure` and Lesson 04, `/resources/biology/fold-switching`. All four public lessons are indexable and included in the sitemap.
 
 Three short scenes introduce a whole protein, the shared backbone and different side chains, and a real protein function. Readers can drag, zoom, reset, and use keyboard controls. Five selectable amino acids show size, water interactions, and typical charge. A short quiz distinguishes backbone from side chain.
 

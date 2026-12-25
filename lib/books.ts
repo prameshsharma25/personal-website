@@ -19,6 +19,7 @@ export interface Book {
   cover: StaticImageData;
   status: 'reading' | 'completed';
   rating?: number;
+  ratingSource?: 'Goodreads';
   year?: number;
   description?: string;
 }
@@ -29,7 +30,9 @@ export const books: Book[] = [
     title: 'When Breath Becomes Air',
     author: 'Paul Kalanithi',
     cover: whenBreathBecomesAirCover,
-    status: 'reading',
+    status: 'completed',
+    rating: 4.41,
+    ratingSource: 'Goodreads',
     description:
       'A neurosurgeon reflects on medicine, mortality, and meaning as he becomes a patient facing terminal cancer.',
   },
@@ -39,6 +42,8 @@ export const books: Book[] = [
     author: 'Anthony Doerr',
     cover: cloudCuckooLandCover,
     status: 'completed',
+    rating: 4.24,
+    ratingSource: 'Goodreads',
     description:
       'An intricate tapestry of stories spanning centuries, connected by an ancient Greek text and the power of storytelling.',
   },

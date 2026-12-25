@@ -44,14 +44,24 @@ export default function BookCard({
           <h2>{book.title}</h2>
           <p className={styles.author}>{book.author}</p>
           {book.rating && (
-            <p
-              className={styles.rating}
-              aria-label={`My Rating: ${book.rating} Out Of 5`}
-            >
-              <span aria-hidden="true">
-                {'★'.repeat(book.rating)}
-                {'☆'.repeat(5 - book.rating)}
+            <p className={styles.rating}>
+              <span
+                aria-label={
+                  book.ratingSource
+                    ? `Goodreads rating: ${book.rating.toFixed(2)} out of 5`
+                    : `My rating: ${book.rating} out of 5`
+                }
+              >
+                <span aria-hidden="true">
+                  {'★'.repeat(Math.round(book.rating))}
+                  {'☆'.repeat(5 - Math.round(book.rating))}
+                </span>
               </span>
+              {book.ratingSource && (
+                <span className={styles.ratingValue} aria-hidden="true">
+                  {book.rating.toFixed(1)} Goodreads
+                </span>
+              )}
             </p>
           )}
         </div>

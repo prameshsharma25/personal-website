@@ -88,10 +88,18 @@
   line-height: 1.7;
 }
 .rating {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
   color: #17334f;
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   margin: 0.7rem 0;
+}
+.ratingValue {
+  color: #425f7a;
+  font-size: 0.65rem;
+  letter-spacing: 0;
 }
 .details {
   border-top: 1px solid #4f94d72a;
