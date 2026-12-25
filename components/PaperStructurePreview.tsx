@@ -57,19 +57,19 @@ const referenceDetails = [
   {
     title: 'Green Fluorescent Protein',
     description:
-      'A paper mention is linked to the experimental GFP structure so you can inspect the barrel beside the text.',
+      'The scan line travels down the article and lights up the GFP mention. A connector traces to the resolved PDB entry, then the experimental barrel structure appears beside the text.',
     pdb: '1EMA',
   },
   {
     title: 'Human Deoxyhemoglobin',
     description:
-      'Follow the hemoglobin mention to its four-chain structure and compare the assembly described in the paper.',
+      'The scan pauses on the hemoglobin mention and highlights it. The viewer follows the link to PDB 4HHB, draws a path across the page, and loads the four-chain assembly beside the text.',
     pdb: '4HHB',
   },
   {
     title: 'Human Ubiquitin',
     description:
-      'Open the compact ubiquitin fold from its highlighted reference in the publication.',
+      'When the scan reaches ubiquitin, its mention glows in the paper. The matching PDB 1UBQ record is resolved and its compact fold fades into the structure card.',
     pdb: '1UBQ',
   },
 ];
@@ -252,6 +252,19 @@ export default function PaperStructurePreview() {
         </svg>
         <span>From The Paper Into 3D</span>
       </figcaption>
+      <div className={styles.flow} aria-label="Animation steps">
+        <span>
+          <b>01</b> Scan the paper
+        </span>
+        <span aria-hidden="true">→</span>
+        <span>
+          <b>02</b> Match the mention
+        </span>
+        <span aria-hidden="true">→</span>
+        <span>
+          <b>03</b> Load its structure
+        </span>
+      </div>
       <div ref={illustration} className={styles.illustration}>
         <div ref={documentFrame} className={styles.documentFrame}>
           <svg
@@ -350,7 +363,7 @@ export default function PaperStructurePreview() {
                 data-revealed={phase === index + 1}
                 style={{ '--state-color': conformation.color } as CSSProperties}
               >
-                <path d={connection.path} />
+                <path d={connection.path} pathLength="1" />
                 <path className={styles.arrowhead} d={connection.head} />
               </g>
             );
