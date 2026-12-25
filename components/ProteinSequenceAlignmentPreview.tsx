@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import styles from '../styles/ProteinSequenceAlignmentPreview.module.css';
 
 export default function ProteinSequenceAlignmentPreview() {
@@ -23,31 +23,48 @@ export default function ProteinSequenceAlignmentPreview() {
     <figure
       className={styles.preview}
       aria-label="Example protein sequence alignment"
+      data-focus={focus}
     >
       <figcaption className={styles.header}>
         <span>PAIRWISE ALIGNMENT</span>
-        <span>CHICKEN LYSOZYME</span>
       </figcaption>
-      <div className={styles.card}>
+      <div className={styles.card} data-focus={focus}>
         <p>Same protein · two forms</p>
         <div
           className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}
         >
           <span>Precursor</span>
-          <code>MRSLLILVLCFLPLAALGKVFGRCELAA</code>
+          <code>
+            {'MRSLLILVLCFLPLAALGKVFGRCELAA'.split('').map((residue, index) => (
+              <span key={`${residue}-${index}`}>{residue}</span>
+            ))}
+          </code>
         </div>
         <div
           className={`${styles.sequenceRow} ${styles.marksRow} ${focus === 'matches' ? styles.emphasized : ''}`}
         >
           <span />
-          <code className={styles.marks}> |||||||||||</code>
+          <code className={styles.marks}>
+            {' '}
+            {Array.from({ length: 11 }, (_, index) => (
+              <span
+                key={index}
+                style={{ '--mark-index': index } as CSSProperties}
+              >
+                |
+              </span>
+            ))}
+          </code>
         </div>
         <div
           className={`${styles.sequenceRow} ${styles.matureRow} ${focus === 'gaps' ? styles.emphasized : ''}`}
         >
           <span>Mature</span>
           <code>
-            <i>------------------</i>KVFGRCELAAAMKRHGLDNY
+            <i data-active={focus === 'gaps'}>------------------</i>
+            {'KVFGRCELAAAMKRHGLDNY'.split('').map((residue, index) => (
+              <span key={`${residue}-${index}`}>{residue}</span>
+            ))}
           </code>
         </div>
         <div className={styles.note}>
@@ -84,6 +101,22 @@ export default function ProteinSequenceAlignmentPreview() {
         <div key={focus} className={styles.detailContent}>
           <h3>{focusDetails.label}</h3>
           <p>{focusDetails.text}</p>
+          {focus === 'score' && (
+            <div className={styles.scoreBreakdown} aria-hidden="true">
+              <span style={{ '--bar-width': '76%' } as CSSProperties}>
+                <i />
+                Matches
+              </span>
+              <span style={{ '--bar-width': '42%' } as CSSProperties}>
+                <i />
+                Substitutions
+              </span>
+              <span style={{ '--bar-width': '24%' } as CSSProperties}>
+                <i />
+                Gaps
+              </span>
+            </div>
+          )}
         </div>
       </div>
       <p className={styles.footer}>Select a feature to explore the alignment</p>

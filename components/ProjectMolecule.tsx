@@ -52,6 +52,7 @@ export default function ProjectMolecule({
   viewRotation = 0,
   resetViewKey = 0,
   fitToViewport = false,
+  zoomFactor = 1,
   onReadyChange,
   layers = NO_LAYERS,
   labels = NO_LABELS,
@@ -62,6 +63,7 @@ export default function ProjectMolecule({
   viewRotation?: number;
   resetViewKey?: number;
   fitToViewport?: boolean;
+  zoomFactor?: number;
   onReadyChange?: (ready: boolean) => void;
   layers?: readonly MolecularStyleLayer[];
   labels?: readonly MolecularPreviewLabel[];
@@ -151,8 +153,9 @@ export default function ProjectMolecule({
       fitToViewport
         ? structure.zoom *
           Math.min(1, element.clientHeight / Math.max(1, element.clientWidth)) *
-          0.9
-        : structure.zoom;
+          0.9 *
+          zoomFactor
+        : structure.zoom * zoomFactor;
     const lost = (event: Event) => {
       event.preventDefault();
       scene?.spin(false);
@@ -258,7 +261,7 @@ export default function ProjectMolecule({
       viewer.current = null;
       element.replaceChildren();
     };
-  }, [enabled, structure, fitToViewport]);
+  }, [enabled, structure, fitToViewport, zoomFactor]);
 
   const spinning =
     enabled && running && motionAllowed && !manuallyPaused && state === 'ready';

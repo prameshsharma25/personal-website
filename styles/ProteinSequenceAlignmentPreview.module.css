@@ -50,6 +50,13 @@
   color: var(--content-card-text);
   white-space: nowrap;
 }
+.sequenceRow code > span {
+  display: inline-block;
+  transition:
+    color 180ms ease,
+    transform 220ms ease,
+    text-shadow 220ms ease;
+}
 .sequenceRow {
   transition:
     opacity 180ms ease,
@@ -75,13 +82,31 @@
 .emphasized {
   transform: translateX(3px);
 }
+.emphasized code > span {
+  color: #174e79;
+  text-shadow: 0 0 10px #f4b47770;
+  transform: translateY(-1px);
+}
 .sequenceRow i {
   color: #bd8c30;
   font-style: normal;
 }
+.matureRow i[data-active='true'] {
+  color: #a95f11;
+  background: linear-gradient(transparent 65%, #f4b47770 65%);
+  animation: gapFocus 520ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
 .marks {
   color: #327f78 !important;
   white-space: pre !important;
+}
+.marks > span {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+.preview[data-focus='matches'] .marks > span {
+  animation: matchedResidue 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation-delay: calc(var(--mark-index) * 35ms);
 }
 .note {
   display: flex;
@@ -162,6 +187,34 @@
   font-size: 0.72rem;
   line-height: 1.65;
 }
+.scoreBreakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.scoreBreakdown span {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--on-navy-muted);
+  font-size: 0.56rem;
+}
+.scoreBreakdown span i {
+  display: block;
+  width: var(--bar-width);
+  height: 4px;
+  border-radius: 4px;
+  background: #ffc67c;
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: scoreFill 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.scoreBreakdown span:nth-child(2) i {
+  animation-delay: 90ms;
+}
+.scoreBreakdown span:nth-child(3) i {
+  animation-delay: 180ms;
+}
 .footer {
   margin: 0;
   color: var(--content-card-muted);
@@ -204,6 +257,34 @@
     transform: scaleX(1);
   }
 }
+@keyframes matchedResidue {
+  from {
+    opacity: 0.25;
+    transform: translateY(4px) scaleY(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+@keyframes gapFocus {
+  0% {
+    letter-spacing: -0.08em;
+    opacity: 0.5;
+  }
+  65% {
+    letter-spacing: 0.015em;
+    opacity: 1;
+  }
+  100% {
+    letter-spacing: normal;
+  }
+}
+@keyframes scoreFill {
+  to {
+    transform: scaleX(1);
+  }
+}
 @media (max-width: 900px) {
   .sequenceRow {
     grid-template-columns: 4.8rem minmax(0, 1fr);
@@ -212,13 +293,17 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sequenceRow,
+  .sequenceRow code > span,
   .featureCards button,
   .detailContent,
   .precursorRow,
   .matureRow,
   .marksRow code,
-  .matureRow i {
+  .matureRow i,
+  .marks > span,
+  .scoreBreakdown span i {
     transition: none;
     animation: none;
+    transform: none;
   }
 }

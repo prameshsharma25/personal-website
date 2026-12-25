@@ -178,6 +178,16 @@
   padding-top: 0.9rem;
   border-top: 1px solid #42678666;
 }
+.toolCard[data-tool='amyloid'] .toolLaunch,
+.toolCard[data-tool='annotations'] .toolLaunch,
+.toolCard[data-tool='papers'] .toolLaunch {
+  margin-top: 0;
+}
+.toolCard[data-tool='amyloid'] .toolVisual > figure,
+.toolCard[data-tool='annotations'] .toolVisual > figure,
+.toolCard[data-tool='papers'] .toolVisual > figure {
+  min-height: 0;
+}
 .toolLaunch > p {
   display: flex;
   flex-wrap: wrap;

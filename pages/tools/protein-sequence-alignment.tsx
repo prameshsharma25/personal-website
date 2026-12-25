@@ -42,39 +42,6 @@ export default function ProteinSequenceAlignmentPage() {
           description="Paste two amino acid sequences. We’ll line them up and make the matches, changes, and gaps easy to read."
         />
         <ProteinSequenceAlignmentTool />
-        <section
-          className={pageStyles.explainer}
-          aria-labelledby="alignment-about"
-        >
-          <p className={pageStyles.eyebrow}>A quick guide</p>
-          <h2 id="alignment-about">What does a protein alignment show?</h2>
-          <p>
-            An alignment places residues from two sequences into columns.
-            Matching letters mark identical amino acids. A dash marks a gap
-            added to make a possible correspondence easier to see. Similarity
-            scores reward some amino-acid substitutions that share chemical
-            properties.
-          </p>
-          <p>
-            Global alignment with BLOSUM62 is the default. Advanced settings
-            also offer local and semiglobal modes, BLOSUM45, BLOSUM80, PAM250,
-            adjustable gap penalties, and optional low complexity masking. The
-            tool does not search a protein database, calculate an E-value, or
-            prove that two proteins share a biological function.
-          </p>
-          <p>
-            The example uses the chicken lysozyme precursor and its mature
-            chain. The mature protein begins at residue 19 after the signal
-            peptide is removed.{' '}
-            <a
-              href="https://www.uniprot.org/uniprotkb/P00698/entry"
-              target="_blank"
-              rel="noreferrer"
-            >
-              UniProt P00698 ↗
-            </a>
-          </p>
-        </section>
       </main>
     </>
   );

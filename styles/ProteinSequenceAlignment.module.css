@@ -12,16 +12,14 @@
 }
 .inputPanel,
 .results,
-.emptyResult,
-.explainer {
+.emptyResult {
   border: 1px solid var(--alignment-border);
   border-radius: 9px;
   background: var(--content-card-bg);
   color: var(--alignment-text);
 }
 .inputPanel,
-.results,
-.explainer {
+.results {
   padding: clamp(1rem, 2.2vw, 1.6rem);
 }
 .panelHeading,
@@ -32,8 +30,7 @@
   gap: 1rem;
 }
 .panelHeading h2,
-.resultsHeading h2,
-.explainer h2 {
+.resultsHeading h2 {
   margin: 0 0 0.45rem;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(1.25rem, 2vw, 1.7rem);
@@ -42,8 +39,7 @@
   line-height: 1.25;
 }
 .panelHeading p:not(.eyebrow),
-.resultsHeading p:not(.eyebrow),
-.explainer p:not(.eyebrow) {
+.resultsHeading p:not(.eyebrow) {
   max-width: 48rem;
   margin: 0;
   color: var(--alignment-muted);
@@ -265,8 +261,7 @@
   font-size: 0.7rem;
   line-height: 1.55;
 }
-.exampleNote a,
-.explainer a {
+.exampleNote a {
   color: var(--alignment-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -508,16 +503,6 @@
   color: var(--alignment-muted);
   font-size: 0.7rem;
   line-height: 1.5;
-}
-.explainer {
-  max-width: 1240px;
-  margin: 1.5rem auto 3rem;
-}
-.explainer h2 {
-  margin-bottom: 0.7rem;
-}
-.explainer p + p {
-  margin-top: 0.7rem !important;
 }
 @media (max-width: 760px) {
   .panelHeading,

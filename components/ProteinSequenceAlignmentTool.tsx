@@ -42,6 +42,12 @@ function positionBefore(sequence: string, end: number, start = 0) {
   return start + position + 1;
 }
 
+function residueStartValue(input: HTMLInputElement) {
+  const normalized = input.value.replace(/^0+(?=\d)/, '');
+  if (normalized !== input.value) input.value = normalized;
+  return Number(normalized);
+}
+
 function AlignmentView({ alignment }: { alignment: ProteinAlignment }) {
   const blockSize = 50;
   const blocks = [];
@@ -451,7 +457,7 @@ export default function ProteinSequenceAlignmentTool() {
                 onChange={(event) =>
                   setOptions({
                     ...options,
-                    firstResidueNumber: Number(event.target.value),
+                    firstResidueNumber: residueStartValue(event.currentTarget),
                   })
                 }
               />
@@ -467,7 +473,7 @@ export default function ProteinSequenceAlignmentTool() {
                 onChange={(event) =>
                   setOptions({
                     ...options,
-                    secondResidueNumber: Number(event.target.value),
+                    secondResidueNumber: residueStartValue(event.currentTarget),
                   })
                 }
               />

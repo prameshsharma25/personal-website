@@ -45,8 +45,8 @@
 .scene {
   position: relative;
   isolation: isolate;
-  flex: 1 0 auto;
-  min-height: 290px;
+  flex: 0 0 auto;
+  min-height: 240px;
   margin: 0.75rem -0.5rem 0;
 }
 .model {
@@ -117,7 +117,6 @@
   border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
   border-radius: 0.85rem;
   background: linear-gradient(120deg, var(--navy), var(--navy-inset));
-  min-height: 235px;
 }
 .detailContent {
   animation: appear 180ms ease-out;
@@ -209,21 +208,15 @@
     flex-direction: column;
     gap: 0.25rem;
   }
-  .detail {
-    min-height: 285px;
-  }
 }
 @media (max-width: 800px) {
   .scene {
-    min-height: 340px;
-  }
-  .detail {
-    min-height: 210px;
+    min-height: 290px;
   }
 }
 @media (max-width: 420px) {
   .scene {
-    min-height: 290px;
+    min-height: 240px;
   }
   .callouts button {
     flex-direction: column;
@@ -232,7 +225,6 @@
   }
   .detail {
     padding: 1rem;
-    min-height: 260px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

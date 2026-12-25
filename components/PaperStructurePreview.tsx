@@ -53,6 +53,17 @@ const SCAN_MS = 7600;
 const SCAN_TOP = 32;
 const SCAN_BOTTOM = 284;
 const MENTION_HEIGHT = 22;
+function layoutPosition(element: HTMLElement, ancestor: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  let current: HTMLElement | null = element;
+  while (current && current !== ancestor) {
+    left += current.offsetLeft;
+    top += current.offsetTop;
+    current = current.offsetParent as HTMLElement | null;
+  }
+  return { left, top };
+}
 const toolFeatures = [
   {
     key: 'references',
@@ -125,17 +136,19 @@ export default function PaperStructurePreview() {
       const width = document.clientWidth;
       const height = document.clientHeight;
       const scale = Math.min(width / 190, height / 310);
+      const pagePosition = layoutPosition(page, container);
       setConnections(
         conformations.map((conformation, index) => {
           const target = cards[index];
           const x1 =
-            page.offsetLeft + (width - 190 * scale) / 2 + 175 * scale + 3;
+            pagePosition.left + (width - 190 * scale) / 2 + 175 * scale + 3;
           const y1 =
-            page.offsetTop +
+            pagePosition.top +
             (height - 310 * scale) / 2 +
             conformation.y * scale;
-          const x2 = target.offsetLeft - 4;
-          const y2 = target.offsetTop + target.offsetHeight / 2;
+          const targetPosition = layoutPosition(target, container);
+          const x2 = targetPosition.left - 4;
+          const y2 = targetPosition.top + target.offsetHeight / 2;
           const headBase = x2 - 8;
           const middle = (x1 + headBase) / 2;
           return {
@@ -243,35 +256,8 @@ export default function PaperStructurePreview() {
         `}</style>
       </noscript>
       <figcaption className={styles.header}>
-        <svg
-          width="24"
-          height="28"
-          viewBox="0 0 24 28"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M5 2h9l5 5v18H5zM14 2v6h5M8 12h8M8 16h8M8 20h5"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        </svg>
         <span>From The Paper Into 3D</span>
       </figcaption>
-      <div className={styles.flow} aria-label="Animation steps">
-        {toolFeatures.map((feature, index) => (
-          <span key={feature.key} data-active={selectedFeature === index}>
-            <b>{String(index + 1).padStart(2, '0')}</b>{' '}
-            {index === 0
-              ? 'Find a mention'
-              : index === 1
-                ? 'Open the structure'
-                : 'Keep reading in context'}
-          </span>
-        ))}
-      </div>
       <div ref={illustration} className={styles.illustration}>
         <div ref={documentFrame} className={styles.documentFrame}>
           <svg
