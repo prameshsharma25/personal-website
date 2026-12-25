@@ -1,0 +1,74 @@
+.page {
+  --atlas-frame-border: #1d5c9a70;
+  width: 100%;
+  max-width: none;
+  padding: 0 clamp(1rem, 2.2vw, 2.5rem) 1.5rem;
+}
+
+.breadcrumb {
+  padding-top: 0.75rem;
+}
+
+.heading {
+  margin: 0.7rem 0 1rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.2rem;
+  color: #526d84;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  margin: 0;
+  color: #174d7d;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.55rem, 2.4vw, 2.2rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.viewerSection {
+  width: 100%;
+  margin: 0 auto 0.75rem;
+}
+
+.viewer {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 12.25rem);
+  min-height: 680px;
+  border: 1px solid var(--atlas-frame-border);
+  border-radius: 8px;
+  background: #071326;
+  box-shadow: 0 14px 42px #17344b14;
+}
+
+.note {
+  max-width: 72rem;
+  margin: 0.45rem 0 0;
+  color: #526d84;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 700px) {
+  .viewer {
+    height: calc(100dvh - 10.5rem);
+    min-height: 620px;
+  }
+
+  .heading {
+    margin: 0.55rem 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer {
+    box-shadow: none;
+  }
+}

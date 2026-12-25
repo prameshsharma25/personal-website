@@ -47,3 +47,4 @@ __pycache__/
 
 # Generated local PDF reader runtime (prepared by predev and prebuild)
 /public/vendor/pdfjs/
+/public/cell-atlas/

@@ -1,10 +1,12 @@
 import Link from 'next/link';
+import type { ComponentType } from 'react';
 import Seo from '../../components/Seo';
 import PageIntro from '../../components/PageIntro';
 import ToolsStructureStudy from '../../components/ToolsStructureStudy';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
+import ProteinCellAtlasPreview from '../../components/ProteinCellAtlasPreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -148,9 +150,39 @@ const tools = [
     href: '/tools/paper-structures',
     action: 'Read A Paper',
   },
+  {
+    id: 'cell-atlas',
+    Preview: ProteinCellAtlasPreview,
+    title: 'Interactive Cell Atlas',
+    description:
+      'Explore a generalized animal cell in 3D. Select organelles to learn what they do, how they are built, and how they work together.',
+    capabilities: [
+      {
+        icon: 'structure',
+        title: 'Explore The Cell',
+        description:
+          'Rotate a detailed schematic and select organelles in the model or structure list.',
+      },
+      {
+        icon: 'inspect',
+        title: 'Understand Each Organelle',
+        description:
+          'Read concise explanations of structure, function, and useful context.',
+      },
+      {
+        icon: 'share',
+        title: 'Move Around Freely',
+        description:
+          'Search structures, toggle labels, and reset or adjust the 3D view.',
+      },
+    ],
+    input: 'A Generalized Animal Cell Schematic',
+    href: '/tools/cell-atlas',
+    action: 'Explore The Cell',
+  },
 ] satisfies {
   id: string;
-  Preview: typeof AmyloidStructurePreview;
+  Preview: ComponentType;
   title: string;
   description: string;
   capabilities: { icon: CapabilityIcon; title: string; description: string }[];
@@ -164,7 +196,7 @@ export default function Tools() {
     <>
       <Seo
         title="Structural Biology Tools"
-        description="Explore structural biology tools from Pramesh Sharma. Analyze amyloid structures and connect protein regions to UniProt and InterPro annotations in your browser."
+        description="Explore structural biology tools from Pramesh Sharma, including amyloid analysis, protein annotations, an interactive 3D animal cell atlas, and publication tools."
         path="/tools"
         breadcrumbs={[
           { name: 'Home', path: '/' },
