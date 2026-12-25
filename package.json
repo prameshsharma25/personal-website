@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
+    "build:cell-atlas": "node scripts/build-cell-atlas.mjs",
     "start": "next start",
     "lint": "ESLINT_USE_FLAT_CONFIG=false eslint pages components lib --ext .ts,.tsx",
     "typecheck": "tsc --noEmit --incremental false",
@@ -12,8 +13,8 @@
     "test:browser": "playwright test",
     "upload:essays": "node --env-file=.env.local --import tsx scripts/upload-essay-bundle.ts",
     "build:prediction-runtime": "node scripts/build-prediction-runtime.mjs",
-    "predev": "node scripts/prepare-pdf-runtime.mjs",
-    "prebuild": "node scripts/prepare-pdf-runtime.mjs"
+    "predev": "node scripts/prepare-pdf-runtime.mjs && npm run build:cell-atlas",
+    "prebuild": "node scripts/prepare-pdf-runtime.mjs && npm run build:cell-atlas"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -28,7 +29,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "stripe": "^23.2.0",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

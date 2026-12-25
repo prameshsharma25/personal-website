@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fff7ed" />
+    <meta
+      name="description"
+      content="Explore a detailed interactive 3D animal cell. Rotate the cell, select organelles, and learn about their structures and functions."
+    />
+    <title>Cell Atlas — Interactive 3D Cell Explorer</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Cell Atlas home">
+          <span class="brand-mark"
+            ><span></span><span></span><span></span
+          ></span>
+          <span class="brand-copy"
+            ><strong>CELL ATLAS</strong
+            ><small>AN INTERACTIVE EXPLORER</small></span
+          >
+        </a>
+        <div class="topbar-center">
+          <span class="live-dot"></span> Eukaryotic cell
+          <span class="topbar-divider">/</span> Animal cell
+        </div>
+        <div class="topbar-actions">
+          <button
+            class="quiet-button"
+            id="labels-toggle"
+            type="button"
+            aria-pressed="true"
+          >
+            <span class="button-icon">⌗</span> Labels
+            <span class="toggle-state">On</span>
+          </button>
+          <button class="quiet-button" id="reset-view" type="button">
+            <span class="button-icon">↺</span> Reset view
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="left-panel panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">EXPLORE THE CELL</div>
+              <h1>Cell structures</h1>
+            </div>
+            <span class="count-pill">13</span>
+          </div>
+          <label class="search-box">
+            <span class="search-icon">⌕</span>
+            <input
+              id="organelle-search"
+              type="search"
+              placeholder="Find a structure…"
+              autocomplete="off"
+            />
+            <kbd>/</kbd>
+          </label>
+          <div class="organelles-scroll">
+            <div class="category-label">CELL ORGANELLES</div>
+            <div id="organelle-list" class="organelles-list"></div>
+            <div class="category-label support-label">
+              CELL SUPPORT &amp; TRANSPORT
+            </div>
+            <div id="support-list" class="organelles-list"></div>
+          </div>
+          <div class="left-footer">
+            <span class="footer-dot"></span> Select an item to inspect its
+            function
+          </div>
+        </aside>
+
+        <section class="viewer-panel" aria-label="Interactive 3D cell viewer">
+          <div class="viewer-topline">
+            <div class="view-title">
+              <span class="view-kicker">3D MODEL</span
+              ><span class="view-separator">·</span
+              ><span id="view-selection">Whole cell</span>
+            </div>
+            <div class="viewer-tools">
+              <button
+                class="round-tool"
+                id="zoom-out"
+                type="button"
+                aria-label="Zoom out"
+              >
+                −
+              </button>
+              <button
+                class="round-tool"
+                id="zoom-in"
+                type="button"
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+              <button
+                class="round-tool"
+                id="fullscreen"
+                type="button"
+                aria-label="Toggle full screen"
+              >
+                ⛶
+              </button>
+            </div>
+          </div>
+          <div id="canvas-wrap" class="canvas-wrap">
+            <div class="canvas-background-glow"></div>
+            <div id="three-canvas" class="three-canvas"></div>
+            <div id="loading-cover" class="loading-cover">
+              <div class="loader"></div>
+              <span>Building cell model…</span>
+            </div>
+            <div class="viewer-hint">
+              <span class="mouse-icon">⌖</span
+              ><span
+                >Drag to rotate <i></i> Scroll to zoom <i></i> Click to
+                inspect</span
+              >
+            </div>
+            <div class="scale-note">
+              SCHEMATIC MODEL <span>·</span> NOT TO SCALE
+            </div>
+          </div>
+          <div class="viewer-bottomline">
+            <div class="model-description">
+              <span class="model-indicator"></span
+              ><span>Animal cell · transparent-shell view</span>
+            </div>
+            <div class="bottom-actions">
+              <button id="show-all" class="text-button" type="button">
+                Show all structures</button
+              ><span class="bottom-divider"></span
+              ><button id="explore-random" class="text-button" type="button">
+                Surprise me ↗
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="right-panel panel" aria-live="polite">
+          <div class="detail-header">
+            <div class="eyebrow">STRUCTURE DETAILS</div>
+            <span class="detail-index" id="detail-index">01 / 13</span>
+          </div>
+          <div class="detail-content" id="detail-content">
+            <div class="detail-symbol" id="detail-symbol">◉</div>
+            <div class="detail-category" id="detail-category">
+              NUCLEAR ORGANELLE
+            </div>
+            <h2 id="detail-title">Nucleus</h2>
+            <p class="detail-lead" id="detail-lead">
+              The cell’s information center, where most of its genetic material
+              is stored and used to direct cellular activity.
+            </p>
+            <div class="detail-rule"></div>
+            <section class="detail-section">
+              <h3><span class="section-mark">01</span> What it does</h3>
+              <p id="detail-function">
+                The nucleus houses DNA and regulates gene expression. It helps
+                coordinate processes such as growth, metabolism, and cell
+                division.
+              </p>
+            </section>
+            <section class="detail-section">
+              <h3><span class="section-mark">02</span> Structure</h3>
+              <p id="detail-structure">
+                A double-membrane nuclear envelope surrounds chromatin and the
+                nucleolus. Nuclear pores control traffic between the nucleus and
+                cytoplasm.
+              </p>
+            </section>
+            <div class="fact-card" id="fact-card">
+              <span class="fact-label">DID YOU KNOW</span>
+              <p id="detail-fact">
+                The nuclear envelope is continuous with the membrane of the
+                endoplasmic reticulum.
+              </p>
+            </div>
+          </div>
+          <div class="detail-footer">
+            <span id="detail-color" class="color-key"></span>
+            <span id="detail-color-name">Lavender · Nuclear compartment</span>
+          </div>
+        </aside>
+      </main>
+      <footer class="site-footer">
+        <span>
+          CELL ATLAS <span class="footer-sep">/</span> LEARN THE PARTS. SEE THE
+          WHOLE.</span
+        >
+        <span>Educational schematic · Human cell biology</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

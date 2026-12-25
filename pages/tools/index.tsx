@@ -6,6 +6,7 @@ import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
 import ProteinSequenceAlignmentPreview from '../../components/ProteinSequenceAlignmentPreview';
+import ProteinCellAtlasPreview from '../../components/ProteinCellAtlasPreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -179,6 +180,36 @@ const tools = [
     href: '/tools/protein-sequence-alignment',
     action: 'Align Sequences',
   },
+  {
+    id: 'cell-atlas',
+    Preview: ProteinCellAtlasPreview,
+    title: 'Interactive Cell Atlas',
+    description:
+      'Explore a generalized animal cell in 3D. Select organelles to learn what they do, how they are built, and how they work together.',
+    capabilities: [
+      {
+        icon: 'structure',
+        title: 'Explore The Cell',
+        description:
+          'Rotate a detailed schematic and select organelles in the model or structure list.',
+      },
+      {
+        icon: 'inspect',
+        title: 'Understand Each Organelle',
+        description:
+          'Read concise explanations of structure, function, and useful context.',
+      },
+      {
+        icon: 'share',
+        title: 'Move Around Freely',
+        description:
+          'Search structures, toggle labels, and reset or adjust the 3D view.',
+      },
+    ],
+    input: 'A Generalized Animal Cell Schematic',
+    href: '/tools/cell-atlas',
+    action: 'Explore The Cell',
+  },
 ] satisfies {
   id: string;
   Preview: typeof AmyloidStructurePreview;
@@ -195,7 +226,7 @@ export default function Tools() {
     <>
       <Seo
         title="Structural Biology Tools"
-        description="Explore protein sequence alignment, amyloid structure analysis, protein annotations, and interactive publication tools from Pramesh Sharma."
+        description="Explore protein sequence alignment, amyloid structure analysis, protein annotations, an interactive 3D animal cell atlas, and publication tools from Pramesh Sharma."
         path="/tools"
         breadcrumbs={[
           { name: 'Home', path: '/' },

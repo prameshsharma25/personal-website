@@ -1,0 +1,61 @@
+.preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
+  color: #264858;
+  background:
+    radial-gradient(ellipse at 50% 43%, #f6fff7c7 0, transparent 56%),
+    repeating-linear-gradient(0deg, transparent 0 39px, #228c8710 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #228c8710 39px 40px),
+    linear-gradient(145deg, #e9f7ef 0%, #c7eee2 58%, #9cddd0 100%);
+}
+
+.cellStage {
+  position: absolute;
+  inset: 0 0 2.9rem;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.caption {
+  position: absolute;
+  z-index: 1;
+  left: clamp(1rem, 3vw, 2rem);
+  bottom: clamp(1rem, 3vw, 1.6rem);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #31516d;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.liveDot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #268b81;
+  box-shadow: 0 0 12px #268b8170;
+}
+
+@media (max-width: 700px) {
+  .cellStage {
+    inset: 0 0 2.6rem;
+  }
+
+  .caption {
+    font-size: 0.65rem;
+  }
+}

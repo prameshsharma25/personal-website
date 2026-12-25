@@ -1,4 +1,5 @@
 import '../styles/globals.css';
+import '../cell-atlas-app/src/site.css';
 import type { AppProps } from 'next/app';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';

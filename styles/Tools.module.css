@@ -78,6 +78,9 @@
 .toolCard[data-tool='alignment'] {
   --card-accent: #f4b477;
 }
+.toolCard[data-tool='cell-atlas'] {
+  --card-accent: #75d0bc;
+}
 .toolCopy {
   color: var(--content-card-text);
   display: flex;
