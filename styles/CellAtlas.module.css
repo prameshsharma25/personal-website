@@ -1,5 +1,4 @@
 .page {
-  --atlas-frame-border: #1d5c9a70;
   width: 100%;
   max-width: none;
   padding: 0 clamp(1rem, 2.2vw, 2.5rem) 1.5rem;
@@ -37,15 +36,9 @@
   margin: 0 auto 0.75rem;
 }
 
-.viewer {
-  display: block;
-  width: 100%;
+.viewerSection > :global(.atlasApp) {
   height: calc(100dvh - 12.25rem);
   min-height: 680px;
-  border: 1px solid var(--atlas-frame-border);
-  border-radius: 8px;
-  background: #071326;
-  box-shadow: 0 14px 42px #17344b14;
 }
 
 .note {
@@ -57,9 +50,9 @@
 }
 
 @media (max-width: 700px) {
-  .viewer {
-    height: calc(100dvh - 10.5rem);
-    min-height: 620px;
+  .viewerSection > :global(.atlasApp) {
+    height: auto;
+    min-height: 0;
   }
 
   .heading {
@@ -68,7 +61,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .viewer {
+  .viewerSection > :global(.atlasApp) {
     box-shadow: none;
   }
 }

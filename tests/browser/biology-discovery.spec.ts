@@ -50,6 +50,21 @@ test.describe('Biology lesson discovery', () => {
     });
   }
 
+  test('the mobile Resources lesson index stacks its links', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/resources');
+
+    const lessonIndex = page.getByRole('navigation', {
+      name: 'Choose A Biology Lesson',
+    });
+    const columns = await lessonIndex.evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length
+    );
+
+    expect(columns).toBe(1);
+    await expect(lessonIndex.getByRole('link')).toHaveCount(4);
+  });
+
   test('the sitemap and Resources hub expose only the canonical lesson URLs', async ({
     request,
     page,

@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import './style.css';
 
+export function mountCellAtlas(root) {
+  const get = (id) => root.querySelector(`#${id}`);
+  const listenerController = new AbortController();
+  const listen = (target, type, handler) =>
+    target.addEventListener(type, handler, { signal: listenerController.signal });
+  let frameId = 0;
 const details = {
   nucleus: {
     name: 'Nucleus', category: 'NUCLEAR ORGANELLE', color: '#b89af2', colorName: 'Lavender · Nuclear compartment', symbol: '◉',
@@ -103,12 +108,13 @@ const groups = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#071326');
+scene.background = new THREE.Color('#edf2e9');
 scene.fog = new THREE.FogExp2('#071326', 0.012);
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 120);
 camera.position.set(7.7, 4.7, 10.0);
-const mount = document.getElementById('three-canvas');
+const mount = get('three-canvas');
+if (!mount) throw new Error('Cell atlas canvas mount was not found.');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -232,7 +238,7 @@ const addRibbon = (parent, points, width, thickness, color, organelleId, tubular
   return addMesh(parent, geometry, mat(color, 0.3, 0.01, { side: THREE.DoubleSide, ...materialOptions }), organelleId);
 };
 const addLabel = (id, position, labelText = details[id].name) => {
-  const element = document.createElement('div');
+  const element = root.ownerDocument.createElement('div');
   element.className = 'cell-label';
   element.textContent = labelText;
   const label = new CSS2DObject(element);
@@ -638,13 +644,14 @@ scene.add(stars);
 // UI: searchable parts list and detail panel.
 const listEls = new Map();
 function buildList(containerId, ids) {
-  const container = document.getElementById(containerId);
+  const container = get(containerId);
+  container.replaceChildren();
   ids.forEach((id, index) => {
     const d = details[id];
-    const button = document.createElement('button');
+    const button = root.ownerDocument.createElement('button');
     button.type = 'button'; button.className = 'organelle-item'; button.dataset.id = id;
     button.innerHTML = `<span class="organelle-swatch" style="--swatch:${d.color}"></span><span class="organelle-name">${d.name}</span><span class="organelle-shortcut">${String(index+1).padStart(2,'0')}</span>`;
-    button.addEventListener('click', () => selectOrganelle(id, true));
+    listen(button, 'click', () => selectOrganelle(id, true));
     container.appendChild(button); listEls.set(id, button);
   });
 }
@@ -653,18 +660,18 @@ buildList('support-list', groups.support);
 
 function updateDetail(id) {
   const d = details[id];
-  document.getElementById('detail-symbol').textContent = d.symbol;
-  document.getElementById('detail-category').textContent = d.category;
-  document.getElementById('detail-title').textContent = d.name;
-  document.getElementById('detail-lead').textContent = d.lead;
-  document.getElementById('detail-function').textContent = d.function;
-  document.getElementById('detail-structure').textContent = d.structure;
-  document.getElementById('detail-fact').textContent = d.fact;
+  get('detail-symbol').textContent = d.symbol;
+  get('detail-category').textContent = d.category;
+  get('detail-title').textContent = d.name;
+  get('detail-lead').textContent = d.lead;
+  get('detail-function').textContent = d.function;
+  get('detail-structure').textContent = d.structure;
+  get('detail-fact').textContent = d.fact;
   const allIds = [...groups.organelles, ...groups.support];
-  document.getElementById('detail-index').textContent = `${String(allIds.indexOf(id)+1).padStart(2,'0')} / ${String(allIds.length).padStart(2,'0')}`;
-  document.getElementById('detail-color').style.setProperty('--key-color', d.color);
-  document.getElementById('detail-color-name').textContent = d.colorName;
-  document.getElementById('view-selection').textContent = d.name;
+  get('detail-index').textContent = `${String(allIds.indexOf(id)+1).padStart(2,'0')} / ${String(allIds.length).padStart(2,'0')}`;
+  get('detail-color').style.setProperty('--key-color', d.color);
+  get('detail-color-name').textContent = d.colorName;
+  get('view-selection').textContent = d.name;
 }
 
 function clearMaterialHighlights() {
@@ -719,15 +726,16 @@ function selectOrganelle(id, focus = false) {
 }
 
 // Search filters the structure list without changing the current selection.
-const search = document.getElementById('organelle-search');
-search.addEventListener('input', () => {
+const search = get('organelle-search');
+listen(search, 'input', () => {
   const q = search.value.trim().toLowerCase();
   listEls.forEach((el, id) => { el.style.display = details[id].name.toLowerCase().includes(q) || details[id].category.toLowerCase().includes(q) ? '' : 'none'; });
 });
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== search && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
-  if (e.key === 'Escape') { search.blur(); search.value = ''; search.dispatchEvent(new Event('input')); }
-});
+const onKeydown = (e) => {
+  if (e.key === '/' && root.ownerDocument.activeElement !== search && !['INPUT','TEXTAREA'].includes(root.ownerDocument.activeElement.tagName)) { e.preventDefault(); search.focus(); }
+  if (e.key === 'Escape') { search.blur(); search.value = ''; search.dispatchEvent(new root.ownerDocument.defaultView.Event('input')); }
+};
+listen(root, 'keydown', onKeydown);
 
 // Mouse picking: only actual organelle meshes are selectable; the translucent cell shell is ignored.
 const raycaster = new THREE.Raycaster();
@@ -744,44 +752,44 @@ function pickAt(clientX, clientY) {
   }
   return null;
 }
-renderer.domElement.addEventListener('pointerdown', e => { pointerDown = { x:e.clientX, y:e.clientY }; });
-renderer.domElement.addEventListener('pointerup', e => {
+listen(renderer.domElement, 'pointerdown', e => { pointerDown = { x:e.clientX, y:e.clientY }; });
+listen(renderer.domElement, 'pointerup', e => {
   if (!pointerDown) return;
   const moved = Math.hypot(e.clientX-pointerDown.x, e.clientY-pointerDown.y);
   pointerDown = null;
   if (moved < 5) { const id = pickAt(e.clientX,e.clientY); if (id) selectOrganelle(id, true); }
 });
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   if (pointerDown && Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y) > 5) return;
   const id = pickAt(e.clientX,e.clientY);
   renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
 });
 
 // Toolbar controls.
-document.getElementById('labels-toggle').addEventListener('click', e => {
+listen(get('labels-toggle'), 'click', e => {
   labelsVisible = !labelsVisible;
   labels.forEach(el => el.classList.toggle('hidden-label', !labelsVisible));
   const button = e.currentTarget;
   button.setAttribute('aria-pressed', String(labelsVisible));
   button.querySelector('.toggle-state').textContent = labelsVisible ? 'On' : 'Off';
 });
-document.getElementById('reset-view').addEventListener('click', () => {
+listen(get('reset-view'), 'click', () => {
   animateCamera(new THREE.Vector3(7.7,4.7,10.0), new THREE.Vector3(0,0,0));
   selectOrganelle('nucleus', false);
 });
-document.getElementById('show-all').addEventListener('click', () => {
+listen(get('show-all'), 'click', () => {
   animateCamera(new THREE.Vector3(7.7,4.7,10.0), new THREE.Vector3(0,0,0));
   selectOrganelle('membrane', false);
 });
-document.getElementById('explore-random').addEventListener('click', () => {
+listen(get('explore-random'), 'click', () => {
   const ids = [...groups.organelles, ...groups.support].filter(id => id !== selectedId);
   selectOrganelle(ids[Math.floor(Math.random()*ids.length)], true);
 });
-document.getElementById('zoom-in').addEventListener('click', () => { camera.position.lerp(controls.target, .13); });
-document.getElementById('zoom-out').addEventListener('click', () => { camera.position.lerp(controls.target, -.15); });
-document.getElementById('fullscreen').addEventListener('click', async () => {
-  const el = document.getElementById('canvas-wrap');
-  try { if (!document.fullscreenElement) await el.requestFullscreen(); else await document.exitFullscreen(); } catch { /* Fullscreen may be unavailable in embedded previews. */ }
+listen(get('zoom-in'), 'click', () => { camera.position.lerp(controls.target, .13); });
+listen(get('zoom-out'), 'click', () => { camera.position.lerp(controls.target, -.15); });
+listen(get('fullscreen'), 'click', async () => {
+  const el = get('canvas-wrap');
+  try { if (!root.ownerDocument.fullscreenElement) await el.requestFullscreen(); else await root.ownerDocument.exitFullscreen(); } catch { /* Fullscreen may be unavailable in embedded previews. */ }
 });
 
 function resize() {
@@ -792,7 +800,7 @@ function resize() {
 const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(mount); resize();
 
 function animate(now) {
-  requestAnimationFrame(animate);
+  frameId = requestAnimationFrame(animate);
   if (cameraTween) {
     const t = Math.min(1, (now-cameraTween.start)/cameraTween.duration);
     const eased = 1 - Math.pow(1-t, 3);
@@ -804,6 +812,25 @@ function animate(now) {
   renderer.render(scene,camera);
   labelRenderer.render(scene,camera);
 }
-requestAnimationFrame(animate);
+frameId = requestAnimationFrame(animate);
 selectOrganelle('nucleus', false);
-setTimeout(() => document.getElementById('loading-cover').classList.add('hidden'), 500);
+const loadingTimer = setTimeout(() => get('loading-cover').classList.add('hidden'), 500);
+
+  return () => {
+    cancelAnimationFrame(frameId);
+    clearTimeout(loadingTimer);
+    listenerController.abort();
+    resizeObserver.disconnect();
+    controls.dispose();
+    renderer.dispose();
+    renderer.domElement.remove();
+    labelRenderer.domElement.remove();
+    scene.traverse((object) => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material.dispose());
+      }
+    });
+  };
+}

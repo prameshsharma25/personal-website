@@ -86,6 +86,9 @@
     gap: 0;
     margin-bottom: 2rem;
   }
+  .lessonIndex.fourLessons {
+    grid-template-columns: 1fr;
+  }
   .lessonIndex a {
     min-height: 60px;
   }

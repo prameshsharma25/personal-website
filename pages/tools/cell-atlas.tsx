@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CellAtlasViewer from '../../components/CellAtlasViewer';
 import Seo from '../../components/Seo';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
@@ -43,13 +44,7 @@ export default function ProteinCellAtlasPage() {
           className={atlas.viewerSection}
           aria-label="Interactive cell atlas"
         >
-          <iframe
-            className={atlas.viewer}
-            src="/cell-atlas/index.html"
-            title="Interactive 3D animal cell explorer"
-            loading="lazy"
-            allow="fullscreen"
-          />
+          <CellAtlasViewer />
           <p className={atlas.note}>
             Educational schematic of a generalized animal cell. Organelles are
             illustrative and are not shown to scale.
