@@ -30,15 +30,21 @@ export default function ProteinSequenceAlignmentPreview() {
       </figcaption>
       <div className={styles.card}>
         <p>Same protein · two forms</p>
-        <div className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
+        <div
+          className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}
+        >
           <span>Precursor</span>
           <code>MRSLLILVLCFLPLAALGKVFGRCELAA</code>
         </div>
-        <div className={`${styles.sequenceRow} ${styles.marksRow} ${focus === 'matches' ? styles.emphasized : ''}`}>
+        <div
+          className={`${styles.sequenceRow} ${styles.marksRow} ${focus === 'matches' ? styles.emphasized : ''}`}
+        >
           <span />
           <code className={styles.marks}> |||||||||||</code>
         </div>
-        <div className={`${styles.sequenceRow} ${styles.matureRow} ${focus === 'gaps' ? styles.emphasized : ''}`}>
+        <div
+          className={`${styles.sequenceRow} ${styles.matureRow} ${focus === 'gaps' ? styles.emphasized : ''}`}
+        >
           <span>Mature</span>
           <code>
             <i>------------------</i>KVFGRCELAAAMKRHGLDNY
@@ -48,20 +54,36 @@ export default function ProteinSequenceAlignmentPreview() {
           <span aria-hidden="true">↳</span>
           <p>18-residue signal peptide removed</p>
         </div>
-        <div className={styles.interaction}>
-          <div className={styles.controls} role="group" aria-label="Explore the alignment">
-            {(['matches', 'gaps', 'score'] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={focus === item}
-                onClick={() => setFocus(item)}
-              >
-                {item === 'gaps' ? 'Gaps' : item[0].toUpperCase() + item.slice(1)}
-              </button>
-            ))}
-          </div>
-          <p aria-live="polite"><strong>{focusDetails.label}</strong>{focusDetails.text}</p>
+      </div>
+      <div
+        className={styles.featureCards}
+        role="group"
+        aria-label="Explore alignment features"
+      >
+        {(['matches', 'gaps', 'score'] as const).map((item, index) => (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={focus === item}
+            onClick={() => setFocus(item)}
+          >
+            <span aria-hidden="true">
+              {index === 0 ? '│' : index === 1 ? '—' : 'Σ'}
+            </span>
+            <strong>
+              {item === 'gaps'
+                ? 'Gap Region'
+                : item === 'score'
+                  ? 'Score'
+                  : 'Matches'}
+            </strong>
+          </button>
+        ))}
+      </div>
+      <div className={styles.detail} aria-live="polite" aria-atomic="true">
+        <div key={focus} className={styles.detailContent}>
+          <h3>{focusDetails.label}</h3>
+          <p>{focusDetails.text}</p>
         </div>
       </div>
       <p className={styles.footer}>Select a feature to explore the alignment</p>

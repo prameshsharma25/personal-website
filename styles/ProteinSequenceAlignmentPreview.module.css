@@ -51,7 +51,9 @@
   white-space: nowrap;
 }
 .sequenceRow {
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 .precursorRow {
   animation: sequenceArrive 420ms ease-out both;
@@ -94,53 +96,86 @@
 .note p {
   margin: 0;
 }
-.interaction {
-  margin-top: 1rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--content-card-border);
-}
-.controls {
+.featureCards {
   display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
+  margin-top: 0.75rem;
 }
-.controls button {
+.featureCards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
   border: 1px solid color-mix(in srgb, var(--card-accent, #a8d8ff) 50%, #23455f);
-  border-radius: 5px;
-  padding: 0.35rem 0.65rem;
-  background: transparent;
-  color: var(--content-card-text);
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.35rem;
+  background: var(--surface-panel);
+  color: var(--on-navy-muted);
   font: inherit;
-  font-size: 0.65rem;
   cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
 }
-.controls button:hover {
+.featureCards button > span {
+  color: #f4b477;
+  font-size: 1rem;
+  line-height: 1;
+}
+.featureCards strong {
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+.featureCards button:hover {
   transform: translateY(-1px);
 }
-.controls button[aria-pressed='true'] {
-  background: var(--card-accent, #a8d8ff);
-  color: #17334f;
+.featureCards button[aria-pressed='true'] {
+  border-color: #f4b477;
+  background: var(--navy-inset);
+  color: #ffc67c;
 }
-.interaction > p {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-  margin: 0.65rem 0 0;
-  color: var(--content-card-muted);
-  font-size: 0.67rem;
-  line-height: 1.5;
+.detail {
+  min-height: 135px;
+  margin-top: 0.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid color-mix(in srgb, #f4b477 55%, transparent);
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  color: var(--on-navy-muted);
 }
-.interaction strong {
-  flex: 0 0 auto;
-  color: var(--content-card-text);
-  font-size: 0.58rem;
-  letter-spacing: 0.06em;
+.detailContent {
+  animation: alignmentDetailAppear 180ms ease-out;
+}
+.detail h3 {
+  margin: 0 0 0.55rem;
+  color: #ffc67c;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.detail p {
+  margin: 0;
+  color: var(--on-navy-muted);
+  font-size: 0.72rem;
+  line-height: 1.65;
 }
 .footer {
   margin: 0;
   color: var(--content-card-muted);
   font-size: 0.65rem;
+}
+@keyframes alignmentDetailAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes sequenceArrive {
   from {
@@ -177,7 +212,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sequenceRow,
-  .controls button,
+  .featureCards button,
+  .detailContent,
   .precursorRow,
   .matureRow,
   .marksRow code,

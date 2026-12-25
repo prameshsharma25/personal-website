@@ -53,6 +53,26 @@ const SCAN_MS = 7600;
 const SCAN_TOP = 32;
 const SCAN_BOTTOM = 284;
 const MENTION_HEIGHT = 22;
+const referenceDetails = [
+  {
+    title: 'Green Fluorescent Protein',
+    description:
+      'A paper mention is linked to the experimental GFP structure so you can inspect the barrel beside the text.',
+    pdb: '1EMA',
+  },
+  {
+    title: 'Human Deoxyhemoglobin',
+    description:
+      'Follow the hemoglobin mention to its four-chain structure and compare the assembly described in the paper.',
+    pdb: '4HHB',
+  },
+  {
+    title: 'Human Ubiquitin',
+    description:
+      'Open the compact ubiquitin fold from its highlighted reference in the publication.',
+    pdb: '1UBQ',
+  },
+];
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
@@ -70,6 +90,7 @@ export default function PaperStructurePreview() {
   const [reduced, setReduced] = useState(false);
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
+  const [selectedReference, setSelectedReference] = useState(0);
   const [interacting, setInteracting] = useState(false);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced && !interacting;
@@ -195,6 +216,11 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
+      style={
+        {
+          '--state-color': conformations[selectedReference].color,
+        } as CSSProperties
+      }
       onPointerDownCapture={pauseForMolecule}
       onWheelCapture={pauseForMolecule}
       onKeyDownCapture={pauseForMolecule}
@@ -372,6 +398,41 @@ export default function PaperStructurePreview() {
               </div>
             );
           })}
+        </div>
+      </div>
+      <div
+        className={styles.featureCards}
+        role="group"
+        aria-label="Explore paper structure references"
+      >
+        {referenceDetails.map((reference, index) => (
+          <button
+            key={reference.pdb}
+            type="button"
+            aria-pressed={selectedReference === index}
+            onClick={() => {
+              setSelectedReference(index);
+              setPhase(index + 1);
+              setInteracting(true);
+            }}
+          >
+            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <strong>{reference.pdb}</strong>
+            <small>{conformations[index].documentName}</small>
+          </button>
+        ))}
+      </div>
+      <div className={styles.detail} aria-live="polite" aria-atomic="true">
+        <div key={selectedReference} className={styles.detailContent}>
+          <h3>{referenceDetails[selectedReference].title}</h3>
+          <p>{referenceDetails[selectedReference].description}</p>
+          <a
+            href={`https://www.rcsb.org/structure/${referenceDetails[selectedReference].pdb}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View PDB {referenceDetails[selectedReference].pdb} ↗
+          </a>
         </div>
       </div>
     </figure>

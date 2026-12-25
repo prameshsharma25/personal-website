@@ -150,6 +150,88 @@
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+.featureCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.featureCards button {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.65rem 0.35rem;
+  border: 1px solid #476e8f;
+  border-radius: 0.65rem;
+  background: var(--surface-panel);
+  color: var(--on-navy-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.featureCards button[aria-pressed='true'] {
+  border-color: var(--state-color, #98f5c8);
+  color: var(--state-color, #98f5c8);
+  background: var(--navy-inset);
+}
+.featureCards button:nth-child(2) {
+  --state-color: #c6afff;
+}
+.featureCards button:nth-child(3) {
+  --state-color: #ffc67c;
+}
+.featureCards button > span {
+  color: var(--state-color, #98f5c8);
+  font-size: 0.55rem;
+}
+.featureCards strong {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.featureCards small {
+  font-size: 0.58rem;
+}
+.detail {
+  min-height: 150px;
+  margin-top: 0.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid
+    color-mix(in srgb, var(--state-color, #98f5c8) 55%, transparent);
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  color: var(--on-navy-muted);
+}
+.detailContent {
+  animation: paperDetailAppear 180ms ease-out;
+}
+.detail h3 {
+  margin: 0 0 0.55rem;
+  color: var(--state-color, #98f5c8);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.detail p {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+.detail a {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: inherit;
+  font-size: 0.65rem;
+  text-underline-offset: 0.25em;
+}
+@keyframes paperDetailAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .preview :is(a, button):focus-visible {
   outline: 2px solid #a1d8ff;
   outline-offset: 4px;
@@ -170,6 +252,12 @@
     left: 0.2rem;
     right: 0.2rem;
   }
+  .featureCards {
+    gap: 0.35rem;
+  }
+  .featureCards small {
+    font-size: 0.52rem;
+  }
 }
 @media (max-width: 360px) {
   .preview {
@@ -185,6 +273,9 @@
   .illustration {
     column-gap: 24px;
   }
+  .detail {
+    padding: 0.85rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .reference rect,
@@ -193,5 +284,8 @@
   .conformation,
   .conformation[data-revealed='true'] .structure {
     transition: none;
+  }
+  .detailContent {
+    animation: none;
   }
 }
