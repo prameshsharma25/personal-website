@@ -4,22 +4,24 @@ Working series brief · December 14, 2026
 
 Audience: undergraduates exploring biology or research, with the main explanations simple enough for a fourth grader to follow. Publication: the personal website only. The current direction is a guided, interactive visualization modeled on the site's research section.
 
-The lesson sequence is now amino acids → folding interactions → fold switching. All three pages use real experimental structures with direct dragging, wheel/pinch zoom, and keyboard controls. The public lessons are indexable and included in the sitemap. Start at Resources → Lesson 01. Canonical URLs live under `/resources/biology/`; the former `/biology/` lesson URLs permanently redirect to their corresponding new addresses. See [Lesson 01's implementation notes](01-amino-acids.md).
+The lesson sequence is amino acids → folding interactions → protein structure levels → fold switching. Lessons 01, 02, and 04 use real experimental structures with direct dragging, wheel/pinch zoom, and keyboard controls. Lesson 03 uses a labeled conceptual walkthrough with interactive experimental structures. The public lessons are indexable and included in the sitemap. Start at Resources → Lesson 01. Canonical URLs live under `/resources/biology/`; the former `/biology/` lesson URLs permanently redirect to their corresponding new addresses. See [Lesson 01's implementation notes](01-amino-acids.md).
 
 The series starts with a biological question, introduces the concepts needed to understand it, and connects them to Pramesh's publicly described work. A reader should finish each installment able to explain one idea and ask a better research question.
 
 ## Series sequence
 
-| # | Working title | What the visualization teaches | Connection to the work | Student activity |
-| --- | --- | --- | --- | --- |
-| 1 | How Do Tiny Building Blocks Shape a Protein? | Amino acids, side-chain properties, and a protein’s job | Lysozyme and the annotation viewer | Compare five real residues and find the catalytic pair |
-| 2 | What Helps a Protein Fold? | Peptide bonds, water, hydrogen bonds, charges, close packing, and disulfides | Understanding contacts in structural models | Inspect real contacts and compare atom spacing |
-| 3 | Same Sequence, Different Folds | Sequence, fold, and binding surfaces; RfaH’s C-terminal domain | Fold switching and the existing RfaH viewer | Compare the same residues in two experimental folds |
-| 4 | How to Read a Protein Structure | What ribbons, helices, sheets, loops, and residue colors represent | Protein Annotation Explorer and structure comparison | Identify a region, then inspect its annotations |
-| 5 | What Does AlphaFold's Confidence Actually Mean? | Separate predicted geometry, confidence, and experimental evidence | Interpreting predictions of alternative conformations | Decide which claims a confidence-colored model can support |
-| 6 | What Can One Amino-Acid Change Teach Us? | A controlled comparison: starting sequence, selected change, new prediction, comparison | CAAT and in silico mutagenesis | Design a comparison that tests a specific hypothesis about a model |
-| 7 | How Do You Compare Thousands of Protein Models? | Rotation, structural comparison, clusters, outliers, and representative models | Backbone Rigid Invariants, HDBSCAN, and structural medoids | Explain why a shortlist of near-duplicates can miss useful alternatives |
-| 8 | What Makes an Amyloid Model Worth a Closer Look? | Assembly geometry, packing, and energetic evidence, with model confidence kept separate | Amyloid candidate analysis | Compare two schematic candidates and identify missing evidence |
+| #   | Working title                                    | What the visualization teaches                                                          | Connection to the work                                     | Student activity                                                        |
+| --- | ------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1   | How Do Tiny Building Blocks Shape a Protein?     | Amino acids, side-chain properties, and a protein’s job                                 | Lysozyme and the annotation viewer                         | Compare five real residues and find the catalytic pair                  |
+| 2   | What Helps a Protein Fold?                       | Peptide bonds, water, hydrogen bonds, charges, close packing, and disulfides            | Understanding contacts in structural models                | Inspect real contacts and compare atom spacing                          |
+| 3   | Same Sequence, Different Folds                   | Sequence, fold, and binding surfaces; RfaH’s C-terminal domain                          | Fold switching and the existing RfaH viewer                | Compare the same residues in two experimental folds                     |
+| 5   | How to Read a Protein Structure                  | What ribbons, helices, sheets, loops, and residue colors represent                      | Protein Annotation Explorer and structure comparison       | Identify a region, then inspect its annotations                         |
+| 6   | What Does AlphaFold's Confidence Actually Mean?  | Separate predicted geometry, confidence, and experimental evidence                      | Interpreting predictions of alternative conformations      | Decide which claims a confidence-colored model can support              |
+| 7   | What Can One Amino-Acid Change Teach Us?         | A controlled comparison: starting sequence, selected change, new prediction, comparison | CAAT and in silico mutagenesis                             | Design a comparison that tests a specific hypothesis about a model      |
+| 8   | How Do You Compare Thousands of Protein Models?  | Rotation, structural comparison, clusters, outliers, and representative models          | Backbone Rigid Invariants, HDBSCAN, and structural medoids | Explain why a shortlist of near-duplicates can miss useful alternatives |
+| 9   | What Makes an Amyloid Model Worth a Closer Look? | Assembly geometry, packing, and energetic evidence, with model confidence kept separate | Amyloid candidate analysis                                 | Compare two schematic candidates and identify missing evidence          |
+
+Lesson 03, [What Are the Four Levels of Protein Structure?](/resources/biology/protein-structure), presents the lysozyme amino-acid sequence for primary structure, a labeled 2D helix/loop/beta-sheet drawing for secondary structure, an interactive ubiquitin structure for tertiary structure, and a four-chain hemoglobin model for quaternary structure. The protein models use bundled experimental PDB coordinates and the site's interactive molecular viewer.
 
 A later branch can cover the NASA AMMPER work: individual yeast cells, radiation exposure, cell fates, and population-level readouts. Keep this as a separate arc so the first eight lessons build on one another.
 
@@ -48,13 +50,13 @@ Keep the main walkthrough to short, concrete sentences. Explain an unfamiliar wo
 
 ## Website placement
 
-The lesson hub is `/resources`, with Lesson 01 at `/resources/biology/amino-acids`, Lesson 02 at `/resources/biology/protein-folding`, and Lesson 03 at `/resources/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
+The lesson hub is `/resources`, with Lesson 01 at `/resources/biology/amino-acids`, Lesson 02 at `/resources/biology/protein-folding`, Lesson 03 at `/resources/biology/protein-structure`, and Lesson 04 at `/resources/biology/fold-switching`. Resources shows only available lessons; future topic ideas stay in these working notes rather than a public planning section. Each published lesson should link to the next available lesson, its relevant existing research/tool page, and the series hub. See [Lesson 02's implementation and scientific notes](02-protein-folding.md).
 
 Standalone career and application guides are listed under Mentorship, with canonical URLs under `/mentorship/`. Resources remains dedicated to biology lessons. Mentorship also contains conversation options and the download/product cards. Existing download and purchase URLs retain Mentorship breadcrumbs. Substack essays remain in Posts.
 
 Add discovery links from About → Research, the relevant tool pages, and Resources. Keep this series separate from Substack Essays. No Substack publication or automatic syndication is planned for these lessons.
 
-## Fold-switching package (now Lesson 03)
+## Fold-switching package (now Lesson 04)
 
 - [Interactive lesson component](../../components/BiologyFoldLesson.tsx)
 - [Lesson page](../../pages/resources/biology/fold-switching.tsx)

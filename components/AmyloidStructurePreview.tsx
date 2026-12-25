@@ -175,6 +175,7 @@ export default function AmyloidStructurePreview() {
             model="amyloidChainbow"
             enabled={enabled}
             running={visible && tabVisible && !preview && !reduced}
+            zoomFactor={0.78}
             layers={detail.layers}
           />
         </div>

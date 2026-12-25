@@ -161,6 +161,7 @@ export default function ProteinAnnotationPreview() {
             model="annotationLysozyme"
             enabled={enabled}
             running={visible && tabVisible && !preview && !reduced}
+            zoomFactor={0.72}
             layers={detail.layers}
             labels={detail.labels}
           />

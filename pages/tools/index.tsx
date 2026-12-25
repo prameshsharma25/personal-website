@@ -5,6 +5,7 @@ import ToolsStructureStudy from '../../components/ToolsStructureStudy';
 import PaperStructurePreview from '../../components/PaperStructurePreview';
 import AmyloidStructurePreview from '../../components/AmyloidStructurePreview';
 import ProteinAnnotationPreview from '../../components/ProteinAnnotationPreview';
+import ProteinSequenceAlignmentPreview from '../../components/ProteinSequenceAlignmentPreview';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/Tools.module.css';
 
@@ -148,6 +149,36 @@ const tools = [
     href: '/tools/paper-structures',
     action: 'Read A Paper',
   },
+  {
+    id: 'alignment',
+    Preview: ProteinSequenceAlignmentPreview,
+    title: 'Protein Sequence Alignment',
+    description:
+      'Compare two amino acid sequences without wrestling with a dense research interface. Paste FASTA or raw sequence and see how the full sequences line up.',
+    capabilities: [
+      {
+        icon: 'compare',
+        title: 'See What Matches',
+        description:
+          'Read identical positions, similar substitutions, and gaps in a clear alignment.',
+      },
+      {
+        icon: 'inspect',
+        title: 'Understand The Score',
+        description:
+          'See how the scoring works and what an alignment score can tell you.',
+      },
+      {
+        icon: 'share',
+        title: 'Keep It Simple',
+        description:
+          'Compare two sequences in your browser, then copy the formatted alignment.',
+      },
+    ],
+    input: 'Two Protein Sequences Or FASTA Records',
+    href: '/tools/protein-sequence-alignment',
+    action: 'Align Sequences',
+  },
 ] satisfies {
   id: string;
   Preview: typeof AmyloidStructurePreview;
@@ -164,7 +195,7 @@ export default function Tools() {
     <>
       <Seo
         title="Structural Biology Tools"
-        description="Explore structural biology tools from Pramesh Sharma. Analyze amyloid structures and connect protein regions to UniProt and InterPro annotations in your browser."
+        description="Explore protein sequence alignment, amyloid structure analysis, protein annotations, and interactive publication tools from Pramesh Sharma."
         path="/tools"
         breadcrumbs={[
           { name: 'Home', path: '/' },

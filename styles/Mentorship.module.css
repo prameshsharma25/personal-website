@@ -3,8 +3,6 @@
   padding: 0 1.5rem 4rem;
   margin: 0 auto;
 }
-.sectionNav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem; margin-bottom: 2rem; border: 1px solid var(--path-blue); border-radius: 12px; background: var(--bg); color: var(--path-blue-deep); }
-.sectionNav a { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .7rem; font-size: .95rem; text-decoration: underline; text-underline-offset: 4px; }
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
@@ -817,8 +815,6 @@
 .signalCard > span { display: grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border: 1px solid #1d5c9a40; border-radius: 50%; color: var(--path-blue); }
 .signalHeader { padding-inline: .4rem; font-size: .7rem; }
 .signalFooter { justify-content: center; }
-.sectionNav { width: fit-content; max-width: 100%; border-radius: 30px; }
-@media (max-width: 700px) { .sectionNav { border-radius: 16px; } }
 .bookingCard .sessionPrice {
   display: inline-block;
   color: var(--path-blue-deep);

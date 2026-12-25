@@ -38,8 +38,8 @@
 }
 .scene {
   position: relative;
-  flex: 1 0 auto;
-  min-height: 330px;
+  flex: 0 0 auto;
+  height: 220px;
   margin: 0.75rem -0.5rem 0;
   background: radial-gradient(ellipse, #82caff16, transparent 68%);
 }
@@ -113,7 +113,6 @@
   padding: 1rem 1.125rem;
   background: linear-gradient(120deg, var(--navy), var(--navy-inset));
   margin-top: 0.75rem;
-  min-height: 205px;
 }
 .detailContent {
   animation: appear 180ms ease-out;
@@ -215,7 +214,7 @@
 }
 @media (max-width: 420px) {
   .scene {
-    min-height: 290px;
+    height: 190px;
   }
   .features strong {
     font-size: 0.62rem;
@@ -224,7 +223,6 @@
     font-size: 0.52rem;
   }
   .detail {
-    min-height: 250px;
     padding: 1rem;
   }
 }

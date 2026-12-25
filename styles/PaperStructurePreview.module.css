@@ -23,9 +23,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   column-gap: 36px;
   align-items: center;
-  flex: 1;
+  flex: 0 0 auto;
+  min-height: 300px;
   min-width: 0;
-  margin: 1.5rem -0.5rem;
+  margin: 1rem -0.5rem;
 }
 .documentFrame {
   min-width: 0;
@@ -33,7 +34,7 @@
 .document {
   display: block;
   width: 100%;
-  max-height: 410px;
+  max-height: 340px;
   overflow: visible;
   filter: drop-shadow(0 8px 20px #0003);
 }
@@ -70,6 +71,10 @@
   stroke-linejoin: round;
   opacity: 0;
 }
+.connections g > path:not(.arrowhead) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
 .connections .arrowhead {
   fill: color-mix(in srgb, var(--state-color) 45%, #17334f);
   stroke: none;
@@ -77,19 +82,25 @@
 .connections g[data-revealed='true'] {
   opacity: 1;
 }
+.connections g[data-revealed='true'] > path:not(.arrowhead) {
+  animation: traceConnection 520ms cubic-bezier(0.2, 0.7, 0.25, 1) forwards;
+}
 .models {
+  position: relative;
   display: grid;
   width: 100%;
   max-width: 205px;
   justify-self: start;
-  gap: 0.65rem;
+  height: clamp(130px, 12vw, 145px);
   min-width: 0;
 }
 .conformation {
+  position: absolute;
+  inset: 0;
   visibility: hidden;
   pointer-events: none;
   min-width: 0;
-  height: clamp(130px, 12vw, 145px);
+  height: 100%;
   border-radius: 0.8rem;
   border: 1px solid #476e8f35;
   background: var(--navy-inset);
@@ -114,6 +125,7 @@
 .conformation[data-revealed='true'] .structure {
   opacity: 1;
   visibility: visible;
+  animation: structureArrive 480ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 .model {
   position: absolute;
@@ -150,6 +162,127 @@
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+.featureCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.featureCards button {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.65rem 0.35rem;
+  border: 1px solid #476e8f;
+  border-radius: 0.65rem;
+  background: var(--surface-panel);
+  color: var(--on-navy-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.featureCards button[aria-pressed='true'] {
+  border-color: var(--state-color, #98f5c8);
+  color: var(--state-color, #98f5c8);
+  background: var(--navy-inset);
+}
+.featureCards button:nth-child(2) {
+  --state-color: #c6afff;
+}
+.featureCards button:nth-child(1) {
+  --state-color: #83efc6;
+}
+.featureCards button:nth-child(3) {
+  --state-color: #ffc67c;
+}
+.featureCards button > span {
+  color: var(--state-color, #98f5c8);
+  font-size: 0.55rem;
+}
+.featureCards strong {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.featureCards small {
+  font-size: 0.58rem;
+}
+.detail {
+  margin-top: 0.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid
+    color-mix(in srgb, var(--state-color, #98f5c8) 55%, transparent);
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  color: var(--on-navy-muted);
+}
+.detailContent {
+  animation: paperDetailAppear 180ms ease-out;
+}
+.detail h3 {
+  margin: 0 0 0.55rem;
+  color: var(--state-color, #98f5c8);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.detail p {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+.detail a {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: inherit;
+  font-size: 0.65rem;
+  text-underline-offset: 0.25em;
+}
+.preview[data-feature='references'] .models {
+  opacity: 0.78;
+  transform: scale(0.96);
+}
+.preview[data-feature='structures'] .documentFrame {
+  opacity: 0.62;
+  transform: translateX(-4px);
+}
+.preview[data-feature='structures'] .models {
+  transform: scale(1.06);
+}
+.preview[data-feature='context'] .documentFrame,
+.preview[data-feature='context'] .models {
+  opacity: 1;
+  transform: none;
+}
+.documentFrame,
+.models {
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+@keyframes paperDetailAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes traceConnection {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes structureArrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 .preview :is(a, button):focus-visible {
   outline: 2px solid #a1d8ff;
   outline-offset: 4px;
@@ -170,6 +303,12 @@
     left: 0.2rem;
     right: 0.2rem;
   }
+  .featureCards {
+    gap: 0.35rem;
+  }
+  .featureCards small {
+    font-size: 0.52rem;
+  }
 }
 @media (max-width: 360px) {
   .preview {
@@ -185,6 +324,9 @@
   .illustration {
     column-gap: 24px;
   }
+  .detail {
+    padding: 0.85rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .reference rect,
@@ -192,6 +334,18 @@
   .connections g,
   .conformation,
   .conformation[data-revealed='true'] .structure {
+    transition: none;
+    animation: none;
+  }
+  .connections g[data-revealed='true'] > path:not(.arrowhead) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .detailContent {
+    animation: none;
+  }
+  .documentFrame,
+  .models {
     transition: none;
   }
 }
