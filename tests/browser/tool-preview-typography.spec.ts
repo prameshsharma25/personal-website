@@ -31,13 +31,27 @@ test('all tool previews share the site body and display typefaces', async ({
       detailFonts: previewFigures.map((figure) =>
         family(`${figure} [aria-live="polite"] p`)
       ),
-      featureTitleFonts: featureTitles.map(family),
+      bodyCopyFonts: [
+        ...Array.from(
+          document.querySelectorAll(
+            '[data-tool] header p, [data-tool] svg text'
+          )
+        ).map((element) => getComputedStyle(element).fontFamily),
+      ],
+      displayFonts: [
+        ...featureTitles.map(family),
+        ...Array.from(
+          document.querySelectorAll('[data-tool] h2, [data-tool] h3')
+        ).map((element) => getComputedStyle(element).fontFamily),
+      ],
       sequenceFont: family(`${previewFigures[2]} code`),
     };
   });
 
   expect(new Set(typography.bodyFonts).size).toBe(1);
   expect(new Set(typography.detailFonts).size).toBe(1);
-  expect(new Set(typography.featureTitleFonts).size).toBe(1);
+  expect(new Set(typography.bodyCopyFonts).size).toBe(1);
+  expect(new Set(typography.displayFonts).size).toBe(1);
+  expect(typography.displayFonts[0]).toBe(typography.displayFonts.at(-1));
   expect(typography.sequenceFont).not.toBe(typography.bodyFonts[0]);
 });
