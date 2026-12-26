@@ -37,6 +37,33 @@ test('Tools page renders the Cell Atlas preview as a live 3D canvas', async ({
   await expect(stage.locator('canvas')).toHaveCount(1);
 });
 
+test('Cell Atlas detail card remains visible at laptop widths', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+
+  const previewCard = page.locator('[data-tool="cell-atlas"]');
+  const visual = previewCard.locator('[class*="toolVisual__"]');
+  const detail = previewCard.locator('#cell-atlas-guide-detail');
+
+  for (const width of [768, 800, 801, 1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [visualBounds, detailBounds] = await Promise.all([
+      visual.boundingBox(),
+      detail.boundingBox(),
+    ]);
+    expect(visualBounds && detailBounds).toBeTruthy();
+    const bottomGap =
+      visualBounds!.y +
+      visualBounds!.height -
+      (detailBounds!.y + detailBounds!.height);
+    expect(
+      bottomGap,
+      `Cell Atlas detail card is clipped at ${width}px`
+    ).toBeGreaterThanOrEqual(20);
+  }
+});
+
 test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', async ({
   page,
 }) => {

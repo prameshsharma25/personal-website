@@ -80,7 +80,7 @@
   --card-accent: #75d0bc;
 }
 .toolCard[data-tool='cell-atlas'] .toolVisual {
-  min-height: 600px;
+  min-height: 700px;
 }
 .toolCopy {
   color: var(--content-card-text);
@@ -1860,6 +1860,16 @@
 @media (max-width: 480px) {
   .toolVisual {
     --tool-preview-detail-height: 13.5rem;
+  }
+}
+@media (min-width: 701px) and (max-width: 800px) {
+  .toolCard[data-tool='cell-atlas'] .toolVisual {
+    min-height: 640px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .toolCard[data-tool='cell-atlas'] .toolVisual {
+    min-height: 688px;
   }
 }
 @media (max-width: 700px) {
