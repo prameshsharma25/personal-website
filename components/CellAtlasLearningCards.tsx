@@ -49,10 +49,10 @@ export const cellAtlasSteps: Record<
   function: {
     symbol: 'network',
     title: 'Cell functions',
-    detailTitle: 'Explore structure functions',
+    detailTitle: 'What the Golgi apparatus does',
     description:
-      'Explore the roles of cell structures and how they relate to other parts of the cell.',
-    topics: ['Endoplasmic reticulum', 'Golgi apparatus', 'Mitochondria'],
+      'The Golgi apparatus modifies proteins, sorts them, and packages them for delivery.',
+    topics: ['Protein modification', 'Protein sorting', 'Packaging for delivery'],
     callout: {
       target: 'golgi',
       title: 'Golgi',

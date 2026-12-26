@@ -184,9 +184,17 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(119, 83, 176)',
     'rgb(255, 198, 124)',
   ]);
-  await expect(detail).toContainText(
-    'Explore the roles of cell structures'
+  await expect(detail.locator('h3')).toHaveText(
+    'What the Golgi apparatus does'
   );
+  await expect(detail.locator('p')).toContainText(
+    'modifies proteins, sorts them, and packages them for delivery'
+  );
+  await expect(detail.locator('ul li')).toHaveText([
+    'Protein modification',
+    'Protein sorting',
+    'Packaging for delivery',
+  ]);
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');
   await expectBottomSpacing();
