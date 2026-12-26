@@ -937,8 +937,7 @@ export default function ProteinCellAtlasPreview() {
           data-step={activeStep}
           data-testid="cell-atlas-callout-text"
         >
-          <strong>{callout.title}</strong>
-          <span>{callout.description}</span>
+          {callout.title}
         </div>
       </div>
       <div className={styles.guideOverlay}>

@@ -19,7 +19,6 @@ export const cellAtlasSteps: Record<
     callout: {
       target: CellAtlasCalloutTarget;
       title: string;
-      description: string;
     };
   }
 > = {
@@ -33,7 +32,6 @@ export const cellAtlasSteps: Record<
     callout: {
       target: 'nucleus',
       title: 'Nucleus',
-      description: 'Stores DNA · coordinates cell activity',
     },
   },
   navigation: {
@@ -45,8 +43,7 @@ export const cellAtlasSteps: Record<
     topics: ['Rotate', 'Zoom', 'Inspect'],
     callout: {
       target: 'membrane',
-      title: 'Whole-cell view',
-      description: 'Drag to rotate · scroll or pinch to zoom',
+      title: 'Membrane',
     },
   },
   function: {
@@ -58,8 +55,7 @@ export const cellAtlasSteps: Record<
     topics: ['Endoplasmic reticulum', 'Golgi apparatus', 'Mitochondria'],
     callout: {
       target: 'golgi',
-      title: 'Golgi apparatus',
-      description: 'Sorts and packages proteins',
+      title: 'Golgi',
     },
   },
 };

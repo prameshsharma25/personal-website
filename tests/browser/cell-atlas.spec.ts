@@ -93,10 +93,16 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
         (detailBounds!.y + detailBounds!.height)
     ).toBeGreaterThanOrEqual(20);
   };
-  const expectCalloutTarget = async (target: string) => {
+  const expectCalloutTarget = async (target: string, label: string) => {
     await expect(callout).toHaveAttribute('data-target', target);
     await expect(calloutLine).toHaveAttribute('data-target', target);
-    await expect(calloutText).toBeVisible();
+    await expect(calloutText).toHaveText(label);
+    await expect(calloutText).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)'
+    );
+    await expect(calloutText).toHaveCSS('border-top-width', '0px');
+    await expect(calloutText).toHaveCSS('box-shadow', 'none');
     const [lineEnd, stageBounds] = await Promise.all([
       calloutLine.evaluate((line) => ({
         x: Number(line.getAttribute('x2')),
@@ -140,23 +146,19 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(guide.locator('button svg')).toHaveCount(3);
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
-  await expect(calloutText).toContainText('Nucleus');
-  await expect(calloutText).toContainText('Stores DNA');
-  await expectCalloutTarget('nucleus');
+  await expectCalloutTarget('nucleus', 'Nucleus');
   await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('Drag to rotate');
   await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
-  await expect(calloutText).toContainText('Whole-cell view');
-  await expectCalloutTarget('membrane');
+  await expectCalloutTarget('membrane', 'Membrane');
   await expectBottomSpacing();
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('Golgi apparatus');
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
-  await expect(calloutText).toContainText('Sorts and packages proteins');
-  await expectCalloutTarget('golgi');
+  await expectCalloutTarget('golgi', 'Golgi');
   await expectBottomSpacing();
 
   const widths = await page.evaluate(() => ({

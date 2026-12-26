@@ -48,26 +48,13 @@
 
 .calloutLabel {
   position: absolute;
-  display: grid;
-  gap: 0.1rem;
-  max-width: min(12rem, 44%);
-  padding: 0.4rem 0.55rem;
-  border: 1px solid rgba(40, 124, 112, 0.6);
-  border-radius: 0.6rem;
-  background: rgba(255, 251, 245, 0.96);
-  box-shadow: 0 4px 12px rgba(38, 72, 88, 0.15);
-  color: #264858;
-  font-family: var(--font-body), Arial, sans-serif;
-  font-size: 0.65rem;
-  line-height: 1.4;
-}
-
-.calloutLabel strong {
   color: #174d7d;
   font-family: var(--font-display), Arial, sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.2;
+  text-shadow: 0 1px 5px rgba(233, 247, 239, 0.95);
+  white-space: nowrap;
 }
 
 .calloutLabel[data-step='anatomy'] {
@@ -140,9 +127,7 @@
   }
 
   .calloutLabel {
-    max-width: min(10rem, 48%);
-    padding: 0.35rem 0.45rem;
-    font-size: 0.62rem;
+    font-size: 0.74rem;
   }
 
   .caption {
