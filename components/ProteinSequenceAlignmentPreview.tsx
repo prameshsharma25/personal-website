@@ -7,15 +7,21 @@ export default function ProteinSequenceAlignmentPreview() {
   const focusDetails = {
     matches: {
       label: 'IDENTITY',
-      text: 'Matching residues line up in the mature protein.',
+      text:
+        'Vertical bars mark identical amino acids at the same aligned positions. The mature form starts after an 18-residue signal peptide is cleaved from the precursor.',
+      topics: ['Identity', 'Aligned positions', 'Mature form'],
     },
     gaps: {
       label: 'GAP REGION',
-      text: 'The leading gap marks the signal peptide removed during maturation.',
+      text:
+        'The 18 leading dashes represent the signal peptide present in the precursor but absent from the mature protein. The gap keeps the remaining residues aligned.',
+      topics: ['18-residue gap', 'Signal peptide', 'Mature form'],
     },
     score: {
       label: 'SCORING',
-      text: 'Substitutions and gaps contribute to the alignment score.',
+      text:
+        'Identity matches, substitutions, and gaps each affect the comparison score. The breakdown separates these contributions to make the scoring logic easier to interpret.',
+      topics: ['Matches', 'Substitutions', 'Gaps'],
     },
   }[focus];
 
@@ -101,6 +107,11 @@ export default function ProteinSequenceAlignmentPreview() {
         <div key={focus} className={styles.detailContent}>
           <h3>{focusDetails.label}</h3>
           <p>{focusDetails.text}</p>
+          <ul className={styles.detailTopics} aria-label="Alignment details">
+            {focusDetails.topics.map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
           {focus === 'score' && (
             <div className={styles.scoreBreakdown} aria-hidden="true">
               <span style={{ '--bar-width': '76%' } as CSSProperties}>
