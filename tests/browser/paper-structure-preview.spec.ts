@@ -32,6 +32,18 @@ test('publication preview capability cards use concise labels and unique symbols
     'color',
     'rgb(198, 175, 255)'
   );
+  await expect(cards.nth(0).locator('strong')).toHaveCSS(
+    'color',
+    'rgb(255, 198, 124)'
+  );
+  await expect(cards.nth(1).locator('strong')).toHaveCSS(
+    'color',
+    'rgb(131, 239, 198)'
+  );
+  await expect(cards.nth(2).locator('strong')).toHaveCSS(
+    'color',
+    'rgb(198, 175, 255)'
+  );
   await expect(cards.nth(0)).toHaveAccessibleName('Find references');
   await expect(cards.nth(1)).toHaveAccessibleName('Open in 3D');
   await expect(cards.nth(2)).toHaveAccessibleName('Read in context');

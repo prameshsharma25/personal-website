@@ -95,6 +95,14 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
       );
     expect(iconColors).toEqual(colors);
   };
+  const expectLabelColors = async (colors: string[]) => {
+    const labelColors = await guide
+      .locator('[data-symbol] [class*="cardTitle__"]')
+      .evaluateAll((labels) =>
+        labels.map((label) => getComputedStyle(label).color)
+      );
+    expect(labelColors).toEqual(colors);
+  };
   const expectBottomSpacing = async () => {
     const visualBounds = await visual.boundingBox();
     const detailBounds = await detail.boundingBox();
@@ -153,6 +161,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(40, 124, 112)',
     'rgb(119, 83, 176)',
   ]);
+  await expectLabelColors([
+    'rgb(255, 198, 124)',
+    'rgb(40, 124, 112)',
+    'rgb(119, 83, 176)',
+  ]);
   await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
@@ -175,6 +188,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(131, 239, 198)',
     'rgb(119, 83, 176)',
   ]);
+  await expectLabelColors([
+    'rgb(157, 97, 22)',
+    'rgb(131, 239, 198)',
+    'rgb(119, 83, 176)',
+  ]);
   await expect(detail).toContainText(
     'Rotate and zoom the model to inspect structures'
   );
@@ -184,6 +202,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
   await expectSymbolColors([
+    'rgb(157, 97, 22)',
+    'rgb(40, 124, 112)',
+    'rgb(198, 175, 255)',
+  ]);
+  await expectLabelColors([
     'rgb(157, 97, 22)',
     'rgb(40, 124, 112)',
     'rgb(198, 175, 255)',

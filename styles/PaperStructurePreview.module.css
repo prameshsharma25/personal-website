@@ -225,6 +225,15 @@
   font-size: 0.72rem;
   font-weight: 500;
 }
+.featureCards button:nth-child(1) > strong {
+  color: #ffc67c;
+}
+.featureCards button:nth-child(2) > strong {
+  color: #83efc6;
+}
+.featureCards button:nth-child(3) > strong {
+  color: #c6afff;
+}
 .detail {
   width: 100%;
   max-width: var(--tool-preview-detail-width, 27.75rem);

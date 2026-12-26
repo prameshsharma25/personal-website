@@ -29,6 +29,18 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
     'color',
     'rgb(198, 175, 255)'
   );
+  await expect(matches.locator('strong')).toHaveCSS(
+    'color',
+    'rgb(255, 198, 124)'
+  );
+  await expect(gaps.locator('strong')).toHaveCSS(
+    'color',
+    'rgb(131, 239, 198)'
+  );
+  await expect(score.locator('strong')).toHaveCSS(
+    'color',
+    'rgb(198, 175, 255)'
+  );
   await expect(matches).toHaveAttribute('aria-pressed', 'true');
   await expect(detail.locator('h3')).toHaveText('Sequence identity');
   await expect(detail).toContainText(

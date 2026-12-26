@@ -93,22 +93,28 @@
   stroke-linejoin: round;
 }
 
-.card[data-symbol='cell'] .symbol {
+.card[data-symbol='cell'] .symbol,
+.card[data-symbol='cell'] .cardTitle {
   color: #9d6116;
 }
-.card[data-symbol='orbit'] .symbol {
+.card[data-symbol='orbit'] .symbol,
+.card[data-symbol='orbit'] .cardTitle {
   color: #287c70;
 }
-.card[data-symbol='network'] .symbol {
+.card[data-symbol='network'] .symbol,
+.card[data-symbol='network'] .cardTitle {
   color: #7753b0;
 }
-.card[data-symbol='cell'][aria-pressed='true'] .symbol {
+.card[data-symbol='cell'][aria-pressed='true'] .symbol,
+.card[data-symbol='cell'][aria-pressed='true'] .cardTitle {
   color: #ffc67c;
 }
-.card[data-symbol='orbit'][aria-pressed='true'] .symbol {
+.card[data-symbol='orbit'][aria-pressed='true'] .symbol,
+.card[data-symbol='orbit'][aria-pressed='true'] .cardTitle {
   color: #83efc6;
 }
-.card[data-symbol='network'][aria-pressed='true'] .symbol {
+.card[data-symbol='network'][aria-pressed='true'] .symbol,
+.card[data-symbol='network'][aria-pressed='true'] .cardTitle {
   color: #c6afff;
 }
 
