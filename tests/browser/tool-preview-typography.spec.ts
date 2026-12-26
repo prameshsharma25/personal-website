@@ -78,7 +78,7 @@ test('all tool previews share the site body and display typefaces', async ({
           '[data-tool="papers"] [aria-live="polite"] p:first-of-type'
         ),
       ],
-      pairedPreviewBackgrounds: ['annotations', 'papers'].map((tool) => {
+      annotationAndPublicationBackgrounds: ['annotations', 'papers'].map((tool) => {
         const element = document.querySelector(
           `[data-tool="${tool}"] [class*="toolVisual__"]`
         );
@@ -115,7 +115,10 @@ test('all tool previews share the site body and display typefaces', async ({
   expect(typography.pairedDetailCopy[0]).toEqual(
     typography.pairedDetailCopy[1]
   );
-  expect(new Set(typography.pairedPreviewBackgrounds).size).toBe(1);
+  expect(typography.annotationAndPublicationBackgrounds).toEqual([
+    'rgb(143, 223, 208)',
+    'rgb(199, 182, 255)',
+  ]);
   expect(new Set(typography.bodyCopyFonts).size).toBe(1);
   expect(new Set(typography.displayFonts).size).toBe(1);
   expect(typography.displayFonts[0]).toBe(typography.displayFonts.at(-1));
