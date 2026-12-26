@@ -23,6 +23,11 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
 
   await expect(frame.locator('figcaption')).toHaveText('Pairwise Alignment');
   await expect(
+    frame.getByText('Select a feature to explore the alignment', {
+      exact: true,
+    })
+  ).toHaveCount(0);
+  await expect(
     frame.getByText('Two Sequences · One Alignment', { exact: true })
   ).toBeVisible();
   await expect(matches.locator('span').first()).toHaveCSS(

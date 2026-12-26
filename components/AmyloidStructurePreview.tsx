@@ -232,9 +232,6 @@ export default function AmyloidStructurePreview() {
           </p>
         </div>
       </div>
-      <div className={styles.footer}>
-        <p>Hover Or Tap To Explore</p>
-      </div>
       <p className={styles.fallback}>
         Structure Poster · Interactive Highlights Require 3D
       </p>

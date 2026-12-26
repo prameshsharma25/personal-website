@@ -265,11 +265,6 @@
 .scoreBreakdown span:nth-child(3) i {
   animation-delay: 180ms;
 }
-.footer {
-  margin: 0;
-  color: var(--content-card-muted);
-  font-size: 0.65rem;
-}
 @keyframes alignmentDetailAppear {
   from {
     opacity: 0;

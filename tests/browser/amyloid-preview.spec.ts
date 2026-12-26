@@ -51,6 +51,9 @@ test('real amyloid callouts highlight the stated chains and residues without mov
   await page.goto('/tools');
   const preview = figure(page);
   await preview.scrollIntoViewIfNeeded();
+  await expect(
+    preview.getByText('Hover Or Tap To Explore', { exact: true })
+  ).toHaveCount(0);
   await expect(preview.locator('[data-viewer="ready"] canvas')).toBeVisible();
   const camera = await page.evaluate(() =>
     (window as any).amyloidPreviewScene.getView()

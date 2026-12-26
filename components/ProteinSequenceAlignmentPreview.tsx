@@ -130,7 +130,6 @@ export default function ProteinSequenceAlignmentPreview() {
           )}
         </div>
       </div>
-      <p className={styles.footer}>Select a feature to explore the alignment</p>
     </figure>
   );
 }

@@ -228,9 +228,6 @@ export default function ProteinAnnotationPreview() {
           </a>
         </div>
       </div>
-      <div className={styles.footer}>
-        <p>Hover Or Tap An Annotation</p>
-      </div>
       <p className={styles.fallback}>
         Structure Poster · Interactive Labels Require 3D
       </p>

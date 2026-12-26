@@ -173,19 +173,6 @@
   border-radius: 50%;
   background: var(--feature-color);
 }
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.footer p {
-  margin: 0;
-  color: var(--content-card-muted);
-  font-size: 0.6rem;
-}
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
   outline-offset: 4px;

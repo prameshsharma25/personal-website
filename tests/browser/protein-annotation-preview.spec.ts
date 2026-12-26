@@ -50,6 +50,9 @@ test('real annotations highlight their mapped residues and label actual coordina
   await page.goto('/tools');
   const preview = figure(page);
   await preview.scrollIntoViewIfNeeded();
+  await expect(
+    preview.getByText('Hover Or Tap An Annotation', { exact: true })
+  ).toHaveCount(0);
   const featureButtons = preview
     .getByRole('group', { name: 'Explore Protein Annotations' })
     .getByRole('button');
