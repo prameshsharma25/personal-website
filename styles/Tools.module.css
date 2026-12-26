@@ -69,11 +69,9 @@
   border-color: var(--content-card-border);
   color: var(--content-card-text);
 }
-.toolCard[data-tool='annotations'] {
-  --card-accent: #8fdfd0;
-}
+.toolCard[data-tool='annotations'],
 .toolCard[data-tool='papers'] {
-  --card-accent: #c6adff;
+  --card-accent: #8fdfd0;
 }
 .toolCard[data-tool='alignment'] {
   --card-accent: #f4b477;

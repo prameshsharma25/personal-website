@@ -11,6 +11,15 @@ test('all tool previews share the site body and display typefaces', async ({
       if (!element) throw new Error(`Missing typography target: ${selector}`);
       return getComputedStyle(element).fontFamily;
     };
+    const detailMetrics = (selector: string) => {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error(`Missing detail target: ${selector}`);
+      const style = getComputedStyle(element);
+      return {
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+      };
+    };
     const previewFigures = [
       'figure[aria-label="Amyloid Structure Preview"]',
       'figure[aria-label="Annotated Protein Preview"]',
@@ -31,6 +40,25 @@ test('all tool previews share the site body and display typefaces', async ({
       detailFonts: previewFigures.map((figure) =>
         family(`${figure} [aria-live="polite"] p`)
       ),
+      pairedDetailHeadings: [
+        detailMetrics('[data-tool="annotations"] [aria-live="polite"] h3'),
+        detailMetrics('[data-tool="papers"] [aria-live="polite"] h3'),
+      ],
+      pairedDetailCopy: [
+        detailMetrics(
+          '[data-tool="annotations"] [aria-live="polite"] p:first-of-type'
+        ),
+        detailMetrics(
+          '[data-tool="papers"] [aria-live="polite"] p:first-of-type'
+        ),
+      ],
+      pairedPreviewBackgrounds: ['annotations', 'papers'].map((tool) => {
+        const element = document.querySelector(
+          `[data-tool="${tool}"] [class*="toolVisual__"]`
+        );
+        if (!element) throw new Error(`Missing tool preview: ${tool}`);
+        return getComputedStyle(element).backgroundColor;
+      }),
       bodyCopyFonts: [
         ...Array.from(
           document.querySelectorAll(
@@ -50,6 +78,13 @@ test('all tool previews share the site body and display typefaces', async ({
 
   expect(new Set(typography.bodyFonts).size).toBe(1);
   expect(new Set(typography.detailFonts).size).toBe(1);
+  expect(typography.pairedDetailHeadings[0]).toEqual(
+    typography.pairedDetailHeadings[1]
+  );
+  expect(typography.pairedDetailCopy[0]).toEqual(
+    typography.pairedDetailCopy[1]
+  );
+  expect(new Set(typography.pairedPreviewBackgrounds).size).toBe(1);
   expect(new Set(typography.bodyCopyFonts).size).toBe(1);
   expect(new Set(typography.displayFonts).size).toBe(1);
   expect(typography.displayFonts[0]).toBe(typography.displayFonts.at(-1));

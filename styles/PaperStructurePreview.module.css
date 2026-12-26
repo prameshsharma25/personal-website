@@ -235,13 +235,13 @@
   margin: 0 0 0.55rem;
   color: var(--state-color, #98f5c8);
   font-family: var(--font-display), Arial, sans-serif;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 500;
 }
 .detail p {
   margin: 0;
-  font-size: 0.72rem;
-  line-height: 1.65;
+  font-size: 0.75rem;
+  line-height: 1.7;
 }
 .detail a {
   display: inline-block;
