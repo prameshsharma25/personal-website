@@ -18,6 +18,73 @@
   inset: 0 0 52%;
 }
 
+.calloutLayer {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 52%;
+  pointer-events: none;
+}
+
+.calloutSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.calloutLine {
+  stroke: #287c70;
+  stroke-width: 1.7;
+  stroke-dasharray: 3 3;
+  stroke-linecap: round;
+}
+
+.calloutPoint {
+  fill: #fffbf5;
+  stroke: #287c70;
+  stroke-width: 2;
+}
+
+.calloutLabel {
+  position: absolute;
+  display: grid;
+  gap: 0.1rem;
+  max-width: min(12rem, 44%);
+  padding: 0.4rem 0.55rem;
+  border: 1px solid rgba(40, 124, 112, 0.6);
+  border-radius: 0.6rem;
+  background: rgba(255, 251, 245, 0.96);
+  box-shadow: 0 4px 12px rgba(38, 72, 88, 0.15);
+  color: #264858;
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.calloutLabel strong {
+  color: #174d7d;
+  font-family: var(--font-display), Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.calloutLabel[data-step='anatomy'] {
+  top: 7%;
+  left: 6%;
+}
+
+.calloutLabel[data-step='navigation'] {
+  top: 7%;
+  right: 6%;
+}
+
+.calloutLabel[data-step='function'] {
+  bottom: 24%;
+  left: 6%;
+}
+
 .guideOverlay {
   position: absolute;
   z-index: 2;
@@ -61,15 +128,25 @@
 
 @media (max-width: 700px) {
   .cellStage {
-    inset: 0 0 56%;
+    inset: 0 0 57.5%;
+  }
+
+  .calloutLayer {
+    inset: 0 0 57.5%;
   }
 
   .guideOverlay {
-    inset: 44% 0 0;
+    inset: 42.5% 0 0;
+  }
+
+  .calloutLabel {
+    max-width: min(10rem, 48%);
+    padding: 0.35rem 0.45rem;
+    font-size: 0.62rem;
   }
 
   .caption {
-    top: calc(44% - 1.45rem);
+    top: calc(42.5% - 1.45rem);
     font-size: 0.65rem;
   }
 }

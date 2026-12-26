@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import CellAtlasLearningCards, {
+  cellAtlasSteps,
+  type CellAtlasCalloutTarget,
   type CellAtlasPreviewStep,
 } from './CellAtlasLearningCards';
 import styles from '../styles/ProteinCellAtlasPreview.module.css';
@@ -9,10 +11,15 @@ type Point3 = [number, number, number];
 
 export default function ProteinCellAtlasPreview() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const calloutSvgRef = useRef<SVGSVGElement>(null);
+  const calloutLineRef = useRef<SVGLineElement>(null);
+  const calloutPointRef = useRef<SVGCircleElement>(null);
+  const calloutLabelRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
   const activeStepRef = useRef(activeStep);
   const renderSceneRef = useRef<(() => void) | null>(null);
   activeStepRef.current = activeStep;
+  const callout = cellAtlasSteps[activeStep].callout;
 
   useEffect(() => {
     renderSceneRef.current?.();
@@ -676,6 +683,60 @@ export default function ProteinCellAtlasPreview() {
     let previousElapsed = 0;
     let previousFrameTime: number | null = null;
     let frame: number | null = null;
+    const getCalloutPosition = (target: CellAtlasCalloutTarget) => {
+      const position = new THREE.Vector3();
+      if (target === 'nucleus') return nucleus.getWorldPosition(position);
+      if (target === 'golgi') return golgi.getWorldPosition(position);
+      return cell.localToWorld(position.set(0, 0, 3.18));
+    };
+    const updateCallout = (target: CellAtlasCalloutTarget) => {
+      const svg = calloutSvgRef.current;
+      const line = calloutLineRef.current;
+      const point = calloutPointRef.current;
+      const label = calloutLabelRef.current;
+      if (!svg || !line || !point || !label) return;
+
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (!width || !height) return;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+      const projected = getCalloutPosition(target).project(camera);
+      const targetX = THREE.MathUtils.clamp(
+        ((projected.x + 1) / 2) * width,
+        0,
+        width
+      );
+      const targetY = THREE.MathUtils.clamp(
+        ((1 - projected.y) / 2) * height,
+        0,
+        height
+      );
+      const stageBounds = stage.getBoundingClientRect();
+      const labelBounds = label.getBoundingClientRect();
+      const left = labelBounds.left - stageBounds.left;
+      const right = labelBounds.right - stageBounds.left;
+      const top = labelBounds.top - stageBounds.top;
+      const bottom = labelBounds.bottom - stageBounds.top;
+      const sourceX = THREE.MathUtils.clamp(targetX, left, right);
+      let sourceY = THREE.MathUtils.clamp(targetY, top, bottom);
+
+      if (
+        targetX >= left &&
+        targetX <= right &&
+        targetY >= top &&
+        targetY <= bottom
+      ) {
+        sourceY = bottom;
+      }
+
+      line.setAttribute('x1', `${sourceX}`);
+      line.setAttribute('y1', `${sourceY}`);
+      line.setAttribute('x2', `${targetX}`);
+      line.setAttribute('y2', `${targetY}`);
+      point.setAttribute('cx', `${targetX}`);
+      point.setAttribute('cy', `${targetY}`);
+    };
     const renderFrame = () => {
       const delta = Math.min(Math.max(elapsed - previousElapsed, 0), 0.1);
       previousElapsed = elapsed;
@@ -749,6 +810,9 @@ export default function ProteinCellAtlasPreview() {
       }
       camera.lookAt(0, 0, 0);
       cell.position.y = Math.sin(elapsed * 0.7) * 0.035;
+      cell.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      updateCallout(cellAtlasSteps[step].callout.target);
       renderer.render(scene, camera);
     };
     renderSceneRef.current = renderFrame;
@@ -844,6 +908,39 @@ export default function ProteinCellAtlasPreview() {
         data-testid="cell-atlas-3d-stage"
         aria-hidden="true"
       />
+      <div
+        className={styles.calloutLayer}
+        data-step={activeStep}
+        data-target={callout.target}
+        data-testid="cell-atlas-model-callout"
+      >
+        <svg
+          ref={calloutSvgRef}
+          className={styles.calloutSvg}
+          aria-hidden="true"
+        >
+          <line
+            ref={calloutLineRef}
+            className={styles.calloutLine}
+            data-testid="cell-atlas-callout-line"
+            data-target={callout.target}
+          />
+          <circle
+            ref={calloutPointRef}
+            className={styles.calloutPoint}
+            r="4"
+          />
+        </svg>
+        <div
+          ref={calloutLabelRef}
+          className={styles.calloutLabel}
+          data-step={activeStep}
+          data-testid="cell-atlas-callout-text"
+        >
+          <strong>{callout.title}</strong>
+          <span>{callout.description}</span>
+        </div>
+      </div>
       <div className={styles.guideOverlay}>
         <CellAtlasLearningCards
           activeStep={activeStep}

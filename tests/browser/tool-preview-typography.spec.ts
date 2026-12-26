@@ -16,8 +16,20 @@ test('all tool previews share the site body and display typefaces', async ({
       if (!element) throw new Error(`Missing detail target: ${selector}`);
       const style = getComputedStyle(element);
       return {
+        fontFamily: style.fontFamily,
         fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
         lineHeight: style.lineHeight,
+      };
+    };
+    const fontMetrics = (selector: string) => {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error(`Missing font target: ${selector}`);
+      const style = getComputedStyle(element);
+      return {
+        fontFamily: style.fontFamily,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
       };
     };
     const previewFigures = [
@@ -40,6 +52,20 @@ test('all tool previews share the site body and display typefaces', async ({
       detailFonts: previewFigures.map((figure) =>
         family(`${figure} [aria-live="polite"] p`)
       ),
+      amyloidDetailHeading: detailMetrics(
+        `${previewFigures[0]} [aria-live="polite"] h3`
+      ),
+      cellAtlasDetailHeading: detailMetrics(
+        `${previewFigures[4]} [aria-live="polite"] h3`
+      ),
+      amyloidDetailCopy: detailMetrics(
+        `${previewFigures[0]} [aria-live="polite"] p`
+      ),
+      cellAtlasDetailCopy: detailMetrics(
+        `${previewFigures[4]} [aria-live="polite"] p`
+      ),
+      amyloidFeatureFont: fontMetrics(featureTitles[0]),
+      cellAtlasFeatureFont: fontMetrics(featureTitles[4]),
       pairedDetailHeadings: [
         detailMetrics('[data-tool="annotations"] [aria-live="polite"] h3'),
         detailMetrics('[data-tool="papers"] [aria-live="polite"] h3'),
@@ -78,6 +104,11 @@ test('all tool previews share the site body and display typefaces', async ({
 
   expect(new Set(typography.bodyFonts).size).toBe(1);
   expect(new Set(typography.detailFonts).size).toBe(1);
+  expect(typography.cellAtlasDetailHeading).toEqual(
+    typography.amyloidDetailHeading
+  );
+  expect(typography.cellAtlasDetailCopy).toEqual(typography.amyloidDetailCopy);
+  expect(typography.cellAtlasFeatureFont).toEqual(typography.amyloidFeatureFont);
   expect(typography.pairedDetailHeadings[0]).toEqual(
     typography.pairedDetailHeadings[1]
   );

@@ -4,10 +4,11 @@ import ToolPreviewFeatureSymbol, {
 import styles from '../styles/CellAtlasLearningCards.module.css';
 
 export type CellAtlasPreviewStep = 'anatomy' | 'navigation' | 'function';
+export type CellAtlasCalloutTarget = 'nucleus' | 'membrane' | 'golgi';
 
 const cardOrder: CellAtlasPreviewStep[] = ['anatomy', 'navigation', 'function'];
 
-const cards: Record<
+export const cellAtlasSteps: Record<
   CellAtlasPreviewStep,
   {
     symbol: ToolPreviewFeatureSymbolName;
@@ -15,30 +16,55 @@ const cards: Record<
     caption: string;
     detailTitle: string;
     description: string;
+    topics: string[];
+    callout: {
+      target: CellAtlasCalloutTarget;
+      title: string;
+      description: string;
+    };
   }
 > = {
   anatomy: {
     symbol: 'cell',
     title: 'Cell anatomy',
-    caption: 'Nucleus · membrane',
-    detailTitle: 'Explore cell anatomy',
-    description: 'The nucleus is highlighted within the full cell model.',
+    caption: 'Membrane · cytoplasm · nucleus',
+    detailTitle: 'Start with the cell boundary',
+    description:
+      'Trace the membrane and cytoplasm around the highlighted nucleus, which stores DNA and coordinates cell activity.',
+    topics: ['Cell membrane', 'Cytoplasm', 'Nucleus'],
+    callout: {
+      target: 'nucleus',
+      title: 'Nucleus',
+      description: 'Stores DNA · coordinates cell activity',
+    },
   },
   navigation: {
     symbol: 'orbit',
     title: '3D navigation',
-    caption: 'Closer · faster orbit',
-    detailTitle: 'Inspect the 3D model',
+    caption: 'Rotate · zoom · inspect',
+    detailTitle: 'Explore the whole-cell model',
     description:
-      'Switch to a closer view and a quicker orbit to explore the cell from new angles.',
+      'Drag to rotate; scroll or pinch to zoom. The closer view makes each structure easier to inspect from different angles.',
+    topics: ['Rotate', 'Zoom', 'Inspect'],
+    callout: {
+      target: 'membrane',
+      title: 'Whole-cell view',
+      description: 'Drag to rotate · scroll or pinch to zoom',
+    },
   },
   function: {
     symbol: 'network',
     title: 'Cell functions',
-    caption: 'ER · Golgi · energy',
-    detailTitle: 'Connect cell systems',
+    caption: 'ER · Golgi · mitochondria',
+    detailTitle: 'Follow how cell systems work',
     description:
-      'The endoplasmic reticulum, Golgi apparatus, and mitochondria are highlighted together.',
+      'Follow the ER to the Golgi, which sorts and packages proteins. Compare both with mitochondria that supply energy.',
+    topics: ['Endoplasmic reticulum', 'Golgi apparatus', 'Mitochondria'],
+    callout: {
+      target: 'golgi',
+      title: 'Golgi apparatus',
+      description: 'Sorts and packages proteins',
+    },
   },
 };
 
@@ -49,7 +75,7 @@ export default function CellAtlasLearningCards({
   activeStep: CellAtlasPreviewStep;
   onStepChange: (step: CellAtlasPreviewStep) => void;
 }) {
-  const activeCard = cards[activeStep];
+  const activeCard = cellAtlasSteps[activeStep];
 
   return (
     <section className={styles.guide} aria-labelledby="cell-atlas-guide-title">
@@ -58,7 +84,7 @@ export default function CellAtlasLearningCards({
       </header>
       <div className={styles.cards} role="group" aria-label="Cell Atlas guide">
         {cardOrder.map((step) => {
-          const card = cards[step];
+          const card = cellAtlasSteps[step];
           return (
             <button
               key={step}
@@ -86,9 +112,13 @@ export default function CellAtlasLearningCards({
         aria-live="polite"
         aria-atomic="true"
       >
-        <div className={styles.detailMeta}>{activeCard.caption}</div>
         <h3>{activeCard.detailTitle}</h3>
         <p>{activeCard.description}</p>
+        <ul aria-label={`Topics in ${activeCard.title}`}>
+          {activeCard.topics.map((topic) => (
+            <li key={topic}>{topic}</li>
+          ))}
+        </ul>
       </div>
     </section>
   );

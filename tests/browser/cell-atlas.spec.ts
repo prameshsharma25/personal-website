@@ -51,6 +51,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const navigationCard = guide.getByRole('button', { name: /3D navigation/ });
   const functionCard = guide.getByRole('button', { name: /Cell functions/ });
   const detail = guide.locator('#cell-atlas-guide-detail');
+  const callout = previewCard.getByTestId('cell-atlas-model-callout');
+  const calloutText = callout.locator('[data-testid="cell-atlas-callout-text"]');
+  const calloutLine = callout.getByTestId('cell-atlas-callout-line');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const stage = previewCard.getByTestId('cell-atlas-3d-stage');
   const expectBottomSpacing = async () => {
@@ -62,6 +65,23 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
         visualBounds!.height -
         (detailBounds!.y + detailBounds!.height)
     ).toBeGreaterThanOrEqual(20);
+  };
+  const expectCalloutTarget = async (target: string) => {
+    await expect(callout).toHaveAttribute('data-target', target);
+    await expect(calloutLine).toHaveAttribute('data-target', target);
+    await expect(calloutText).toBeVisible();
+    const [lineEnd, stageBounds] = await Promise.all([
+      calloutLine.evaluate((line) => ({
+        x: Number(line.getAttribute('x2')),
+        y: Number(line.getAttribute('y2')),
+      })),
+      stage.boundingBox(),
+    ]);
+    expect(stageBounds).not.toBeNull();
+    expect(lineEnd.x).toBeGreaterThan(0);
+    expect(lineEnd.x).toBeLessThan(stageBounds!.width);
+    expect(lineEnd.y).toBeGreaterThan(0);
+    expect(lineEnd.y).toBeLessThan(stageBounds!.height);
   };
   const atlasSymbols = await guide
     .getByRole('group', { name: 'Cell Atlas guide' })
@@ -90,16 +110,23 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(guide.locator('button svg')).toHaveCount(3);
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
+  await expect(calloutText).toContainText('Nucleus');
+  await expect(calloutText).toContainText('Stores DNA');
+  await expectCalloutTarget('nucleus');
   await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('closer view');
+  await expect(detail).toContainText('Drag to rotate');
   await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
+  await expect(calloutText).toContainText('Whole-cell view');
+  await expectCalloutTarget('membrane');
   await expectBottomSpacing();
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('Golgi apparatus');
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
+  await expect(calloutText).toContainText('Sorts and packages proteins');
+  await expectCalloutTarget('golgi');
   await expectBottomSpacing();
 
   const widths = await page.evaluate(() => ({
