@@ -758,7 +758,7 @@ export default function ProteinCellAtlasPreview() {
       }
 
       const rotationSpeed =
-        step === 'navigation' ? 0.18 : step === 'function' ? 0.055 : 0.08;
+        step === 'navigation' ? 0.045 : step === 'function' ? 0.025 : 0.035;
       const rotationOffset =
         step === 'navigation'
           ? Math.PI * 0.42
