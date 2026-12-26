@@ -1,104 +1,84 @@
-import { useState } from 'react';
+import ToolPreviewFeatureSymbol, {
+  type ToolPreviewFeatureSymbolName,
+} from './ToolPreviewFeatureSymbol';
 import styles from '../styles/CellAtlasLearningCards.module.css';
 
-type CardSymbol = 'search' | 'model' | 'context';
+export type CellAtlasPreviewStep = 'anatomy' | 'navigation' | 'function';
 
-const cards = [
-  {
-    symbol: 'search',
-    title: 'Find a structure',
-    caption: 'Search and locate',
-    detailTitle: 'Find the structure you need',
-    description:
-      'Search the list or browse its groups to find any of the 13 structures. Selecting one highlights its location in the model and opens its details.',
-  },
-  {
-    symbol: 'model',
-    title: 'Inspect in 3D',
-    caption: 'Rotate and select',
-    detailTitle: 'Explore where it sits',
-    description:
-      'Drag to rotate, scroll to zoom, or click a structure to inspect it. Use Labels to identify components and Reset view to return to the starting angle.',
-  },
-  {
-    symbol: 'context',
-    title: 'Read in context',
-    caption: 'Function and connections',
-    detailTitle: 'Connect structure to function',
-    description:
-      'Each detail explains a structure’s role and form. For example, follow a secreted protein from instructions in the nucleus through ribosomes, rough ER, and the Golgi apparatus.',
-  },
-] satisfies {
-  symbol: CardSymbol;
-  title: string;
-  caption: string;
-  detailTitle: string;
-  description: string;
-}[];
+const cardOrder: CellAtlasPreviewStep[] = ['anatomy', 'navigation', 'function'];
 
-function CardSymbolIcon({ name }: { name: CardSymbol }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {name === 'search' && (
-        <>
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="m15.3 15.3 5 5M10.5 7.5v6M7.5 10.5h6" />
-        </>
-      )}
-      {name === 'model' && (
-        <>
-          <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
-          <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
-        </>
-      )}
-      {name === 'context' && (
-        <>
-          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
-          <path d="M4 5.5V21m4-13h8m-8 4h8" />
-        </>
-      )}
-    </svg>
-  );
-}
+const cards: Record<
+  CellAtlasPreviewStep,
+  {
+    symbol: ToolPreviewFeatureSymbolName;
+    title: string;
+    caption: string;
+    detailTitle: string;
+    description: string;
+  }
+> = {
+  anatomy: {
+    symbol: 'cell',
+    title: 'Cell anatomy',
+    caption: 'Nucleus · membrane',
+    detailTitle: 'Explore cell anatomy',
+    description: 'The nucleus is highlighted within the full cell model.',
+  },
+  navigation: {
+    symbol: 'orbit',
+    title: '3D navigation',
+    caption: 'Closer · faster orbit',
+    detailTitle: 'Inspect the 3D model',
+    description:
+      'Switch to a closer view and a quicker orbit to explore the cell from new angles.',
+  },
+  function: {
+    symbol: 'network',
+    title: 'Cell functions',
+    caption: 'ER · Golgi · energy',
+    detailTitle: 'Connect cell systems',
+    description:
+      'The endoplasmic reticulum, Golgi apparatus, and mitochondria are highlighted together.',
+  },
+};
 
-export default function CellAtlasLearningCards() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const activeCard = cards[activeIndex];
+export default function CellAtlasLearningCards({
+  activeStep,
+  onStepChange,
+}: {
+  activeStep: CellAtlasPreviewStep;
+  onStepChange: (step: CellAtlasPreviewStep) => void;
+}) {
+  const activeCard = cards[activeStep];
 
   return (
-    <section
-      className={styles.guide}
-      aria-labelledby="cell-atlas-guide-title"
-    >
+    <section className={styles.guide} aria-labelledby="cell-atlas-guide-title">
       <header className={styles.heading}>
-        <p className={styles.eyebrow}>A QUICK GUIDE</p>
-        <h2 id="cell-atlas-guide-title">Explore the atlas in three steps</h2>
+        <h2 id="cell-atlas-guide-title">Explore the cell</h2>
       </header>
       <div className={styles.cards} role="group" aria-label="Cell Atlas guide">
-        {cards.map((card, index) => (
-          <button
-            key={card.title}
-            className={styles.card}
-            type="button"
-            aria-pressed={activeIndex === index}
-            aria-controls="cell-atlas-guide-detail"
-            data-symbol={card.symbol}
-            onClick={() => setActiveIndex(index)}
-          >
-            <span className={styles.symbol}>
-              <CardSymbolIcon name={card.symbol} />
-            </span>
-            <span className={styles.cardCopy}>
-              <span className={styles.cardTitle}>{card.title}</span>
-              <span className={styles.caption}>{card.caption}</span>
-            </span>
-          </button>
-        ))}
+        {cardOrder.map((step) => {
+          const card = cards[step];
+          return (
+            <button
+              key={step}
+              className={styles.card}
+              type="button"
+              aria-pressed={activeStep === step}
+              aria-controls="cell-atlas-guide-detail"
+              data-symbol={card.symbol}
+              onClick={() => onStepChange(step)}
+            >
+              <span className={styles.symbol}>
+                <ToolPreviewFeatureSymbol name={card.symbol} />
+              </span>
+              <span className={styles.cardCopy}>
+                <span className={styles.cardTitle}>{card.title}</span>
+                <span className={styles.caption}>{card.caption}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div
         className={styles.detail}

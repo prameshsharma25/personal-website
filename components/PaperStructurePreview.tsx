@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
+import ToolPreviewFeatureSymbol, {
+  type ToolPreviewFeatureSymbolName,
+} from './ToolPreviewFeatureSymbol';
 import styles from '../styles/PaperStructurePreview.module.css';
 
 const conformations = [
@@ -67,29 +70,41 @@ function layoutPosition(element: HTMLElement, ancestor: HTMLElement) {
 const toolFeatures = [
   {
     key: 'references',
+    icon: 'search',
     title: 'Find structure references',
     short: 'Find references',
+    caption: 'Scan · locate',
     description:
-      'A scan line moves through the paper and marks protein mentions as it finds them. The matching passage stays easy to locate while the viewer follows its structure reference.',
+      'Scan the paper to find protein mentions and their structures.',
     color: '#83efc6',
   },
   {
     key: 'structures',
+    icon: 'model',
     title: 'Open structures in 3D',
     short: 'Open in 3D',
-    description:
-      'A highlighted mention connects to its resolved structure record. The connector draws across the page as the experimental coordinates load into the interactive 3D viewer.',
+    caption: 'Resolve · inspect',
+    description: 'Connect a mention to its structure and inspect the 3D model.',
     color: '#c6afff',
   },
   {
     key: 'context',
+    icon: 'context',
     title: 'Keep paper and structure together',
     short: 'Read in context',
-    description:
-      'The paper passage and its 3D structure stay side by side. Follow the text to the model, inspect the structure, and return to the same context without losing your place.',
+    caption: 'Passage · model',
+    description: 'Keep the paper passage beside its structure as you explore.',
     color: '#ffc67c',
   },
-] as const;
+] satisfies {
+  key: string;
+  icon: ToolPreviewFeatureSymbolName;
+  title: string;
+  short: string;
+  caption: string;
+  description: string;
+  color: string;
+}[];
 
 export default function PaperStructurePreview() {
   const frame = useRef<HTMLElement>(null);
@@ -320,7 +335,7 @@ export default function PaperStructurePreview() {
                   y={conformation.y + 4.5}
                   textAnchor="middle"
                   fontSize={conformation.documentName.length > 8 ? 11 : 13}
-                  fontFamily="sans-serif"
+                  fontFamily="var(--font-body), Arial, sans-serif"
                 >
                   {conformation.documentName}
                 </text>
@@ -415,6 +430,7 @@ export default function PaperStructurePreview() {
           <button
             key={feature.key}
             type="button"
+            data-symbol={feature.icon}
             aria-pressed={selectedFeature === index}
             onClick={() => {
               setSelectedFeature(index);
@@ -432,15 +448,11 @@ export default function PaperStructurePreview() {
               }
             }}
           >
-            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <span className={styles.featureSymbol}>
+              <ToolPreviewFeatureSymbol name={feature.icon} />
+            </span>
             <strong>{feature.short}</strong>
-            <small>
-              {index === 0
-                ? 'Scan and locate'
-                : index === 1
-                  ? 'Resolve and inspect'
-                  : 'Passage beside model'}
-            </small>
+            <small>{feature.caption}</small>
           </button>
         ))}
       </div>

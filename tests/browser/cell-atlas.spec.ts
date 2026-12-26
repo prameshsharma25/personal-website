@@ -3,19 +3,21 @@ import { expect, test } from '@playwright/test';
 test('Cell Atlas loads its styles and mounts the interactive viewer', async ({
   page,
 }) => {
-  const stylesheet = await page.request.get('/cell-atlas/assets/cell-atlas.css');
+  const stylesheet = await page.request.get(
+    '/cell-atlas/assets/cell-atlas.css'
+  );
   expect(stylesheet.status()).toBe(200);
 
   await page.goto('/tools/cell-atlas');
-  await expect(page.locator('iframe[src="/cell-atlas/index.html"]')).toHaveCount(
-    0
-  );
+  await expect(
+    page.locator('iframe[src="/cell-atlas/index.html"]')
+  ).toHaveCount(0);
   const atlas = page.locator('.atlasApp');
 
   await expect(atlas).toHaveCSS('color', 'rgb(38, 72, 88)');
   await expect(atlas).toHaveCSS('background-color', 'rgb(255, 247, 237)');
   await expect(
-    page.getByRole('region', { name: 'Explore the atlas in three steps' })
+    page.getByRole('region', { name: 'Explore the cell' })
   ).toHaveCount(0);
   await expect(atlas.locator('.organelle-item')).toHaveCount(13);
   await expect(atlas.locator('#three-canvas canvas')).toHaveCount(1);
@@ -35,7 +37,7 @@ test('Tools page renders the Cell Atlas preview as a live 3D canvas', async ({
   await expect(stage.locator('canvas')).toHaveCount(1);
 });
 
-test('Cell Atlas guide cards update their detail panel on mobile', async ({
+test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -43,26 +45,48 @@ test('Cell Atlas guide cards update their detail panel on mobile', async ({
 
   const previewCard = page.locator('[data-tool="cell-atlas"]');
   const guide = previewCard.getByRole('region', {
-    name: 'Explore the atlas in three steps',
+    name: 'Explore the cell',
   });
-  const findCard = guide.getByRole('button', { name: /Find a structure/ });
-  const inspectCard = guide.getByRole('button', { name: /Inspect in 3D/ });
-  const contextCard = guide.getByRole('button', { name: /Read in context/ });
+  const anatomyCard = guide.getByRole('button', { name: /Cell anatomy/ });
+  const navigationCard = guide.getByRole('button', { name: /3D navigation/ });
+  const functionCard = guide.getByRole('button', { name: /Cell functions/ });
   const detail = guide.locator('#cell-atlas-guide-detail');
+  const stage = previewCard.getByTestId('cell-atlas-3d-stage');
+  const atlasSymbols = await guide
+    .getByRole('group', { name: 'Cell Atlas guide' })
+    .getByRole('button')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => (button as HTMLButtonElement).dataset.symbol)
+    );
+  const publicationSymbols = await page
+    .getByRole('figure', { name: 'Paper To Structure Preview' })
+    .getByRole('group', { name: 'Explore paper viewer capabilities' })
+    .getByRole('button')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => (button as HTMLButtonElement).dataset.symbol)
+    );
 
-  await expect(findCard).toHaveAttribute('aria-pressed', 'true');
+  expect(atlasSymbols).toEqual(['cell', 'orbit', 'network']);
+  expect(publicationSymbols).toEqual(['search', 'model', 'context']);
+  expect(
+    atlasSymbols.some((symbol) => publicationSymbols.includes(symbol))
+  ).toBe(false);
+  await expect(anatomyCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
   ).toHaveCount(3);
   await expect(guide.locator('button svg')).toHaveCount(3);
-  await expect(
-    previewCard.getByTestId('cell-atlas-3d-stage').locator('canvas')
-  ).toHaveCount(1);
-  await inspectCard.click();
-  await expect(inspectCard).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('Drag to rotate');
-  await contextCard.click();
-  await expect(detail).toContainText('rough ER');
+  await expect(stage.locator('canvas')).toHaveCount(1);
+  await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
+  await navigationCard.click();
+  await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText('closer view');
+  await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
+  await functionCard.click();
+  await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText('Golgi apparatus');
+  await expect(stage).toHaveAttribute('data-preview-step', 'function');
 
   const widths = await page.evaluate(() => ({
     document: document.documentElement.scrollWidth,

@@ -1,5 +1,6 @@
 .preview {
   --feature-color: #ffd07b;
+  font-family: var(--font-body), Arial, sans-serif;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -21,6 +22,7 @@
   margin-bottom: 0.5rem;
 }
 .header strong {
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.4rem;
   color: var(--content-card-text);
   font-weight: 500;
@@ -92,6 +94,7 @@
 }
 .features strong {
   display: block;
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 0.67rem;
   font-weight: 500;
 }
@@ -128,6 +131,7 @@
 .detail h3 {
   margin: 0;
   color: var(--feature-color);
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   font-weight: 500;
 }

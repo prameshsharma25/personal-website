@@ -4,6 +4,7 @@
   overflow: hidden;
   isolation: isolate;
   margin: 0;
+  font-family: var(--font-body), Arial, sans-serif;
   color: #264858;
   background:
     radial-gradient(ellipse at 50% 43%, #f6fff7c7 0, transparent 56%),

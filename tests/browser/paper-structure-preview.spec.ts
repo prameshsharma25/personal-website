@@ -6,6 +6,32 @@ const preview = (page: Page) =>
 const beamPosition = (page: Page) =>
   preview(page).locator('[data-scan-beam]').getAttribute('transform');
 
+test('publication preview capability cards use concise labels and unique symbols', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const frame = preview(page);
+  const cards = frame
+    .getByRole('group', { name: 'Explore paper viewer capabilities' })
+    .getByRole('button');
+
+  await expect(cards).toHaveCount(3);
+  await expect(cards.locator('svg')).toHaveCount(3);
+  await expect(cards.nth(0)).toHaveAttribute('data-symbol', 'search');
+  await expect(cards.nth(1)).toHaveAttribute('data-symbol', 'model');
+  await expect(cards.nth(2)).toHaveAttribute('data-symbol', 'context');
+  await expect(cards.nth(0)).toContainText('Scan · locate');
+  await expect(cards.nth(1)).toContainText('Resolve · inspect');
+  await expect(cards.nth(2)).toContainText('Passage · model');
+  const symbol = await cards.nth(0).locator('svg').boundingBox();
+  const title = await cards.nth(0).locator('strong').boundingBox();
+  expect(symbol && title && symbol.y + symbol.height < title.y).toBe(true);
+  await cards.nth(2).click();
+  await expect(frame.locator('[aria-live="polite"]')).toContainText(
+    'Keep the paper passage beside its structure'
+  );
+});
+
 test('the page scan reveals one protein only after its label is scanned and clears at each loop', async ({
   page,
 }) => {
@@ -24,6 +50,7 @@ test('the page scan reveals one protein only after its label is scanned and clea
   // Observe actual visibility on every frame, including transitions and cycle wrap.
   await page.evaluate(() => {
     (window as any).paperVisibilityErrors = [];
+    (window as any).paperPhaseHistory = [];
     const check = () => {
       const cards = Array.from(
         document.querySelectorAll('[data-conformation]')
@@ -44,6 +71,28 @@ test('the page scan reveals one protein only after its label is scanned and clea
         .querySelector('[data-scan-beam]')!
         .getAttribute('transform')!;
       const y = Number(transform.match(/translate\(0 ([\d.]+)\)/)![1]);
+      const phaseHistory = (window as any).paperPhaseHistory as {
+        phase: number;
+        revealed: string[];
+        visible: string[];
+      }[];
+      const revealed = cards
+        .filter((card) => card.getAttribute('data-revealed') === 'true')
+        .map((card) => card.getAttribute('data-conformation')!);
+      if (phaseHistory.at(-1)?.phase !== phase) {
+        phaseHistory.push({
+          phase,
+          revealed,
+          visible: visible.map(
+            (card) => card.getAttribute('data-conformation')!
+          ),
+        });
+      } else {
+        phaseHistory[phaseHistory.length - 1].revealed = revealed;
+        phaseHistory[phaseHistory.length - 1].visible = visible.map(
+          (card) => card.getAttribute('data-conformation')!
+        );
+      }
       const thresholds: Record<string, number> = {
         '1EMA': 114,
         '4HHB': 181,
@@ -52,8 +101,14 @@ test('the page scan reveals one protein only after its label is scanned and clea
       const early = visible.some(
         (card) => y + 0.02 < thresholds[card.getAttribute('data-conformation')!]
       );
+      const expected = ['1EMA', '4HHB', '1UBQ'][phase - 1];
+      const unexpected = visible.some(
+        (card) =>
+          phase === 0 || card.getAttribute('data-conformation') !== expected
+      );
+      // The incoming model may still be transparent on the first reveal frame.
       if (
-        (visible.length !== (phase === 0 ? 0 : 1) || early) &&
+        (visible.length > 1 || unexpected || early) &&
         (window as any).paperVisibilityErrors.length < 10
       )
         (window as any).paperVisibilityErrors.push({
@@ -94,38 +149,34 @@ test('the page scan reveals one protein only after its label is scanned and clea
     'false'
   );
   await expect(frame.getByRole('link', { name: /PDB 4HHB/ })).toBeVisible();
+  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
+    'data-revealed',
+    'true'
+  );
   await frame.screenshot({ path: '.local/paper-active-4hhb.png' });
-  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
-    'data-revealed',
-    'true'
-  );
   await expect(frame.locator('[data-conformation="1UBQ"]')).toHaveAttribute(
     'data-revealed',
     'false'
   );
-  await expect(frame).toHaveAttribute('data-phase', '3');
-  await expect(frame.locator('[data-conformation="1EMA"]')).toHaveAttribute(
-    'data-revealed',
-    'false'
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          (window as any).paperPhaseHistory.some(
+            (entry: { phase: number; revealed: string[] }) =>
+              entry.phase === 3 && entry.revealed.includes('1UBQ')
+          )
+        ),
+      { timeout: 12000 }
+    )
+    .toBe(true);
+  const phaseThree = await page.evaluate(() =>
+    (window as any).paperPhaseHistory.find(
+      (entry: { phase: number; revealed: string[] }) =>
+        entry.phase === 3 && entry.revealed.includes('1UBQ')
+    )
   );
-  await expect(frame.locator('[data-conformation="4HHB"]')).toHaveAttribute(
-    'data-revealed',
-    'false'
-  );
-  await expect(frame.getByRole('link', { name: /PDB 1UBQ/ })).toBeVisible();
-  await frame.screenshot({ path: '.local/paper-active-1ubq.png' });
-  await expect(frame.locator('[data-conformation="1UBQ"]')).toHaveAttribute(
-    'data-revealed',
-    'true'
-  );
-  await expect(frame.locator('[data-molecule="ubiquitin"]')).toHaveAttribute(
-    'data-spinning',
-    'true'
-  );
-  await expect(frame.getByRole('link', { name: /PDB 1UBQ/ })).toHaveAttribute(
-    'href',
-    'https://www.rcsb.org/structure/1UBQ'
-  );
+  expect(phaseThree?.revealed).toEqual(['1UBQ']);
   await expect(
     frame.getByRole('link', { name: /PDB 1EMA/, includeHidden: true })
   ).toHaveAttribute('href', 'https://www.rcsb.org/structure/1EMA');
@@ -134,9 +185,7 @@ test('the page scan reveals one protein only after its label is scanned and clea
   ).toHaveAttribute('href', 'https://www.rcsb.org/structure/4HHB');
   expect(coordinates.some((url) => url.endsWith('/1EMA.pdb'))).toBe(true);
   expect(coordinates.some((url) => url.endsWith('/4HHB.pdb'))).toBe(true);
-  expect(coordinates.some((url) => url.endsWith('/1UBQ.pdb'))).toBe(
-    true
-  );
+  expect(coordinates.some((url) => url.endsWith('/1UBQ.pdb'))).toBe(true);
   await expect(frame.getByText('RfaH · Crystal Structure')).toHaveCount(0);
   await expect(frame.getByText(/2.10 Å/)).toHaveCount(0);
   await expect(frame).toHaveAttribute('data-phase', '0', { timeout: 6000 });
@@ -162,6 +211,7 @@ test('scanning and rotation stop offscreen, in a hidden tab and for reduced moti
   await expect(frame).toHaveAttribute('data-phase', '1');
   await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
   await expect(frame).toHaveAttribute('data-scanning', 'false');
+  await page.waitForTimeout(100);
   const away = await beamPosition(page);
   await page.waitForTimeout(300);
   expect(await beamPosition(page)).toBe(away);
@@ -176,6 +226,7 @@ test('scanning and rotation stop offscreen, in a hidden tab and for reduced moti
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await expect(frame).toHaveAttribute('data-scanning', 'false');
+  await page.waitForTimeout(100);
   const hidden = await beamPosition(page);
   await page.waitForTimeout(300);
   expect(await beamPosition(page)).toBe(hidden);

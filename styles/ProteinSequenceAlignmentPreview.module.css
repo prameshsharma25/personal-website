@@ -1,4 +1,5 @@
 .preview {
+  font-family: var(--font-body), Arial, sans-serif;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -41,7 +42,7 @@
 }
 .sequenceRow > span {
   color: var(--content-card-muted);
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-body), Arial, sans-serif;
   font-size: 0.64rem;
 }
 .sequenceRow code {
@@ -152,6 +153,7 @@
   line-height: 1;
 }
 .featureCards strong {
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 0.65rem;
   font-weight: 500;
 }
@@ -178,6 +180,7 @@
 .detail h3 {
   margin: 0 0 0.55rem;
   color: #ffc67c;
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 1rem;
   font-weight: 500;
 }
