@@ -49,10 +49,10 @@ export const cellAtlasSteps: Record<
   function: {
     symbol: 'network',
     title: 'Cell functions',
-    detailTitle: 'What the Golgi apparatus does',
+    detailTitle: 'Common cell functions',
     description:
-      'The Golgi apparatus modifies proteins, sorts them, and packages them for delivery.',
-    topics: ['Protein modification', 'Protein sorting', 'Packaging for delivery'],
+      'Cells convert nutrients into usable energy, produce proteins, and transport materials to support normal activity.',
+    topics: ['Energy production', 'Protein production', 'Material transport'],
     callout: {
       target: 'golgi',
       title: 'Golgi',

@@ -1870,12 +1870,12 @@
 }
 @media (min-width: 801px) and (max-width: 1100px) {
   .toolCard[data-tool='cell-atlas'] .toolVisual {
-    min-height: 688px;
+    min-height: 704px;
   }
 }
 @media (max-width: 700px) {
   .toolCard[data-tool='cell-atlas'] .toolVisual {
-    min-height: 640px;
+    min-height: 660px;
   }
 }
 .toolLaunch .primary { color: var(--navy-inset); }

@@ -18,8 +18,9 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   const score = cards.getByRole('button', { name: 'Score', exact: true });
 
   await expect(matches).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail.locator('h3')).toHaveText('Sequence identity');
   await expect(detail).toContainText(
-    'matching positions to make sequence identity easier to inspect'
+    'identical amino acids at matching aligned positions'
   );
   await expect(detail).not.toContainText('signal peptide');
   await expect(detail.locator('ul li')).toHaveText([
@@ -30,8 +31,9 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
 
   await gaps.click();
   await expect(gaps).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail.locator('h3')).toHaveText('Insertions and deletions');
   await expect(detail).toContainText(
-    'where gaps occur in an alignment'
+    'Gaps represent insertions or deletions between the compared sequences'
   );
   await expect(detail).not.toContainText('18 leading dashes');
   await expect(detail).not.toContainText('Mature form');
@@ -43,7 +45,12 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
 
   await score.click();
   await expect(score).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('alignment score');
+  await expect(detail.locator('h3')).toHaveText(
+    'How the score is calculated'
+  );
+  await expect(detail).toContainText(
+    'The alignment score weighs matches, substitutions, and gaps'
+  );
   await expect(detail.locator('ul li')).toHaveText([
     'Matches',
     'Substitutions',

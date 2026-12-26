@@ -196,6 +196,15 @@
 .featureCards button:nth-child(3) {
   --state-color: #ffc67c;
 }
+.featureCards button:nth-child(1) .featureSymbol {
+  color: #ffc67c;
+}
+.featureCards button:nth-child(2) .featureSymbol {
+  color: #83efc6;
+}
+.featureCards button:nth-child(3) .featureSymbol {
+  color: #c6afff;
+}
 .featureCards .featureSymbol {
   display: grid;
   width: 1.35rem;

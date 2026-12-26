@@ -6,21 +6,21 @@ export default function ProteinSequenceAlignmentPreview() {
 
   const focusDetails = {
     matches: {
-      label: 'IDENTITY',
+      label: 'Sequence identity',
       text:
-        'Highlights matching positions to make sequence identity easier to inspect.',
+        'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
       topics: ['Matching positions', 'Sequence identity', 'Alignment view'],
     },
     gaps: {
-      label: 'GAP REGION',
+      label: 'Insertions and deletions',
       text:
-        'Shows where gaps occur in an alignment and how they separate aligned regions.',
+        'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
       topics: ['Gap placement', 'Insertions and deletions', 'Aligned regions'],
     },
     score: {
-      label: 'SCORING',
+      label: 'How the score is calculated',
       text:
-        'Explains how matches, substitutions, and gaps contribute to the alignment score.',
+        'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
       topics: ['Matches', 'Substitutions', 'Gaps'],
     },
   }[focus];

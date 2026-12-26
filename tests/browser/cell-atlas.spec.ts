@@ -45,6 +45,10 @@ test('Cell Atlas detail card remains visible at laptop widths', async ({
   const previewCard = page.locator('[data-tool="cell-atlas"]');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const detail = previewCard.locator('#cell-atlas-guide-detail');
+  await previewCard
+    .getByRole('button', { name: /Cell functions/ })
+    .click();
+  await expect(detail).toContainText('Common cell functions');
 
   for (const width of [768, 800, 801, 1024, 1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -184,16 +188,14 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(119, 83, 176)',
     'rgb(255, 198, 124)',
   ]);
-  await expect(detail.locator('h3')).toHaveText(
-    'What the Golgi apparatus does'
-  );
+  await expect(detail.locator('h3')).toHaveText('Common cell functions');
   await expect(detail.locator('p')).toContainText(
-    'modifies proteins, sorts them, and packages them for delivery'
+    'convert nutrients into usable energy, produce proteins, and transport materials'
   );
   await expect(detail.locator('ul li')).toHaveText([
-    'Protein modification',
-    'Protein sorting',
-    'Packaging for delivery',
+    'Energy production',
+    'Protein production',
+    'Material transport',
   ]);
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');
