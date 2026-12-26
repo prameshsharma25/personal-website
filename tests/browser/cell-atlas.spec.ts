@@ -51,7 +51,18 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const navigationCard = guide.getByRole('button', { name: /3D navigation/ });
   const functionCard = guide.getByRole('button', { name: /Cell functions/ });
   const detail = guide.locator('#cell-atlas-guide-detail');
+  const visual = previewCard.locator('[class*="toolVisual__"]');
   const stage = previewCard.getByTestId('cell-atlas-3d-stage');
+  const expectBottomSpacing = async () => {
+    const visualBounds = await visual.boundingBox();
+    const detailBounds = await detail.boundingBox();
+    expect(visualBounds && detailBounds).toBeTruthy();
+    expect(
+      visualBounds!.y +
+        visualBounds!.height -
+        (detailBounds!.y + detailBounds!.height)
+    ).toBeGreaterThanOrEqual(20);
+  };
   const atlasSymbols = await guide
     .getByRole('group', { name: 'Cell Atlas guide' })
     .getByRole('button')
@@ -79,14 +90,17 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(guide.locator('button svg')).toHaveCount(3);
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
+  await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('closer view');
   await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
+  await expectBottomSpacing();
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('Golgi apparatus');
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
+  await expectBottomSpacing();
 
   const widths = await page.evaluate(() => ({
     document: document.documentElement.scrollWidth,

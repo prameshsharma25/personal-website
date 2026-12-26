@@ -113,8 +113,11 @@ test('all tool detail cards match the Amyloid card dimensions', async ({
     }
 
     const amyloid = boxes[0];
-    for (const box of boxes.slice(1)) {
-      expect(Math.abs(box.width - amyloid.width)).toBeLessThanOrEqual(1);
+    for (const [index, box] of boxes.slice(1).entries()) {
+      expect(
+        Math.abs(box.width - amyloid.width),
+        `At ${width}px, ${detailSelectors[index + 1]} is ${box.width}px wide; Amyloid is ${amyloid.width}px`
+      ).toBeLessThanOrEqual(1);
       expect(Math.abs(box.height - amyloid.height)).toBeLessThanOrEqual(1);
     }
   }

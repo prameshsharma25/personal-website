@@ -80,7 +80,7 @@
   --card-accent: #75d0bc;
 }
 .toolCard[data-tool='cell-atlas'] .toolVisual {
-  min-height: 560px;
+  min-height: 600px;
 }
 .toolCopy {
   color: var(--content-card-text);
@@ -1860,6 +1860,11 @@
 @media (max-width: 480px) {
   .toolVisual {
     --tool-preview-detail-height: 13.5rem;
+  }
+}
+@media (max-width: 700px) {
+  .toolCard[data-tool='cell-atlas'] .toolVisual {
+    min-height: 640px;
   }
 }
 .toolLaunch .primary { color: var(--navy-inset); }
