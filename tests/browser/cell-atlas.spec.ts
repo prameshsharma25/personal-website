@@ -83,6 +83,14 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const calloutLine = callout.getByTestId('cell-atlas-callout-line');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const stage = previewCard.getByTestId('cell-atlas-3d-stage');
+  const expectSymbolColors = async (colors: string[]) => {
+    const iconColors = await guide
+      .locator('[data-symbol] > span:first-child')
+      .evaluateAll((symbols) =>
+        symbols.map((symbol) => getComputedStyle(symbol).color)
+      );
+    expect(iconColors).toEqual(colors);
+  };
   const expectBottomSpacing = async () => {
     const visualBounds = await visual.boundingBox();
     const detailBounds = await detail.boundingBox();
@@ -136,6 +144,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     atlasSymbols.some((symbol) => publicationSymbols.includes(symbol))
   ).toBe(false);
   await expect(anatomyCard).toHaveAttribute('aria-pressed', 'true');
+  await expectSymbolColors([
+    'rgb(143, 226, 201)',
+    'rgb(119, 83, 176)',
+    'rgb(157, 97, 22)',
+  ]);
   await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
@@ -150,12 +163,22 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
+  await expectSymbolColors([
+    'rgb(40, 124, 112)',
+    'rgb(198, 175, 255)',
+    'rgb(157, 97, 22)',
+  ]);
   await expect(detail).toContainText('Drag to rotate');
   await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
   await expectCalloutTarget('membrane', 'Membrane');
   await expectBottomSpacing();
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
+  await expectSymbolColors([
+    'rgb(40, 124, 112)',
+    'rgb(119, 83, 176)',
+    'rgb(255, 198, 124)',
+  ]);
   await expect(detail).toContainText('Golgi apparatus');
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');

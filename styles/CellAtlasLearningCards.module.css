@@ -97,19 +97,19 @@
   color: #287c70;
 }
 .card[data-symbol='orbit'] .symbol {
-  color: #246d86;
+  color: #7753b0;
 }
 .card[data-symbol='network'] .symbol {
-  color: #4f8f57;
+  color: #9d6116;
 }
 .card[data-symbol='cell'][aria-pressed='true'] .symbol {
   color: #8fe2c9;
 }
 .card[data-symbol='orbit'][aria-pressed='true'] .symbol {
-  color: #91d7ee;
+  color: #c6afff;
 }
 .card[data-symbol='network'][aria-pressed='true'] .symbol {
-  color: #b4e6a8;
+  color: #ffc67c;
 }
 
 .cardCopy {
