@@ -188,13 +188,13 @@
   background: var(--navy-inset);
 }
 .featureCards button:nth-child(2) {
-  --state-color: #c6afff;
-}
-.featureCards button:nth-child(1) {
   --state-color: #83efc6;
 }
-.featureCards button:nth-child(3) {
+.featureCards button:nth-child(1) {
   --state-color: #ffc67c;
+}
+.featureCards button:nth-child(3) {
+  --state-color: #c6afff;
 }
 .featureCards button:nth-child(1) .featureSymbol {
   color: #ffc67c;

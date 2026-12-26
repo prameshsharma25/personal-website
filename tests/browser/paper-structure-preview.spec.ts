@@ -49,6 +49,10 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(cards.nth(2)).toHaveAccessibleName('Read in context');
   await expect(cards.locator('small')).toHaveCount(0);
   const detail = frame.locator('[aria-live="polite"]');
+  const expectSelectedColor = async (index: number, color: string) => {
+    await expect(cards.nth(index)).toHaveCSS('border-top-color', color);
+    await expect(detail.locator('h3')).toHaveCSS('color', color);
+  };
   await expect(detail).toContainText('matched structures');
   await expect(detail.locator('ul li')).toHaveText([
     'Protein mentions',
@@ -58,8 +62,10 @@ test('publication preview capability cards use concise labels and unique symbols
   const symbol = await cards.nth(0).locator('svg').boundingBox();
   const title = await cards.nth(0).locator('strong').boundingBox();
   expect(symbol && title && symbol.y + symbol.height < title.y).toBe(true);
+  await expectSelectedColor(0, 'rgb(255, 198, 124)');
   await cards.nth(1).click();
   await expect(detail).toContainText('Rotate its model');
+  await expectSelectedColor(1, 'rgb(131, 239, 198)');
   await expect(detail.locator('ul li')).toHaveText([
     '3D model',
     'Rotate & inspect',
@@ -67,6 +73,7 @@ test('publication preview capability cards use concise labels and unique symbols
   ]);
   await cards.nth(2).click();
   await expect(detail).toContainText('Keep the source sentence and its structure together');
+  await expectSelectedColor(2, 'rgb(198, 175, 255)');
   await expect(detail.locator('ul li')).toHaveText([
     'Source passage',
     'Figures & captions',

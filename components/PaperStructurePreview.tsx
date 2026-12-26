@@ -76,7 +76,7 @@ const toolFeatures = [
     description:
       'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
     topics: ['Protein mentions', 'Structure links', 'PDB IDs'],
-    color: '#83efc6',
+    color: '#ffc67c',
   },
   {
     key: 'structures',
@@ -86,7 +86,7 @@ const toolFeatures = [
     description:
       'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
     topics: ['3D model', 'Rotate & inspect', 'PDB record'],
-    color: '#c6afff',
+    color: '#83efc6',
   },
   {
     key: 'context',
@@ -96,7 +96,7 @@ const toolFeatures = [
     description:
       'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
     topics: ['Source passage', 'Figures & captions', 'Return to text'],
-    color: '#ffc67c',
+    color: '#c6afff',
   },
 ] satisfies {
   key: string;
