@@ -44,7 +44,7 @@ test('Posts lists essays and Mentorship lists guides without duplicate cards', a
   await expect(page.getByRole('region', { name: 'Start With A Guide' })).toHaveCount(0);
 });
 
-test('cold-email guide highlights one-liners near the top and links to them', async ({
+test('cold-email guide highlights one-liners and omits fictional email samples', async ({
   page,
 }) => {
   await page.goto('/mentorship/cold-emailing');
@@ -61,6 +61,16 @@ test('cold-email guide highlights one-liners near the top and links to them', as
   });
   const jumpLink = page.getByRole('link', { name: 'One-liners', exact: true });
   await expect(oneLiners).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Illustrative research internship email',
+    })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Illustrative professor outreach email',
+    })
+  ).toHaveCount(0);
   await expect(jumpLink).toHaveAttribute(
     'href',
     '#effective-cold-email-one-liners'
