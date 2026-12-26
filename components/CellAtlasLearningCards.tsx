@@ -13,7 +13,6 @@ export const cellAtlasSteps: Record<
   {
     symbol: ToolPreviewFeatureSymbolName;
     title: string;
-    caption: string;
     detailTitle: string;
     description: string;
     topics: string[];
@@ -27,7 +26,6 @@ export const cellAtlasSteps: Record<
   anatomy: {
     symbol: 'cell',
     title: 'Cell anatomy',
-    caption: 'Membrane · cytoplasm · nucleus',
     detailTitle: 'Start with the cell boundary',
     description:
       'Trace the membrane and cytoplasm around the highlighted nucleus, which stores DNA and coordinates cell activity.',
@@ -41,7 +39,6 @@ export const cellAtlasSteps: Record<
   navigation: {
     symbol: 'orbit',
     title: '3D navigation',
-    caption: 'Rotate · zoom · inspect',
     detailTitle: 'Explore the whole-cell model',
     description:
       'Drag to rotate; scroll or pinch to zoom. The closer view makes each structure easier to inspect from different angles.',
@@ -55,7 +52,6 @@ export const cellAtlasSteps: Record<
   function: {
     symbol: 'network',
     title: 'Cell functions',
-    caption: 'ER · Golgi · mitochondria',
     detailTitle: 'Follow how cell systems work',
     description:
       'Follow the ER to the Golgi, which sorts and packages proteins. Compare both with mitochondria that supply energy.',
@@ -100,7 +96,6 @@ export default function CellAtlasLearningCards({
               </span>
               <span className={styles.cardCopy}>
                 <span className={styles.cardTitle}>{card.title}</span>
-                <span className={styles.caption}>{card.caption}</span>
               </span>
             </button>
           );

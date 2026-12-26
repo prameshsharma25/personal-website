@@ -107,6 +107,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
   ).toHaveCount(3);
+  await expect(anatomyCard).toHaveAccessibleName('Cell anatomy');
+  await expect(navigationCard).toHaveAccessibleName('3D navigation');
+  await expect(functionCard).toHaveAccessibleName('Cell functions');
   await expect(guide.locator('button svg')).toHaveCount(3);
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
