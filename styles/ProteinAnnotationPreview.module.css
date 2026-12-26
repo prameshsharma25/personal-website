@@ -98,12 +98,6 @@
   font-size: 0.67rem;
   font-weight: 500;
 }
-.features small {
-  display: block;
-  font-size: 0.55rem;
-  margin-top: 0.35rem;
-  color: var(--on-navy-muted);
-}
 .features button[data-active='true'] {
   color: var(--feature-color);
   border-color: var(--feature-color);
@@ -226,9 +220,6 @@
   }
   .features strong {
     font-size: 0.62rem;
-  }
-  .features small {
-    font-size: 0.52rem;
   }
   .detail {
     padding: 1rem;

@@ -73,7 +73,6 @@ const toolFeatures = [
     icon: 'search',
     title: 'Find structure references',
     short: 'Find references',
-    caption: 'Scan · locate',
     description:
       'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
     topics: ['Protein mentions', 'Structure links', 'PDB IDs'],
@@ -84,7 +83,6 @@ const toolFeatures = [
     icon: 'model',
     title: 'Open structures in 3D',
     short: 'Open in 3D',
-    caption: 'Resolve · inspect',
     description:
       'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
     topics: ['3D model', 'Rotate & inspect', 'PDB record'],
@@ -95,7 +93,6 @@ const toolFeatures = [
     icon: 'context',
     title: 'Keep paper and structure together',
     short: 'Read in context',
-    caption: 'Passage · model',
     description:
       'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
     topics: ['Source passage', 'Figures & captions', 'Return to text'],
@@ -106,7 +103,6 @@ const toolFeatures = [
   icon: ToolPreviewFeatureSymbolName;
   title: string;
   short: string;
-  caption: string;
   description: string;
   topics: string[];
   color: string;
@@ -458,7 +454,6 @@ export default function PaperStructurePreview() {
               <ToolPreviewFeatureSymbol name={feature.icon} />
             </span>
             <strong>{feature.short}</strong>
-            <small>{feature.caption}</small>
           </button>
         ))}
       </div>

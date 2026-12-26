@@ -20,9 +20,10 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(cards.nth(0)).toHaveAttribute('data-symbol', 'search');
   await expect(cards.nth(1)).toHaveAttribute('data-symbol', 'model');
   await expect(cards.nth(2)).toHaveAttribute('data-symbol', 'context');
-  await expect(cards.nth(0)).toContainText('Scan · locate');
-  await expect(cards.nth(1)).toContainText('Resolve · inspect');
-  await expect(cards.nth(2)).toContainText('Passage · model');
+  await expect(cards.nth(0)).toHaveAccessibleName('Find references');
+  await expect(cards.nth(1)).toHaveAccessibleName('Open in 3D');
+  await expect(cards.nth(2)).toHaveAccessibleName('Read in context');
+  await expect(cards.locator('small')).toHaveCount(0);
   const detail = frame.locator('[aria-live="polite"]');
   await expect(detail).toContainText('matched structures');
   await expect(detail.locator('ul li')).toHaveText([

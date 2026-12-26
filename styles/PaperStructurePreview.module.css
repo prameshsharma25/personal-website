@@ -216,9 +216,6 @@
   font-size: 0.72rem;
   font-weight: 500;
 }
-.featureCards small {
-  font-size: 0.58rem;
-}
 .detail {
   width: 100%;
   max-width: var(--tool-preview-detail-width, 27.75rem);
@@ -340,9 +337,6 @@
   }
   .featureCards {
     gap: 0.35rem;
-  }
-  .featureCards small {
-    font-size: 0.52rem;
   }
 }
 @media (max-width: 360px) {

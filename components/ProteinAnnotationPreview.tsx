@@ -198,10 +198,7 @@ export default function ProteinAnnotationPreview() {
             }}
           >
             <FeatureIcon id={feature.id} />
-            <span>
-              <strong>{feature.label}</strong>
-              <small>{feature.names.join(' · ')}</small>
-            </span>
+            <strong>{feature.label}</strong>
           </button>
         ))}
       </div>
