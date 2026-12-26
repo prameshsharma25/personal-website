@@ -41,15 +41,8 @@ export default function ToolPreviewFeatureSymbol({
       )}
       {name === 'orbit' && (
         <>
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="8.5"
-            ry="4.2"
-            transform="rotate(-35 12 12)"
-          />
-          <circle cx="12" cy="12" r="1.7" />
-          <circle cx="19.1" cy="8" r="1.2" />
+          <circle cx="12" cy="12" r="8" />
+          <path d="M4 12h16M12 4c2 2.1 3 4.7 3 8s-1 5.9-3 8m0-16c-2 2.1-3 4.7-3 8s1 5.9 3 8" />
         </>
       )}
       {name === 'network' && (
