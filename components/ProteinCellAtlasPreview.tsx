@@ -1,11 +1,29 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import CellAtlasLearningCards, {
+  cellAtlasSteps,
+  type CellAtlasCalloutTarget,
+  type CellAtlasPreviewStep,
+} from './CellAtlasLearningCards';
 import styles from '../styles/ProteinCellAtlasPreview.module.css';
 
 type Point3 = [number, number, number];
 
 export default function ProteinCellAtlasPreview() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const calloutSvgRef = useRef<SVGSVGElement>(null);
+  const calloutLineRef = useRef<SVGLineElement>(null);
+  const calloutPointRef = useRef<SVGCircleElement>(null);
+  const calloutLabelRef = useRef<HTMLDivElement>(null);
+  const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
+  const activeStepRef = useRef(activeStep);
+  const renderSceneRef = useRef<(() => void) | null>(null);
+  activeStepRef.current = activeStep;
+  const callout = cellAtlasSteps[activeStep].callout;
+
+  useEffect(() => {
+    renderSceneRef.current?.();
+  }, [activeStep]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -88,7 +106,13 @@ export default function ProteinCellAtlasPreview() {
       const curve = new THREE.CatmullRomCurve3(
         points.map((point) => new THREE.Vector3(...point))
       );
-      const geometry = new THREE.TubeGeometry(curve, segments, radius, 8, false);
+      const geometry = new THREE.TubeGeometry(
+        curve,
+        segments,
+        radius,
+        8,
+        false
+      );
       return addMesh(parent, geometry, material(color, options));
     };
 
@@ -129,7 +153,14 @@ export default function ProteinCellAtlasPreview() {
           if (i < segments && j < radialSegments) {
             const current = i * (radialSegments + 1) + j;
             const next = current + radialSegments + 1;
-            indices.push(current, next, current + 1, next, next + 1, current + 1);
+            indices.push(
+              current,
+              next,
+              current + 1,
+              next,
+              next + 1,
+              current + 1
+            );
           }
         }
       }
@@ -206,7 +237,9 @@ export default function ProteinCellAtlasPreview() {
       const y = 1.48 * Math.sin(angle);
       const z =
         3.18 *
-        Math.sqrt(Math.max(0.05, 1 - x * x / 4.05 ** 2 - y * y / 2.72 ** 2));
+        Math.sqrt(
+          Math.max(0.05, 1 - (x * x) / 4.05 ** 2 - (y * y) / 2.72 ** 2)
+        );
       const normal = new THREE.Vector3(
         x / 4.05 ** 2,
         y / 2.72 ** 2,
@@ -218,10 +251,7 @@ export default function ProteinCellAtlasPreview() {
         material('#4b9e9b', { roughness: 0.25 })
       );
       channel.position.set(x, y, z);
-      channel.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        normal
-      );
+      channel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
     }
 
     const nucleus = new THREE.Group();
@@ -258,10 +288,7 @@ export default function ProteinCellAtlasPreview() {
         material('#eadbff', { roughness: 0.28 })
       );
       pore.position.set(x, y, z);
-      pore.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 0, 1),
-        normal
-      );
+      pore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
     }
 
     for (let i = 0; i < 7; i++) {
@@ -289,9 +316,12 @@ export default function ProteinCellAtlasPreview() {
       opacity: 0.55,
     });
 
+    const functionalSystem = new THREE.Group();
+    cell.add(functionalSystem);
+
     const roughER = new THREE.Group();
     roughER.position.set(-0.12, -0.58, 0.82);
-    cell.add(roughER);
+    functionalSystem.add(roughER);
     const roughPaths: Point3[][] = [
       [
         [-1.52, 0.22, -0.05],
@@ -355,7 +385,7 @@ export default function ProteinCellAtlasPreview() {
 
     const smoothER = new THREE.Group();
     smoothER.position.set(1.5, -0.38, 0.12);
-    cell.add(smoothER);
+    functionalSystem.add(smoothER);
     const smoothPaths: Point3[][] = [
       [
         [-0.84, -0.26, 0.02],
@@ -384,19 +414,15 @@ export default function ProteinCellAtlasPreview() {
       ],
     ];
     smoothPaths.forEach((path, index) =>
-      addTube(
-        smoothER,
-        path,
-        0.047,
-        index % 2 ? '#55adbb' : '#72c7c2',
-        32,
-        { roughness: 0.28, clearcoat: 0.9 }
-      )
+      addTube(smoothER, path, 0.047, index % 2 ? '#55adbb' : '#72c7c2', 32, {
+        roughness: 0.28,
+        clearcoat: 0.9,
+      })
     );
 
     const golgi = new THREE.Group();
     golgi.position.set(-2.34, -0.48, 0.58);
-    cell.add(golgi);
+    functionalSystem.add(golgi);
     for (let layer = 0; layer < 5; layer++) {
       const y = (layer - 2) * 0.14;
       const z = (layer - 2) * 0.055;
@@ -436,21 +462,14 @@ export default function ProteinCellAtlasPreview() {
       mitochondrion.position.set(...position);
       mitochondrion.rotation.z = rotation;
       mitochondrion.scale.setScalar(scale);
-      cell.add(mitochondrion);
-      addSphere(
-        mitochondrion,
-        [0, 0, 0],
-        [0.92, 0.48, 0.4],
-        '#d97b5b',
-        { roughness: 0.25, clearcoat: 0.9 }
-      );
-      addSphere(
-        mitochondrion,
-        [0, 0, 0.02],
-        [0.8, 0.36, 0.3],
-        '#efa070',
-        { roughness: 0.3 }
-      );
+      functionalSystem.add(mitochondrion);
+      addSphere(mitochondrion, [0, 0, 0], [0.92, 0.48, 0.4], '#d97b5b', {
+        roughness: 0.25,
+        clearcoat: 0.9,
+      });
+      addSphere(mitochondrion, [0, 0, 0.02], [0.8, 0.36, 0.3], '#efa070', {
+        roughness: 0.3,
+      });
 
       for (let i = 0; i < 6; i++) {
         const x = -0.56 + i * 0.22;
@@ -505,13 +524,9 @@ export default function ProteinCellAtlasPreview() {
     peroxisome.position.set(2.82, -0.6, -0.58);
     cell.add(peroxisome);
     addSphere(peroxisome, [0, 0, 0], [0.3, 0.29, 0.29], '#9dbf66');
-    addSphere(
-      peroxisome,
-      [0.04, 0.02, 0.16],
-      [0.14, 0.13, 0.12],
-      '#e2edac',
-      { roughness: 0.36 }
-    );
+    addSphere(peroxisome, [0.04, 0.02, 0.16], [0.14, 0.13, 0.12], '#e2edac', {
+      roughness: 0.36,
+    });
 
     const cytoskeleton = new THREE.Group();
     cell.add(cytoskeleton);
@@ -566,7 +581,11 @@ export default function ProteinCellAtlasPreview() {
     geometries.add(centrioleGeometry);
     for (let pair = 0; pair < 2; pair++) {
       const centriole = new THREE.Group();
-      centriole.position.set(pair === 0 ? -0.13 : 0.13, pair === 0 ? 0 : 0.08, 0);
+      centriole.position.set(
+        pair === 0 ? -0.13 : 0.13,
+        pair === 0 ? 0 : 0.08,
+        0
+      );
       centriole.rotation.set(pair === 0 ? 0.25 : Math.PI / 2, 0.2, pair * 0.5);
       centrosome.add(centriole);
       for (let i = 0; i < 9; i++) {
@@ -636,16 +655,220 @@ export default function ProteinCellAtlasPreview() {
       )
     );
 
-    const reducedMotion = window.matchMedia(
+    const collectMaterials = (root: THREE.Object3D) => {
+      const collected = new Set<THREE.MeshPhysicalMaterial>();
+      root.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const attachedMaterials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+        for (const attachedMaterial of attachedMaterials) {
+          if (attachedMaterial instanceof THREE.MeshPhysicalMaterial)
+            collected.add(attachedMaterial);
+        }
+      });
+      return collected;
+    };
+    const nucleusMaterials = collectMaterials(nucleus);
+    const functionalMaterials = collectMaterials(functionalSystem);
+    let renderedStep: CellAtlasPreviewStep | null = null;
+
+    const motionPreference = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
-    ).matches;
-    const clock = new THREE.Clock();
+    );
+    let reducedMotion = motionPreference.matches;
+    let visible = false;
+    let tabVisible = !document.hidden;
+    let elapsed = 0;
+    let previousElapsed = 0;
+    let previousFrameTime: number | null = null;
+    let frame: number | null = null;
+    const getCalloutPosition = (target: CellAtlasCalloutTarget) => {
+      const position = new THREE.Vector3();
+      if (target === 'nucleus') return nucleus.getWorldPosition(position);
+      if (target === 'golgi') return golgi.getWorldPosition(position);
+      return cell.localToWorld(position.set(0, 0, 3.18));
+    };
+    const updateCallout = (target: CellAtlasCalloutTarget) => {
+      const svg = calloutSvgRef.current;
+      const line = calloutLineRef.current;
+      const point = calloutPointRef.current;
+      const label = calloutLabelRef.current;
+      if (!svg || !line || !point || !label) return;
+
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (!width || !height) return;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+      const projected = getCalloutPosition(target).project(camera);
+      const targetX = THREE.MathUtils.clamp(
+        ((projected.x + 1) / 2) * width,
+        0,
+        width
+      );
+      const targetY = THREE.MathUtils.clamp(
+        ((1 - projected.y) / 2) * height,
+        0,
+        height
+      );
+      const stageBounds = stage.getBoundingClientRect();
+      const labelBounds = label.getBoundingClientRect();
+      const left = labelBounds.left - stageBounds.left;
+      const right = labelBounds.right - stageBounds.left;
+      const top = labelBounds.top - stageBounds.top;
+      const bottom = labelBounds.bottom - stageBounds.top;
+      const sourceX = THREE.MathUtils.clamp(targetX, left, right);
+      let sourceY = THREE.MathUtils.clamp(targetY, top, bottom);
+
+      if (
+        targetX >= left &&
+        targetX <= right &&
+        targetY >= top &&
+        targetY <= bottom
+      ) {
+        sourceY = bottom;
+      }
+
+      line.setAttribute('x1', `${sourceX}`);
+      line.setAttribute('y1', `${sourceY}`);
+      line.setAttribute('x2', `${targetX}`);
+      line.setAttribute('y2', `${targetY}`);
+      point.setAttribute('cx', `${targetX}`);
+      point.setAttribute('cy', `${targetY}`);
+    };
     const renderFrame = () => {
-      const elapsed = clock.getElapsedTime();
-      cell.rotation.y = -0.48 + elapsed * 0.08;
+      const delta = Math.min(Math.max(elapsed - previousElapsed, 0), 0.1);
+      previousElapsed = elapsed;
+      const step = activeStepRef.current;
+
+      if (renderedStep !== step) {
+        for (const nextMaterial of nucleusMaterials) {
+          nextMaterial.emissive.set(step === 'anatomy' ? '#b69ae8' : '#000000');
+          nextMaterial.emissiveIntensity = step === 'anatomy' ? 0.3 : 0;
+        }
+        for (const nextMaterial of functionalMaterials) {
+          nextMaterial.emissive.set(
+            step === 'function' ? '#55c6a3' : '#000000'
+          );
+          nextMaterial.emissiveIntensity = step === 'function' ? 0.28 : 0;
+        }
+        stage.dataset.previewStep = step;
+        renderedStep = step;
+      }
+
+      const rotationSpeed =
+        step === 'navigation' ? 0.045 : step === 'function' ? 0.025 : 0.035;
+      const rotationOffset =
+        step === 'navigation'
+          ? Math.PI * 0.42
+          : step === 'function'
+            ? -Math.PI * 0.38
+            : 0;
+      const targetRotation = -0.48 + rotationOffset + elapsed * rotationSpeed;
+      const targetRotationX =
+        step === 'navigation' ? -0.2 : step === 'function' ? 0.08 : -0.08;
+      const targetCameraY = step === 'navigation' ? 4.4 : 5.2;
+      const targetCameraZ =
+        step === 'navigation' ? 12.4 : step === 'function' ? 13.2 : 14.2;
+      const targetScale = step === 'function' ? 1.035 : 1;
+
+      if (reducedMotion) {
+        cell.rotation.y = targetRotation;
+        cell.rotation.x = targetRotationX;
+        cell.scale.setScalar(targetScale);
+        camera.position.y = targetCameraY;
+        camera.position.z = targetCameraZ;
+      } else {
+        cell.rotation.y = THREE.MathUtils.damp(
+          cell.rotation.y,
+          targetRotation,
+          3,
+          delta
+        );
+        cell.rotation.x = THREE.MathUtils.damp(
+          cell.rotation.x,
+          targetRotationX,
+          3,
+          delta
+        );
+        cell.scale.setScalar(
+          THREE.MathUtils.damp(cell.scale.x, targetScale, 3, delta)
+        );
+        camera.position.y = THREE.MathUtils.damp(
+          camera.position.y,
+          targetCameraY,
+          3,
+          delta
+        );
+        camera.position.z = THREE.MathUtils.damp(
+          camera.position.z,
+          targetCameraZ,
+          3,
+          delta
+        );
+      }
+      camera.lookAt(0, 0, 0);
       cell.position.y = Math.sin(elapsed * 0.7) * 0.035;
+      cell.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      updateCallout(cellAtlasSteps[step].callout.target);
       renderer.render(scene, camera);
     };
+    renderSceneRef.current = renderFrame;
+
+    const animate = (now: number) => {
+      frame = null;
+      if (previousFrameTime !== null)
+        elapsed += Math.min(now - previousFrameTime, 100) / 1000;
+      previousFrameTime = now;
+      renderFrame();
+      if (!reducedMotion && visible && tabVisible)
+        frame = requestAnimationFrame(animate);
+    };
+    const stopAnimation = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      previousFrameTime = null;
+    };
+    const startAnimation = () => {
+      if (reducedMotion || !visible || !tabVisible || frame !== null) return;
+      previousFrameTime = null;
+      frame = requestAnimationFrame(animate);
+    };
+    const onMotionPreferenceChange = () => {
+      reducedMotion = motionPreference.matches;
+      if (reducedMotion) {
+        stopAnimation();
+        renderFrame();
+      } else {
+        startAnimation();
+      }
+    };
+    const onVisibilityChange = () => {
+      tabVisible = !document.hidden;
+      if (tabVisible) {
+        renderFrame();
+        startAnimation();
+      } else {
+        stopAnimation();
+      }
+    };
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          renderFrame();
+          startAnimation();
+        } else {
+          stopAnimation();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    intersectionObserver.observe(stage);
+    motionPreference.addEventListener('change', onMotionPreferenceChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const resize = () => {
       const width = Math.max(stage.clientWidth, 1);
@@ -660,17 +883,12 @@ export default function ProteinCellAtlasPreview() {
     resizeObserver.observe(stage);
     resize();
 
-    let frame = 0;
-    if (!reducedMotion) {
-      const animate = () => {
-        renderFrame();
-        frame = requestAnimationFrame(animate);
-      };
-      frame = requestAnimationFrame(animate);
-    }
-
     return () => {
-      cancelAnimationFrame(frame);
+      renderSceneRef.current = null;
+      stopAnimation();
+      intersectionObserver.disconnect();
+      motionPreference.removeEventListener('change', onMotionPreferenceChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((nextMaterial) => nextMaterial.dispose());
@@ -690,6 +908,44 @@ export default function ProteinCellAtlasPreview() {
         data-testid="cell-atlas-3d-stage"
         aria-hidden="true"
       />
+      <div
+        className={styles.calloutLayer}
+        data-step={activeStep}
+        data-target={callout.target}
+        data-testid="cell-atlas-model-callout"
+      >
+        <svg
+          ref={calloutSvgRef}
+          className={styles.calloutSvg}
+          aria-hidden="true"
+        >
+          <line
+            ref={calloutLineRef}
+            className={styles.calloutLine}
+            data-testid="cell-atlas-callout-line"
+            data-target={callout.target}
+          />
+          <circle
+            ref={calloutPointRef}
+            className={styles.calloutPoint}
+            r="4"
+          />
+        </svg>
+        <div
+          ref={calloutLabelRef}
+          className={styles.calloutLabel}
+          data-step={activeStep}
+          data-testid="cell-atlas-callout-text"
+        >
+          {callout.title}
+        </div>
+      </div>
+      <div className={styles.guideOverlay}>
+        <CellAtlasLearningCards
+          activeStep={activeStep}
+          onStepChange={setActiveStep}
+        />
+      </div>
       <figcaption className={styles.caption}>
         <span className={styles.liveDot} />
         Cell Atlas · Live 3D Model

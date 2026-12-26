@@ -198,10 +198,7 @@ export default function ProteinAnnotationPreview() {
             }}
           >
             <FeatureIcon id={feature.id} />
-            <span>
-              <strong>{feature.label}</strong>
-              <small>{feature.names.join(' · ')}</small>
-            </span>
+            <strong>{feature.label}</strong>
           </button>
         ))}
       </div>
@@ -230,9 +227,6 @@ export default function ProteinAnnotationPreview() {
             View P00698 Annotations ↗
           </a>
         </div>
-      </div>
-      <div className={styles.footer}>
-        <p>Hover Or Tap An Annotation</p>
       </div>
       <p className={styles.fallback}>
         Structure Poster · Interactive Labels Require 3D

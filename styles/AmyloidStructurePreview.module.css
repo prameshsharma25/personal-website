@@ -1,5 +1,6 @@
 .preview {
   --feature-color: #8cd9ff;
+  font-family: var(--font-body), Arial, sans-serif;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -27,6 +28,7 @@
   margin-bottom: 0.5rem;
 }
 .header strong {
+  font-family: var(--font-display), Arial, sans-serif;
   color: var(--content-card-text);
   font-size: 1.4rem;
   font-weight: 500;
@@ -103,6 +105,9 @@
   stroke-linejoin: round;
   flex-shrink: 0;
 }
+.callouts button > span {
+  font-family: var(--font-display), Arial, sans-serif;
+}
 .callouts button[data-active='true'] {
   border-color: var(--tone);
   color: var(--tone);
@@ -112,6 +117,10 @@
 }
 .detail {
   position: relative;
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
   border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
@@ -123,6 +132,7 @@
 }
 .detail h3 {
   margin: 0 0 0.55rem;
+  font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   line-height: 1.4;
   font-weight: 500;
@@ -162,19 +172,6 @@
   margin: 0 0.4rem 0.05rem 0;
   border-radius: 50%;
   background: var(--feature-color);
-}
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.footer p {
-  margin: 0;
-  color: var(--content-card-muted);
-  font-size: 0.6rem;
 }
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;

@@ -50,7 +50,23 @@ test('real annotations highlight their mapped residues and label actual coordina
   await page.goto('/tools');
   const preview = figure(page);
   await preview.scrollIntoViewIfNeeded();
+  await expect(
+    preview.getByText('Hover Or Tap An Annotation', { exact: true })
+  ).toHaveCount(0);
+  const featureButtons = preview
+    .getByRole('group', { name: 'Explore Protein Annotations' })
+    .getByRole('button');
+  await expect(featureButtons.nth(0)).toHaveAccessibleName('Active Site');
+  await expect(featureButtons.nth(1)).toHaveAccessibleName('Binding Site');
+  await expect(featureButtons.nth(2)).toHaveAccessibleName('Disulfide Bond');
+  await expect(featureButtons.locator('small')).toHaveCount(0);
   await expect(preview.locator('[data-viewer="ready"] canvas')).toBeVisible();
+  await expect(preview.locator('[class*="detailContent"] p').first()).toHaveText(
+    'View annotated active-site residues in the structure and inspect their mapping to the reference sequence.'
+  );
+  await expect(
+    preview.locator('[class*="detailContent"] p').first()
+  ).not.toContainText('Glu35');
   const initial = await modelState(page);
   expect(initial.residues).toEqual([
     { resi: 35, color: '#ffd07b' },
@@ -71,6 +87,11 @@ test('real annotations highlight their mapped residues and label actual coordina
   for (let i = 0; i < 4; i++) {
     await preview.getByRole('button', { name: /Binding Site/ }).click();
     await expect(preview).toHaveAttribute('data-feature', 'binding');
+    await expect(
+      preview.locator('[class*="detailContent"] p').first()
+    ).toHaveText(
+      'Review residues associated with binding and see how annotations map onto the structure.'
+    );
     const binding = await modelState(page);
     expect(binding.residues).toEqual([{ resi: 101, color: '#75e5ce' }]);
     expect(binding.labels.map((label: any) => label.text)).toEqual(['Asp101']);
@@ -182,7 +203,8 @@ test('the coordinate poster and source annotations remain readable without 3D or
     const nojs = await context.newPage();
     await nojs.goto('/tools');
     await expect(figure(nojs).locator('img')).toBeVisible();
-    await expect(figure(nojs)).toContainText('Glu35 and Asp52');
+    await expect(figure(nojs)).toContainText('Active-Site Annotations');
+    await expect(figure(nojs)).not.toContainText('Glu35 · Asp52');
     await expect(
       figure(nojs).getByRole('link', { name: 'PDB 1LYZ Source' })
     ).toHaveAttribute('href', 'https://www.rcsb.org/structure/1LYZ');

@@ -65,25 +65,25 @@ const tools = [
     Preview: AmyloidStructurePreview,
     title: 'Amyloid Structure Analysis',
     description:
-      'Bring your predicted assemblies into one analysis, or try generating them from a sequence on a supported GPU. Inspect structures, compare the batch, and find candidates worth a closer look.',
+      'Inspect amyloid structure models, compare candidate assemblies, and review analysis results in one workspace.',
     capabilities: [
       {
         icon: 'inspect',
         title: 'Inspect Each Assembly',
         description:
-          'Check geometry, packing, and energetics with warnings tied to each structure.',
+          'Review structural measurements and warnings for each assembly.',
       },
       {
         icon: 'compare',
         title: 'Find Diverse Candidates',
         description:
-          'Compare conformations with MM-align, explore HDBSCAN clusters, and review ranked representatives.',
+          'Compare structures, group similar candidates, and identify representative models.',
       },
       {
         icon: 'export',
         title: 'Keep Your Results',
         description:
-          'Download reports and representative structures. Save progress on your device to return to a run.',
+          'Save progress and export reports or representative structures.',
       },
     ],
     input: 'PDB, mmCIF, Or A Sequence With GPU',
@@ -95,25 +95,25 @@ const tools = [
     Preview: ProteinAnnotationPreview,
     title: 'Protein Annotation Explorer',
     description:
-      'Explore what is known about a protein region, or compare multiple conformations. Keep the structure, sequence, and supporting evidence together.',
+      'Explore protein annotations alongside their sequence and structure, or compare structures to investigate differences.',
     capabilities: [
       {
         icon: 'inspect',
         title: 'Explore A Region',
         description:
-          'Select residues in the sequence or 3D view to see the annotations that map to them.',
+          'Select sequence or structure regions to inspect associated annotations.',
       },
       {
         icon: 'compare',
         title: 'Compare Conformations',
         description:
-          'Overlay multiple proteins and examine residue differences against your chosen reference.',
+          'Compare structures against a reference and review their differences.',
       },
       {
         icon: 'export',
         title: 'Follow The Evidence',
         description:
-          'Review UniProt features and InterPro domains with their sources, then export your notes and findings.',
+          'Review annotations and their sources, then export your findings.',
       },
     ],
     input: 'Structure, Sequence Or UniProt',
@@ -125,25 +125,25 @@ const tools = [
     Preview: PaperStructurePreview,
     title: 'Interactive Publication Viewer',
     description:
-      'Read a paper with its structures alongside the text. Move between a passage and its 3D model without losing your place.',
+      'Read research papers alongside related structures, with text and models kept in context.',
     capabilities: [
       {
         icon: 'read',
         title: 'Read In Context',
         description:
-          'Keep article sections, available figures, and captions in view as you read.',
+          'Keep article sections, figures, and captions available while you read.',
       },
       {
         icon: 'structure',
         title: 'See What The Paper Describes',
         description:
-          'Click a highlighted structure reference to open its 3D model beside the authors’ passage.',
+          'Open a related 3D model alongside the relevant passage.',
       },
       {
         icon: 'share',
         title: 'Return To Any Passage',
         description:
-          'Jump from a structure back to its mention in the paper, or share a link to that view.',
+          'Return to a referenced passage or share a link to that view.',
       },
     ],
     input: 'DOI, PubMed Or Paper Link',
@@ -155,25 +155,25 @@ const tools = [
     Preview: ProteinSequenceAlignmentPreview,
     title: 'Protein Sequence Alignment',
     description:
-      'Compare two amino acid sequences without wrestling with a dense research interface. Paste FASTA or raw sequence and see how the full sequences line up.',
+      'Compare protein sequences in a clear view that makes aligned positions and differences easier to inspect.',
     capabilities: [
       {
         icon: 'compare',
         title: 'See What Matches',
         description:
-          'Read identical positions, similar substitutions, and gaps in a clear alignment.',
+          'View matching positions, substitutions, and gaps.',
       },
       {
         icon: 'inspect',
         title: 'Understand The Score',
         description:
-          'See how the scoring works and what an alignment score can tell you.',
+          'Review factors that influence the alignment score.',
       },
       {
         icon: 'share',
         title: 'Keep It Simple',
         description:
-          'Compare two sequences in your browser, then copy the formatted alignment.',
+          'Create and copy a formatted alignment from two sequences.',
       },
     ],
     input: 'Two Protein Sequences Or FASTA Records',
@@ -185,25 +185,25 @@ const tools = [
     Preview: ProteinCellAtlasPreview,
     title: 'Interactive Cell Atlas',
     description:
-      'Explore a generalized animal cell in 3D. Select organelles to learn what they do, how they are built, and how they work together.',
+      'Explore an interactive 3D cell model and learn how its structures are organized.',
     capabilities: [
       {
         icon: 'structure',
         title: 'Explore The Cell',
         description:
-          'Rotate a detailed schematic and select organelles in the model or structure list.',
+          'Rotate the model and select structures in 3D or from a list.',
       },
       {
         icon: 'inspect',
         title: 'Understand Each Organelle',
         description:
-          'Read concise explanations of structure, function, and useful context.',
+          'View concise information about structures and their roles.',
       },
       {
         icon: 'share',
         title: 'Move Around Freely',
         description:
-          'Search structures, toggle labels, and reset or adjust the 3D view.',
+          'Search structures, adjust labels, and change the model view.',
       },
     ],
     input: 'A Generalized Animal Cell Schematic',

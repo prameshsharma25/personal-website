@@ -6,16 +6,22 @@ export default function ProteinSequenceAlignmentPreview() {
 
   const focusDetails = {
     matches: {
-      label: 'IDENTITY',
-      text: 'Matching residues line up in the mature protein.',
+      label: 'Sequence Identity',
+      text:
+        'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
+      topics: ['Matching positions', 'Sequence identity', 'Alignment view'],
     },
     gaps: {
-      label: 'GAP REGION',
-      text: 'The leading gap marks the signal peptide removed during maturation.',
+      label: 'Insertions And Deletions',
+      text:
+        'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
+      topics: ['Gap placement', 'Insertions and deletions', 'Aligned regions'],
     },
     score: {
-      label: 'SCORING',
-      text: 'Substitutions and gaps contribute to the alignment score.',
+      label: 'How The Score Is Calculated',
+      text:
+        'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
+      topics: ['Matches', 'Substitutions', 'Gaps'],
     },
   }[focus];
 
@@ -26,14 +32,14 @@ export default function ProteinSequenceAlignmentPreview() {
       data-focus={focus}
     >
       <figcaption className={styles.header}>
-        <span>PAIRWISE ALIGNMENT</span>
+        <span>Pairwise Alignment</span>
       </figcaption>
       <div className={styles.card} data-focus={focus}>
-        <p>Same protein · two forms</p>
+        <p>Two Sequences · One Alignment</p>
         <div
           className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}
         >
-          <span>Precursor</span>
+          <span>Sequence A</span>
           <code>
             {'MRSLLILVLCFLPLAALGKVFGRCELAA'.split('').map((residue, index) => (
               <span key={`${residue}-${index}`}>{residue}</span>
@@ -59,7 +65,7 @@ export default function ProteinSequenceAlignmentPreview() {
         <div
           className={`${styles.sequenceRow} ${styles.matureRow} ${focus === 'gaps' ? styles.emphasized : ''}`}
         >
-          <span>Mature</span>
+          <span>Sequence B</span>
           <code>
             <i data-active={focus === 'gaps'}>------------------</i>
             {'KVFGRCELAAAMKRHGLDNY'.split('').map((residue, index) => (
@@ -69,7 +75,7 @@ export default function ProteinSequenceAlignmentPreview() {
         </div>
         <div className={styles.note}>
           <span aria-hidden="true">↳</span>
-          <p>18-residue signal peptide removed</p>
+          <p>Gaps mark unaligned positions</p>
         </div>
       </div>
       <div
@@ -101,6 +107,11 @@ export default function ProteinSequenceAlignmentPreview() {
         <div key={focus} className={styles.detailContent}>
           <h3>{focusDetails.label}</h3>
           <p>{focusDetails.text}</p>
+          <ul className={styles.detailTopics} aria-label="Alignment details">
+            {focusDetails.topics.map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
           {focus === 'score' && (
             <div className={styles.scoreBreakdown} aria-hidden="true">
               <span style={{ '--bar-width': '76%' } as CSSProperties}>
@@ -119,7 +130,6 @@ export default function ProteinSequenceAlignmentPreview() {
           )}
         </div>
       </div>
-      <p className={styles.footer}>Select a feature to explore the alignment</p>
     </figure>
   );
 }

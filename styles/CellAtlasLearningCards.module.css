@@ -1,0 +1,232 @@
+.guide {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: clamp(1.125rem, 2.3vw, 1.75rem);
+  border-top: 1px solid rgba(29, 92, 154, 0.2);
+  font-family: var(--font-body), Arial, sans-serif;
+  background: linear-gradient(
+    145deg,
+    rgba(233, 247, 239, 0.92),
+    rgba(199, 238, 226, 0.94)
+  );
+  backdrop-filter: blur(14px);
+}
+
+.heading {
+  flex: 0 0 auto;
+}
+
+.heading h2 {
+  margin: 0;
+  color: #174d7d;
+  font-family: var(--font-display), Arial, sans-serif;
+  font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+.card {
+  display: grid;
+  min-width: 0;
+  min-height: 4.75rem;
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.4rem;
+  border: 1px solid rgba(38, 72, 88, 0.18);
+  border-radius: 8px;
+  background: #fffbf5;
+  color: #264858;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    background-color 160ms ease;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(40, 124, 112, 0.55);
+}
+
+.card:focus-visible {
+  outline: 3px solid #287c70;
+  outline-offset: 3px;
+}
+
+.card[aria-pressed='true'] {
+  border-color: #287c70;
+  background: linear-gradient(145deg, #315b6c, #264858);
+  color: #fffaf2;
+  box-shadow: 0 8px 20px rgba(38, 72, 88, 0.16);
+}
+
+.symbol {
+  display: grid;
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.symbol svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card[data-symbol='cell'] .symbol,
+.card[data-symbol='cell'] .cardTitle {
+  color: #9d6116;
+}
+.card[data-symbol='orbit'] .symbol,
+.card[data-symbol='orbit'] .cardTitle {
+  color: #287c70;
+}
+.card[data-symbol='network'] .symbol,
+.card[data-symbol='network'] .cardTitle {
+  color: #7753b0;
+}
+.card[data-symbol='cell'][aria-pressed='true'] .symbol,
+.card[data-symbol='cell'][aria-pressed='true'] .cardTitle {
+  color: #ffc67c;
+}
+.card[data-symbol='orbit'][aria-pressed='true'] .symbol,
+.card[data-symbol='orbit'][aria-pressed='true'] .cardTitle {
+  color: #83efc6;
+}
+.card[data-symbol='network'][aria-pressed='true'] .symbol,
+.card[data-symbol='network'][aria-pressed='true'] .cardTitle {
+  color: #c6afff;
+}
+
+.cardCopy {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.cardTitle {
+  font-family: var(--font-display), Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.detail {
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
+  overflow: auto;
+  padding: 1rem 1.125rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  color: #fffaf2;
+}
+
+.detail[data-step='anatomy'] {
+  --feature-color: #ffc67c;
+}
+
+.detail[data-step='navigation'] {
+  --feature-color: #83efc6;
+}
+
+.detail[data-step='function'] {
+  --feature-color: #c6afff;
+}
+
+.detail h3 {
+  margin: 0 0 0.55rem;
+  color: var(--feature-color);
+  font-family: var(--font-display), Arial, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.detail p {
+  max-width: 72ch;
+  margin: 0;
+  font-family: var(--font-body), Arial, sans-serif;
+  color: var(--on-navy-muted);
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
+.detail ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.85rem 0;
+}
+
+.detail li {
+  border: 1px solid #43617c;
+  border-radius: 2rem;
+  background: var(--navy-inset);
+  color: var(--on-navy-muted);
+  padding: 0.3rem 0.55rem;
+  font-size: 0.58rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 700px) {
+  .cards {
+    gap: 0.35rem;
+  }
+
+  .card {
+    min-height: 4.2rem;
+    gap: 0.2rem;
+    padding: 0.4rem 0.25rem;
+  }
+
+  .symbol {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .cardTitle {
+    font-size: 0.65rem;
+  }
+
+  .detail {
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}
