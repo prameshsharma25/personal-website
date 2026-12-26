@@ -139,7 +139,7 @@
 
 .detail {
   min-height: 0;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   overflow: auto;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;
