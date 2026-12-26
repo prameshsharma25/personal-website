@@ -100,6 +100,7 @@ export default function CellAtlasLearningCards({
       <div
         className={styles.detail}
         id="cell-atlas-guide-detail"
+        data-step={activeStep}
         aria-live="polite"
         aria-atomic="true"
       >

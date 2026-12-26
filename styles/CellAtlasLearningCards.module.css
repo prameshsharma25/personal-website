@@ -134,7 +134,6 @@
 }
 
 .detail {
-  --feature-color: #8fe2c9;
   width: 100%;
   max-width: var(--tool-preview-detail-width, 27.75rem);
   min-height: var(--tool-preview-detail-height, 12.25rem);
@@ -146,6 +145,18 @@
   border-radius: 0.85rem;
   background: linear-gradient(120deg, var(--navy), var(--navy-inset));
   color: #fffaf2;
+}
+
+.detail[data-step='anatomy'] {
+  --feature-color: #ffc67c;
+}
+
+.detail[data-step='navigation'] {
+  --feature-color: #83efc6;
+}
+
+.detail[data-step='function'] {
+  --feature-color: #c6afff;
 }
 
 .detail h3 {

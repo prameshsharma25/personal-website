@@ -103,6 +103,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
       );
     expect(labelColors).toEqual(colors);
   };
+  const expectDetailTitleColor = async (color: string) => {
+    await expect(detail.locator('h3')).toHaveCSS('color', color);
+  };
   const expectBottomSpacing = async () => {
     const visualBounds = await visual.boundingBox();
     const detailBounds = await detail.boundingBox();
@@ -166,6 +169,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(40, 124, 112)',
     'rgb(119, 83, 176)',
   ]);
+  await expectDetailTitleColor('rgb(255, 198, 124)');
   await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
@@ -193,6 +197,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(131, 239, 198)',
     'rgb(119, 83, 176)',
   ]);
+  await expectDetailTitleColor('rgb(131, 239, 198)');
   await expect(detail).toContainText(
     'Rotate and zoom the model to inspect structures'
   );
@@ -211,6 +216,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(40, 124, 112)',
     'rgb(198, 175, 255)',
   ]);
+  await expectDetailTitleColor('rgb(198, 175, 255)');
   await expect(detail.locator('h3')).toHaveText('Common cell functions');
   await expect(detail.locator('p')).toContainText(
     'convert nutrients into usable energy, produce proteins, and transport materials'
