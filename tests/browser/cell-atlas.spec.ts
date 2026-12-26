@@ -160,6 +160,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
   await expectCalloutTarget('nucleus', 'Nucleus');
+  await expect(detail).toContainText(
+    'Select structures to view their locations and relationships'
+  );
   await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
@@ -168,7 +171,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(198, 175, 255)',
     'rgb(157, 97, 22)',
   ]);
-  await expect(detail).toContainText('Drag to rotate');
+  await expect(detail).toContainText(
+    'Rotate and zoom the model to inspect structures'
+  );
   await expect(stage).toHaveAttribute('data-preview-step', 'navigation');
   await expectCalloutTarget('membrane', 'Membrane');
   await expectBottomSpacing();
@@ -179,7 +184,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(119, 83, 176)',
     'rgb(255, 198, 124)',
   ]);
-  await expect(detail).toContainText('Golgi apparatus');
+  await expect(detail).toContainText(
+    'Explore the roles of cell structures'
+  );
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');
   await expectBottomSpacing();

@@ -25,9 +25,9 @@ export const cellAtlasSteps: Record<
   anatomy: {
     symbol: 'cell',
     title: 'Cell anatomy',
-    detailTitle: 'Start with the cell boundary',
+    detailTitle: 'Explore cell structures',
     description:
-      'Trace the membrane and cytoplasm around the highlighted nucleus, which stores DNA and coordinates cell activity.',
+      'Select structures to view their locations and relationships within the model.',
     topics: ['Cell membrane', 'Cytoplasm', 'Nucleus'],
     callout: {
       target: 'nucleus',
@@ -37,9 +37,9 @@ export const cellAtlasSteps: Record<
   navigation: {
     symbol: 'orbit',
     title: '3D navigation',
-    detailTitle: 'Explore the whole-cell model',
+    detailTitle: 'Navigate the 3D model',
     description:
-      'Drag to rotate; scroll or pinch to zoom. The closer view makes each structure easier to inspect from different angles.',
+      'Rotate and zoom the model to inspect structures from different angles.',
     topics: ['Rotate', 'Zoom', 'Inspect'],
     callout: {
       target: 'membrane',
@@ -49,9 +49,9 @@ export const cellAtlasSteps: Record<
   function: {
     symbol: 'network',
     title: 'Cell functions',
-    detailTitle: 'Follow how cell systems work',
+    detailTitle: 'Explore structure functions',
     description:
-      'Follow the ER to the Golgi, which sorts and packages proteins. Compare both with mitochondria that supply energy.',
+      'Explore the roles of cell structures and how they relate to other parts of the cell.',
     topics: ['Endoplasmic reticulum', 'Golgi apparatus', 'Mitochondria'],
     callout: {
       target: 'golgi',

@@ -1,49 +1,21 @@
-import { labelCase } from '../lib/labels';
 import ActionLink from './ActionLink';
-import { useEffect, useId, useRef, useState } from 'react';
-import structures from '../data/rfah.json';
+import { useEffect, useRef, useState } from 'react';
 import models from '../data/project-structures.json';
 import {
   loadMolecularViewer,
   type MolecularViewer,
 } from '../lib/molecular-viewer';
 import styles from '../styles/ProteinStudy.module.css';
-type Fold = keyof typeof structures;
-const proteins = {
-  gfp: {
-    label: 'GFP',
-    title: 'A barrel that glows.',
-    description:
-      'Green fluorescent protein wraps a light-emitting center inside a barrel-shaped fold.',
-    chains: 'CHAIN A',
-  },
-  hemoglobin: {
-    label: 'Hemoglobin',
-    title: 'Four chains. One oxygen carrier.',
-    description:
-      'Hemoglobin uses four protein chains to carry oxygen in blood. This structure shows its oxygen-free form.',
-    chains: 'CHAINS A–D',
-  },
-  ubiquitin: {
-    label: 'Ubiquitin',
-    title: 'A small cellular tag.',
-    description:
-      'This compact protein can attach to other proteins, helping cells decide what to keep, move, or break down.',
-    chains: 'CHAIN A',
-  },
-  rfah: {
-    label: 'RfaH',
-    title: 'One protein. Two folds.',
-    description:
-      'RfaH’s C-terminal domain can form an α-helical hairpin or a β-barrel.',
-    chains: 'CHAIN A',
-  },
+const model = models.hemoglobin;
+const selected = {
+  label: 'Hemoglobin',
+  title: 'Four chains. One oxygen carrier.',
+  description:
+    'Hemoglobin uses four protein chains to carry oxygen in blood. This structure shows its oxygen-free form.',
+  chains: 'CHAINS A–D',
 };
-type Protein = keyof typeof proteins;
 
 export default function ProteinStudy() {
-  const [protein, setProtein] = useState<Protein>('gfp');
-  const [fold, setFold] = useState<Fold>('alpha');
   const [ready, setReady] = useState(false),
     [failed, setFailed] = useState(false);
   const [spinning, setSpinning] = useState(true),
@@ -56,16 +28,7 @@ export default function ProteinStudy() {
     viewer = useRef<MolecularViewer | null>(null);
   const initialView = useRef<number[]>([]),
     cache = useRef<Record<string, string>>({});
-  const id = useId(),
-    structure = structures[fold];
-  const modelKey =
-    protein === 'rfah'
-      ? fold === 'alpha'
-        ? 'rfahAlpha'
-        : 'rfahBeta'
-      : protein;
-  const model = models[modelKey],
-    selected = proteins[protein];
+  const modelKey = 'hemoglobin';
   const displayReady = ready && !loading && !failed && loadedModel === modelKey;
 
   useEffect(() => {
@@ -191,7 +154,7 @@ export default function ProteinStudy() {
       cancelled = true;
       controller.abort();
     };
-  }, [modelKey, ready, model]);
+  }, [modelKey, ready]);
 
   useEffect(() => {
     viewer.current?.spin(
@@ -222,17 +185,9 @@ export default function ProteinStudy() {
   return (
     <figure
       className={styles.study}
-      data-protein={protein}
+      data-protein="hemoglobin"
       data-model={modelKey}
       data-rendered-model={loadedModel ?? undefined}
-      data-fold={protein === 'rfah' ? fold : undefined}
-      data-rendered-fold={
-        loadedModel === 'rfahAlpha'
-          ? 'alpha'
-          : loadedModel === 'rfahBeta'
-            ? 'beta'
-            : undefined
-      }
       data-viewer={failed ? 'fallback' : displayReady ? 'ready' : 'loading'}
       data-spinning={
         spinning && !reduced && inView && tabVisible && displayReady
@@ -243,44 +198,6 @@ export default function ProteinStudy() {
         <span>MOLECULAR EXPLORER</span>
         <span className={styles.proteinName}>{selected.label}</span>
       </header>
-      <div
-        className={`${styles.switcher} ${styles.proteinChoices}`}
-        role="group"
-        aria-label="Choose A Protein"
-      >
-        {(Object.keys(proteins) as Protein[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={protein === key}
-            onClick={() => setProtein(key)}
-          >
-            {proteins[key].label}
-          </button>
-        ))}
-      </div>
-      {protein === 'rfah' && (
-        <div
-          className={`${styles.switcher} ${styles.foldChoices}`}
-          role="group"
-          aria-label="Choose RfaH Structure"
-        >
-          <button
-            type="button"
-            aria-pressed={fold === 'alpha'}
-            onClick={() => setFold('alpha')}
-          >
-            <span>01</span> α-Helical State
-          </button>
-          <button
-            type="button"
-            aria-pressed={fold === 'beta'}
-            onClick={() => setFold('beta')}
-          >
-            <span>02</span> β-Barrel State
-          </button>
-        </div>
-      )}
       <div className={styles.stage}>
         <div className={styles.orbit} aria-hidden="true" />
         <div
@@ -290,37 +207,17 @@ export default function ProteinStudy() {
           aria-hidden={!displayReady}
           aria-label={`3D structure of ${model.name}, PDB ${model.pdb}`}
         />
-        {!displayReady &&
-          (protein === 'rfah' ? (
-            <svg
-              className={styles.fallback}
-              viewBox="0 0 420 350"
-              role="img"
-              aria-labelledby={`${id}-title`}
-            >
-              <title
-                id={`${id}-title`}
-              >{`RfaH ${structure.label}: backbone trace from ${structure.pdb}`}</title>
-              <path
-                d={structure.previewPath}
-                fill="none"
-                stroke={fold === 'alpha' ? '#91ffcf' : '#6edbff'}
-                strokeWidth="4"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            // Local shaded render of the same experimental coordinates.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className={`${styles.fallback} ${styles.poster}`}
-              src={model.poster}
-              width="600"
-              height="600"
-              alt={`${model.name}: structure preview from PDB ${model.pdb}`}
-            />
-          ))}
+        {!displayReady && (
+          // Local shaded render of the same experimental coordinates.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className={`${styles.fallback} ${styles.poster}`}
+            src={model.poster}
+            width="600"
+            height="600"
+            alt={`${model.name}: structure preview from PDB ${model.pdb}`}
+          />
+        )}
         <div className={styles.scan} key={modelKey} aria-hidden="true" />
         <span className={styles.structureTag}>
           {model.pdb} / {selected.chains}
@@ -392,78 +289,31 @@ export default function ProteinStudy() {
         <strong>{selected.title}</strong>
         <p>{selected.description}</p>
         <p className={styles.stateLabel} aria-live="polite">
-          {protein === 'rfah'
-            ? `${labelCase(structure.label)} · ${labelCase(structure.method)}`
-            : `${model.name} · PDB ${model.pdb}`}
+          {model.name} · PDB {model.pdb}
         </p>
         <ActionLink
-          href={
-            protein === 'rfah'
-              ? '/resources/biology/fold-switching'
-              : '/resources'
-          }
+          href="/resources"
           event="lesson_open"
           source="home_protein"
           className={styles.lessonLink}
         >
-          {protein === 'rfah'
-            ? 'Explore How One Protein Has Two Shapes →'
-            : 'Explore The Biology Lessons →'}
+          Explore The Biology Lessons →
         </ActionLink>
       </figcaption>
       <details className={styles.details}>
         <summary>Structures &amp; Sources</summary>
-        {protein === 'rfah' ? (
-          <>
-            <p>
-              Deposited coordinates from{' '}
-              <a
-                href="https://www.rcsb.org/structure/2OUG"
-                target="_blank"
-                rel="noreferrer"
-              >
-                2OUG
-              </a>{' '}
-              (α: chain A, residues 115 to 156) and{' '}
-              <a
-                href="https://www.rcsb.org/structure/2LCL"
-                target="_blank"
-                rel="noreferrer"
-              >
-                2LCL
-              </a>{' '}
-              (β: chain A, residues 115 to 162, NMR model 1 of 20).
-            </p>
-            <p>
-              The α state is cropped from full-length RfaH; the β state was
-              determined for the isolated domain. Unresolved crystal residues
-              are omitted. Switching views compares structures; it does not
-              simulate a folding pathway.{' '}
-              <a
-                href="https://doi.org/10.1016/j.cell.2012.05.042"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Read The Study
-              </a>
-              .
-            </p>
-          </>
-        ) : (
-          <p>
-            Experimental X-ray coordinates from{' '}
-            <a
-              href={`https://www.rcsb.org/structure/${model.pdb}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              RCSB PDB {model.pdb}
-            </a>
-            : {model.name}. Ribbons trace the protein backbone; water and
-            ligands are not displayed. Colors distinguish chains, not chemical
-            elements.
-          </p>
-        )}
+        <p>
+          Experimental X-ray coordinates from{' '}
+          <a
+            href={`https://www.rcsb.org/structure/${model.pdb}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            RCSB PDB {model.pdb}
+          </a>
+          : {model.name}. Ribbons trace the protein backbone; water and ligands
+          are not displayed. Colors distinguish chains, not chemical elements.
+        </p>
         <p>
           <a href={model.file} download>
             Download The Displayed Coordinates

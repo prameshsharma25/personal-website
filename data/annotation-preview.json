@@ -11,8 +11,8 @@
     {
       "id": "active",
       "label": "Active Site",
-      "title": "The Catalytic Pair",
-      "description": "Glu35 and Asp52 are annotated active site residues. Their side chains are highlighted in gold within the protein fold.",
+      "title": "Active-Site Annotations",
+      "description": "View annotated active-site residues in the structure and inspect their mapping to the reference sequence.",
       "color": "#ffd07b",
       "category": "Active site",
       "residues": [35, 52],
@@ -23,8 +23,8 @@
     {
       "id": "binding",
       "label": "Binding Site",
-      "title": "A Substrate Contact",
-      "description": "Asp101 is annotated as a residue involved in substrate binding. Its side chain is highlighted in teal.",
+      "title": "Binding Annotations",
+      "description": "Review residues associated with binding and see how annotations map onto the structure.",
       "color": "#75e5ce",
       "category": "Binding site",
       "residues": [101],
@@ -35,8 +35,8 @@
     {
       "id": "disulfide",
       "label": "Disulfide Bond",
-      "title": "A Covalent Connection",
-      "description": "Cys6 and Cys127 form one of lysozyme’s four disulfide bonds, connecting distant parts of its sequence. Both cysteines are highlighted in violet.",
+      "title": "Residue Connections",
+      "description": "Inspect annotated residue connections and their positions within the sequence and structure.",
       "color": "#c5afff",
       "category": "Disulfide bond",
       "residues": [6, 127],

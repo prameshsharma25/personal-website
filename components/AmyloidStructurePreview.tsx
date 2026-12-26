@@ -32,8 +32,8 @@ const callouts: Record<
     label: 'Geometry',
     heading: 'How The Layers Stack',
     description:
-      'Follow the thicker ribbons of two neighboring chains through the fibril. The analysis checks repeat spacing, twist, and backbone hydrogen bonds.',
-    legend: 'Thicker Ribbons · Neighboring Chains C And D',
+      'Review the overall shape and arrangement of the modeled structure.',
+    legend: 'Layer arrangement · structural geometry',
     measures: ['Repeat Spacing', 'Twist', 'Hydrogen Bonds'],
     layers: [
       chainbow,
@@ -45,8 +45,8 @@ const callouts: Record<
     label: 'Packing',
     heading: 'Where Side Chains Meet',
     description:
-      'Explore residues 30 to 40 across the assembly, with side chains on C and I. The analysis measures buried surface area, solvent exposure, and steric clashes.',
-    legend: 'Residues 30 To 40 · Side Chains On C And I',
+      'Explore how regions of the structure fit together and review potential interaction patterns.',
+    legend: 'Residue packing · interface measurements',
     measures: ['Buried Area', 'Solvent Exposure', 'Clashes'],
     layers: [
       chainbow,
@@ -67,8 +67,8 @@ const callouts: Record<
     label: 'Energetics',
     heading: 'The Chemistry Of Burial',
     description:
-      'Thicker ribbons mark hydrophobic residues 17 to 21, Asp23, and Lys28. Sticks show the charged side chains on C and I. The analysis estimates energy contributions from changes in solvent exposure.',
-    legend: 'Chainbow Shows Sequence Order, Not Energy Scores',
+      'Review estimated energy contributions associated with residue interactions and solvent exposure.',
+    legend: 'Color indicates sequence position, not energy values',
     measures: ['Solvation Energy', 'Residue Contributions'],
     layers: [
       chainbow,

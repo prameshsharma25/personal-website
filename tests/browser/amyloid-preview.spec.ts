@@ -132,7 +132,7 @@ test('real amyloid callouts highlight the stated chains and residues without mov
           (atom.resi === 28 && atom.resn === 'LYS'))
     )
   ).toBe(true);
-  await expect(preview).toContainText('Not Energy Scores');
+  await expect(preview).toContainText('not energy values');
   await preview.getByRole('button', { name: 'Geometry', exact: true }).click();
   expect((await residues(page)).some((atom: any) => atom.stick)).toBe(false);
   expect(
@@ -239,6 +239,12 @@ test('the real coordinate poster survives unavailable WebGL and disabled JavaScr
       .evaluate((img) => (img as HTMLImageElement).naturalWidth)
   ).toBeGreaterThan(0);
   await preview.getByRole('button', { name: 'Packing', exact: true }).click();
+  const detail = preview.locator('[aria-live="polite"]');
+  await expect(detail).toContainText(
+    'Explore how regions of the structure fit together'
+  );
+  await expect(detail).not.toContainText('residues 30 to 40');
+  await expect(detail).not.toContainText('chains C and I');
   await expect(
     preview.getByRole('heading', { name: 'Where Side Chains Meet' })
   ).toBeVisible();
