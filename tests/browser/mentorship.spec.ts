@@ -62,6 +62,21 @@ test('mentorship is usable on narrow screens and with reduced motion', async ({
   await page.goto('/mentorship');
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
+    if (width <= 390) {
+      const signal = page.locator('header [class*="signal__"]');
+      const thirdCard = page.locator('header [class*="signalThird__"]');
+      const footer = page.locator('header [class*="signalFooter__"]');
+      const signalBounds = await signal.boundingBox();
+      const thirdBounds = await thirdCard.boundingBox();
+      const footerBounds = await footer.boundingBox();
+      expect(signalBounds && thirdBounds && footerBounds).toBeTruthy();
+      expect(thirdBounds!.y + thirdBounds!.height).toBeLessThan(
+        footerBounds!.y
+      );
+      expect(footerBounds!.y + footerBounds!.height).toBeLessThanOrEqual(
+        signalBounds!.y + signalBounds!.height
+      );
+    }
     for (const label of [
       'Prepare An Application',
       'Move Into Research',

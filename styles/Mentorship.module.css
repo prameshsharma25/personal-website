@@ -692,7 +692,7 @@
     font-size: clamp(2.7rem, 9.8vw, 4rem);
   }
   .signal {
-    min-height: 375px;
+    min-height: 460px;
     max-width: 470px;
     width: 100%;
     margin: 0 auto;
