@@ -5,7 +5,7 @@
   justify-content: center;
   gap: 1.1rem;
   min-height: 100%;
-  padding: clamp(1.25rem, 2.5vw, 2rem);
+  padding: clamp(1.125rem, 2.3vw, 1.75rem);
   margin: 0;
 }
 .header {
@@ -166,7 +166,10 @@
   color: #ffc67c;
 }
 .detail {
-  min-height: 135px;
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
   border: 1px solid color-mix(in srgb, #f4b477 55%, transparent);

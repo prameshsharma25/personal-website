@@ -1835,6 +1835,8 @@
 
 /* Preview backgrounds share each tool's accent; inset controls retain their dark palette. */
 .toolVisual {
+  --tool-preview-detail-height: 12.25rem;
+  --tool-preview-detail-width: 27.75rem;
   --bg: var(--navy);
   --bg-secondary: var(--navy-raised);
   --surface-inset: var(--navy-inset);
@@ -1848,6 +1850,17 @@
   color: var(--text);
   color-scheme: light;
   background-color: var(--card-accent);
+}
+@media (max-width: 800px) {
+  .toolVisual {
+    --tool-preview-detail-height: 10.9375rem;
+    --tool-preview-detail-width: 42.625rem;
+  }
+}
+@media (max-width: 480px) {
+  .toolVisual {
+    --tool-preview-detail-height: 13.5rem;
+  }
 }
 .toolLaunch .primary { color: var(--navy-inset); }
 .canvas { background-color: var(--navy); color: var(--on-navy); }

@@ -111,6 +111,10 @@
   transform: translateY(-3px);
 }
 .detail {
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
   border-radius: 0.85rem;
   padding: 1rem 1.125rem;

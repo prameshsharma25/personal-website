@@ -117,6 +117,10 @@
 }
 .detail {
   position: relative;
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
   border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);

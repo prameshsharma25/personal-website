@@ -4,7 +4,7 @@
   min-height: 0;
   flex-direction: column;
   gap: 0.55rem;
-  padding: clamp(0.65rem, 1.4vw, 0.95rem);
+  padding: clamp(1.125rem, 2.3vw, 1.75rem);
   border-top: 1px solid rgba(29, 92, 154, 0.2);
   font-family: var(--font-body), Arial, sans-serif;
   background: linear-gradient(
@@ -138,8 +138,14 @@
 }
 
 .detail {
-  min-height: 0;
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   overflow: auto;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;

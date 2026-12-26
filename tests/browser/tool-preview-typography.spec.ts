@@ -90,3 +90,32 @@ test('all tool previews share the site body and display typefaces', async ({
   expect(typography.displayFonts[0]).toBe(typography.displayFonts.at(-1));
   expect(typography.sequenceFont).not.toBe(typography.bodyFonts[0]);
 });
+
+test('all tool detail cards match the Amyloid card dimensions', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const detailSelectors = [
+    'figure[aria-label="Amyloid Structure Preview"] [aria-live="polite"]',
+    'figure[aria-label="Annotated Protein Preview"] [aria-live="polite"]',
+    'figure[aria-label="Example protein sequence alignment"] [aria-live="polite"]',
+    'figure[aria-label="Paper To Structure Preview"] [aria-live="polite"]',
+    '[data-tool="cell-atlas"] #cell-atlas-guide-detail',
+  ];
+
+  for (const width of [390, 768, 920, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const boxes = [];
+    for (const selector of detailSelectors) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box).not.toBeNull();
+      boxes.push(box!);
+    }
+
+    const amyloid = boxes[0];
+    for (const box of boxes.slice(1)) {
+      expect(Math.abs(box.width - amyloid.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.height - amyloid.height)).toBeLessThanOrEqual(1);
+    }
+  }
+});

@@ -4,7 +4,7 @@
   flex-direction: column;
   min-height: 100%;
   margin: 0;
-  padding: 1.5rem;
+  padding: clamp(1.125rem, 2.3vw, 1.75rem);
 }
 .header {
   display: flex;
@@ -220,6 +220,10 @@
   font-size: 0.58rem;
 }
 .detail {
+  width: 100%;
+  max-width: var(--tool-preview-detail-width, 27.75rem);
+  min-height: var(--tool-preview-detail-height, 12.25rem);
+  margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
   border: 1px solid
@@ -303,7 +307,7 @@
 }
 @media (max-width: 600px) {
   .preview {
-    padding: 1.25rem;
+    padding: clamp(1.125rem, 2.3vw, 1.75rem);
   }
   .illustration {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -326,7 +330,7 @@
 }
 @media (max-width: 360px) {
   .preview {
-    padding: 1rem;
+    padding: clamp(1.125rem, 2.3vw, 1.75rem);
   }
   .header {
     font-size: 0.65rem;
