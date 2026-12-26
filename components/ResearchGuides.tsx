@@ -37,7 +37,7 @@ function GuideMotif({ theme }: { theme: string }) {
           <rect x="30" y="52" width="140" height="100" rx="14" />
           <path d="m35 62 65 54 65-54M37 145l48-42m78 42-48-42" />
           <path d="M46 31c34-23 80-17 105 10" strokeDasharray="4 9" />
-          <path d="m142 28 11 13 4-17" />
+          <path d="m141 30 10 11 10-11" />
         </>
       )}
       {(theme === 'programs' || theme === 'early-career-programs') && (
