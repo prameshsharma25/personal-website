@@ -33,12 +33,8 @@ export default function ToolPreviewFeatureSymbol({
       )}
       {name === 'cell' && (
         <>
-          <path d="M19.1 8.2c1.5 3.6.2 8-3.3 10.3-3.7 2.4-8.7 1.6-10.9-2-2.3-3.7-.9-8.8 2.8-11 3.5-2.1 8.5-1 11.4 2.7Z" />
-          <circle cx="10.5" cy="12.7" r="3.7" fill="currentColor" fillOpacity=".22" />
-          <circle cx="10.5" cy="12.7" r=".9" fill="currentColor" />
-          <path d="M15.1 8.8c.9-.7 2.2-.6 2.8.3.6.8.3 2-.5 2.6-.9.6-2.1.4-2.7-.4-.6-.8-.4-1.9.4-2.5Z" />
-          <path d="m15.5 9.7.8.5-.4.7.8.5" />
-          <circle cx="7.1" cy="16" r=".8" />
+          <path d="M7 3c0 4 10 4 10 9s-10 5-10 9M17 3c0 4-10 4-10 9s10 5 10 9" />
+          <path d="M8 5.5h8m-7 4h6m-6 5h6m-7 4h8" />
         </>
       )}
       {name === 'orbit' && (
