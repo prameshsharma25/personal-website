@@ -17,6 +17,18 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   const gaps = cards.getByRole('button', { name: 'Gap Region', exact: true });
   const score = cards.getByRole('button', { name: 'Score', exact: true });
 
+  await expect(matches.locator('span').first()).toHaveCSS(
+    'color',
+    'rgb(255, 198, 124)'
+  );
+  await expect(gaps.locator('span').first()).toHaveCSS(
+    'color',
+    'rgb(131, 239, 198)'
+  );
+  await expect(score.locator('span').first()).toHaveCSS(
+    'color',
+    'rgb(198, 175, 255)'
+  );
   await expect(matches).toHaveAttribute('aria-pressed', 'true');
   await expect(detail.locator('h3')).toHaveText('Sequence identity');
   await expect(detail).toContainText(

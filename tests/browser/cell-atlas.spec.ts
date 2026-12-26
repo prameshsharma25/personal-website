@@ -149,9 +149,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   ).toBe(false);
   await expect(anatomyCard).toHaveAttribute('aria-pressed', 'true');
   await expectSymbolColors([
-    'rgb(143, 226, 201)',
+    'rgb(255, 198, 124)',
+    'rgb(40, 124, 112)',
     'rgb(119, 83, 176)',
-    'rgb(157, 97, 22)',
   ]);
   await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
@@ -171,9 +171,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
   await expectSymbolColors([
-    'rgb(40, 124, 112)',
-    'rgb(198, 175, 255)',
     'rgb(157, 97, 22)',
+    'rgb(131, 239, 198)',
+    'rgb(119, 83, 176)',
   ]);
   await expect(detail).toContainText(
     'Rotate and zoom the model to inspect structures'
@@ -184,9 +184,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
   await expectSymbolColors([
+    'rgb(157, 97, 22)',
     'rgb(40, 124, 112)',
-    'rgb(119, 83, 176)',
-    'rgb(255, 198, 124)',
+    'rgb(198, 175, 255)',
   ]);
   await expect(detail.locator('h3')).toHaveText('Common cell functions');
   await expect(detail.locator('p')).toContainText(

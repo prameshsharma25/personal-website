@@ -94,22 +94,22 @@
 }
 
 .card[data-symbol='cell'] .symbol {
-  color: #287c70;
-}
-.card[data-symbol='orbit'] .symbol {
-  color: #7753b0;
-}
-.card[data-symbol='network'] .symbol {
   color: #9d6116;
 }
+.card[data-symbol='orbit'] .symbol {
+  color: #287c70;
+}
+.card[data-symbol='network'] .symbol {
+  color: #7753b0;
+}
 .card[data-symbol='cell'][aria-pressed='true'] .symbol {
-  color: #8fe2c9;
+  color: #ffc67c;
 }
 .card[data-symbol='orbit'][aria-pressed='true'] .symbol {
-  color: #c6afff;
+  color: #83efc6;
 }
 .card[data-symbol='network'][aria-pressed='true'] .symbol {
-  color: #ffc67c;
+  color: #c6afff;
 }
 
 .cardCopy {

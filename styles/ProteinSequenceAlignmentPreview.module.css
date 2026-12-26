@@ -152,6 +152,15 @@
   font-size: 1rem;
   line-height: 1;
 }
+.featureCards button:nth-child(1) > span {
+  color: #ffc67c;
+}
+.featureCards button:nth-child(2) > span {
+  color: #83efc6;
+}
+.featureCards button:nth-child(3) > span {
+  color: #c6afff;
+}
 .featureCards strong {
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 0.65rem;
