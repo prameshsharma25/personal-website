@@ -23,13 +23,59 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(cards.nth(0)).toContainText('Scan · locate');
   await expect(cards.nth(1)).toContainText('Resolve · inspect');
   await expect(cards.nth(2)).toContainText('Passage · model');
+  const detail = frame.locator('[aria-live="polite"]');
+  await expect(detail).toContainText('matched structures');
+  await expect(detail.locator('ul li')).toHaveText([
+    'Protein mentions',
+    'Structure links',
+    'PDB IDs',
+  ]);
   const symbol = await cards.nth(0).locator('svg').boundingBox();
   const title = await cards.nth(0).locator('strong').boundingBox();
   expect(symbol && title && symbol.y + symbol.height < title.y).toBe(true);
+  await cards.nth(1).click();
+  await expect(detail).toContainText('Rotate its model');
+  await expect(detail.locator('ul li')).toHaveText([
+    '3D model',
+    'Rotate & inspect',
+    'PDB record',
+  ]);
   await cards.nth(2).click();
-  await expect(frame.locator('[aria-live="polite"]')).toContainText(
-    'Keep the paper passage beside its structure'
+  await expect(detail).toContainText('Keep the source sentence and its structure together');
+  await expect(detail.locator('ul li')).toHaveText([
+    'Source passage',
+    'Figures & captions',
+    'Return to text',
+  ]);
+});
+
+test('the publication launch button sits at the bottom of its information card', async ({
+  page,
+}) => {
+  await page.goto('/tools');
+  const copy = page.locator(
+    '[data-tool="papers"] [class*="toolCopy__"]'
   );
+  const launch = copy.locator('[class*="toolLaunch__"]');
+
+  for (const width of [390, 750, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1100 });
+    const metrics = await copy.evaluate((element) => {
+      const footer = element.querySelector('[class*="toolLaunch__"]');
+      if (!footer) throw new Error('Publication launch footer missing');
+      return {
+        bottomGap:
+          element.getBoundingClientRect().bottom -
+          footer.getBoundingClientRect().bottom,
+        paddingBottom: Number.parseFloat(getComputedStyle(element).paddingBottom),
+      };
+    });
+    expect(
+      metrics.bottomGap,
+      `Publication launch button is not bottom-aligned at ${width}px`
+    ).toBeLessThanOrEqual(metrics.paddingBottom + 1);
+    await expect(launch.getByRole('link', { name: /Read A Paper/ })).toBeVisible();
+  }
 });
 
 test('the page scan reveals one protein only after its label is scanned and clears at each loop', async ({

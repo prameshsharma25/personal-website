@@ -75,7 +75,8 @@ const toolFeatures = [
     short: 'Find references',
     caption: 'Scan · locate',
     description:
-      'Scan the paper to find protein mentions and their structures.',
+      'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
+    topics: ['Protein mentions', 'Structure links', 'PDB IDs'],
     color: '#83efc6',
   },
   {
@@ -84,7 +85,9 @@ const toolFeatures = [
     title: 'Open structures in 3D',
     short: 'Open in 3D',
     caption: 'Resolve · inspect',
-    description: 'Connect a mention to its structure and inspect the 3D model.',
+    description:
+      'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
+    topics: ['3D model', 'Rotate & inspect', 'PDB record'],
     color: '#c6afff',
   },
   {
@@ -93,7 +96,9 @@ const toolFeatures = [
     title: 'Keep paper and structure together',
     short: 'Read in context',
     caption: 'Passage · model',
-    description: 'Keep the paper passage beside its structure as you explore.',
+    description:
+      'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
+    topics: ['Source passage', 'Figures & captions', 'Return to text'],
     color: '#ffc67c',
   },
 ] satisfies {
@@ -103,6 +108,7 @@ const toolFeatures = [
   short: string;
   caption: string;
   description: string;
+  topics: string[];
   color: string;
 }[];
 
@@ -460,6 +466,11 @@ export default function PaperStructurePreview() {
         <div key={selectedFeature} className={styles.detailContent}>
           <h3>{toolFeatures[selectedFeature].title}</h3>
           <p>{toolFeatures[selectedFeature].description}</p>
+          <ul className={styles.detailTopics}>
+            {toolFeatures[selectedFeature].topics.map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </figure>

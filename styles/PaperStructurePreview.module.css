@@ -247,6 +247,23 @@
   font-size: 0.75rem;
   line-height: 1.7;
 }
+.detailTopics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0.85rem 0 0;
+  list-style: none;
+}
+.detailTopics li {
+  border: 1px solid #43617c;
+  border-radius: 2rem;
+  background: var(--navy-inset);
+  color: var(--on-navy-muted);
+  padding: 0.3rem 0.55rem;
+  font-size: 0.58rem;
+  line-height: 1.4;
+}
 .detail a {
   display: inline-block;
   margin-top: 0.8rem;

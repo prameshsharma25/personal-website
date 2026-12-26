@@ -183,8 +183,7 @@
   border-top: 1px solid #42678666;
 }
 .toolCard[data-tool='amyloid'] .toolLaunch,
-.toolCard[data-tool='annotations'] .toolLaunch,
-.toolCard[data-tool='papers'] .toolLaunch {
+.toolCard[data-tool='annotations'] .toolLaunch {
   margin-top: 0;
 }
 .toolCard[data-tool='amyloid'] .toolVisual > figure,
