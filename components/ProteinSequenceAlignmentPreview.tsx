@@ -6,19 +6,19 @@ export default function ProteinSequenceAlignmentPreview() {
 
   const focusDetails = {
     matches: {
-      label: 'Sequence identity',
+      label: 'Sequence Identity',
       text:
         'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
       topics: ['Matching positions', 'Sequence identity', 'Alignment view'],
     },
     gaps: {
-      label: 'Insertions and deletions',
+      label: 'Insertions And Deletions',
       text:
         'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
       topics: ['Gap placement', 'Insertions and deletions', 'Aligned regions'],
     },
     score: {
-      label: 'How the score is calculated',
+      label: 'How The Score Is Calculated',
       text:
         'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
       topics: ['Matches', 'Substitutions', 'Gaps'],
@@ -32,10 +32,10 @@ export default function ProteinSequenceAlignmentPreview() {
       data-focus={focus}
     >
       <figcaption className={styles.header}>
-        <span>PAIRWISE ALIGNMENT</span>
+        <span>Pairwise Alignment</span>
       </figcaption>
       <div className={styles.card} data-focus={focus}>
-        <p>Two sequences · one alignment</p>
+        <p>Two Sequences · One Alignment</p>
         <div
           className={`${styles.sequenceRow} ${styles.precursorRow} ${focus === 'matches' ? styles.emphasized : ''}`}
         >

@@ -17,7 +17,7 @@ test('Cell Atlas loads its styles and mounts the interactive viewer', async ({
   await expect(atlas).toHaveCSS('color', 'rgb(38, 72, 88)');
   await expect(atlas).toHaveCSS('background-color', 'rgb(255, 247, 237)');
   await expect(
-    page.getByRole('region', { name: 'Explore the cell' })
+    page.getByRole('region', { name: 'Explore The Cell' })
   ).toHaveCount(0);
   await expect(atlas.locator('.organelle-item')).toHaveCount(13);
   await expect(atlas.locator('#three-canvas canvas')).toHaveCount(1);
@@ -46,9 +46,9 @@ test('Cell Atlas detail card remains visible at laptop widths', async ({
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const detail = previewCard.locator('#cell-atlas-guide-detail');
   await previewCard
-    .getByRole('button', { name: /Cell functions/ })
+    .getByRole('button', { name: /Cell Functions/ })
     .click();
-  await expect(detail).toContainText('Common cell functions');
+  await expect(detail).toContainText('Common Cell Functions');
 
   for (const width of [768, 800, 801, 1024, 1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -76,11 +76,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
 
   const previewCard = page.locator('[data-tool="cell-atlas"]');
   const guide = previewCard.getByRole('region', {
-    name: 'Explore the cell',
+    name: 'Explore The Cell',
   });
-  const anatomyCard = guide.getByRole('button', { name: /Cell anatomy/ });
-  const navigationCard = guide.getByRole('button', { name: /3D navigation/ });
-  const functionCard = guide.getByRole('button', { name: /Cell functions/ });
+  const anatomyCard = guide.getByRole('button', { name: /Cell Anatomy/ });
+  const navigationCard = guide.getByRole('button', { name: /3D Navigation/ });
+  const functionCard = guide.getByRole('button', { name: /Cell Functions/ });
   const detail = guide.locator('#cell-atlas-guide-detail');
   const callout = previewCard.getByTestId('cell-atlas-model-callout');
   const calloutText = callout.locator('[data-testid="cell-atlas-callout-text"]');
@@ -174,9 +174,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
   ).toHaveCount(3);
-  await expect(anatomyCard).toHaveAccessibleName('Cell anatomy');
-  await expect(navigationCard).toHaveAccessibleName('3D navigation');
-  await expect(functionCard).toHaveAccessibleName('Cell functions');
+  await expect(anatomyCard).toHaveAccessibleName('Cell Anatomy');
+  await expect(navigationCard).toHaveAccessibleName('3D Navigation');
+  await expect(functionCard).toHaveAccessibleName('Cell Functions');
   await expect(guide.locator('button svg')).toHaveCount(3);
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
@@ -217,7 +217,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     'rgb(198, 175, 255)',
   ]);
   await expectDetailTitleColor('rgb(198, 175, 255)');
-  await expect(detail.locator('h3')).toHaveText('Common cell functions');
+  await expect(detail.locator('h3')).toHaveText('Common Cell Functions');
   await expect(detail.locator('p')).toContainText(
     'convert nutrients into usable energy, produce proteins, and transport materials'
   );

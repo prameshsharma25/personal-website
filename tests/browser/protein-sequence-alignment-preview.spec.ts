@@ -21,6 +21,10 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
     await expect(detail.locator('h3')).toHaveCSS('color', color);
   };
 
+  await expect(frame.locator('figcaption')).toHaveText('Pairwise Alignment');
+  await expect(
+    frame.getByText('Two Sequences · One Alignment', { exact: true })
+  ).toBeVisible();
   await expect(matches.locator('span').first()).toHaveCSS(
     'color',
     'rgb(255, 198, 124)'
@@ -47,7 +51,7 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   );
   await expect(matches).toHaveAttribute('aria-pressed', 'true');
   await expectFocusColor(matches, 'rgb(255, 198, 124)');
-  await expect(detail.locator('h3')).toHaveText('Sequence identity');
+  await expect(detail.locator('h3')).toHaveText('Sequence Identity');
   await expect(detail).toContainText(
     'identical amino acids at matching aligned positions'
   );
@@ -61,7 +65,7 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   await gaps.click();
   await expect(gaps).toHaveAttribute('aria-pressed', 'true');
   await expectFocusColor(gaps, 'rgb(131, 239, 198)');
-  await expect(detail.locator('h3')).toHaveText('Insertions and deletions');
+  await expect(detail.locator('h3')).toHaveText('Insertions And Deletions');
   await expect(detail).toContainText(
     'Gaps represent insertions or deletions between the compared sequences'
   );
@@ -77,7 +81,7 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   await expect(score).toHaveAttribute('aria-pressed', 'true');
   await expectFocusColor(score, 'rgb(198, 175, 255)');
   await expect(detail.locator('h3')).toHaveText(
-    'How the score is calculated'
+    'How The Score Is Calculated'
   );
   await expect(detail).toContainText(
     'The alignment score weighs matches, substitutions, and gaps'

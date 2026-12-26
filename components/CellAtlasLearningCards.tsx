@@ -24,8 +24,8 @@ export const cellAtlasSteps: Record<
 > = {
   anatomy: {
     symbol: 'cell',
-    title: 'Cell anatomy',
-    detailTitle: 'Explore cell structures',
+    title: 'Cell Anatomy',
+    detailTitle: 'Explore Cell Structures',
     description:
       'Select structures to view their locations and relationships within the model.',
     topics: ['Cell membrane', 'Cytoplasm', 'Nucleus'],
@@ -36,8 +36,8 @@ export const cellAtlasSteps: Record<
   },
   navigation: {
     symbol: 'orbit',
-    title: '3D navigation',
-    detailTitle: 'Navigate the 3D model',
+    title: '3D Navigation',
+    detailTitle: 'Navigate The 3D Model',
     description:
       'Rotate and zoom the model to inspect structures from different angles.',
     topics: ['Rotate', 'Zoom', 'Inspect'],
@@ -48,8 +48,8 @@ export const cellAtlasSteps: Record<
   },
   function: {
     symbol: 'network',
-    title: 'Cell functions',
-    detailTitle: 'Common cell functions',
+    title: 'Cell Functions',
+    detailTitle: 'Common Cell Functions',
     description:
       'Cells convert nutrients into usable energy, produce proteins, and transport materials to support normal activity.',
     topics: ['Energy production', 'Protein production', 'Material transport'],
@@ -72,7 +72,7 @@ export default function CellAtlasLearningCards({
   return (
     <section className={styles.guide} aria-labelledby="cell-atlas-guide-title">
       <header className={styles.heading}>
-        <h2 id="cell-atlas-guide-title">Explore the cell</h2>
+        <h2 id="cell-atlas-guide-title">Explore The Cell</h2>
       </header>
       <div className={styles.cards} role="group" aria-label="Cell Atlas guide">
         {cardOrder.map((step) => {

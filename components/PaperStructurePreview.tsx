@@ -71,7 +71,7 @@ const toolFeatures = [
   {
     key: 'references',
     icon: 'search',
-    title: 'Find structure references',
+    title: 'Find Structure References',
     short: 'Find references',
     description:
       'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
@@ -81,7 +81,7 @@ const toolFeatures = [
   {
     key: 'structures',
     icon: 'model',
-    title: 'Open structures in 3D',
+    title: 'Open Structures In 3D',
     short: 'Open in 3D',
     description:
       'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
@@ -91,7 +91,7 @@ const toolFeatures = [
   {
     key: 'context',
     icon: 'context',
-    title: 'Keep paper and structure together',
+    title: 'Keep Paper And Structure Together',
     short: 'Read in context',
     description:
       'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
