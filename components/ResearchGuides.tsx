@@ -37,7 +37,7 @@ function GuideMotif({ theme }: { theme: string }) {
           <rect x="30" y="52" width="140" height="100" rx="14" />
           <path d="m35 62 65 54 65-54M37 145l48-42m78 42-48-42" />
           <path d="M46 31c34-23 80-17 105 10" strokeDasharray="4 9" />
-          <path d="m142 28 11 13 4-17" />
+          <path d="M151 41v8m-5-5 5 5 5-5" />
         </>
       )}
       {(theme === 'programs' || theme === 'early-career-programs') && (
@@ -47,7 +47,7 @@ function GuideMotif({ theme }: { theme: string }) {
           <circle cx="80" cy="111" r="8" />
           <circle cx="107" cy="129" r="8" />
           <circle cx="154" cy="59" r="11" />
-          <path d="m144 61 10-14 10 14" />
+          <path d="M154 48V36m-6 6 6-6 6 6" strokeWidth="2" />
           <path d="M49 43v25m-12-12h24M112 29v24m-12-12h24" />
         </>
       )}
@@ -65,7 +65,9 @@ function GuideMotif({ theme }: { theme: string }) {
           <path d="m132 155 27-27 10 10-27 27-15 5zM155 132l10 10" />
         </>
       )}
-      <circle className={carousel.motifDot} cx="167" cy="39" r="4" />
+      {!['outreach', 'programs', 'early-career-programs'].includes(theme) && (
+        <circle className={carousel.motifDot} cx="167" cy="39" r="4" />
+      )}
     </svg>
   );
 }

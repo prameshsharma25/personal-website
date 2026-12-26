@@ -44,6 +44,51 @@ test('Posts lists essays and Mentorship lists guides without duplicate cards', a
   await expect(page.getByRole('region', { name: 'Start With A Guide' })).toHaveCount(0);
 });
 
+test('cold-email guide highlights one-liners and omits fictional email samples', async ({
+  page,
+}) => {
+  await page.goto('/mentorship/cold-emailing');
+  await expect(page.locator('h1')).toHaveText(
+    'Cold Email Templates for Research, Mentorship & Internships'
+  );
+  await expect(page).toHaveTitle(
+    /Cold Email Templates for Research, Mentorship & Internships/
+  );
+
+  const oneLiners = page.getByRole('heading', {
+    level: 2,
+    name: 'Effective Cold Email One-Liners',
+  });
+  const jumpLink = page.getByRole('link', { name: 'One-liners', exact: true });
+  await expect(oneLiners).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Illustrative research internship email',
+    })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Illustrative professor outreach email',
+    })
+  ).toHaveCount(0);
+  await expect(jumpLink).toHaveAttribute(
+    'href',
+    '#effective-cold-email-one-liners'
+  );
+  const headings = await page.locator('article h2').allTextContents();
+  expect(headings.indexOf('Effective Cold Email One-Liners')).toBeGreaterThan(
+    -1
+  );
+  expect(
+    headings.indexOf('Effective Cold Email One-Liners')
+  ).toBeLessThan(
+    headings.indexOf('Cold email to a professor for a research opportunity')
+  );
+
+  await jumpLink.click();
+  await expect(page).toHaveURL(/#effective-cold-email-one-liners$/);
+});
+
 test('Mentorship guide cards and the moved NIH article fit desktop and mobile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [1440, 390]) {
