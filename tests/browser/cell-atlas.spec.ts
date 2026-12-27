@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+test('Cell Atlas is indexable and discoverable in the sitemap', async ({
+  page,
+  request,
+}) => {
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain(
+    '<loc>https://prameshsharma.com/tools/cell-atlas</loc>'
+  );
+
+  await page.goto('/tools/cell-atlas');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://prameshsharma.com/tools/cell-atlas'
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    'content',
+    'index, follow, max-image-preview:large'
+  );
+});
+
 test('Cell Atlas loads its styles and mounts the interactive viewer', async ({
   page,
 }) => {
