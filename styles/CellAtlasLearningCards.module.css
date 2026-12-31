@@ -5,6 +5,7 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: clamp(1.125rem, 2.3vw, 1.75rem);
+  padding-bottom: 1.5rem;
   border-top: 1px solid rgba(29, 92, 154, 0.2);
   font-family: var(--font-body), Arial, sans-serif;
   background: linear-gradient(
@@ -93,31 +94,6 @@
   stroke-linejoin: round;
 }
 
-.card[data-symbol='cell'] .symbol,
-.card[data-symbol='cell'] .cardTitle {
-  color: #9d6116;
-}
-.card[data-symbol='orbit'] .symbol,
-.card[data-symbol='orbit'] .cardTitle {
-  color: #287c70;
-}
-.card[data-symbol='network'] .symbol,
-.card[data-symbol='network'] .cardTitle {
-  color: #7753b0;
-}
-.card[data-symbol='cell'][aria-pressed='true'] .symbol,
-.card[data-symbol='cell'][aria-pressed='true'] .cardTitle {
-  color: #ffc67c;
-}
-.card[data-symbol='orbit'][aria-pressed='true'] .symbol,
-.card[data-symbol='orbit'][aria-pressed='true'] .cardTitle {
-  color: #83efc6;
-}
-.card[data-symbol='network'][aria-pressed='true'] .symbol,
-.card[data-symbol='network'][aria-pressed='true'] .cardTitle {
-  color: #c6afff;
-}
-
 .cardCopy {
   display: grid;
   min-width: 0;
@@ -145,18 +121,6 @@
   border-radius: 0.85rem;
   background: linear-gradient(120deg, var(--navy), var(--navy-inset));
   color: #fffaf2;
-}
-
-.detail[data-step='anatomy'] {
-  --feature-color: #ffc67c;
-}
-
-.detail[data-step='navigation'] {
-  --feature-color: #83efc6;
-}
-
-.detail[data-step='function'] {
-  --feature-color: #c6afff;
 }
 
 .detail h3 {

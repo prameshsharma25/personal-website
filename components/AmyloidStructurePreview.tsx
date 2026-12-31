@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import featureStyles from '../styles/ToolFeatureCards.module.css';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import ProjectMolecule, { type MolecularStyleLayer } from './ProjectMolecule';
 import styles from '../styles/AmyloidStructurePreview.module.css';
 
@@ -21,6 +22,7 @@ const callouts: Record<
   Topic,
   {
     label: string;
+    color: string;
     heading: string;
     description: string;
     legend: string;
@@ -29,6 +31,7 @@ const callouts: Record<
   }
 > = {
   geometry: {
+    color: '#8ddcff',
     label: 'Geometry',
     heading: 'How The Layers Stack',
     description:
@@ -42,6 +45,7 @@ const callouts: Record<
     ],
   },
   packing: {
+    color: '#83efc6',
     label: 'Packing',
     heading: 'Where Side Chains Meet',
     description:
@@ -64,6 +68,7 @@ const callouts: Record<
     ],
   },
   energetics: {
+    color: '#ffc67c',
     label: 'Energetics',
     heading: 'The Chemistry Of Burial',
     description:
@@ -147,6 +152,7 @@ export default function AmyloidStructurePreview() {
       className={styles.preview}
       aria-label="Amyloid Structure Preview"
       data-topic={active}
+      style={{ '--feature-color': detail.color } as CSSProperties}
     >
       <figcaption className={styles.header}>
         <div>
@@ -189,6 +195,8 @@ export default function AmyloidStructurePreview() {
           <button
             key={topic}
             type="button"
+            className={featureStyles.card}
+            style={{ '--tone': callouts[topic].color } as CSSProperties}
             data-tone={topic}
             aria-pressed={selected === topic}
             aria-controls={`${id}-detail`}

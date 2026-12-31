@@ -154,7 +154,7 @@ export default function ProteinFoldingLesson() {
             </ul>
             {ready && (
               <p className={styles.gestureHint}>
-                Drag the protein to turn it. Scroll or pinch to zoom.
+                Drag the protein to turn it. Scroll to explore the page.
               </p>
             )}
             <div

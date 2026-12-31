@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/games', destination: '/games/neon-district', permanent: false },
+      { source: '/cell-atlas/index.html', destination: '/tools/cell-atlas', permanent: true },
+      { source: '/cell-atlas', destination: '/tools/cell-atlas', permanent: true },
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
         source: `/biology/${slug}`,
         destination: `/resources/biology/${slug}`,

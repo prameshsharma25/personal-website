@@ -231,7 +231,7 @@ export default function AminoAcidLesson() {
             </div>
             <p className={styles.hint}>
               {ready
-                ? 'Drag to turn · Scroll or pinch to zoom · Arrow keys turn the focused model'
+                ? 'Drag to turn · Scroll to explore the page · Arrow keys turn the focused model'
                 : 'A still image shows the same experimental structure.'}
             </p>
           </div>

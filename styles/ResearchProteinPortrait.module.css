@@ -1,0 +1,181 @@
+.portrait {
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+  border-bottom: 1px solid #245b8b44;
+  background:
+    radial-gradient(ellipse at 65% 25%, #e3eef57a, transparent 65%), var(--bg);
+  color: #245b8b;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem 0;
+}
+.heading > span {
+  font-size: 0.63rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.portrait button {
+  margin: 0;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.portrait button:focus-visible {
+  outline: 2px solid #245b8b;
+  outline-offset: 3px;
+}
+.portrait button:disabled {
+  cursor: default;
+}
+.motion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 0.67rem;
+}
+.motion[hidden] {
+  display: none;
+}
+.motion:hover {
+  background: #245b8b0a;
+}
+.motion svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guides {
+  fill: none;
+  stroke: #7198b6;
+  stroke-width: 1;
+  opacity: 0.36;
+}
+.backbone {
+  fill: none;
+  stroke: none;
+}
+.ribbons {
+  filter: drop-shadow(0 3px 2px #19496b20);
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+.termini {
+  fill: #426b8a;
+  font:
+    12px var(--font-mono),
+    monospace;
+}
+.caption {
+  padding: 0 1.25rem 1.15rem;
+}
+.title {
+  display: block;
+  margin: 0.2rem 0 1rem;
+  text-align: center;
+  font:
+    500 1rem/1.5 var(--font-display),
+    sans-serif;
+}
+.states {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.35rem;
+}
+.states button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 60px;
+  padding: 0.5rem;
+  border: 1px solid #8eacc275;
+  border-radius: 3px 11px 3px 11px;
+  background: #fff7ed80;
+  font-size: 0.7rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.states button[aria-pressed='true'] {
+  border-color: #245b8b;
+  background: #e4eef4;
+  box-shadow: inset 0 -2px #245b8b;
+}
+.states button:hover {
+  border-color: #245b8b;
+}
+.states svg {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 40px;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.states small {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.55rem;
+  color: #54758c;
+}
+.exchange {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1rem;
+  color: #6688a3;
+}
+.note {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  font-size: 0.59rem;
+  line-height: 1.5;
+  color: #4b6f89;
+}
+.note > :last-child {
+  text-align: right;
+}
+@media (max-width: 380px) {
+  .heading {
+    padding-inline: 0.9rem;
+  }
+  .caption {
+    padding-inline: 0.9rem;
+  }
+  .title {
+    font-size: 0.95rem;
+  }
+  .states {
+    gap: 1.15rem;
+  }
+  .states button {
+    gap: 0.3rem;
+    padding: 0.45rem 0.3rem;
+  }
+  .states svg {
+    flex-basis: 26px;
+    width: 26px;
+  }
+}

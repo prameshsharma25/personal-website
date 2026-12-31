@@ -11,6 +11,8 @@ import snowCrashCover from '../public/books/snow-crash.jpg';
 import endersGameCover from '../public/books/enders-game.jpg';
 import skywatchersCover from '../public/books/skywatchers.jpg';
 import allTheLightWeCannotSeeCover from '../public/books/all-the-light-we-cannot-see.jpg';
+// Penguin Classics cover, ISBN 9780140449266: https://images.penguinrandomhouse.com/cover/9780140449266
+import theCountOfMonteCristoCover from '../public/books/the-count-of-monte-cristo.jpg';
 
 export interface Book {
   id: string;
@@ -55,6 +57,15 @@ export const books: Book[] = [
     status: 'reading',
     description:
       'An exploration of the scientific, legal, and social challenges of settling space.',
+  },
+  {
+    id: 'the-count-of-monte-cristo',
+    title: 'The Count of Monte Cristo',
+    author: 'Alexandre Dumas',
+    cover: theCountOfMonteCristoCover,
+    status: 'reading',
+    description:
+      'Wrongfully imprisoned, Edmond Dantès escapes and reinvents himself, pursuing revenge against the men who betrayed him.',
   },
   {
     id: 'hyperion',

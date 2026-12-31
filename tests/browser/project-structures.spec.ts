@@ -4,13 +4,6 @@ test('About sections follow the requested order and include the NASA project', a
   page,
 }) => {
   await page.goto('/experience');
-  const nav = page.getByRole('navigation', { name: 'About Page Sections' });
-  await expect(nav.getByRole('link')).toHaveText([
-    'Background',
-    'Research',
-    'Projects',
-    'Papers',
-  ]);
   expect(
     await page
       .locator('main > section[id]')

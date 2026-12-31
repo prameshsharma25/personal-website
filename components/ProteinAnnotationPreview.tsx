@@ -1,3 +1,4 @@
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import ProjectMolecule, {
   type MolecularStyleLayer,
@@ -179,7 +180,8 @@ export default function ProteinAnnotationPreview() {
           <button
             key={feature.id}
             type="button"
-            style={{ '--feature-color': feature.color } as CSSProperties}
+            className={featureStyles.card}
+            style={{ '--feature-color': feature.color, '--tone': feature.color } as CSSProperties}
             data-active={detail.id === feature.id}
             aria-pressed={selected === feature.id}
             aria-controls={`${id}-annotation`}

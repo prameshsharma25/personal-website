@@ -209,7 +209,7 @@ export default function PaperMoleculeViewer({
         </p>
       )}
       <p className={styles.caption}>
-        Drag To Rotate · Scroll To Zoom · First Deposited Model
+        Drag To Rotate · Scroll To Explore The Page · First Deposited Model
       </p>
     </div>
   );

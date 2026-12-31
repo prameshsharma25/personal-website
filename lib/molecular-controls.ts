@@ -1,7 +1,7 @@
 import type { MolecularViewer } from './molecular-viewer';
 
 export const molecularControlHint =
-  'Drag to rotate. Scroll or pinch to zoom. Arrow keys rotate; + and − zoom; Home resets the view.';
+  'Drag or use arrow keys to rotate. Scroll to explore the page. Home resets the view.';
 
 /** Add keyboard equivalents and pause automatic motion when a reader takes over. */
 export function bindMolecularControls(
@@ -27,15 +27,13 @@ export function bindMolecularControls(
     };
     if (
       !turns[event.key] &&
-      !['+', '=', '-', '_', 'Home', '0'].includes(event.key)
+      !['Home', '0'].includes(event.key)
     )
       return;
     event.preventDefault();
     event.stopPropagation();
     takeControl();
     if (turns[event.key]) scene.rotate(...turns[event.key]);
-    else if (event.key === '+' || event.key === '=') scene.zoom(1.15);
-    else if (event.key === '-' || event.key === '_') scene.zoom(1 / 1.15);
     else reset();
     scene.render();
   };

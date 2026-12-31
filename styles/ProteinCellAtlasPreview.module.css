@@ -18,6 +18,18 @@
   inset: 0 0 52%;
 }
 
+.unavailable {
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.unavailable p {
+  max-width: 26rem;
+}
+
 .calloutLayer {
   position: absolute;
   z-index: 1;
@@ -134,4 +146,15 @@
     top: calc(42.5% - 1.45rem);
     font-size: 0.65rem;
   }
+}
+
+/* Keep the guide in document flow so larger text cannot be clipped. */
+.preview { position: relative; inset: auto; min-height: 100%; padding-top: 300px; }
+.cellStage, .calloutLayer { inset: 0 0 auto; height: 300px; }
+.guideOverlay { position: relative; inset: auto; overflow: visible; }
+.caption { top: 275px; }
+@media (max-width: 700px) {
+  .preview { padding-top: 260px; }
+  .cellStage, .calloutLayer { height: 260px; }
+  .caption { top: 235px; }
 }

@@ -97,7 +97,7 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-test('amino-acid models support direct drag, zoom, keyboard controls, and reset', async ({
+test('amino-acid models support direct drag, scroll, keyboard controls, and reset', async ({
   page,
 }) => {
   await page.goto('/resources/biology/amino-acids');
@@ -127,7 +127,7 @@ test('amino-acid models support direct drag, zoom, keyboard controls, and reset'
   await page.mouse.up();
   expect((await camera()).slice(4)).not.toEqual(start.slice(4));
   await page.mouse.wheel(0, -100);
-  await expect.poll(async () => (await camera())[3]).not.toBe(start[3]);
+  await expect.poll(async () => (await camera())[3]).toBe(start[3]);
   await page.getByRole('button', { name: 'Reset View', exact: true }).click();
   expect(await camera()).toEqual(start);
   const control = page.getByRole('group', {
@@ -168,13 +168,14 @@ test('all amino-acid scenes retain their matching images without WebGL', async (
   ).toBeDisabled();
 });
 
-test('the hub and next/previous links follow amino acids, folding, then two shapes', async ({
+test('the hub and lesson navigation follow amino acids, folding, structure, then two shapes', async ({
   page,
 }) => {
   await page.goto('/resources');
   await expect(page.locator('#biology article h3')).toHaveText([
     'How Do Tiny Building Blocks Shape A Protein?',
     'What Helps A Protein Fold?',
+    'What Are The Four Levels Of Protein Structure?',
     'How Can One Protein Have Two Shapes?',
   ]);
   await page.getByRole('link', { name: 'Start The Visual Lesson' }).click();
@@ -191,11 +192,18 @@ test('the hub and next/previous links follow amino acids, folding, then two shap
   );
   await page
     .getByRole('navigation', { name: 'Continue learning' })
-    .getByRole('link', { name: 'Next: How Can One Protein Have Two Shapes?' })
+    .getByRole('link', { name: /Next: explore the four levels/ })
     .click();
   await expect(page.locator('header')).toContainText(
     'Biology Behind the Work · 03'
   );
+  await page
+    .getByRole('navigation', { name: 'Continue learning' })
+    .getByRole('link', { name: /Lesson 04: Protein Shapes/ }).click();
+  await expect(page.locator('header')).toContainText('Biology Behind the Work · 04');
+  await page
+    .getByRole('navigation', { name: 'Continue learning' })
+    .getByRole('link', { name: /Lesson 03: Protein Structure/ }).click();
   await page
     .getByRole('navigation', { name: 'Continue learning' })
     .getByRole('link', { name: 'Lesson 02: Protein Folding' })

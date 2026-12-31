@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { cellAtlasPreviewPose } from '../lib/cell-atlas/preview-motion';
 import CellAtlasLearningCards, {
   cellAtlasSteps,
   type CellAtlasCalloutTarget,
@@ -16,6 +17,21 @@ export default function ProteinCellAtlasPreview() {
   const calloutPointRef = useRef<SVGCircleElement>(null);
   const calloutLabelRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
+  const [unavailable, setUnavailable] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setEnabled(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '150px' }
+    );
+    if (stageRef.current) observer.observe(stageRef.current);
+    return () => observer.disconnect();
+  }, []);
   const activeStepRef = useRef(activeStep);
   const renderSceneRef = useRef<(() => void) | null>(null);
   activeStepRef.current = activeStep;
@@ -27,29 +43,42 @@ export default function ProteinCellAtlasPreview() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage || !enabled) return;
+    const compact = matchMedia('(max-width: 700px)').matches;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
-    camera.position.set(0, 5.2, 14.2);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(0, 2.1, 13.2);
+    camera.lookAt(0, -0.08, 0);
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: !compact,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, compact ? 1 : 1.5)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1;
     renderer.domElement.className = styles.canvas;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     stage.appendChild(renderer.domElement);
 
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
-    const sphereGeometry = new THREE.SphereGeometry(1, 32, 24);
+    const sphereGeometry = new THREE.SphereGeometry(
+      1,
+      compact ? 16 : 24,
+      compact ? 12 : 18
+    );
     geometries.add(sphereGeometry);
 
     const material = (
@@ -58,10 +87,10 @@ export default function ProteinCellAtlasPreview() {
     ) => {
       const nextMaterial = new THREE.MeshPhysicalMaterial({
         color,
-        roughness: 0.34,
-        metalness: 0.015,
-        clearcoat: 0.68,
-        clearcoatRoughness: 0.24,
+        roughness: 0.42,
+        metalness: 0,
+        clearcoat: 0.28,
+        clearcoatRoughness: 0.34,
         ...options,
       });
       materials.add(nextMaterial);
@@ -179,13 +208,13 @@ export default function ProteinCellAtlasPreview() {
       );
     };
 
-    scene.add(new THREE.HemisphereLight('#fffaf0', '#648e85', 2.15));
-    const keyLight = new THREE.DirectionalLight('#fff2dc', 3.2);
+    scene.add(new THREE.HemisphereLight('#fffaf0', '#648e85', 1.65));
+    const keyLight = new THREE.DirectionalLight('#fff2dc', 2.7);
     keyLight.position.set(-5, 8, 9);
     keyLight.castShadow = true;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#9ce8dc', 2.1);
+    const fillLight = new THREE.DirectionalLight('#b9e2df', 1.25);
     fillLight.position.set(7, 2, 5);
     scene.add(fillLight);
 
@@ -193,43 +222,40 @@ export default function ProteinCellAtlasPreview() {
     rimLight.position.set(-4, 3, -5);
     scene.add(rimLight);
 
-    const floorShadow = addMesh(
-      scene,
-      new THREE.CircleGeometry(3.65, 48),
-      new THREE.MeshBasicMaterial({
-        color: '#427f76',
-        transparent: true,
-        opacity: 0.12,
-        depthWrite: false,
-      })
-    );
-    floorShadow.rotation.x = -Math.PI / 2;
-    floorShadow.scale.set(1, 0.72, 1);
-    floorShadow.position.y = -2.73;
-
     const cell = new THREE.Group();
-    cell.rotation.set(-0.08, -0.48, 0.025);
+    const initialPose = cellAtlasPreviewPose(activeStepRef.current, 0);
+    cell.rotation.set(initialPose.pitch, initialPose.yaw, initialPose.roll);
     scene.add(cell);
 
-    addSphere(cell, [0, 0, 0], [3.98, 2.66, 3.12], '#7fcfbc', {
-      transparent: true,
-      opacity: 0.08,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    addSphere(cell, [0, 0, 0], [4.05, 2.72, 3.18], '#5cb8a7', {
-      transparent: true,
-      opacity: 0.13,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      roughness: 0.22,
-    });
-    addSphere(cell, [0, 0, 0], [3.96, 2.63, 3.08], '#f5fff6', {
-      transparent: true,
-      opacity: 0.1,
-      depthWrite: false,
-      side: THREE.BackSide,
-    });
+    const membraneGeometry = new THREE.SphereGeometry(
+      1,
+      compact ? 40 : 64,
+      compact ? 28 : 40
+    );
+    const rearMembrane = addMesh(
+      cell,
+      membraneGeometry,
+      material('#64b8a5', {
+        transparent: true,
+        opacity: 0.17,
+        depthWrite: false,
+        side: THREE.BackSide,
+        roughness: 0.5,
+      })
+    );
+    rearMembrane.scale.set(4.05, 2.72, 3.18);
+    const frontMembrane = addMesh(
+      cell,
+      membraneGeometry,
+      material('#8ad5bd', {
+        transparent: true,
+        opacity: 0.035,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        roughness: 0.4,
+      })
+    );
+    frontMembrane.scale.copy(rearMembrane.scale);
 
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;
@@ -453,6 +479,14 @@ export default function ProteinCellAtlasPreview() {
       );
     }
 
+    // Open the front of each mitochondrion so its inner membrane is visible.
+    const mitochondrionShell = new THREE.SphereGeometry(
+      1,
+      compact ? 24 : 32,
+      20,
+      Math.PI,
+      Math.PI
+    );
     const createMitochondrion = (
       position: Point3,
       rotation: number,
@@ -463,13 +497,41 @@ export default function ProteinCellAtlasPreview() {
       mitochondrion.rotation.z = rotation;
       mitochondrion.scale.setScalar(scale);
       functionalSystem.add(mitochondrion);
-      addSphere(mitochondrion, [0, 0, 0], [0.92, 0.48, 0.4], '#d97b5b', {
-        roughness: 0.25,
-        clearcoat: 0.9,
-      });
-      addSphere(mitochondrion, [0, 0, 0.02], [0.8, 0.36, 0.3], '#efa070', {
-        roughness: 0.3,
-      });
+      const shell = addMesh(
+        mitochondrion,
+        mitochondrionShell,
+        material('#b75d43', {
+          side: THREE.DoubleSide,
+          roughness: 0.48,
+        })
+      );
+      shell.scale.set(0.92, 0.48, 0.4);
+      const matrix = addMesh(
+        mitochondrion,
+        mitochondrionShell,
+        material('#efaa6b', {
+          side: THREE.DoubleSide,
+          roughness: 0.48,
+        })
+      );
+      matrix.scale.set(0.84, 0.4, 0.33);
+      matrix.position.z = 0.025;
+      const rim = new THREE.CatmullRomCurve3(
+        Array.from({ length: 48 }, (_, index) => {
+          const angle = (index / 48) * Math.PI * 2;
+          return new THREE.Vector3(
+            0.9 * Math.cos(angle),
+            0.46 * Math.sin(angle),
+            0
+          );
+        }),
+        true
+      );
+      addMesh(
+        mitochondrion,
+        new THREE.TubeGeometry(rim, 48, 0.025, 6, true),
+        material('#cb7751', { roughness: 0.45 })
+      );
 
       for (let i = 0; i < 6; i++) {
         const x = -0.56 + i * 0.22;
@@ -655,6 +717,35 @@ export default function ProteinCellAtlasPreview() {
       )
     );
 
+    // Small transport vesicles give the interior motion without spinning the cell.
+    const transportPaths = [
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.08, -0.86, 1.08),
+        new THREE.Vector3(-1.34, -0.5, 1.34),
+        new THREE.Vector3(-1.66, -0.2, 1.18),
+        new THREE.Vector3(-1.96, -0.25, 0.94),
+      ]),
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.92, -0.38, 0.82),
+        new THREE.Vector3(-3.16, 0.05, 1.02),
+        new THREE.Vector3(-3.28, 0.58, 1.15),
+        new THREE.Vector3(-3.45, 0.9, 1.3),
+      ]),
+    ];
+    const transportVesicles = transportPaths.flatMap((path, pathIndex) =>
+      [0, 0.5].map((phase) => ({
+        path,
+        phase,
+        mesh: addSphere(
+          cell,
+          [0, 0, 0],
+          [0.06, 0.06, 0.06],
+          pathIndex ? '#e8bd60' : '#e99446',
+          { roughness: 0.4 }
+        ),
+      }))
+    );
+
     const collectMaterials = (root: THREE.Object3D) => {
       const collected = new Set<THREE.MeshPhysicalMaterial>();
       root.traverse((object) => {
@@ -671,6 +762,10 @@ export default function ProteinCellAtlasPreview() {
     };
     const nucleusMaterials = collectMaterials(nucleus);
     const functionalMaterials = collectMaterials(functionalSystem);
+    const membraneMaterials = [
+      rearMembrane.material,
+      frontMembrane.material,
+    ] as THREE.MeshPhysicalMaterial[];
     let renderedStep: CellAtlasPreviewStep | null = null;
 
     const motionPreference = window.matchMedia(
@@ -683,11 +778,15 @@ export default function ProteinCellAtlasPreview() {
     let previousElapsed = 0;
     let previousFrameTime: number | null = null;
     let frame: number | null = null;
+    let frameCount = 0;
+    const frameInterval = 1000 / (compact ? 24 : 30);
     const getCalloutPosition = (target: CellAtlasCalloutTarget) => {
       const position = new THREE.Vector3();
-      if (target === 'nucleus') return nucleus.getWorldPosition(position);
-      if (target === 'golgi') return golgi.getWorldPosition(position);
-      return cell.localToWorld(position.set(0, 0, 3.18));
+      if (target === 'nucleus')
+        return nucleus.localToWorld(position.set(-0.32, 0.28, 0.94));
+      if (target === 'golgi')
+        return golgi.localToWorld(position.set(-0.15, 0.14, 0.17));
+      return cell.localToWorld(position.set(3.45, 0.9, 1.3));
     };
     const updateCallout = (target: CellAtlasCalloutTarget) => {
       const svg = calloutSvgRef.current;
@@ -745,84 +844,66 @@ export default function ProteinCellAtlasPreview() {
       if (renderedStep !== step) {
         for (const nextMaterial of nucleusMaterials) {
           nextMaterial.emissive.set(step === 'anatomy' ? '#b69ae8' : '#000000');
-          nextMaterial.emissiveIntensity = step === 'anatomy' ? 0.3 : 0;
+          nextMaterial.emissiveIntensity = step === 'anatomy' ? 0.12 : 0;
         }
         for (const nextMaterial of functionalMaterials) {
           nextMaterial.emissive.set(
-            step === 'function' ? '#55c6a3' : '#000000'
+            step === 'function' ? '#d5b666' : '#000000'
           );
-          nextMaterial.emissiveIntensity = step === 'function' ? 0.28 : 0;
+          nextMaterial.emissiveIntensity = step === 'function' ? 0.1 : 0;
+        }
+        for (const nextMaterial of membraneMaterials) {
+          nextMaterial.emissive.set(
+            step === 'navigation' ? '#55a88f' : '#000000'
+          );
+          nextMaterial.emissiveIntensity = step === 'navigation' ? 0.12 : 0;
         }
         stage.dataset.previewStep = step;
         renderedStep = step;
       }
 
-      const rotationSpeed =
-        step === 'navigation' ? 0.045 : step === 'function' ? 0.025 : 0.035;
-      const rotationOffset =
-        step === 'navigation'
-          ? Math.PI * 0.42
-          : step === 'function'
-            ? -Math.PI * 0.38
-            : 0;
-      const targetRotation = -0.48 + rotationOffset + elapsed * rotationSpeed;
-      const targetRotationX =
-        step === 'navigation' ? -0.2 : step === 'function' ? 0.08 : -0.08;
-      const targetCameraY = step === 'navigation' ? 4.4 : 5.2;
-      const targetCameraZ =
-        step === 'navigation' ? 12.4 : step === 'function' ? 13.2 : 14.2;
-      const targetScale = step === 'function' ? 1.035 : 1;
+      const pose = cellAtlasPreviewPose(step, elapsed, reducedMotion);
 
       if (reducedMotion) {
-        cell.rotation.y = targetRotation;
-        cell.rotation.x = targetRotationX;
-        cell.scale.setScalar(targetScale);
-        camera.position.y = targetCameraY;
-        camera.position.z = targetCameraZ;
+        cell.rotation.set(pose.pitch, pose.yaw, pose.roll);
       } else {
         cell.rotation.y = THREE.MathUtils.damp(
           cell.rotation.y,
-          targetRotation,
+          pose.yaw,
           3,
           delta
         );
         cell.rotation.x = THREE.MathUtils.damp(
           cell.rotation.x,
-          targetRotationX,
-          3,
-          delta
-        );
-        cell.scale.setScalar(
-          THREE.MathUtils.damp(cell.scale.x, targetScale, 3, delta)
-        );
-        camera.position.y = THREE.MathUtils.damp(
-          camera.position.y,
-          targetCameraY,
-          3,
-          delta
-        );
-        camera.position.z = THREE.MathUtils.damp(
-          camera.position.z,
-          targetCameraZ,
+          pose.pitch,
           3,
           delta
         );
       }
-      camera.lookAt(0, 0, 0);
-      cell.position.y = Math.sin(elapsed * 0.7) * 0.035;
+      for (const { mesh, path, phase } of transportVesicles) {
+        const progress = ((reducedMotion ? 0 : elapsed) / 16 + phase) % 1;
+        mesh.position.copy(path.getPointAt(progress));
+        const taper = Math.min(progress / 0.12, (1 - progress) / 0.12, 1);
+        mesh.scale.setScalar(0.06 * Math.max(taper, 0));
+      }
       cell.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
       updateCallout(cellAtlasSteps[step].callout.target);
       renderer.render(scene, camera);
+      stage.dataset.renderCount = String(++frameCount);
+      stage.dataset.viewYaw = cell.rotation.y.toFixed(4);
     };
     renderSceneRef.current = renderFrame;
 
     const animate = (now: number) => {
       frame = null;
-      if (previousFrameTime !== null)
-        elapsed += Math.min(now - previousFrameTime, 100) / 1000;
-      previousFrameTime = now;
-      renderFrame();
+      const sinceLastFrame =
+        previousFrameTime === null ? frameInterval : now - previousFrameTime;
+      if (sinceLastFrame >= frameInterval) {
+        elapsed += Math.min(sinceLastFrame, 100) / 1000;
+        previousFrameTime = now;
+        renderFrame();
+      }
       if (!reducedMotion && visible && tabVisible)
         frame = requestAnimationFrame(animate);
     };
@@ -855,8 +936,8 @@ export default function ProteinCellAtlasPreview() {
       }
     };
     const intersectionObserver = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
+      (entries) => {
+        visible = entries[entries.length - 1]?.isIntersecting ?? false;
         if (visible) {
           renderFrame();
           startAnimation();
@@ -874,6 +955,13 @@ export default function ProteinCellAtlasPreview() {
       const width = Math.max(stage.clientWidth, 1);
       const height = Math.max(stage.clientHeight, 1);
       camera.aspect = width / height;
+      // Fit the broad, front-facing cell without clipping it on narrow screens.
+      const distance = Math.max(
+        13.2,
+        4.5 / (Math.tan(THREE.MathUtils.degToRad(17)) * camera.aspect * 0.82)
+      );
+      camera.position.set(0, distance * 0.16, distance);
+      camera.lookAt(0, -0.08, 0);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
       renderFrame();
@@ -895,12 +983,16 @@ export default function ProteinCellAtlasPreview() {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [enabled]);
 
   return (
     <figure
       className={styles.preview}
-      aria-label="Interactive 3D model of an animal cell"
+      aria-label={
+        unavailable
+          ? 'Animal cell guide'
+          : 'Interactive 3D model of an animal cell'
+      }
     >
       <div
         className={styles.cellStage}
@@ -908,8 +1000,20 @@ export default function ProteinCellAtlasPreview() {
         data-testid="cell-atlas-3d-stage"
         aria-hidden="true"
       />
+      {unavailable && (
+        <div
+          className={`${styles.cellStage} ${styles.unavailable}`}
+          role="status"
+        >
+          <p>
+            The 3D preview needs WebGL. You can still explore the cell guide
+            below.
+          </p>
+        </div>
+      )}
       <div
         className={styles.calloutLayer}
+        hidden={unavailable}
         data-step={activeStep}
         data-target={callout.target}
         data-testid="cell-atlas-model-callout"
@@ -925,11 +1029,7 @@ export default function ProteinCellAtlasPreview() {
             data-testid="cell-atlas-callout-line"
             data-target={callout.target}
           />
-          <circle
-            ref={calloutPointRef}
-            className={styles.calloutPoint}
-            r="4"
-          />
+          <circle ref={calloutPointRef} className={styles.calloutPoint} r="4" />
         </svg>
         <div
           ref={calloutLabelRef}
@@ -947,8 +1047,8 @@ export default function ProteinCellAtlasPreview() {
         />
       </div>
       <figcaption className={styles.caption}>
-        <span className={styles.liveDot} />
-        Cell Atlas · Live 3D Model
+        {!unavailable && <span className={styles.liveDot} />}
+        Cell Atlas · {unavailable ? 'Cell Guide' : 'Live 3D Model'}
       </figcaption>
     </figure>
   );

@@ -8,7 +8,7 @@ export default function ProteinStructurePage() {
     <>
       <Seo
         title="Protein Structure Levels: Primary, Secondary, Tertiary & Quaternary"
-        description="A simple walkthrough of the four levels of protein structure, with examples including alpha helices, myoglobin, and hemoglobin."
+        description="A simple walkthrough of the four levels of protein structure, with examples including alpha helices, ubiquitin, and hemoglobin."
         path="/resources/biology/protein-structure"
         breadcrumbs={[
           { name: 'Home', path: '/' },

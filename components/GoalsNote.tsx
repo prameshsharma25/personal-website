@@ -18,8 +18,8 @@ const goals2027 = [
 ];
 
 export default function GoalsNote({ className = '' }: { className?: string }) {
-  const [peel, setPeel] = useState(1);
-  const [isPeeling, setIsPeeling] = useState(true);
+  const [peel, setPeel] = useState(0);
+  const [isPeeling, setIsPeeling] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef<{ y: number; progress: number } | null>(null);
   const didDrag = useRef(false);
@@ -38,9 +38,9 @@ export default function GoalsNote({ className = '' }: { className?: string }) {
   }, [isPeeling]);
 
   return (
-    <aside className={`${styles.dock} ${className}`} aria-label="2026 Goals">
+    <aside className={`${styles.dock} ${className}`} aria-label="Yearly Goals">
       <div className={styles.stack}>
-        <div className={styles.paper}>
+        <div className={styles.paper} inert={!isPeeling} aria-hidden={!isPeeling}>
           <div className={styles.sheet}>
             <div id="yearly-goals-note" className={styles.note}>
               <button

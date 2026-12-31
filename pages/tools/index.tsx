@@ -136,8 +136,7 @@ const tools = [
       {
         icon: 'structure',
         title: 'See What The Paper Describes',
-        description:
-          'Open a related 3D model alongside the relevant passage.',
+        description: 'Open a related 3D model alongside the relevant passage.',
       },
       {
         icon: 'share',
@@ -160,14 +159,12 @@ const tools = [
       {
         icon: 'compare',
         title: 'See What Matches',
-        description:
-          'View matching positions, substitutions, and gaps.',
+        description: 'View matching positions, substitutions, and gaps.',
       },
       {
         icon: 'inspect',
         title: 'Understand The Score',
-        description:
-          'Review factors that influence the alignment score.',
+        description: 'Review factors that influence the alignment score.',
       },
       {
         icon: 'share',
@@ -243,58 +240,60 @@ export default function Tools() {
         >
           <ToolsStructureStudy className={styles.structureStudy} />
         </PageIntro>
-        {tools.map(
-          ({
-            id,
-            Preview,
-            title,
-            description,
-            capabilities,
-            input,
-            href,
-            action,
-          }) => (
-            <article
-              key={id}
-              data-reveal
-              data-tool={id}
-              aria-labelledby={`${id}-title`}
-              className={styles.toolCard}
-            >
-              <div className={styles.toolVisual}>
-                <Preview />
-              </div>
-              <div className={styles.toolCopy}>
-                <header className={styles.toolIntroduction}>
-                  <h2 id={`${id}-title`}>{title}</h2>
-                  <p>{description}</p>
-                </header>
-                <ul className={styles.toolCapabilities}>
-                  {capabilities.map((capability) => (
-                    <li key={capability.title}>
-                      <span className={styles.capabilitySymbol}>
-                        <CapabilitySymbol name={capability.icon} />
-                      </span>
-                      <div>
-                        <h3>{capability.title}</h3>
-                        <p>{capability.description}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <footer className={styles.toolLaunch}>
-                  <p>
-                    <span>Start With</span>
-                    <span>{input}</span>
-                  </p>
-                  <Link href={href} className={styles.primary}>
-                    {action} <span aria-hidden="true">↗</span>
-                  </Link>
-                </footer>
-              </div>
-            </article>
-          )
-        )}
+        <div className={styles.toolDeck}>
+          {tools.map(
+            ({
+              id,
+              Preview,
+              title,
+              description,
+              capabilities,
+              input,
+              href,
+              action,
+            }) => (
+              <article
+                key={id}
+                data-reveal
+                data-tool={id}
+                aria-labelledby={`${id}-title`}
+                className={styles.toolCard}
+              >
+                <div className={styles.toolVisual}>
+                  <Preview />
+                </div>
+                <div className={styles.toolCopy}>
+                  <header className={styles.toolIntroduction}>
+                    <h2 id={`${id}-title`}>{title}</h2>
+                    <p>{description}</p>
+                  </header>
+                  <ul className={styles.toolCapabilities}>
+                    {capabilities.map((capability) => (
+                      <li key={capability.title}>
+                        <span className={styles.capabilitySymbol}>
+                          <CapabilitySymbol name={capability.icon} />
+                        </span>
+                        <div>
+                          <h3>{capability.title}</h3>
+                          <p>{capability.description}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <footer className={styles.toolLaunch}>
+                    <p>
+                      <span>Start With</span>
+                      <span>{input}</span>
+                    </p>
+                    <Link href={href} className={styles.primary}>
+                      {action} <span aria-hidden="true">↗</span>
+                    </Link>
+                  </footer>
+                </div>
+              </article>
+            )
+          )}
+        </div>
       </main>
     </>
   );
