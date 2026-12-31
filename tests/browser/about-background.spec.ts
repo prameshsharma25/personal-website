@@ -39,21 +39,17 @@ test('About uses one 3D landscape, moves with scrolling, and keeps navigation us
     .poll(() => page.locator(stage).getAttribute('data-render-count'))
     .not.toBe('1');
   expect(await canvas.screenshot()).not.toEqual(before);
-  const nav = page.getByRole('navigation', { name: 'About Page Sections' });
-  for (const [label, id] of [
-    ['Research', 'research'],
-    ['Papers', 'publications'],
-  ]) {
-    await nav.getByRole('link', { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp('#' + id + '$'));
-    await expect(page.locator('#' + id)).toBeInViewport();
-  }
+  await page.getByRole('link', { name: 'Explore My Research' }).click();
+  await expect(page).toHaveURL(/#research$/);
+  await expect(page.locator('#research')).toBeInViewport();
   await page
     .getByRole('link', { name: 'Contact', exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/\/contact$/);
   await expect(page.locator(scene)).toHaveCount(0);
+  await page.goto('/experience#publications');
+  await expect(page.locator('#publications')).toBeInViewport();
   expect(errors).toEqual([]);
 });
 
@@ -167,10 +163,7 @@ test('About keeps its rendered artwork and content without JavaScript', async ({
     )
     .toBe(true);
   await expect(page.locator('[data-cell-scene] canvas')).toHaveCount(0);
-  await page
-    .getByRole('navigation', { name: 'About Page Sections' })
-    .getByRole('link', { name: 'Research', exact: true })
-    .click();
+  await page.getByRole('link', { name: 'Explore My Research' }).click();
   await expect(page.locator('#research')).toBeInViewport();
   await context.close();
 });

@@ -71,36 +71,6 @@
   font-style: normal;
   color: var(--content-card-accent);
 }
-.sectionNav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.7rem;
-  border: 1px solid var(--content-card-border);
-  border-radius: 12px;
-  font-size: 0.78rem;
-  background: var(--content-card-bg);
-  backdrop-filter: blur(14px);
-  color: var(--content-card-muted);
-}
-.sectionNav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  transition:
-    color 0.25s,
-    border-color 0.25s,
-    background 0.25s;
-}
-.sectionNav a:hover,
-.sectionNav a:focus-visible {
-  color: var(--accent);
-  background: #6ab9f10b;
-  border-color: #69b3f24a;
-}
 .section {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -240,12 +210,6 @@
   }
   .sectionLabel .eyebrow {
     margin: 0;
-  }
-  .sectionNav {
-    gap: 0.2rem;
-  }
-  .sectionNav a {
-    padding: 0.5rem 0.7rem;
   }
   .links {
     gap: 1rem;

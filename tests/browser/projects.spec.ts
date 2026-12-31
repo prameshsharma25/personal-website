@@ -12,11 +12,7 @@ test('project walkthroughs hydrate cleanly and every step works with a keyboard'
     )
       errors.push(message.text());
   });
-  await page.goto('/experience');
-  await page
-    .getByRole('navigation', { name: 'About Page Sections' })
-    .getByRole('link', { name: 'Projects', exact: true })
-    .click();
+  await page.goto('/experience#projects');
   await expect(
     page.getByRole('heading', { name: 'Projects', exact: true })
   ).toBeVisible();

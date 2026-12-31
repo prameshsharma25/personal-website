@@ -132,12 +132,6 @@ export default function Experience() {
             <Link href="/contact">Contact</Link>
           </div>
         </PageIntro>
-        <nav className={styles.sectionNav} aria-label="About Page Sections">
-          <a href="#background">Background</a>
-          <a href="#research">Research</a>
-          <a href="#projects">Projects</a>
-          <a href="#publications">Papers</a>
-        </nav>
         <section
           id="background"
           className={styles.storySection}
