@@ -63,6 +63,12 @@
   );
   pointer-events: none;
 }
+.scene[data-chapter='2'] img,
+.scene[data-chapter='3'] img {
+  height: calc(100% - 105px);
+  top: 25px;
+  object-fit: contain;
+}
 .readout {
   position: absolute;
   inset: 1.5rem 1.5rem auto;
