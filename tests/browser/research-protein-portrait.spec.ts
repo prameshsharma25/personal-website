@@ -6,17 +6,31 @@ async function backbone(portrait: Locator) {
   return portrait.locator('svg[role="img"] > path').getAttribute('d');
 }
 
-async function residuePositions(portrait: Locator) {
+async function ribbonPaths(portrait: Locator) {
   return portrait
-    .locator('svg[role="img"] > g')
-    .nth(1)
-    .locator('circle')
-    .evaluateAll((circles) =>
-      circles.map((circle) => [
-        Number(circle.getAttribute('cx')),
-        Number(circle.getAttribute('cy')),
-      ])
+    .locator('[data-fold-ribbons] > path')
+    .evaluateAll((paths) =>
+      paths
+        .sort(
+          (a, b) =>
+            Number(a.getAttribute('data-ribbon-segment')) -
+            Number(b.getAttribute('data-ribbon-segment'))
+        )
+        .map((path) => path.getAttribute('d'))
     );
+}
+
+async function ribbonFits(portrait: Locator) {
+  return portrait.locator('[data-fold-ribbons]').evaluate((element) => {
+    const box = (element as SVGGraphicsElement).getBBox();
+    return (
+      [box.x, box.y, box.width, box.height].every(Number.isFinite) &&
+      box.x >= 60 &&
+      box.y >= 20 &&
+      box.x + box.width <= 420 &&
+      box.y + box.height <= 270
+    );
+  });
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -47,19 +61,20 @@ test('both 2D folds fit desktop and phone cards with working keyboard controls a
     exact: true,
   });
   const initial = await backbone(portrait);
-  const originalResidues = await residuePositions(portrait);
+  const originalRibbons = await ribbonPaths(portrait);
+  expect(originalRibbons.length).toBeGreaterThan(0);
   await alternative.focus();
   await alternative.press('Space');
   await expect(alternative).toHaveAttribute('aria-pressed', 'true');
   await expect(ground).toHaveAttribute('aria-pressed', 'false');
   expect(await backbone(portrait)).not.toBe(initial);
-  const changedResidues = await residuePositions(portrait);
-  expect(changedResidues.length).toBe(originalResidues.length);
-  expect(changedResidues).not.toEqual(originalResidues);
+  const changedRibbons = await ribbonPaths(portrait);
+  expect(changedRibbons.length).toBe(originalRibbons.length);
+  expect(changedRibbons).not.toEqual(originalRibbons);
   await ground.focus();
   await ground.press('Enter');
   expect(await backbone(portrait)).toBe(initial);
-  expect(await residuePositions(portrait)).toEqual(originalResidues);
+  expect(await ribbonPaths(portrait)).toEqual(originalRibbons);
 
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -82,6 +97,7 @@ test('both 2D folds fit desktop and phone cards with working keyboard controls a
           });
         })
       ).toBe(true);
+      expect(await ribbonFits(portrait)).toBe(true);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth
@@ -127,7 +143,7 @@ test('autoplay rearranges the same chain in both directions and pauses without W
     .getByRole('button', { name: 'Ground state', exact: true })
     .click();
   const initial = await backbone(portrait);
-  const initialResidues = await residuePositions(portrait);
+  const initialRibbons = await ribbonPaths(portrait);
   await page.clock.install();
   await page.clock.pauseAt(new Date());
   await portrait.getByRole('button', { name: 'Play fold animation' }).click();
@@ -137,15 +153,16 @@ test('autoplay rearranges the same chain in both directions and pauses without W
     portrait.getByText('Changing fold', { exact: true })
   ).toBeVisible();
   expect(await backbone(portrait)).not.toBe(initial);
-  const moving = await residuePositions(portrait);
-  expect(moving.length).toBe(initialResidues.length);
-  expect(
-    moving.every(([x, y]) => x >= 70 && x <= 410 && y >= 35 && y <= 255)
-  ).toBe(true);
+  const moving = await ribbonPaths(portrait);
+  expect(moving.length).toBe(initialRibbons.length);
+  expect(moving).not.toEqual(initialRibbons);
+  expect(await ribbonFits(portrait)).toBe(true);
   await portrait.getByRole('button', { name: 'Pause fold animation' }).click();
   const paused = await backbone(portrait);
+  const pausedRibbons = await ribbonPaths(portrait);
   await page.clock.runFor(2000);
   expect(await backbone(portrait)).toBe(paused);
+  expect(await ribbonPaths(portrait)).toEqual(pausedRibbons);
   await portrait.getByRole('button', { name: 'Play fold animation' }).click();
   await page.clock.runFor(2400);
   await expect(
@@ -163,7 +180,7 @@ test('autoplay rearranges the same chain in both directions and pauses without W
     portrait.getByRole('button', { name: 'Ground state', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
   expect(await backbone(portrait)).toBe(initial);
-  expect(await residuePositions(portrait)).toEqual(initialResidues);
+  expect(await ribbonPaths(portrait)).toEqual(initialRibbons);
 });
 
 test('motion suspends offscreen and in hidden tabs, and reduced motion still allows state selection', async ({

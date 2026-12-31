@@ -1,26 +1,33 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
-  alternativeFold,
-  chainPath,
   FOLD_CYCLE_MS,
-  foldedChain,
   foldProgress,
-  groundFold,
+  foldRibbon,
 } from '../lib/fold-switch-illustration';
 import styles from '../styles/ResearchProteinPortrait.module.css';
 
 const states = [
-  { label: 'Ground state', path: chainPath(groundFold) },
-  { label: 'Alternative state', path: chainPath(alternativeFold) },
+  {
+    label: 'Ground state',
+    structure: 'α helices',
+    thumbnail: foldRibbon(0, 4),
+  },
+  {
+    label: 'Alternative state',
+    structure: 'β sheet',
+    thumbnail: foldRibbon(1, 4),
+  },
 ] as const;
+const initial = foldRibbon(0);
 
 export default function ResearchProteinPortrait() {
   const id = useId();
   const root = useRef<HTMLElement>(null);
   const backbone = useRef<SVGPathElement>(null);
-  const residues = useRef<SVGGElement>(null);
+  const ribbons = useRef<SVGGElement>(null);
+  const segments = useRef<Array<SVGPathElement | null>>([]);
+  const gradients = useRef<Array<SVGLinearGradientElement | null>>([]);
   const termini = useRef<SVGGElement>(null);
-  const sheet = useRef<SVGGElement>(null);
   const elapsed = useRef(0);
   const lastProgress = useRef(-1);
   const [state, setState] = useState<number | null>(0);
@@ -34,22 +41,29 @@ export default function ResearchProteinPortrait() {
   const draw = useCallback((progress: number) => {
     if (progress === lastProgress.current) return;
     lastProgress.current = progress;
-    const points = foldedChain(progress);
-    backbone.current?.setAttribute('d', chainPath(points));
-    points.forEach(([x, y], index) => {
-      const dot = residues.current?.children[index];
-      dot?.setAttribute('cx', x.toFixed(2));
-      dot?.setAttribute('cy', y.toFixed(2));
+    const frame = foldRibbon(progress);
+    backbone.current?.setAttribute('d', frame.path);
+    frame.ribbons.forEach((ribbon, order) => {
+      const segment = segments.current[ribbon.index];
+      if (!segment) return;
+      segment.setAttribute('d', ribbon.path);
+      const gradient = gradients.current[ribbon.index];
+      gradient?.setAttribute('x1', String(ribbon.start[0]));
+      gradient?.setAttribute('y1', String(ribbon.start[1]));
+      gradient?.setAttribute('x2', String(ribbon.end[0]));
+      gradient?.setAttribute('y2', String(ribbon.end[1]));
+      gradient?.children[0].setAttribute('stop-color', ribbon.color);
+      gradient?.children[1].setAttribute('stop-color', ribbon.endColor);
+      // Paint rear turns first, so a coiled ribbon has genuine front/back overlap.
+      const sibling = ribbons.current?.children[order];
+      if (sibling !== segment)
+        ribbons.current?.insertBefore(segment, sibling ?? null);
     });
-    [points[0], points[points.length - 1]].forEach(([x, y], index) => {
+    frame.termini.forEach(([x, y], index) => {
       const label = termini.current?.children[index];
       label?.setAttribute('x', (x + (index ? 12 : -12)).toFixed(2));
       label?.setAttribute('y', (y + 5).toFixed(2));
     });
-    sheet.current?.setAttribute(
-      'opacity',
-      String(Math.max(0, (progress - 0.86) / 0.14))
-    );
     setState(progress === 0 ? 0 : progress === 1 ? 1 : null);
   }, []);
 
@@ -144,40 +158,63 @@ export default function ResearchProteinPortrait() {
       >
         <title id={`${id}-title`}>One protein chain, two folds</title>
         <desc id={`${id}-description`}>
-          A continuous chain rearranges between a coiled ground state and a
-          sheet-like alternative state. The dots keep their order as the shape
-          changes. This is an illustrated transition, not an experimental
-          pathway.
+          A protein ribbon rearranges between two packed alpha helices and a
+          curved beta sheet. Wide arrows show the direction of the beta strands;
+          narrow loops connect the chain from N to C. This is an illustrated
+          transition, not an experimental pathway.
         </desc>
+        <defs>
+          {initial.ribbons.map((ribbon) => (
+            <linearGradient
+              key={ribbon.index}
+              id={`${id}-ribbon-${ribbon.index}`}
+              ref={(element) => {
+                gradients.current[ribbon.index] = element;
+              }}
+              gradientUnits="userSpaceOnUse"
+              x1={ribbon.start[0]}
+              y1={ribbon.start[1]}
+              x2={ribbon.end[0]}
+              y2={ribbon.end[1]}
+            >
+              <stop offset="0" stopColor={ribbon.color} />
+              <stop offset="1" stopColor={ribbon.endColor} />
+            </linearGradient>
+          ))}
+        </defs>
         <g className={styles.guides} aria-hidden="true">
           <circle cx="240" cy="148" r="117" strokeDasharray="2 8" />
           <path d="M240 22v12m0 228v12M107 148h12m242 0h12M88 42h22m-22 0v22m304-22h-22m22 0v22M88 250v-22m0 22h22m282 0h-22m22 0v-22" />
         </g>
-        <path ref={backbone} className={styles.backbone} d={states[0].path} />
-        <g ref={residues} className={styles.residues}>
-          {groundFold.map(([x, y], index) => (
-            <circle
-              key={index}
-              cx={x}
-              cy={y}
-              r={index === 0 || index === groundFold.length - 1 ? 4.5 : 3}
-              className={index % 9 < 3 ? styles.markedResidue : undefined}
+        <path
+          ref={backbone}
+          className={styles.backbone}
+          d={initial.path}
+          aria-hidden="true"
+        />
+        <g ref={ribbons} className={styles.ribbons} data-fold-ribbons>
+          {initial.ribbons.map((ribbon) => (
+            <path
+              key={ribbon.index}
+              ref={(element) => {
+                segments.current[ribbon.index] = element;
+              }}
+              data-ribbon-segment={ribbon.index}
+              d={ribbon.path}
+              fill={`url(#${id}-ribbon-${ribbon.index})`}
+              stroke={`url(#${id}-ribbon-${ribbon.index})`}
             />
           ))}
         </g>
-        <g
-          ref={sheet}
-          className={styles.strandTips}
-          opacity="0"
-          aria-hidden="true"
-        >
-          <path d="m119 93 9-14 9 14m56 108 9 14 9-14m56-108 9-14 9 14m56 108 9 14 9-14" />
-        </g>
         <g ref={termini} className={styles.termini} aria-hidden="true">
-          <text x="107" y="239" textAnchor="end">
+          <text
+            x={initial.termini[0][0] - 12}
+            y={initial.termini[0][1] + 5}
+            textAnchor="end"
+          >
             N
           </text>
-          <text x="369" y="239">
+          <text x={initial.termini[1][0] + 12} y={initial.termini[1][1] + 5}>
             C
           </text>
         </g>
@@ -198,10 +235,20 @@ export default function ResearchProteinPortrait() {
               aria-pressed={state === index}
               onClick={() => selectState(index)}
             >
-              <svg viewBox="72 28 336 236" aria-hidden="true">
-                <path d={fold.path} />
+              <svg viewBox="110 32 255 230" aria-hidden="true">
+                {fold.thumbnail.ribbons.map((ribbon) => (
+                  <path
+                    key={ribbon.index}
+                    d={ribbon.path}
+                    fill={ribbon.color}
+                    stroke={ribbon.color}
+                  />
+                ))}
               </svg>
-              <span>{fold.label}</span>
+              <span>
+                {fold.label}
+                <small aria-hidden="true">{fold.structure}</small>
+              </span>
             </button>
           ))}
           <span className={styles.exchange} aria-hidden="true">

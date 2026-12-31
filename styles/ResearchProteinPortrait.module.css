@@ -72,24 +72,11 @@
 }
 .backbone {
   fill: none;
-  stroke: #7099b8;
-  stroke-width: 2.6;
-  stroke-linecap: round;
+  stroke: none;
 }
-.residues {
-  fill: #f8f6f0;
-  stroke: #4e7ea4;
-  stroke-width: 1.2;
-}
-.markedResidue {
-  fill: #84b3cf;
-  stroke: #245b8b;
-}
-.strandTips {
-  fill: none;
-  stroke: #245b8b;
-  stroke-width: 2;
-  stroke-linecap: round;
+.ribbons {
+  filter: drop-shadow(0 3px 2px #19496b20);
+  stroke-width: 0.45;
   stroke-linejoin: round;
 }
 .termini {
@@ -138,12 +125,17 @@
   border-color: #245b8b;
 }
 .states svg {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 32px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 6;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 40px;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.states small {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.55rem;
+  color: #54758c;
 }
 .exchange {
   position: absolute;
