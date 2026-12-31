@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <linearGradient id="backbone" x1="9" y1="62" x2="67" y2="15" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#174d75"/>
+      <stop offset="1" stop-color="#599cbe"/>
+    </linearGradient>
+    <linearGradient id="rings" x1="13" y1="28" x2="40" y2="66" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e3f1f6"/>
+      <stop offset="1" stop-color="#94c3d8"/>
+    </linearGradient>
+    <radialGradient id="phosphate" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-3 -4) rotate(53) scale(15)">
+      <stop stop-color="#c5e9f5"/>
+      <stop offset=".36" stop-color="#65acc9"/>
+      <stop offset=".76" stop-color="#2b7095"/>
+      <stop offset="1" stop-color="#174c73"/>
+    </radialGradient>
+  </defs>
+  <!-- Adenosine rings and a chain of three phosphate groups; a symbolic mark. -->
+  <g stroke="url(#backbone)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m14 21 9 5v10l-9 5-9-5V26Z" fill="url(#rings)"/>
+    <path d="m23 26 11-3 5 10-8 9-8-6Z" fill="url(#rings)"/>
+    <path d="m31 42 1 11"/>
+    <path d="m32 53 14 4-2 14-15 4-8-12Z" fill="url(#rings)"/>
+    <path d="m46 57 14-13-12-14 14-15"/>
+  </g>
+  <g stroke="#205b7e" stroke-width="1">
+    <g transform="translate(60 44)"><circle r="8" fill="url(#phosphate)"/></g>
+    <g transform="translate(48 30)"><circle r="8" fill="url(#phosphate)"/></g>
+    <g transform="translate(62 15)"><circle r="9" fill="url(#phosphate)"/></g>
+  </g>
+  <g stroke="#fff7ed" stroke-width="1.1" stroke-linecap="round" opacity=".75">
+    <path d="M56 40a5 5 0 0 1 4-2M44 26a5 5 0 0 1 4-2M57 11a6 6 0 0 1 5-2"/>
+  </g>
+  <text x="50" y="70" fill="#174d75" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing=".3">ATP</text>
+</svg>

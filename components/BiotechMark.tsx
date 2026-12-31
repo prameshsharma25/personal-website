@@ -1,15 +1,15 @@
 import Image from 'next/image';
 
-/** A blue biconcave blood cell, rendered from the same surface as the About study. */
+/** A blue ATP mark: adenosine rings connected to three phosphate groups. */
 export default function BiotechMark({ className }: { className?: string }) {
   return (
     <Image
       className={className}
-      src="/images/brand/blood-cell-mark.webp"
+      src="/images/brand/atp-mark.svg"
       alt=""
       aria-hidden="true"
-      width={256}
-      height={256}
+      width={80}
+      height={80}
       unoptimized
       priority
       draggable={false}
