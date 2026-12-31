@@ -1,6 +1,50 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createModernCellStudy } from '../lib/modern-cell.js';
+import { Vector3 } from 'three';
+
+test('chromosome copies remain visible and keep their world positions when daughter cells appear', () => {
+  const study = createModernCellStudy(true);
+  for (const meiosis of [false, true]) {
+    study.update((meiosis ? 58 * 0.52 : 36 * 0.9) * 0.95, meiosis);
+    study.group.updateMatrixWorld(true);
+    const mother = study.group.children[0];
+    for (let side = 0; side < 2; side++) {
+      const child = study.group.children[side + 1];
+      const envelope = child.getObjectByName('Double nuclear envelope');
+      for (let chromosome = 1; chromosome <= 4; chromosome++) {
+        for (let sister = 1; sister <= 2; sister++) {
+          const inherited = meiosis
+            ? (chromosome - 1) % 2 === side
+            : sister - 1 === side;
+          if (!inherited) continue;
+          const name = `Chromosome ${chromosome}, chromatid ${sister}`;
+          const source = mother.getObjectByName(name);
+          const target = child.getObjectByName(name);
+          assert(
+            source.parent.visible && source.material.opacity > 0.01,
+            'Chromosomes must not disappear before the membrane handoff'
+          );
+          assert(
+            target.parent.visible &&
+              target.visible &&
+              target.material.opacity > 0.1,
+            'The daughter must visibly inherit its chromosome copies'
+          );
+          const world = target.getWorldPosition(new Vector3());
+          assert(
+            world.distanceTo(source.getWorldPosition(new Vector3())) < 1e-5,
+            'A chromosome must not jump as the daughter takes over'
+          );
+          assert(
+            envelope.parent.worldToLocal(world.clone()).length() < 0.29,
+            'Chromosome centers should enter the re-forming daughter nucleus'
+          );
+        }
+      }
+    }
+  }
+});
 
 test('mitosis separates sisters while meiosis I keeps sisters together', () => {
   const study = createModernCellStudy(true);
@@ -24,6 +68,55 @@ test('mitosis separates sisters while meiosis I keeps sisters together', () => {
       i % 2 ? -1 : 1,
       'Homologs travel to opposite poles'
     );
+  }
+});
+
+test('the second meiotic division carries sisters into the correct upper and lower nuclei', () => {
+  const study = createModernCellStudy(true);
+  study.update(58 * (0.53 + 0.4 * 0.95), true);
+  study.group.updateMatrixWorld(true);
+  for (let lineage = 0; lineage < 2; lineage++) {
+    const parent = study.group.children[lineage + 1];
+    for (let sister = 0; sister < 2; sister++) {
+      const child = study.group.children[lineage + (sister ? 3 : 5)];
+      const nucleus = child.getObjectByName('Double nuclear envelope').parent;
+      for (const chromosome of [lineage + 1, lineage + 3]) {
+        const name = `Chromosome ${chromosome}, chromatid ${sister + 1}`;
+        const source = parent.getObjectByName(name);
+        const target = child.getObjectByName(name);
+        assert(
+          target.parent.visible &&
+            target.visible &&
+            target.material.opacity > 0.1
+        );
+        const world = target.getWorldPosition(new Vector3());
+        assert(world.distanceTo(source.getWorldPosition(new Vector3())) < 1e-5);
+        assert(nucleus.worldToLocal(world.clone()).length() < 0.29);
+      }
+    }
+  }
+});
+
+test('daughter chromosomes stay visible after cleavage and only then relax into chromatin', () => {
+  const study = createModernCellStudy(true);
+  study.update(36 * 0.9, false);
+  assert.equal(study.group.children[0].visible, false);
+  for (const [side, cell] of study.group.children.slice(1, 3).entries()) {
+    const chromosome = cell.getObjectByName(
+      `Chromosome 1, chromatid ${side + 1}`
+    );
+    assert(chromosome.parent.visible && chromosome.material.opacity > 0.8);
+    assert(cell.getObjectByName('Chromatin fibers').material.opacity < 0.2);
+  }
+  study.update(36 * 0.9 * 1.09, false);
+  for (const cell of study.group.children.slice(1, 3)) {
+    const cellOpacity = cell.getObjectByName('Cell membrane cutaway').material
+      .uniforms.fade.value;
+    assert(
+      cell.getObjectByName('Chromatin fibers').material.opacity >
+        cellOpacity * 0.99
+    );
+    assert(!cell.getObjectByName('Chromosome 1, chromatid 1').parent.visible);
   }
 });
 
