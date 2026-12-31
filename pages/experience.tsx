@@ -94,9 +94,9 @@ export default function Experience() {
                 <Image
                   unoptimized
                   src="/images/biology/cell-interior.webp"
-                  alt="Three-dimensional cutaway of a nucleus and surrounding cellular structures in blue"
+                  alt="Blue cell cutaway showing the nucleus, a mitochondrion, Golgi membranes, and vesicles within the cell boundary"
                   width="1200"
-                  height="1000"
+                  height="800"
                 />
                 <figcaption>
                   Inside a living system <span>3D cellular study</span>
