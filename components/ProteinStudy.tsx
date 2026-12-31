@@ -226,7 +226,7 @@ export default function ProteinStudy() {
           {failed
             ? 'Structure Preview'
             : displayReady
-              ? 'Drag To Rotate · Scroll To Zoom'
+              ? 'Drag To Rotate · Scroll To Explore The Page'
               : 'Experimental Structure'}
         </span>
       </div>
@@ -258,28 +258,6 @@ export default function ProteinStudy() {
           onClick={() => rotate(25)}
         >
           ↷
-        </button>
-        <button
-          type="button"
-          disabled={!displayReady}
-          aria-label="Zoom In"
-          onClick={() => {
-            viewer.current?.zoom(1.2);
-            viewer.current?.render();
-          }}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          disabled={!displayReady}
-          aria-label="Zoom Out"
-          onClick={() => {
-            viewer.current?.zoom(0.8);
-            viewer.current?.render();
-          }}
-        >
-          −
         </button>
         <button type="button" disabled={!displayReady} onClick={reset}>
           Reset View

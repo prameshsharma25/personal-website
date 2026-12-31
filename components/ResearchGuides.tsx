@@ -5,6 +5,7 @@ import type { GuideMetadata } from '../lib/guides';
 import ui from '../styles/Interface.module.css';
 import styles from '../styles/Resources.module.css';
 import carousel from '../styles/GuideCarousel.module.css';
+import useCollectionFilters from './useCollectionFilters';
 
 const guideLabels: Record<string, string> = {
   'phd-toolkit': 'Prepare For PhD Applications',
@@ -103,13 +104,45 @@ export default function ResearchGuides({
   const trigger = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
+  const [selection, updateSelection] = useCollectionFilters({
+    guide: '',
+    goal: '',
+  });
+  const selectedIndex = Math.max(
+    0,
+    visible.findIndex((guide) =>
+      selection.guide
+        ? guide.href.split('/').at(-1) === selection.guide
+        : selection.goal && guide.topic === selection.goal
+    )
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   useEffect(() => {
-    setActiveIndex(0);
-    viewport.current?.scrollTo({ left: 0, behavior: 'instant' });
-  }, [visible.length]);
+    if (activeIndexRef.current === selectedIndex) return;
+    activeIndexRef.current = selectedIndex;
+    setActiveIndex(selectedIndex);
+    const frame = viewport.current;
+    frame?.scrollTo({
+      left: selectedIndex * frame.clientWidth,
+      behavior: 'instant',
+    });
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    const frame = viewport.current;
+    if (!frame) return;
+    const resize = new ResizeObserver(() => {
+      frame.scrollTo({
+        left: activeIndexRef.current * frame.clientWidth,
+        behavior: 'instant',
+      });
+    });
+    resize.observe(frame);
+    return () => resize.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -128,7 +161,13 @@ export default function ResearchGuides({
   function goToGuide(index: number) {
     const frame = viewport.current;
     if (!frame) return;
-    frame.scrollTo({ left: index * frame.clientWidth, behavior: 'smooth' });
+    frame.scrollTo({
+      left:
+        Math.max(0, Math.min(visible.length - 1, index)) * frame.clientWidth,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
   }
 
   function chooseGuide(index: number) {
@@ -252,12 +291,21 @@ export default function ResearchGuides({
             aria-roledescription="carousel"
             onScroll={(event) => {
               const frame = event.currentTarget;
-              setActiveIndex(
+              if (!frame.clientWidth) return;
+              const index = Math.max(
+                0,
                 Math.min(
                   visible.length - 1,
                   Math.round(frame.scrollLeft / frame.clientWidth)
                 )
               );
+              if (index === activeIndexRef.current) return;
+              activeIndexRef.current = index;
+              setActiveIndex(index);
+              updateSelection({
+                guide: index ? visible[index].href.split('/').at(-1) : '',
+                goal: '',
+              });
             }}
           >
             {visible.map((guide, index) => (

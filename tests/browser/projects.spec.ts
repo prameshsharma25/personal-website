@@ -12,11 +12,7 @@ test('project walkthroughs hydrate cleanly and every step works with a keyboard'
     )
       errors.push(message.text());
   });
-  await page.goto('/experience');
-  await page
-    .getByRole('navigation', { name: 'About Page Sections' })
-    .getByRole('link', { name: 'Projects', exact: true })
-    .click();
+  await page.goto('/experience#projects');
   await expect(
     page.getByRole('heading', { name: 'Projects', exact: true })
   ).toBeVisible();
@@ -36,10 +32,10 @@ test('project walkthroughs hydrate cleanly and every step works with a keyboard'
         .replace(/^0\d\s*/, '')
         .replace('↗', '')
         .trim();
-      await expect(card.getByRole('img')).toHaveAccessibleName(
+      await expect(card.locator('svg[aria-describedby]')).toHaveAccessibleName(
         new RegExp(label)
       );
-      await expect(card.getByRole('img')).toHaveAttribute(
+      await expect(card.locator('svg[aria-describedby]')).toHaveAttribute(
         'aria-describedby',
         /description$/
       );
@@ -157,7 +153,7 @@ test('reduced-motion walkthroughs stay readable on mobile and desktop without ov
     for (const card of await cards.all()) {
       await card.getByRole('button', { name: /04/ }).click();
       await expect(card).toHaveAttribute('data-step', '3');
-      await expect(card.getByRole('img')).toBeVisible();
+      await expect(card.locator('svg[aria-describedby]')).toBeVisible();
     }
     expect(
       await page.evaluate(
@@ -185,9 +181,9 @@ test('project descriptions, source links, and all workflow explanations are avai
     await page.goto('/experience#projects');
     for (const card of await page.locator('article[data-project]').all()) {
       await expect(card.getByRole('heading', { level: 3 })).toBeVisible();
-      await expect(card.getByRole('img')).toBeVisible();
+      await expect(card.locator('svg[aria-describedby]')).toBeVisible();
       await expect(card.locator('noscript li')).toHaveCount(3);
-      await expect(card.getByRole('link')).toBeVisible();
+      await expect(card.getByRole('link').first()).toBeVisible();
       await expect(card.getByRole('button').first()).toBeDisabled();
     }
     await expect(

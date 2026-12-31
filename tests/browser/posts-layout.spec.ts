@@ -39,7 +39,7 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 
     const goals = page.getByRole('complementary', {
-      name: '2026 Goals',
+      name: 'Yearly Goals',
       exact: true,
     });
     const invitation = page.getByRole('complementary', {
@@ -53,8 +53,13 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
       const goalsBox = await goals.boundingBox();
       expect(introBox!.x + introBox!.width).toBeLessThanOrEqual(goalsBox!.x);
     }
-    const restore = goals.getByRole('button', { name: 'My 2026 Goals' });
-    const dismiss = goals.getByRole('button', { name: 'Hide Goals Note' });
+    const showNextYear = goals.getByRole('button', {
+      name: 'Show 2027 goals note',
+    });
+    const dismiss = goals.getByRole('button', {
+      name: 'Peel the 2027 note up and right to hide it',
+    });
+    const nextYear = goals.locator('#yearly-goals-2027');
     await expect(note).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Visit My YouTube Channel' })
@@ -64,9 +69,7 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     for (const card of [
       goals,
       invitation,
-      page
-        .getByRole('heading', { name: 'Check Out My YouTube' })
-        .locator('..'),
+      page.getByRole('heading', { name: 'Check Out My YouTube' }).locator('..'),
     ]) {
       const box = await card.boundingBox();
       expect(box!.y + box!.height).toBeLessThanOrEqual(tabBox!.y);
@@ -79,11 +82,16 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     expect(substack!.y).toBeGreaterThanOrEqual(youtube!.y + youtube!.height);
 
     await expectSeparate(note, invitation);
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'false');
     await dismiss.click();
-    await expect(restore).toBeFocused();
-    await expectSeparate(restore, invitation);
-    await restore.click();
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'true');
+    await showNextYear.click();
     await expect(dismiss).toBeFocused();
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'false');
+    await expectSeparate(nextYear, invitation);
+    await dismiss.click();
+    await expect(showNextYear).toBeFocused();
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'true');
     await expectSeparate(note, invitation);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)

@@ -1,3 +1,4 @@
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
@@ -76,7 +77,7 @@ const toolFeatures = [
     description:
       'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
     topics: ['Protein mentions', 'Structure links', 'PDB IDs'],
-    color: '#ffc67c',
+    color: '#c4cafb',
   },
   {
     key: 'structures',
@@ -86,7 +87,7 @@ const toolFeatures = [
     description:
       'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
     topics: ['3D model', 'Rotate & inspect', 'PDB record'],
-    color: '#83efc6',
+    color: '#d8c4f7',
   },
   {
     key: 'context',
@@ -96,7 +97,7 @@ const toolFeatures = [
     description:
       'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
     topics: ['Source passage', 'Figures & captions', 'Return to text'],
-    color: '#c6afff',
+    color: '#f7bdd1',
   },
 ] satisfies {
   key: string;
@@ -432,6 +433,8 @@ export default function PaperStructurePreview() {
           <button
             key={feature.key}
             type="button"
+            className={featureStyles.card}
+            style={{ '--tone': feature.color } as CSSProperties}
             data-symbol={feature.icon}
             aria-pressed={selectedFeature === index}
             onClick={() => {

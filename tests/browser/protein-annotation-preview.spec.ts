@@ -61,7 +61,9 @@ test('real annotations highlight their mapped residues and label actual coordina
   await expect(featureButtons.nth(2)).toHaveAccessibleName('Disulfide Bond');
   await expect(featureButtons.locator('small')).toHaveCount(0);
   await expect(preview.locator('[data-viewer="ready"] canvas')).toBeVisible();
-  await expect(preview.locator('[class*="detailContent"] p').first()).toHaveText(
+  await expect(
+    preview.locator('[class*="detailContent"] p').first()
+  ).toHaveText(
     'View annotated active-site residues in the structure and inspect their mapping to the reference sequence.'
   );
   await expect(
@@ -69,8 +71,8 @@ test('real annotations highlight their mapped residues and label actual coordina
   ).not.toContainText('Glu35');
   const initial = await modelState(page);
   expect(initial.residues).toEqual([
-    { resi: 35, color: '#ffd07b' },
-    { resi: 52, color: '#ffd07b' },
+    { resi: 35, color: '#ffbdb2' },
+    { resi: 52, color: '#ffbdb2' },
   ]);
   expect(initial.labels.map((label: any) => label.text)).toEqual([
     'Glu35',
@@ -93,7 +95,7 @@ test('real annotations highlight their mapped residues and label actual coordina
       'Review residues associated with binding and see how annotations map onto the structure.'
     );
     const binding = await modelState(page);
-    expect(binding.residues).toEqual([{ resi: 101, color: '#75e5ce' }]);
+    expect(binding.residues).toEqual([{ resi: 101, color: '#d1df91' }]);
     expect(binding.labels.map((label: any) => label.text)).toEqual(['Asp101']);
     await preview.getByRole('button', { name: /Disulfide Bond/ }).click();
     const bond = await modelState(page);
@@ -132,7 +134,9 @@ test('hover and keyboard preview annotations, pause motion, and keep the clicked
   await page.keyboard.press('Tab');
   await expect(bond).toHaveAttribute('aria-pressed', 'true');
   await expect(preview).toHaveAttribute('data-feature', 'disulfide');
-  await expect(preview.getByRole('button', { name: /Rotation/ })).toHaveCount(0);
+  await expect(preview.getByRole('button', { name: /Rotation/ })).toHaveCount(
+    0
+  );
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
   await expect(model).toHaveAttribute('data-spinning', 'false');
@@ -141,9 +145,9 @@ test('hover and keyboard preview annotations, pause motion, and keep the clicked
   await expect(model).toHaveAttribute('data-spinning', 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(model).toHaveAttribute('data-spinning', 'false');
-  await expect(
-    preview.getByRole('button', { name: /Rotation/ })
-  ).toHaveCount(0);
+  await expect(preview.getByRole('button', { name: /Rotation/ })).toHaveCount(
+    0
+  );
 });
 
 test('labels use the latest annotation when it changes during structure loading', async ({

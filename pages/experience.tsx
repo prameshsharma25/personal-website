@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import PageIntro from '../components/PageIntro';
 import ui from '../styles/Interface.module.css';
 import Link from 'next/link';
@@ -5,6 +6,9 @@ import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
+import MolecularScaleStudy from '../components/MolecularScaleStudy';
+import ComputationStudy from '../components/ComputationStudy';
+import ResearchProteinPortrait from '../components/ResearchProteinPortrait';
 
 const publications = [
   {
@@ -69,8 +73,9 @@ export default function Experience() {
       <main className={styles.page}>
         <AboutBackdrop />
         <PageIntro
+          className={styles.aboutIntro}
           eyebrow="About / Computational Biologist"
-          title="Pramesh Sharma"
+          title="The Questions Behind The Work"
           description={
             <>
               I develop computational tools to study protein structure and
@@ -87,6 +92,7 @@ export default function Experience() {
           }
           aside={
             <>
+              <ResearchProteinPortrait />
               <p className={ui.miniLabel}>Current Research</p>
               <h2>Protein Structure &amp; Fold Switching</h2>
               <p>
@@ -126,118 +132,173 @@ export default function Experience() {
             <Link href="/contact">Contact</Link>
           </div>
         </PageIntro>
-        <nav className={styles.sectionNav} aria-label="About Page Sections">
-          <a href="#background">Background</a>
-          <a href="#research">Research</a>
-          <a href="#projects">Projects</a>
-          <a href="#publications">Papers</a>
-        </nav>
         <section
-          data-reveal
           id="background"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="background-heading"
         >
-          <div className={styles.sectionLabel}>
-            <p className={styles.eyebrow}>01</p>
+          <header className={styles.gridHeading}>
+            <p className={styles.eyebrow}>01 / A path into biology</p>
             <h2 id="background-heading">Background</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <div className={styles.education}>
-              <h3>University of California, Davis</h3>
-              <p>B.S. in Computer Science · 2024</p>
-            </div>
-            <p>
-              I started at community college before transferring to UC Davis.
-              Internships at Genentech and NASA introduced me to biological
-              research; a year in software engineering strengthened the skills I
-              now bring to it.
-            </p>
-            <p>
-              I was born with Pyruvate Kinase Deficiency. Living with a rare
-              genetic disease shaped the questions I wanted to ask, and helped
-              me see why I wanted to return to biology. I’m interested in
-              understanding how molecular changes affect the way biological
-              systems work.
-            </p>
-            <Link
-              href="/posts/quitting-100k-software-job"
-              className={styles.textLink}
+          </header>
+          <div className={styles.storyGrid}>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.originCard}`}
             >
-              Read About My Move From Software To Research →
-            </Link>
+              <span className={styles.cardNumber}>The starting question</span>
+              <MolecularScaleStudy />
+              <h3>Biology was personal first.</h3>
+              <p>
+                I was born with Pyruvate Kinase Deficiency. Living with a rare
+                genetic disease made me curious about how a small molecular
+                change can affect an entire person.
+              </p>
+              <p>
+                That question stayed with me, even when I took a different path.
+              </p>
+            </article>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.computationCard}`}
+            >
+              <span className={styles.cardNumber}>Learning a way to think</span>
+              <h3>A foundation in computation.</h3>
+              <p>
+                At Genentech, I built software to support drug manufacturing. At
+                NASA, I helped model how microbes respond to radiation. Now at
+                NIH, I use computation to explore how proteins fold and change
+                shape.
+              </p>
+              <ComputationStudy />
+              <div className={styles.engineeringNote}>
+                <span className={styles.cardNumber}>
+                  From learning to building
+                </span>
+                <p>
+                  A year in software engineering taught me how to turn a
+                  question into something I could{' '}
+                  <strong>build and test.</strong>
+                </p>
+              </div>
+            </article>
           </div>
         </section>
         <section
-          data-reveal
           id="research"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="research-heading"
         >
-          <div className={styles.sectionLabel}>
-            <p className={styles.eyebrow}>02</p>
+          <header className={styles.gridHeading}>
+            <p className={styles.eyebrow}>02 / Questions I’m working on</p>
             <h2 id="research-heading">Research</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <p className={styles.lead}>
-              How can the same protein sequence support different structures?
-            </p>
-            <p>
-              My research focuses on fold-switching proteins: proteins that can
-              adopt different structures. I’m interested in how their sequences
-              support those changes, and in what models such as AlphaFold
-              capture or miss.
-            </p>
-            <p>
-              I bring a software engineering background to these questions,
-              building analysis pipelines and tools that help researchers
-              examine model predictions.
-            </p>
-            <ul className={styles.topics} aria-label="Research Interests">
-              <li>Protein Structure</li>
-              <li>Fold Switching</li>
-              <li>Interpretable Machine Learning</li>
-              <li>Research Software</li>
-            </ul>
-            <div className={styles.links}>
-              <Link href="/resources/biology/amino-acids" className={styles.textLink}>
-                Explore Biology Behind The Work →
+          </header>
+          <div className={styles.researchGrid}>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.questionCard}`}
+            >
+              <span className={styles.cardNumber}>
+                One sequence. More than one possibility.
+              </span>
+              <figure className={styles.researchVisual}>
+                <div className={styles.structurePair}>
+                  <div>
+                    <Image
+                      unoptimized
+                      src="/images/projects/rfah-alpha.webp"
+                      alt="RfaH C-terminal domain in its alpha-helical state"
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                    />
+                    <span>α-helical state</span>
+                  </div>
+                  <div>
+                    <Image
+                      unoptimized
+                      src="/images/projects/rfah-beta.webp"
+                      alt="RfaH C-terminal domain in its beta-barrel state"
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                    />
+                    <span>β-barrel state</span>
+                  </div>
+                </div>
+                <figcaption>
+                  RfaH · One sequence, two structures.
+                  <br />
+                  Rendered from experimental coordinates.
+                </figcaption>
+              </figure>
+              <h3>
+                How can the same protein sequence support different structures?
+              </h3>
+              <p>
+                I study fold-switching proteins: proteins that can adopt
+                different structures. I want to understand how their sequences
+                support those changes.
+              </p>
+              <Link
+                href="/resources/biology/fold-switching"
+                className={styles.textLink}
+              >
+                Explore a protein with two shapes →
               </Link>
-            </div>
+            </article>
+            <article data-reveal className={styles.storyCard}>
+              <span className={styles.cardNumber}>The prediction</span>
+              <h3>What does a model see?</h3>
+              <p>
+                I’m interested in what models such as AlphaFold capture about
+                these proteins and what they miss.
+              </p>
+              <ul className={styles.topics} aria-label="Research Interests">
+                <li>Protein Structure</li>
+                <li>Fold Switching</li>
+                <li>Interpretable Machine Learning</li>
+              </ul>
+            </article>
+            <article data-reveal className={styles.storyCard}>
+              <span className={styles.cardNumber}>The experiment in code</span>
+              <h3>Build tools to ask better questions.</h3>
+              <p>
+                I develop analysis pipelines and research software that help
+                researchers inspect structures, compare predictions, and look
+                more closely at unexpected results.
+              </p>
+              <Link href="/tools" className={styles.textLink}>
+                Open the research tools →
+              </Link>
+            </article>
           </div>
         </section>
         <ResearchProjects />
         <section
-          data-reveal
           id="publications"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="papers-heading"
         >
-          <div className={styles.sectionLabel}>
+          <header className={styles.gridHeading}>
             <p className={styles.eyebrow}>04</p>
             <h2 id="papers-heading">Papers &amp; Preprints</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <ol className={styles.publicationList}>
-              {publications.map((paper) => (
-                <li data-reveal key={paper.url}>
-                  <p className={styles.publicationSource}>{paper.source}</p>
-                  <h3>
-                    <a
-                      href={paper.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {paper.title} <span aria-hidden="true">↗</span>
-                    </a>
-                  </h3>
-                  <p className={styles.authors}>
-                    <Authors names={paper.authors} />
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
+          </header>
+          <ol className={styles.publicationList}>
+            {publications.map((paper) => (
+              <li data-reveal key={paper.url}>
+                <p className={styles.publicationSource}>{paper.source}</p>
+                <h3>
+                  <a href={paper.url} target="_blank" rel="noopener noreferrer">
+                    {paper.title} <span aria-hidden="true">↗</span>
+                  </a>
+                </h3>
+                <p className={styles.authors}>
+                  <Authors names={paper.authors} />
+                </p>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
     </>

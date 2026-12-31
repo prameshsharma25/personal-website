@@ -309,7 +309,7 @@ export default function BiologyFoldLesson() {
                 </div>
                 {modelsReady && (
                   <p className={styles.figureNote}>
-                    Drag a protein to turn it. Scroll or pinch to zoom.
+                    Drag a protein to turn it. Scroll to explore the page.
                   </p>
                 )}
                 <div

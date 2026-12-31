@@ -125,7 +125,7 @@ test('article breadcrumbs and Read More Essays return to Essays', async ({
   }
 });
 
-test('guide filters and mentorship choices survive leaving and returning', async ({
+test('guide carousel selection and mentorship choices survive leaving and returning', async ({
   page,
 }) => {
   await page.goto('/mentorship');
@@ -133,24 +133,30 @@ test('guide filters and mentorship choices survive leaving and returning', async
     .getByRole('group', { name: 'Choose A Mentorship Path' })
     .getByRole('button', { name: /Prepare An Application/ })
     .click();
+  await page.getByRole('button', { name: 'Choose a guide' }).click();
   await page
-    .getByRole('group', { name: 'Filter Guides By Goal' })
-    .getByRole('button', { name: 'Write An Application', exact: true })
+    .getByRole('menuitemradio', { name: /Prepare For PhD Applications/ })
     .click();
-  await expect(page).toHaveURL(/goal=Write\+An\+Application/);
+  await expect(page).toHaveURL(/guide=phd-toolkit/);
   const guides = page.getByRole('region', { name: 'Start With A Guide' });
   await guides
     .getByRole('link', { name: /Prepare For PhD Applications/ })
     .click();
   await page.goBack();
-  await expect(guides.getByRole('status')).toHaveText('2 Guides');
+  await expect(guides.locator('a[data-active="true"]')).toHaveAttribute(
+    'href',
+    '/mentorship/phd-toolkit'
+  );
   await expect(
     page
       .getByRole('group', { name: 'Choose A Mentorship Path' })
       .getByRole('button', { name: /Prepare An Application/ })
   ).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(guides.getByRole('status')).toHaveText('2 Guides');
+  await expect(guides.locator('a[data-active="true"]')).toHaveAttribute(
+    'href',
+    '/mentorship/phd-toolkit'
+  );
   await guides
     .getByRole('link', { name: /Prepare For PhD Applications/ })
     .click();
@@ -198,7 +204,13 @@ test('lesson next, previous, hub, and research links reach their intended sectio
   await lessonNav.getByRole('link', { name: /Next:/ }).click();
   await expect(page).toHaveURL(/\/resources\/biology\/protein-folding$/);
   await lessonNav.getByRole('link', { name: /Next:/ }).click();
+  await expect(page).toHaveURL(/\/resources\/biology\/protein-structure$/);
+  await lessonNav.getByRole('link', { name: /Lesson 04/ }).click();
   await expect(page).toHaveURL(/\/resources\/biology\/fold-switching$/);
+  await page
+    .getByRole('navigation', { name: 'Lesson navigation' })
+    .getByRole('link', { name: /Lesson 03/ })
+    .click();
   await page
     .getByRole('navigation', { name: 'Lesson navigation' })
     .getByRole('link', { name: /Lesson 02/ })
@@ -324,12 +336,12 @@ test('shared collection URLs hydrate cleanly with their requested tab and filter
   await page.goto('/books?shelf=reading&q=A+City+on+Mars#bookshelf');
   await expect(page.locator('#bookshelf article')).toHaveCount(1);
   await expect(page.getByLabel('Search Books')).toHaveValue('A City on Mars');
-  await page.goto(
-    '/mentorship?path=application&goal=Write+An+Application#guides'
-  );
+  await page.goto('/mentorship?path=application&guide=phd-toolkit#guides');
   await expect(
-    page.getByRole('region', { name: 'Start With A Guide' }).getByRole('status')
-  ).toHaveText('2 Guides');
+    page
+      .getByRole('region', { name: 'Start With A Guide' })
+      .locator('a[data-active="true"]')
+  ).toHaveAttribute('href', '/mentorship/phd-toolkit');
   await expect(page.locator('#book strong')).toHaveText(
     'Prepare An Application'
   );

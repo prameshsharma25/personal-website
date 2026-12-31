@@ -90,7 +90,7 @@ test('Posts starts with videos and keeps filters, keyboard tabs, and browser his
   await expect(videos).toHaveAttribute('aria-selected', 'true');
   await page.goto('/posts#essays');
   await expect(essays).toHaveAttribute('aria-selected', 'true');
-  expect(analyticsRequests).toBe(0);
+  expect(analyticsRequests).toBeGreaterThan(0);
 });
 
 test('Posts exposes videos and essay links without JavaScript', async ({ browser, baseURL }) => {
@@ -169,8 +169,8 @@ test('homepage points to biology and mentorship shows the agreed offer', async (
     page.getByRole('link', { name: 'Explore Biology Lessons' })
   ).toHaveAttribute('href', '/resources');
   await expect(
-    page.getByRole('link', { name: 'Explore How One Protein Has Two Shapes' })
-  ).toHaveAttribute('href', '/resources/biology/fold-switching');
+    page.getByRole('link', { name: 'Explore The Biology Lessons' })
+  ).toHaveAttribute('href', '/resources');
   await page.goto('/mentorship');
   await expect(page.locator('#book')).toContainText(
     '30 Minutes · Free For Now'

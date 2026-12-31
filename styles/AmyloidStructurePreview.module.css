@@ -1,17 +1,10 @@
 .preview {
-  --feature-color: #8cd9ff;
   font-family: var(--font-body), Arial, sans-serif;
   display: flex;
   flex-direction: column;
   min-height: 100%;
   padding: clamp(1.125rem, 2.3vw, 1.75rem);
   margin: 0;
-}
-.preview[data-topic='packing'] {
-  --feature-color: #75e5ce;
-}
-.preview[data-topic='energetics'] {
-  --feature-color: #ffd07b;
 }
 .header {
   display: flex;
@@ -70,7 +63,6 @@
   margin-top: 0.75rem;
 }
 .callouts button {
-  --tone: #8cd9ff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,12 +81,6 @@
     transform 180ms ease,
     box-shadow 180ms ease,
     border-color 180ms ease;
-}
-.callouts button[data-tone='packing'] {
-  --tone: #75e5ce;
-}
-.callouts button[data-tone='energetics'] {
-  --tone: #ffd07b;
 }
 .callouts svg {
   width: 20px;

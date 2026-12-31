@@ -1,35 +1,38 @@
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import { useState, type CSSProperties } from 'react';
 import styles from '../styles/ProteinSequenceAlignmentPreview.module.css';
 
 export default function ProteinSequenceAlignmentPreview() {
   const [focus, setFocus] = useState<'matches' | 'gaps' | 'score'>('matches');
 
-  const focusDetails = {
+  const features = {
     matches: {
+      color: '#eee68c',
       label: 'Sequence Identity',
-      text:
-        'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
+      text: 'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
       topics: ['Matching positions', 'Sequence identity', 'Alignment view'],
     },
     gaps: {
+      color: '#f1c4a1',
       label: 'Insertions And Deletions',
-      text:
-        'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
+      text: 'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
       topics: ['Gap placement', 'Insertions and deletions', 'Aligned regions'],
     },
     score: {
+      color: '#bdcfe1',
       label: 'How The Score Is Calculated',
-      text:
-        'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
+      text: 'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
       topics: ['Matches', 'Substitutions', 'Gaps'],
     },
-  }[focus];
+  };
+  const focusDetails = features[focus];
 
   return (
     <figure
       className={styles.preview}
       aria-label="Example protein sequence alignment"
       data-focus={focus}
+      style={{ '--focus-color': focusDetails.color } as CSSProperties}
     >
       <figcaption className={styles.header}>
         <span>Pairwise Alignment</span>
@@ -87,6 +90,8 @@ export default function ProteinSequenceAlignmentPreview() {
           <button
             key={item}
             type="button"
+            className={featureStyles.card}
+            style={{ '--tone': features[item].color } as CSSProperties}
             aria-pressed={focus === item}
             onClick={() => setFocus(item)}
           >

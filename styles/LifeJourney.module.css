@@ -1,0 +1,359 @@
+.journey {
+  margin: 5rem 0 4rem;
+  scroll-margin-top: 2rem;
+}
+.heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem 0;
+  border-top: 1px solid #245b8b55;
+}
+.eyebrow {
+  color: #426a89;
+  font-size: 0.67rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.heading h2 {
+  font:
+    500 clamp(3rem, 6vw, 5rem)/1.1 var(--font-display),
+    sans-serif;
+  color: #174d7d;
+  letter-spacing: -0.055em;
+  margin-top: 0.8rem;
+}
+.heading > p {
+  color: #425f7a;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  padding-bottom: 0.3rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: start;
+}
+.sticky {
+  position: sticky;
+  top: 1.5rem;
+  min-width: 0;
+}
+.scene {
+  position: relative;
+  height: clamp(410px, 67svh, 740px);
+  margin: 0;
+  border: 1px solid #28577a;
+  border-radius: 4px 24px 4px 24px;
+  overflow: hidden;
+  background: #071723;
+  color: #e1edf4;
+  box-shadow: 0 20px 55px #153b5a1c;
+}
+.sceneShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #07172345,
+    transparent 17%,
+    transparent 65%,
+    #071723f2
+  );
+  pointer-events: none;
+}
+.scene[data-chapter='2'] img,
+.scene[data-chapter='3'] img {
+  height: calc(100% - 105px);
+  top: 25px;
+  object-fit: contain;
+}
+.readout {
+  position: absolute;
+  inset: 1.5rem 1.5rem auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font:
+    0.58rem/1.5 ui-monospace,
+    monospace;
+  color: #a6c4d6;
+  letter-spacing: 0.1em;
+}
+.caption {
+  position: absolute;
+  inset: auto 1.5rem 4.3rem;
+  display: grid;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+.cellPhase {
+  position: absolute;
+  top: 3.4rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #b7d9e5;
+  font-size: 0.64rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.cellPhase > span {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #7db8c9;
+  box-shadow: 0 0 8px #7db8c955;
+}
+.caption > span:first-child {
+  font:
+    500 clamp(1.2rem, 2vw, 1.6rem)/1.2 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.caption > span:last-child {
+  font-size: 0.65rem;
+  line-height: 1.65;
+  color: #b7cdd9;
+  max-width: 48ch;
+}
+.pause {
+  position: absolute;
+  bottom: 1rem;
+  left: 1.5rem;
+  font: inherit;
+  font-size: 0.66rem;
+  background: #173449b3;
+  border: 1px solid #80a7bd66;
+  border-radius: 5px;
+  color: #cfe1ed;
+  padding: 0.5rem 0.8rem;
+  min-height: 36px;
+  cursor: pointer;
+}
+.pause:disabled {
+  cursor: default;
+}
+.sceneControls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: 1px solid #245b8b44;
+  margin-top: 0.7rem;
+}
+.sceneControls button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  min-height: 44px;
+  padding: 0.6rem 0.35rem;
+  color: #466881;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+.sceneControls button > span {
+  font:
+    0.58rem ui-monospace,
+    monospace;
+  opacity: 0.65;
+}
+.sceneControls button[aria-pressed='true'] {
+  color: #174d7d;
+  border-bottom-color: #245b8b;
+  background: #b6d8e91f;
+}
+.sceneControls button:focus-visible,
+.pause:focus-visible,
+.divisionControls button:focus-visible {
+  outline: 2px solid #70afd0;
+  outline-offset: 2px;
+}
+.divisionControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+.divisionControls button {
+  min-height: 36px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #245b8b66;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.7rem;
+  background: #fff7ed;
+  color: #174d7d;
+  cursor: pointer;
+}
+.divisionControls button[aria-pressed='true'] {
+  background: #dce9f0;
+}
+.divisionControls span {
+  font-size: 0.65rem;
+  color: #526e83;
+}
+.sceneControls[hidden],
+.divisionControls[hidden],
+.pause[hidden] {
+  display: none;
+}
+.scrollHint {
+  font-size: 0.65rem;
+  letter-spacing: 0.02em;
+  color: #52738b;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+.chapter {
+  min-height: 70svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem 0;
+  border-bottom: 1px solid #245b8b25;
+}
+.number {
+  font:
+    0.7rem ui-monospace,
+    monospace;
+  color: #245b8b;
+  margin-bottom: 1.3rem;
+}
+.number span {
+  color: #53758f;
+}
+.chapter h3 {
+  font:
+    500 clamp(1.8rem, 3vw, 2.6rem)/1.14 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: #174d7d;
+  margin-bottom: 1.4rem;
+}
+.chapter > p:last-of-type {
+  color: #425f7a;
+  line-height: 1.9;
+  font-size: 0.93rem;
+}
+.chapter a {
+  margin-top: 1.4rem;
+  font-size: 0.82rem;
+  color: #245b8b;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 760px) {
+  .journey {
+    margin-top: 3rem;
+  }
+  .heading {
+    display: block;
+    padding-top: 1.5rem;
+  }
+  .heading > p {
+    margin-top: 1.2rem;
+  }
+  .layout {
+    display: block;
+  }
+  .sticky {
+    top: 0;
+    z-index: 3;
+    background: #fff7ed;
+    padding: 0.6rem 0;
+  }
+  .scene {
+    height: clamp(260px, 40svh, 420px);
+    border-radius: 3px 18px 3px 18px;
+  }
+  .readout {
+    inset: 1rem 1rem auto;
+    font-size: 0.5rem;
+  }
+  .caption {
+    inset: auto 1rem 3.5rem;
+    gap: 0.3rem;
+  }
+  .cellPhase {
+    top: 2.35rem;
+    left: 1rem;
+    right: 1rem;
+    font-size: 0.55rem;
+  }
+  .caption > span:first-child {
+    font-size: 1.1rem;
+  }
+  .caption > span:last-child {
+    font-size: 0.58rem;
+  }
+  .pause {
+    left: 1rem;
+    bottom: 0.65rem;
+    min-height: 32px;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.6rem;
+  }
+  .sceneControls {
+    margin-top: 0.3rem;
+  }
+  .sceneControls button {
+    font-size: 0.7rem;
+    gap: 0.25rem;
+    min-height: 40px;
+    padding: 0.35rem 0.2rem;
+  }
+  .scrollHint {
+    display: none;
+  }
+  .chapter {
+    min-height: 62svh;
+    padding: 3rem 0.2rem;
+  }
+  .chapter h3 {
+    font-size: 1.85rem;
+    max-width: 22ch;
+  }
+  .divisionControls {
+    margin: 0.4rem 0 0;
+  }
+  .divisionControls span {
+    font-size: 0.55rem;
+  }
+  .divisionControls button {
+    min-height: 32px;
+    font-size: 0.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    scroll-behavior: auto;
+  }
+}
+@media print {
+  .sticky {
+    position: relative;
+  }
+  .chapter {
+    min-height: 0;
+    break-inside: avoid;
+  }
+}
+@media (max-height: 600px) and (max-width: 760px) {
+  .sticky {
+    position: relative;
+  }
+  .scene {
+    height: 320px;
+  }
+}

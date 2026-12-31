@@ -15,7 +15,7 @@ export default function AminoAcidPreview() {
       <figcaption>
         {ready && (
           <>
-            Drag to turn · Scroll or pinch to zoom
+            Drag to turn · Scroll to explore the page
             <br />
           </>
         )}

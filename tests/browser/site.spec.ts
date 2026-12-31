@@ -22,9 +22,10 @@ test('NASA internship URL redirects correctly and supplies matching discovery me
   await expect(page.locator('a[href="/posts/nsa-internship-guide"]')).toHaveCount(0);
   expect((await request.get('/posts/interrogated-by-nsa')).status()).toBe(200);
 });
-test('homepage leads to a working free download without signup',async({page})=>{
+test('homepage lab guide leads to a working free download without signup',async({page})=>{
   await page.goto('/');await expect(page.getByRole('heading',{level:1})).toContainText('Hi, I’m Pramesh.');
-  await page.getByRole('link',{name:'Get The Free Lab-Search Tracker'}).click();
+  await page.getByRole('link',{name:'How I Found My NIH Lab',exact:true}).click();
+  await page.getByRole('link',{name:'Get The Lab-Search Tracker',exact:true}).click();
   await expect(page).toHaveURL(/resources\/lab-search-tracker/);
   const downloadPromise=page.waitForEvent('download');await page.getByRole('link',{name:'Download The Excel Tracker'}).click();
   const download=await downloadPromise;expect(download.suggestedFilename()).toBe('lab-search-tracker.xlsx');expect(await download.failure()).toBeNull();

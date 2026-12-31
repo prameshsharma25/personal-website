@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import ToolPreviewFeatureSymbol, {
   type ToolPreviewFeatureSymbolName,
 } from './ToolPreviewFeatureSymbol';
@@ -11,6 +13,7 @@ const cardOrder: CellAtlasPreviewStep[] = ['anatomy', 'navigation', 'function'];
 export const cellAtlasSteps: Record<
   CellAtlasPreviewStep,
   {
+    color: string;
     symbol: ToolPreviewFeatureSymbolName;
     title: string;
     detailTitle: string;
@@ -23,6 +26,7 @@ export const cellAtlasSteps: Record<
   }
 > = {
   anatomy: {
+    color: '#a5dbb2',
     symbol: 'cell',
     title: 'Cell Anatomy',
     detailTitle: 'Explore Cell Structures',
@@ -35,18 +39,20 @@ export const cellAtlasSteps: Record<
     },
   },
   navigation: {
+    color: '#7cddd6',
     symbol: 'orbit',
     title: '3D Navigation',
     detailTitle: 'Navigate The 3D Model',
     description:
-      'Rotate and zoom the model to inspect structures from different angles.',
-    topics: ['Rotate', 'Zoom', 'Inspect'],
+      'Rotate and select the model to inspect structures from different angles.',
+    topics: ['Rotate', 'Select', 'Inspect'],
     callout: {
       target: 'membrane',
       title: 'Membrane',
     },
   },
   function: {
+    color: '#d8cdbb',
     symbol: 'network',
     title: 'Cell Functions',
     detailTitle: 'Common Cell Functions',
@@ -80,10 +86,11 @@ export default function CellAtlasLearningCards({
           return (
             <button
               key={step}
-              className={styles.card}
+              className={`${styles.card} ${featureStyles.card}`}
               type="button"
               aria-pressed={activeStep === step}
               aria-controls="cell-atlas-guide-detail"
+              style={{ '--tone': card.color } as CSSProperties}
               data-symbol={card.symbol}
               onClick={() => onStepChange(step)}
             >
@@ -101,6 +108,7 @@ export default function CellAtlasLearningCards({
         className={styles.detail}
         id="cell-atlas-guide-detail"
         data-step={activeStep}
+        style={{ '--feature-color': activeCard.color } as CSSProperties}
         aria-live="polite"
         aria-atomic="true"
       >

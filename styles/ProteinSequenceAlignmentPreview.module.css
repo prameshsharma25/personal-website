@@ -8,15 +8,6 @@
   padding: clamp(1.125rem, 2.3vw, 1.75rem);
   margin: 0;
 }
-.preview[data-focus='matches'] {
-  --focus-color: #ffc67c;
-}
-.preview[data-focus='gaps'] {
-  --focus-color: #83efc6;
-}
-.preview[data-focus='score'] {
-  --focus-color: #c6afff;
-}
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -157,32 +148,14 @@
     transform 180ms ease;
 }
 .featureCards button > span {
-  color: #f4b477;
+  color: inherit;
   font-size: 1rem;
   line-height: 1;
-}
-.featureCards button:nth-child(1) > span {
-  color: #ffc67c;
-}
-.featureCards button:nth-child(2) > span {
-  color: #83efc6;
-}
-.featureCards button:nth-child(3) > span {
-  color: #c6afff;
 }
 .featureCards strong {
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 0.65rem;
   font-weight: 500;
-}
-.featureCards button:nth-child(1) > strong {
-  color: #ffc67c;
-}
-.featureCards button:nth-child(2) > strong {
-  color: #83efc6;
-}
-.featureCards button:nth-child(3) > strong {
-  color: #c6afff;
 }
 .featureCards button:hover {
   transform: translateY(-1px);

@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   experimental: { scrollRestoration: true },
   async redirects() {
     return [
+      { source: '/cell-atlas/index.html', destination: '/tools/cell-atlas', permanent: true },
+      { source: '/cell-atlas', destination: '/tools/cell-atlas', permanent: true },
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
         source: `/biology/${slug}`,
         destination: `/resources/biology/${slug}`,

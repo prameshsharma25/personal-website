@@ -20,30 +20,13 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(cards.nth(0)).toHaveAttribute('data-symbol', 'search');
   await expect(cards.nth(1)).toHaveAttribute('data-symbol', 'model');
   await expect(cards.nth(2)).toHaveAttribute('data-symbol', 'context');
-  await expect(cards.nth(0).locator('span').first()).toHaveCSS(
-    'color',
-    'rgb(255, 198, 124)'
-  );
-  await expect(cards.nth(1).locator('span').first()).toHaveCSS(
-    'color',
-    'rgb(131, 239, 198)'
-  );
-  await expect(cards.nth(2).locator('span').first()).toHaveCSS(
-    'color',
-    'rgb(198, 175, 255)'
-  );
-  await expect(cards.nth(0).locator('strong')).toHaveCSS(
-    'color',
-    'rgb(255, 198, 124)'
-  );
-  await expect(cards.nth(1).locator('strong')).toHaveCSS(
-    'color',
-    'rgb(131, 239, 198)'
-  );
-  await expect(cards.nth(2).locator('strong')).toHaveCSS(
-    'color',
-    'rgb(198, 175, 255)'
-  );
+  for (const card of await cards.all()) {
+    const textColor = await card.evaluate(
+      (element) => getComputedStyle(element).color
+    );
+    await expect(card.locator('span').first()).toHaveCSS('color', textColor);
+    await expect(card.locator('strong')).toHaveCSS('color', textColor);
+  }
   await expect(cards.nth(0)).toHaveAccessibleName('Find references');
   await expect(cards.nth(1)).toHaveAccessibleName('Open in 3D');
   await expect(cards.nth(2)).toHaveAccessibleName('Read in context');
@@ -53,7 +36,8 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(cards.locator('small')).toHaveCount(0);
   const detail = frame.locator('[aria-live="polite"]');
   const expectSelectedColor = async (index: number, color: string) => {
-    await expect(cards.nth(index)).toHaveCSS('border-top-color', color);
+    await expect(cards.nth(index)).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards.nth(index)).toHaveCSS('background-color', color);
     await expect(detail.locator('h3')).toHaveCSS('color', color);
   };
   await expect(detail).toContainText('matched structures');
@@ -66,11 +50,11 @@ test('publication preview capability cards use concise labels and unique symbols
   const symbol = await cards.nth(0).locator('svg').boundingBox();
   const title = await cards.nth(0).locator('strong').boundingBox();
   expect(symbol && title && symbol.y + symbol.height < title.y).toBe(true);
-  await expectSelectedColor(0, 'rgb(255, 198, 124)');
+  await expectSelectedColor(0, 'rgb(196, 202, 251)');
   await cards.nth(1).click();
   await expect(detail.locator('h3')).toHaveText('Open Structures In 3D');
   await expect(detail).toContainText('Rotate its model');
-  await expectSelectedColor(1, 'rgb(131, 239, 198)');
+  await expectSelectedColor(1, 'rgb(216, 196, 247)');
   await expect(detail.locator('ul li')).toHaveText([
     '3D model',
     'Rotate & inspect',
@@ -80,8 +64,10 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(detail.locator('h3')).toHaveText(
     'Keep Paper And Structure Together'
   );
-  await expect(detail).toContainText('Keep the source sentence and its structure together');
-  await expectSelectedColor(2, 'rgb(198, 175, 255)');
+  await expect(detail).toContainText(
+    'Keep the source sentence and its structure together'
+  );
+  await expectSelectedColor(2, 'rgb(247, 189, 209)');
   await expect(detail.locator('ul li')).toHaveText([
     'Source passage',
     'Figures & captions',
@@ -93,9 +79,7 @@ test('the publication launch button sits at the bottom of its information card',
   page,
 }) => {
   await page.goto('/tools');
-  const copy = page.locator(
-    '[data-tool="papers"] [class*="toolCopy__"]'
-  );
+  const copy = page.locator('[data-tool="papers"] [class*="toolCopy__"]');
   const launch = copy.locator('[class*="toolLaunch__"]');
 
   for (const width of [390, 750, 1024, 1440]) {
@@ -107,14 +91,18 @@ test('the publication launch button sits at the bottom of its information card',
         bottomGap:
           element.getBoundingClientRect().bottom -
           footer.getBoundingClientRect().bottom,
-        paddingBottom: Number.parseFloat(getComputedStyle(element).paddingBottom),
+        paddingBottom: Number.parseFloat(
+          getComputedStyle(element).paddingBottom
+        ),
       };
     });
     expect(
       metrics.bottomGap,
       `Publication launch button is not bottom-aligned at ${width}px`
     ).toBeLessThanOrEqual(metrics.paddingBottom + 1);
-    await expect(launch.getByRole('link', { name: /Read A Paper/ })).toBeVisible();
+    await expect(
+      launch.getByRole('link', { name: /Read A Paper/ })
+    ).toBeVisible();
   }
 });
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useRef } from 'react';
-import DnaMark from './DnaMark';
+import BiotechMark from './BiotechMark';
 import styles from '../styles/Navbar.module.css';
 
 const links = [
@@ -51,7 +51,7 @@ export default function Navbar() {
       <div className={styles.container}>
         <div className={styles.logo}>
           <Link href="/" className={styles.logoLink}>
-            <DnaMark className={styles.dnaMark} />
+            <BiotechMark className={styles.scienceMark} />
             <span>Pramesh Sharma</span>
           </Link>
         </div>

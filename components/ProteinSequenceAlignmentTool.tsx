@@ -285,7 +285,7 @@ export default function ProteinSequenceAlignmentTool() {
   function loadExample() {
     setFirstInput(exampleFirst);
     setSecondInput(exampleSecond);
-    const exampleOptions = { ...options, secondResidueNumber: 19 };
+    const exampleOptions = { ...exampleAlignmentOptions };
     setOptions(exampleOptions);
     setAlignment(
       alignProteinSequences(lysozymePrecursor, lysozymeMature, exampleOptions)
