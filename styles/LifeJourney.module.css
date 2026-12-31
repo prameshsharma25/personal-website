@@ -254,26 +254,6 @@
 .personal a {
   display: inline-block;
 }
-.sources {
-  margin-top: 1.5rem;
-  max-width: 80ch;
-  font-size: 0.74rem;
-  line-height: 1.8;
-  color: #526e83;
-}
-.sources summary {
-  cursor: pointer;
-  min-height: 36px;
-}
-.sources p {
-  margin: 0.8rem 0;
-}
-.sources a {
-  display: inline-block;
-  margin-right: 1.4rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 @media (max-width: 760px) {
   .journey {
     margin-top: 3rem;

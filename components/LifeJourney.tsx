@@ -264,30 +264,6 @@ export default function LifeJourney() {
           </Link>
         </div>
       </div>
-      <details className={styles.sources}>
-        <summary>About the science &amp; visualizations</summary>
-        <p>
-          These are artistic 3D reconstructions, not microscope footage or a
-          molecular simulation. The protocell represents ideas being
-          investigated, not an established appearance or sequence of events.
-          Molecules are enlarged for visibility. The final scene jumps to modern
-          eukaryotic cells; its division movements are simplified.
-        </p>
-        <a
-          href="https://science.nasa.gov/astrobiology/learning-resources/alp/first-cells-arise/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          NASA · How did the first cells arise? ↗
-        </a>
-        <a
-          href="https://www3.mrc-lmb.cam.ac.uk/sites/recipe4life/the-science/to-life/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          MRC Laboratory of Molecular Biology · To life ↗
-        </a>
-      </details>
     </section>
   );
 }
