@@ -35,8 +35,8 @@ export default function Home() {
             </h1>
             <p className={styles.description}>
               At the NIH, I study proteins that can switch between different
-              shapes. My work uses code and machine learning to understand these
-              changes and the limits of protein structure prediction.
+              shapes. I use machine learning to understand these changes and the
+              limits of protein structure prediction.
             </p>
             <p className={styles.description}>
               Getting here took a few changes of direction. I’ve shared what
