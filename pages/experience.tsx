@@ -318,36 +318,29 @@ export default function Experience() {
         </section>
         <ResearchProjects />
         <section
-          data-reveal
           id="publications"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="papers-heading"
         >
-          <div className={styles.sectionLabel}>
+          <header className={styles.gridHeading}>
             <p className={styles.eyebrow}>04</p>
             <h2 id="papers-heading">Papers &amp; Preprints</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <ol className={styles.publicationList}>
-              {publications.map((paper) => (
-                <li data-reveal key={paper.url}>
-                  <p className={styles.publicationSource}>{paper.source}</p>
-                  <h3>
-                    <a
-                      href={paper.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {paper.title} <span aria-hidden="true">↗</span>
-                    </a>
-                  </h3>
-                  <p className={styles.authors}>
-                    <Authors names={paper.authors} />
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
+          </header>
+          <ol className={styles.publicationList}>
+            {publications.map((paper) => (
+              <li data-reveal key={paper.url}>
+                <p className={styles.publicationSource}>{paper.source}</p>
+                <h3>
+                  <a href={paper.url} target="_blank" rel="noopener noreferrer">
+                    {paper.title} <span aria-hidden="true">↗</span>
+                  </a>
+                </h3>
+                <p className={styles.authors}>
+                  <Authors names={paper.authors} />
+                </p>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
     </>
