@@ -30,7 +30,7 @@ test('Cell Atlas is indexable and discoverable in the sitemap', async ({
   );
 });
 
-test('Cell Atlas is a native page with lazy 3D, readable structures, and idle rendering', async ({
+test('Cell Atlas opens directly into 3D, updates details, and renders only on interaction', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -38,14 +38,40 @@ test('Cell Atlas is a native page with lazy 3D, readable structures, and idle re
   await page.goto('/tools/cell-atlas');
   const atlas = page.locator('[data-atlas-state]');
   const stage = page.getByTestId('cell-atlas-stage');
-  await expect(atlas).toHaveAttribute('data-atlas-state', 'idle');
-  await expect(stage.locator('canvas')).toHaveCount(0);
-  await expect(atlas.locator('details')).toHaveCount(13);
+  await expect(atlas.locator('details')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Explore in 3D/ })).toHaveCount(
+    0
+  );
+  await expect(page.getByText('3D schematic', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Explore the structures' })
+  ).toHaveCount(0);
   await expect(atlas.locator('iframe')).toHaveCount(0);
-  await page.getByRole('button', { name: /Explore in 3D/ }).click();
   await expect(atlas).toHaveAttribute('data-atlas-state', 'ready');
   await expect(stage.locator('canvas')).toHaveCount(1);
-  await page.getByRole('button', { name: /Mitochondrion/ }).click();
+  await stage.scrollIntoViewIfNeeded();
+  const modelBox = (await stage.boundingBox())!;
+  const panelBox = (await page
+    .locator('article[aria-labelledby="cell-detail-title"]')
+    .boundingBox())!;
+  expect(panelBox.x).toBeGreaterThan(modelBox.x + modelBox.width);
+  // Hit-test actual model geometry, rather than selecting from the fallback menu.
+  for (const [x, y] of [
+    [0.4, 0.65],
+    [0.65, 0.55],
+    [0.35, 0.4],
+    [0.55, 0.7],
+  ]) {
+    await page.mouse.click(
+      modelBox.x + modelBox.width * x,
+      modelBox.y + modelBox.height * y
+    );
+    await page.waitForTimeout(80);
+    if ((await page.locator('#cell-detail-title').innerText()) !== 'Nucleus')
+      break;
+  }
+  await expect(page.locator('#cell-detail-title')).not.toHaveText('Nucleus');
+  await page.getByLabel('Explore a structure').selectOption('mitochondrion');
   await expect(page.locator('#cell-detail-title')).toHaveText('Mitochondrion');
   await stage.scrollIntoViewIfNeeded();
   await page.waitForTimeout(750); // Allow the camera transition to settle.
@@ -70,7 +96,7 @@ test('Cell Atlas is a native page with lazy 3D, readable structures, and idle re
   expect(errors).toEqual([]);
 });
 
-test('Cell Atlas has readable organelles without JavaScript and redirects its old URLs', async ({
+test('Cell Atlas retains readable details without JavaScript and redirects its old URLs', async ({
   browser,
   request,
 }) => {
@@ -80,17 +106,17 @@ test('Cell Atlas has readable organelles without JavaScript and redirects its ol
     waitUntil: 'domcontentloaded',
   });
   await expect(
-    page.getByRole('heading', { name: 'Explore the structures' })
+    page.getByRole('heading', { name: 'Nucleus', exact: true })
   ).toBeVisible();
-  await expect(page.locator('[data-atlas-state] details')).toHaveCount(13);
-  await page
-    .locator('[data-atlas-state] details')
-    .first()
-    .locator('summary')
-    .click();
-  await expect(
-    page.locator('[data-atlas-state] details').first().locator('p').first()
-  ).toBeVisible();
+  // Text locators omit <noscript> content even when JavaScript is disabled.
+  const fallback = page.locator('noscript p');
+  await expect(fallback).toHaveText(
+    'Enable JavaScript to explore the 3D cell.'
+  );
+  await expect(fallback).toBeVisible();
+  await expect(page.locator('[data-atlas-state] [data-loading]')).toBeHidden();
+  await expect(page.getByLabel('Explore a structure')).toBeDisabled();
+  await expect(page.locator('[data-atlas-state] details')).toHaveCount(0);
   await context.close();
   for (const path of ['/cell-atlas', '/cell-atlas/index.html']) {
     const result = await request.get(path, { maxRedirects: 0 });
@@ -285,10 +311,11 @@ test('Cell Atlas keeps its page usable when WebGL is unavailable', async ({
   await expect(
     page.getByRole('heading', { name: 'Explore The Animal Cell', exact: true })
   ).toBeVisible();
-  await page.getByRole('button', { name: /Explore in 3D/ }).click();
   await expect(
     page.getByRole('status').filter({ hasText: '3D' })
   ).toBeVisible();
+  await page.getByLabel('Explore a structure').selectOption('mitochondrion');
+  await expect(page.locator('#cell-detail-title')).toHaveText('Mitochondrion');
   expect(errors).toEqual([]);
   await page
     .getByRole('navigation', { name: 'Main Navigation' })
@@ -309,7 +336,86 @@ test('Cell Atlas keeps its page usable when WebGL is unavailable', async ({
 
   await page.goto('/cell-atlas/index.html');
   await expect(page).toHaveURL(/\/tools\/cell-atlas$/);
-  await page.getByRole('button', { name: /Explore in 3D/ }).click();
   await expect(page.getByRole('status')).toContainText('couldn’t start');
   expect(errors).toEqual([]);
+});
+
+test('Cell Atlas wheel and keyboard zoom change the model while page scrolling works outside it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tools/cell-atlas');
+  await expect(page.locator('[data-atlas-state]')).toHaveAttribute(
+    'data-atlas-state',
+    'ready'
+  );
+  const stage = page.getByTestId('cell-atlas-stage');
+  await stage.scrollIntoViewIfNeeded();
+  const canvas = stage.locator('canvas');
+  const original = await canvas.screenshot();
+  const box = (await canvas.boundingBox())!;
+  const pageY = await page.evaluate(() => scrollY);
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  const frames = await stage.getAttribute('data-render-count');
+  await page.mouse.wheel(0, -240);
+  await expect
+    .poll(() => stage.getAttribute('data-render-count'))
+    .not.toBe(frames);
+  const zoomed = await canvas.screenshot();
+  expect(zoomed).not.toEqual(original);
+  expect(await page.evaluate(() => scrollY)).toBe(pageY);
+  await stage.focus();
+  await page.keyboard.press('-');
+  expect(await canvas.screenshot()).not.toEqual(zoomed);
+  await page.keyboard.press('Home');
+  await page.mouse.move(5, 500);
+  await page.mouse.wheel(0, 220);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(pageY);
+});
+
+test.describe('Cell Atlas touch controls', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  test('pinching zooms without selecting a structure', async ({ page }) => {
+    await page.goto('/tools/cell-atlas');
+    await expect(page.locator('[data-atlas-state]')).toHaveAttribute(
+      'data-atlas-state',
+      'ready'
+    );
+    const stage = page.getByTestId('cell-atlas-stage');
+    await stage.scrollIntoViewIfNeeded();
+    const canvas = stage.locator('canvas');
+    const before = await canvas.screenshot();
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x: x - 35, y, id: 1 },
+        { x: x + 35, y, id: 2 },
+      ],
+    });
+    for (let i = 1; i <= 6; i++)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          { x: x - 35 - i * 7, y, id: 1 },
+          { x: x + 35 + i * 7, y, id: 2 },
+        ],
+      });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await cdp.detach();
+    expect(await canvas.screenshot()).not.toEqual(before);
+    await expect(page.locator('#cell-detail-title')).toHaveText('Nucleus');
+    expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+  });
 });

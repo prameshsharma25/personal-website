@@ -120,7 +120,6 @@ test('mobile Cell Atlas fits the page and limits rendering resolution', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/cell-atlas');
-  await page.getByRole('button', { name: /Explore in 3D/ }).click();
   await expect(page.locator('[data-atlas-state]')).toHaveAttribute(
     'data-atlas-state',
     'ready'
@@ -132,18 +131,12 @@ test('mobile Cell Atlas fits the page and limits rendering resolution', async ({
     width: el.getBoundingClientRect().width,
   }));
   expect(size.pixels).toBeLessThanOrEqual(size.width + 1);
-  await page.getByLabel('Find a structure').fill('energy');
-  await expect(
-    page.getByRole('button', { name: /Mitochondrion/ })
-  ).toBeVisible();
-  await page.getByLabel('Find a structure').fill('xyzzy');
-  await expect(page.getByRole('status')).toContainText(
-    'No matching structures'
-  );
+  await page.getByLabel('Explore a structure').selectOption('mitochondrion');
+  await expect(page.locator('#cell-detail-title')).toHaveText('Mitochondrion');
+  await expect(page.locator('[data-atlas-state] article')).toHaveCount(1);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
-  await page.getByLabel('Find a structure').fill('');
   await stage.scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('atlas-mobile.png') });
 });
