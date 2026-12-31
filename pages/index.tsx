@@ -3,7 +3,7 @@ import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
 import LifeJourney from '../components/LifeJourney';
 import ActionLink from '../components/ActionLink';
-import { STARTING_GUIDES } from '../lib/site';
+import HomeResearchGuides from '../components/HomeResearchGuides';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -60,47 +60,7 @@ export default function Home() {
           <ProteinStudy />
         </section>
         <LifeJourney />
-        <section
-          data-reveal
-          className={styles.start}
-          aria-labelledby="start-heading"
-        >
-          <div className={styles.sectionHeader}>
-            <h2 id="start-heading">Looking for your first research lab?</h2>
-            <p>
-              Here’s what helped me get started, including the emails I actually
-              sent.
-            </p>
-            <ActionLink
-              href="/resources/lab-search-tracker"
-              event="tracker_invitation_click"
-              source="home"
-              className={resource.textLink}
-            >
-              Get The Free Lab-Search Tracker →
-            </ActionLink>
-          </div>
-          <div className={styles.guideGrid}>
-            {STARTING_GUIDES.map((guide, i) => (
-              <Link
-                data-tilt
-                data-reveal
-                data-reveal-delay={i * 70}
-                href={guide.href}
-                key={guide.href}
-                data-theme={guide.theme}
-                className={styles.guideCard}
-              >
-                <span className={styles.number}>0{i + 1}</span>
-                <h3>{guide.label}</h3>
-                <p>{guide.description}</p>
-                <span className={styles.arrow} aria-hidden="true">
-                  ↗
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <HomeResearchGuides />
         <section
           data-reveal
           className={styles.about}
