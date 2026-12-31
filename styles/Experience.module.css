@@ -322,39 +322,9 @@
 }
 .bridgeCard {
   grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 3rem;
 }
-.pathMap {
-  list-style: none;
-  margin: 0;
-  display: grid;
-  align-content: center;
-}
-.pathMap li {
-  position: relative;
-  padding: 0.7rem 0 0.7rem 1.7rem;
-  border-left: 1px solid #76a2c0;
-  font-size: 0.82rem;
-}
-.pathMap li::before {
-  content: '';
-  position: absolute;
-  left: -5px;
-  top: 1.15rem;
-  width: 9px;
-  height: 9px;
-  background: #fff7ed;
-  border: 1px solid #245b8b;
-  border-radius: 50%;
-}
-.pathMap li:last-child {
-  color: #174d7d;
-  font-weight: 600;
-}
-.pathMap li:last-child::before {
-  background: #245b8b;
+.bridgeCard p {
+  max-width: 70ch;
 }
 .questionCard {
   grid-column: 1/-1;
@@ -375,12 +345,8 @@
 }
 @media (max-width: 700px) {
   .storyGrid,
-  .researchGrid,
-  .bridgeCard {
+  .researchGrid {
     grid-template-columns: 1fr;
-  }
-  .bridgeCard {
-    gap: 1.5rem;
   }
   .foldDrawing {
     float: none;
