@@ -7,6 +7,7 @@ import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
+import ComputationStudy from '../components/ComputationStudy';
 
 const publications = [
   {
@@ -173,36 +174,27 @@ export default function Experience() {
                 That question stayed with me, even when I took a different path.
               </p>
             </article>
-            <article data-reveal className={styles.storyCard}>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.computationCard}`}
+            >
               <span className={styles.cardNumber}>Learning a way to think</span>
-              <div className={styles.computationStudy} aria-hidden="true">
-                <span>Observe</span>
-                <span>Model</span>
-                <span>Test</span>
-                <svg viewBox="0 0 320 64">
-                  <path
-                    d="M0 48C35 48 30 16 64 16S93 48 126 48 160 16 194 16 225 48 258 48 290 16 320 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
-                    <circle
-                      key={i}
-                      cx={12 + i * 27}
-                      cy={32 + Math.sin(i * 0.68) * 15}
-                      r="2.5"
-                      fill="currentColor"
-                    />
-                  ))}
-                </svg>
-              </div>
               <h3>A foundation in computation.</h3>
               <p>
                 Community college led me to UC Davis, where I earned my B.S. in
-                Computer Science in 2024. A year in software engineering taught
-                me how to turn a question into something I could build and test.
+                Computer Science in 2024.
               </p>
+              <ComputationStudy />
+              <div className={styles.engineeringNote}>
+                <span className={styles.cardNumber}>
+                  From learning to building
+                </span>
+                <p>
+                  A year in software engineering taught me how to turn a
+                  question into something I could{' '}
+                  <strong>build and test.</strong>
+                </p>
+              </div>
             </article>
             <article
               data-reveal

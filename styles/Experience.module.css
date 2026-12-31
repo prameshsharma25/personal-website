@@ -432,21 +432,34 @@
 .originCard {
   background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
 }
-.computationStudy {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  color: #527f9e;
-  font:
-    0.68rem ui-monospace,
-    monospace;
-  margin: 1.8rem 0 0.8rem;
+.computationCard {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(155deg, #fff7ed 40%, #e8eff36e);
 }
-.computationStudy svg {
-  grid-column: 1/-1;
-  width: 100%;
-  height: 54px;
-  margin-top: 0.8rem;
-  opacity: 0.6;
+.computationCard h3 {
+  max-width: 15ch;
+  margin-block: 0.9rem 0.45rem;
+}
+.computationCard > p {
+  margin-block: 0.5rem 0;
+}
+.engineeringNote {
+  margin-top: auto;
+  padding: 0.6rem 0 0.2rem 1rem;
+  border-left: 2px solid #7097b5;
+  background: linear-gradient(90deg, #dbe8f033, transparent);
+}
+.engineeringNote .cardNumber {
+  font-size: 0.6rem;
+}
+.engineeringNote p {
+  font-size: 0.88rem;
+  margin-block: 0.6rem 0;
+}
+.engineeringNote strong {
+  color: #174d7d;
+  font-weight: 500;
 }
 .questionCard {
   overflow: hidden;
