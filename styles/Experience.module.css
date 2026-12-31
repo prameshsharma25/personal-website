@@ -246,25 +246,301 @@
   }
 }
 
-.storySection { margin-top: 3.5rem; scroll-margin-top: 2rem; }
-.gridHeading { display: flex; flex-wrap: wrap; flex-direction: column; gap: .25rem; margin-bottom: 1.5rem; }
-.gridHeading h2 { font: 500 clamp(2rem, 4vw, 3rem)/1.1 var(--font-display),sans-serif; color: #174d7d; }
-.storyGrid, .researchGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; }
-.storyCard { position: relative; min-width: 0; padding: clamp(1.4rem, 3vw, 2.5rem); border: 1px solid #245b8b; border-radius: 18px; background: #fff7edf5; color: #425f7a; line-height: 1.8; }
-.storyCard h3 { color: #174d7d; font: 500 clamp(1.35rem, 2.6vw, 1.85rem)/1.3 var(--font-display),sans-serif; margin: 1.25rem 0 1rem; letter-spacing: -.025em; }
-.storyCard p { font-size: .95rem; margin-block: .8rem; }
-.cardNumber { display: block; color: #436e91; font-size: .68rem; letter-spacing: .07em; text-transform: uppercase; }
-.storyDrawing { width: 100%; height: 120px; margin-top: 1.5rem; color: #5689ae; }
-.codeMark { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 120px; margin-top: 1.5rem; color: #5689ae; font: 1.1rem/1.8 ui-monospace,monospace; }
-.originCard { background: radial-gradient(ellipse at 20% 0,#c7dfed55,transparent 65%),#fff7ed; }
-.bridgeCard { grid-column: 1/-1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; }
-.pathMap { list-style: none; margin: 0; display: grid; align-content: center; }
-.pathMap li { position: relative; padding: .7rem 0 .7rem 1.7rem; border-left: 1px solid #76a2c0; font-size: .82rem; }
-.pathMap li::before { content: ''; position: absolute; left: -5px; top: 1.15rem; width: 9px; height: 9px; background: #fff7ed; border: 1px solid #245b8b; border-radius: 50%; }
-.pathMap li:last-child { color: #174d7d; font-weight: 600; }
-.pathMap li:last-child::before { background: #245b8b; }
-.questionCard { grid-column: 1/-1; background: linear-gradient(140deg,#e8f0f655,#fff7ed); }
-.questionCard h3 { max-width: 32ch; font-size: clamp(1.7rem,3.5vw,2.6rem); }
-.questionCard p { max-width: 65ch; }
-.foldDrawing { float: right; width: 45%; margin: 2rem 0 2rem 2rem; color: #5689ae; }
-@media(max-width:700px) { .storyGrid,.researchGrid,.bridgeCard { grid-template-columns: 1fr; } .bridgeCard { gap: 1.5rem; } .foldDrawing { float:none; width:100%; margin:1.5rem 0; } }
+.storySection {
+  margin-top: 3.5rem;
+  scroll-margin-top: 2rem;
+}
+.gridHeading {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+}
+.gridHeading h2 {
+  font:
+    500 clamp(2rem, 4vw, 3rem)/1.1 var(--font-display),
+    sans-serif;
+  color: #174d7d;
+}
+.storyGrid,
+.researchGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.storyCard {
+  position: relative;
+  min-width: 0;
+  padding: clamp(1.4rem, 3vw, 2.5rem);
+  border: 1px solid #245b8b;
+  border-radius: 18px;
+  background: #fff7edf5;
+  color: #425f7a;
+  line-height: 1.8;
+}
+.storyCard h3 {
+  color: #174d7d;
+  font:
+    500 clamp(1.35rem, 2.6vw, 1.85rem)/1.3 var(--font-display),
+    sans-serif;
+  margin: 1.25rem 0 1rem;
+  letter-spacing: -0.025em;
+}
+.storyCard p {
+  font-size: 0.95rem;
+  margin-block: 0.8rem;
+}
+.cardNumber {
+  display: block;
+  color: #436e91;
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.storyDrawing {
+  width: 100%;
+  height: 120px;
+  margin-top: 1.5rem;
+  color: #5689ae;
+}
+.codeMark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  margin-top: 1.5rem;
+  color: #5689ae;
+  font:
+    1.1rem/1.8 ui-monospace,
+    monospace;
+}
+.originCard {
+  background:
+    radial-gradient(ellipse at 20% 0, #c7dfed55, transparent 65%), #fff7ed;
+}
+.bridgeCard {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 3rem;
+}
+.pathMap {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  align-content: center;
+}
+.pathMap li {
+  position: relative;
+  padding: 0.7rem 0 0.7rem 1.7rem;
+  border-left: 1px solid #76a2c0;
+  font-size: 0.82rem;
+}
+.pathMap li::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 1.15rem;
+  width: 9px;
+  height: 9px;
+  background: #fff7ed;
+  border: 1px solid #245b8b;
+  border-radius: 50%;
+}
+.pathMap li:last-child {
+  color: #174d7d;
+  font-weight: 600;
+}
+.pathMap li:last-child::before {
+  background: #245b8b;
+}
+.questionCard {
+  grid-column: 1/-1;
+  background: linear-gradient(140deg, #e8f0f655, #fff7ed);
+}
+.questionCard h3 {
+  max-width: 32ch;
+  font-size: clamp(1.7rem, 3.5vw, 2.6rem);
+}
+.questionCard p {
+  max-width: 65ch;
+}
+.foldDrawing {
+  float: right;
+  width: 45%;
+  margin: 2rem 0 2rem 2rem;
+  color: #5689ae;
+}
+@media (max-width: 700px) {
+  .storyGrid,
+  .researchGrid,
+  .bridgeCard {
+    grid-template-columns: 1fr;
+  }
+  .bridgeCard {
+    gap: 1.5rem;
+  }
+  .foldDrawing {
+    float: none;
+    width: 100%;
+    margin: 1.5rem 0;
+  }
+}
+
+/* An editorial opening, with the cellular study acting as a frontispiece. */
+.aboutIntro {
+  padding-top: 4.5rem;
+  gap: 3.5rem;
+}
+.aboutIntro > aside {
+  padding: 0 0 1.5rem;
+  overflow: hidden;
+  border-radius: 4px 22px 4px 22px;
+}
+.aboutIntro > aside > :not(figure) {
+  margin-inline: 1.5rem;
+}
+.cellPortrait {
+  margin: 0 0 1.5rem;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid #245b8b44;
+  background: #d9e5ed;
+}
+.cellPortrait img {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  display: block;
+}
+.cellPortrait figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(transparent, #e8f0f5f2);
+  font:
+    0.85rem var(--font-display),
+    sans-serif;
+  color: #174d7d;
+}
+.cellPortrait figcaption span {
+  display: block;
+  margin-top: 0.35rem;
+  color: #4b6f89;
+  font:
+    0.6rem var(--font-body),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.storyGrid {
+  grid-template-columns: 1.13fr 1fr;
+  gap: 1.5rem;
+}
+.storyCard {
+  border-radius: 4px 18px 4px 18px;
+  box-shadow: 0 12px 36px #174d7d07;
+  padding: clamp(1.6rem, 3vw, 2.7rem);
+}
+.originCard {
+  background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
+}
+.molecularScale {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 2.2rem 0 1.4rem;
+  color: #436e91;
+  font:
+    0.72rem var(--font-display),
+    sans-serif;
+}
+.molecularScale i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #245b8b66, #245b8b11);
+}
+.computationStudy {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: #527f9e;
+  font:
+    0.68rem ui-monospace,
+    monospace;
+  margin: 1.8rem 0 0.8rem;
+}
+.computationStudy svg {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 54px;
+  margin-top: 0.8rem;
+  opacity: 0.6;
+}
+.questionCard {
+  overflow: hidden;
+}
+.researchVisual {
+  float: right;
+  width: 43%;
+  margin: 0 0 1rem 2rem;
+  border-radius: 4px 18px 4px 18px;
+  overflow: hidden;
+  background: #071723;
+}
+.researchVisual img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+.researchVisual figcaption {
+  padding: 1rem 1.3rem 1.4rem;
+  color: #c5dbe9;
+  font:
+    0.76rem/1.65 var(--font-body),
+    sans-serif;
+}
+@media (max-width: 760px) {
+  .aboutIntro {
+    padding-top: 4rem;
+  }
+  .storyGrid {
+    grid-template-columns: 1fr;
+  }
+  .researchVisual {
+    float: none;
+    width: 100%;
+    margin: 1.5rem 0;
+  }
+  .researchVisual img {
+    height: 220px;
+  }
+  .cellPortrait img {
+    height: 230px;
+  }
+}
+
+.structurePair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  background: radial-gradient(ellipse, #c7dce988, #eef2f6);
+  padding: 0.8rem 0.6rem;
+}
+.structurePair img {
+  height: 190px;
+  object-fit: contain;
+}
+.structurePair span {
+  display: block;
+  text-align: center;
+  font-size: 0.58rem;
+  color: #3a6588;
+}
+.researchVisual figcaption {
+  background: #eef2f6;
+  color: #325d7c;
+  font-size: 0.7rem;
+}

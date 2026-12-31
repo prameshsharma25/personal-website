@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import PageIntro from '../components/PageIntro';
 import ui from '../styles/Interface.module.css';
 import Link from 'next/link';
@@ -69,6 +70,7 @@ export default function Experience() {
       <main className={styles.page}>
         <AboutBackdrop />
         <PageIntro
+          className={styles.aboutIntro}
           eyebrow="About / Computational Biologist"
           title="The Questions Behind The Work"
           description={
@@ -87,6 +89,18 @@ export default function Experience() {
           }
           aside={
             <>
+              <figure className={styles.cellPortrait}>
+                <Image
+                  unoptimized
+                  src="/images/biology/cell-interior.webp"
+                  alt="Three-dimensional cutaway of a nucleus and surrounding cellular structures in blue"
+                  width="1200"
+                  height="1000"
+                />
+                <figcaption>
+                  Inside a living system <span>3D cellular study</span>
+                </figcaption>
+              </figure>
               <p className={ui.miniLabel}>Current Research</p>
               <h2>Protein Structure &amp; Fold Switching</h2>
               <p>
@@ -147,26 +161,13 @@ export default function Experience() {
               className={`${styles.storyCard} ${styles.originCard}`}
             >
               <span className={styles.cardNumber}>The starting question</span>
-              <svg
-                viewBox="0 0 300 120"
-                className={styles.storyDrawing}
-                aria-hidden="true"
-              >
-                <path
-                  d="M10 65h55l13-25 16 52 20-70 20 43h40l18-27 17 54 16-27h65"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <circle
-                  cx="150"
-                  cy="60"
-                  r="43"
-                  fill="#a9cce51c"
-                  stroke="currentColor"
-                  strokeDasharray="3 7"
-                />
-              </svg>
+              <div className={styles.molecularScale} aria-hidden="true">
+                <span>A molecule</span>
+                <i />
+                <span>A cell</span>
+                <i />
+                <span>A person</span>
+              </div>
               <h3>Biology was personal first.</h3>
               <p>
                 I was born with Pyruvate Kinase Deficiency. Living with a rare
@@ -179,12 +180,27 @@ export default function Experience() {
             </article>
             <article data-reveal className={styles.storyCard}>
               <span className={styles.cardNumber}>Learning a way to think</span>
-              <div className={styles.codeMark} aria-hidden="true">
-                <span>
-                  {'{'} curiosity {'}'}
-                </span>
-                <span>↓</span>
-                <span>code → experiments</span>
+              <div className={styles.computationStudy} aria-hidden="true">
+                <span>Observe</span>
+                <span>Model</span>
+                <span>Test</span>
+                <svg viewBox="0 0 320 64">
+                  <path
+                    d="M0 48C35 48 30 16 64 16S93 48 126 48 160 16 194 16 225 48 258 48 290 16 320 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+                    <circle
+                      key={i}
+                      cx={12 + i * 27}
+                      cy={32 + Math.sin(i * 0.68) * 15}
+                      r="2.5"
+                      fill="currentColor"
+                    />
+                  ))}
+                </svg>
               </div>
               <h3>A foundation in computation.</h3>
               <p>
@@ -241,29 +257,37 @@ export default function Experience() {
               <span className={styles.cardNumber}>
                 One sequence. More than one possibility.
               </span>
-              <svg
-                className={styles.foldDrawing}
-                viewBox="0 0 600 180"
-                aria-hidden="true"
-              >
-                <g
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                >
-                  <path d="M65 140C10 110 125 110 65 80S10 50 65 20M140 140C85 110 200 110 140 80S85 50 140 20" />
-                  <path
-                    d="M230 90h120m-18-12 18 12-18 12"
-                    strokeWidth="1.5"
-                    strokeDasharray="4 6"
-                  />
-                  <path d="M400 30v120q0 15 20 15t20-15V30q0-15 20-15t20 15v120q0 15 20 15t20-15V30" />
-                </g>
-                <g stroke="#397eb155" strokeWidth="1">
-                  <path d="M410 45h20m-20 25h20m-20 25h20m-20 25h20m60-75h20m-20 25h20m-20 25h20m-20 25h20" />
-                </g>
-              </svg>
+              <figure className={styles.researchVisual}>
+                <div className={styles.structurePair}>
+                  <div>
+                    <Image
+                      unoptimized
+                      src="/images/projects/rfah-alpha.webp"
+                      alt="RfaH C-terminal domain in its alpha-helical state"
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                    />
+                    <span>α-helical state</span>
+                  </div>
+                  <div>
+                    <Image
+                      unoptimized
+                      src="/images/projects/rfah-beta.webp"
+                      alt="RfaH C-terminal domain in its beta-barrel state"
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                    />
+                    <span>β-barrel state</span>
+                  </div>
+                </div>
+                <figcaption>
+                  RfaH · One sequence, two structures.
+                  <br />
+                  Rendered from experimental coordinates.
+                </figcaption>
+              </figure>
               <h3>
                 How can the same protein sequence support different structures?
               </h3>

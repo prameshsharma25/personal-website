@@ -1,27 +1,56 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import BiologyScene from './BiologyScene';
 import styles from '../styles/LifeJourney.module.css';
 
 const chapters = [
   {
     label: 'The cosmos',
-    title: 'Start with a little wonder.',
-    copy: 'Science fiction makes room for questions that feel too big. What is life? How does it begin? What else could it become?',
+    tag: 'Matter',
+    title: 'Before there was life, there was possibility.',
+    copy: 'The elements in living things belong to the same universe as stars and planets. Biology is what happens when some of that matter becomes organized enough to keep itself going.',
+    caption: 'From matter to possibility',
+    detail: 'An imagined spiral galaxy · A change of scale',
   },
   {
-    label: 'Our planet',
-    title: 'Then look a little closer.',
-    copy: 'On one small planet, chemistry became something that could grow, copy itself, and change. We’re still piecing together how life began.',
+    label: 'Early Earth',
+    tag: 'Environment',
+    title: 'A world where chemistry could keep trying.',
+    copy: 'Water. Minerals. Sources of energy. Early Earth offered places where molecules could meet and react. How those reactions became life is still one of science’s great open questions.',
+    caption: 'A planet of chemical possibilities',
+    detail: 'Early Earth, imagined · Oceans, crust, and atmosphere',
+  },
+  {
+    label: 'A boundary',
+    tag: 'Compartment',
+    title: 'An inside, different from the outside.',
+    copy: 'Simple fatty molecules can assemble into membranes. A small enclosure could keep useful molecules together while exchanging material with its surroundings. A boundary alone is not life, but it changes what chemistry can do.',
+    caption: 'Inside a possible protocell',
+    detail: 'Cutaway view · Membrane molecules and an aqueous interior',
+  },
+  {
+    label: 'Living chemistry',
+    tag: 'Information',
+    title: 'Chemistry that might begin to remember.',
+    copy: 'RNA can carry information, and some RNA molecules help reactions happen. Researchers are testing how copying, energy use, and membranes could have worked together. No one knows the exact recipe for the first cell.',
+    caption: 'Information meets a membrane',
+    detail: 'RNA-like strands · Small molecules in constant motion',
   },
   {
     label: 'A first cell',
-    title: 'A boundary. A new possibility.',
-    copy: 'A membrane can keep an inside different from the outside. Early cells brought chemistry and inherited information together in a living system.',
+    tag: 'Continuity',
+    title: 'Not just existing. Continuing.',
+    copy: 'To become a lineage, a system must grow, pass on information, and give rise to descendants. This imagined division brings those ideas together. It is a possible beginning, not a recording of how life started.',
+    caption: 'One beginning, many descendants',
+    detail: 'Conceptual protocell division · Not mitosis or meiosis',
   },
   {
-    label: 'Life, unfolding',
-    title: 'The extraordinary is happening inside us.',
-    copy: 'Much later in life’s history, complex cells evolved ways to carefully share their chromosomes. These tiny processes make growth and reproduction possible.',
+    label: 'And then, us',
+    tag: 'Life today',
+    title: 'That small world is still inside us.',
+    copy: 'Much later, complex cells evolved elaborate ways to divide. Mitosis supports growth and repair; meiosis reduces chromosome sets for sexual reproduction. From a membrane to a human life, the questions keep getting more interesting.',
+    caption: 'Life, carried forward',
+    detail: 'A time jump to modern cells · Division overview, simplified',
   },
 ];
 
@@ -34,8 +63,9 @@ export default function LifeJourney() {
   const [reduced, setReduced] = useState(true);
   const [visible, setVisible] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-
+  const [enhanced, setEnhanced] = useState(false);
   useEffect(() => {
+    setEnhanced(true);
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const motion = () => setReduced(preference.matches);
     const visibility = () => setTabVisible(!document.hidden);
@@ -43,14 +73,14 @@ export default function LifeJourney() {
     visibility();
     preference.addEventListener('change', motion);
     document.addEventListener('visibilitychange', visibility);
-    const observer = new IntersectionObserver((entries) =>
-      setVisible(entries[entries.length - 1]?.isIntersecting ?? false)
+    const observer = new IntersectionObserver((items) =>
+      setVisible(items[items.length - 1]?.isIntersecting ?? false)
     );
     if (root.current) observer.observe(root.current);
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const target = innerHeight * 0.6;
+      const target = innerHeight * (innerWidth <= 760 ? 0.78 : 0.5);
       let closest = 0,
         distance = Infinity;
       entries.current.forEach((entry, i) => {
@@ -79,21 +109,36 @@ export default function LifeJourney() {
       window.removeEventListener('resize', scroll);
     };
   }, []);
-
+  function choose(index: number) {
+    const entry = entries.current[index];
+    if (!entry) return;
+    const target = innerHeight * (innerWidth <= 760 ? 0.78 : 0.5);
+    const rect = entry.getBoundingClientRect();
+    window.scrollTo({
+      top: scrollY + rect.top + rect.height / 2 - target,
+      behavior: 'instant',
+    });
+    setChapter(index);
+  }
+  const running = visible && tabVisible && !paused && !reduced;
   return (
     <section
+      id="why-biology"
       ref={root}
       className={styles.journey}
       aria-labelledby="journey-title"
+      data-enhanced={enhanced}
     >
       <header className={styles.heading}>
-        <p>Across scales / Into life</p>
-        <h2 id="journey-title">
-          From science fiction
+        <div>
+          <p className={styles.eyebrow}>A question that keeps getting bigger</p>
+          <h2 id="journey-title">Why Biology</h2>
+        </div>
+        <p>
+          How does matter become something alive?
           <br />
-          to questions we can test.
-        </h2>
-        <p>The bigger the question, the closer I want to look.</p>
+          For me, that question is also personal.
+        </p>
       </header>
       <div className={styles.layout}>
         <div className={styles.sticky}>
@@ -101,273 +146,52 @@ export default function LifeJourney() {
             className={styles.scene}
             data-chapter={chapter}
             data-division={division}
-            data-running={visible && tabVisible && !paused && !reduced}
-            aria-label={`${chapters[chapter].label}: an animated journey from the cosmos into living cells`}
+            data-running={running}
+            aria-label={chapters[chapter].caption}
           >
+            <BiologyScene
+              chapter={chapter}
+              division={division}
+              running={running}
+            />
             <div className={styles.readout}>
-              <span>FIELD OF VIEW</span>
-              <span>0{chapter + 1} / 04</span>
+              <span>WHY BIOLOGY / {chapters[chapter].tag.toUpperCase()}</span>
+              <span>0{chapter + 1} — 06</span>
             </div>
-            <svg
-              viewBox="0 0 800 600"
-              className={styles.world}
-              aria-hidden="true"
-            >
-              <defs>
-                <radialGradient id="journey-planet">
-                  <stop stopColor="#82c0db" />
-                  <stop offset=".7" stopColor="#397da7" />
-                  <stop offset="1" stopColor="#163d68" />
-                </radialGradient>
-                <radialGradient id="journey-cell">
-                  <stop stopColor="#ebf6fa" />
-                  <stop offset=".7" stopColor="#b7d9e9" />
-                  <stop offset="1" stopColor="#779dbb" />
-                </radialGradient>
-                <clipPath id="journey-globe">
-                  <circle cx="400" cy="300" r="145" />
-                </clipPath>
-              </defs>
-              <g className={styles.cosmos}>
-                {Array.from({ length: 72 }, (_, i) => (
-                  <circle
-                    key={i}
-                    cx={(i * 137.51) % 800}
-                    cy={(i * 91.73) % 600}
-                    r={i % 7 === 0 ? 2 : 1}
-                    fill="#d9edff"
-                    opacity={0.25 + (i % 5) * 0.13}
-                  />
-                ))}
-                <g className={styles.galaxy} fill="none" stroke="#9bc6ed">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <ellipse
-                      key={i}
-                      cx="400"
-                      cy="300"
-                      rx={90 + i * 43}
-                      ry={25 + i * 21}
-                      transform={`rotate(-26 400 300)`}
-                      opacity={0.38 - i * 0.055}
-                      strokeDasharray={`${4 + i} ${14 - i}`}
-                    />
-                  ))}
-                  <circle
-                    cx="400"
-                    cy="300"
-                    r="14"
-                    fill="#dcf1ff"
-                    stroke="none"
-                  />
-                </g>
-                <path
-                  d="M150 165h55m-28-27v55M630 430h35m-18-17v35"
-                  stroke="#98c3e8"
-                  strokeWidth="1"
-                  opacity=".5"
-                />
-              </g>
-              <g className={styles.planet}>
-                <circle
-                  cx="400"
-                  cy="300"
-                  r="157"
-                  fill="none"
-                  stroke="#9acfe6"
-                  opacity=".3"
-                />
-                <circle cx="400" cy="300" r="145" fill="url(#journey-planet)" />
-                <g clipPath="url(#journey-globe)">
-                  <g className={styles.continents} fill="#93bfae">
-                    <path d="m275 220 42-35 52 10 15 32-25 17-11 36-35-8-29-31Zm66 78 34 5 19 30-12 47-30 44-14-38 9-35-19-30Z" />
-                    <path d="m413 213 34-26 66 20 22 25-38 21 22 24-29 17-35-14-18 28-24-12-28-42Zm18 88 34 9 18 30-19 48-24 18-15-40-17-21Zm74 80 35-15 26 32-22 19-38-13Z" />
-                    <path
-                      d="m285 220 42-35 52 10 15 32-25 17-11 36-35-8-29-31Z"
-                      transform="translate(300 0)"
-                    />
-                  </g>
-                  <g fill="none" stroke="#e2f4ff" opacity=".3" strokeWidth="9">
-                    <path d="M260 247q140-50 270 0M280 338q140 55 280-5M355 180q50 8 100-4" />
-                  </g>
-                </g>
-                <ellipse
-                  cx="400"
-                  cy="300"
-                  rx="210"
-                  ry="44"
-                  transform="rotate(-25 400 300)"
-                  fill="none"
-                  stroke="#aed4ec"
-                  strokeDasharray="2 10"
-                  opacity=".5"
-                />
-              </g>
-              <g className={styles.firstCell}>
-                <path
-                  d="M224 310C211 200 330 140 425 156S588 235 572 334 459 457 359 430 238 389 224 310Z"
-                  fill="url(#journey-cell)"
-                  fillOpacity=".92"
-                  stroke="#baddec"
-                  strokeWidth="5"
-                />
-                <path
-                  d="M237 309C227 214 331 155 422 171S571 235 557 332 456 442 363 415 250 381 237 309Z"
-                  fill="none"
-                  stroke="#335e87"
-                  strokeWidth="2"
-                />
-                <g
-                  className={styles.chemistry}
-                  fill="none"
-                  stroke="#245b8b"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                >
-                  <path d="M308 290q20-55 54-9t55 11 50-37q-6 65-56 56t-25 46-75-5" />
-                  <path
-                    d="m305 225 26 7 16-19m104 165 20-15 24 11"
-                    strokeWidth="3"
-                  />
-                </g>
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                  <circle
-                    key={i}
-                    className={styles.particle}
-                    cx={290 + ((i * 61) % 215)}
-                    cy={220 + ((i * 43) % 170)}
-                    r={5 + (i % 3)}
-                    fill={i % 2 ? '#c8a1aa' : '#538d9a'}
-                    style={{ animationDelay: `${i * -0.8}s` }}
-                  />
-                ))}
-              </g>
-              <g className={styles.divisionScene}>
-                <g className={styles.parentCell}>
-                  <ellipse
-                    cx="400"
-                    cy="300"
-                    rx="115"
-                    ry="100"
-                    fill="url(#journey-cell)"
-                    stroke="#d5eaf4"
-                    strokeWidth="3"
-                  />
-                  <ellipse
-                    cx="400"
-                    cy="300"
-                    rx="65"
-                    ry="60"
-                    fill="#668ab033"
-                    stroke="#537ca4"
-                    strokeDasharray="4 5"
-                  />
-                  <path
-                    d="m376 276 14 44m0-44-14 44"
-                    stroke="#ad6686"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="m414 276 14 44m0-44-14 44"
-                    stroke="#245b8b"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                  />
-                </g>
-                {[0, 1, 2, 3].map((i) => (
-                  <g
-                    key={i}
-                    className={styles.daughter}
-                    data-cell={i}
-                    style={
-                      {
-                        '--dx': `${i % 2 ? 125 : -125}px`,
-                        '--dy': `${i < 2 ? -100 : 100}px`,
-                      } as CSSProperties
-                    }
-                  >
-                    <ellipse
-                      cx="400"
-                      cy="300"
-                      rx="78"
-                      ry="70"
-                      fill="url(#journey-cell)"
-                      stroke="#d5eaf4"
-                      strokeWidth="3"
-                    />
-                    <circle
-                      cx="400"
-                      cy="300"
-                      r="38"
-                      fill="#628ab02b"
-                      stroke="#537ca4"
-                      strokeWidth="1"
-                    />
-                    <path
-                      className={styles.chromosomeA}
-                      d="m388 281 3 38"
-                      stroke="#ad6686"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      className={styles.sister}
-                      d="m405 281-14 38"
-                      stroke="#ad6686"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      className={styles.chromosomeB}
-                      d="m410 281-3 38"
-                      stroke="#245b8b"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                ))}
-              </g>
-            </svg>
-            <figcaption className={styles.caption}>
-              <span>{chapters[chapter].label}</span>
+            <div className={styles.sceneShade} />
+            <figcaption className={styles.caption} aria-live="polite">
+              <span>{chapters[chapter].caption}</span>
               <span>
-                {chapter === 3
-                  ? division === 'mitosis'
-                    ? '1 division → 2 cells · same chromosome count'
-                    : '2 divisions → 4 cells · half the chromosome count'
-                  : 'A schematic journey across scales'}
+                {chapter === 5
+                  ? `${division === 'mitosis' ? 'Mitosis · 2 cells with the same chromosome sets' : 'Meiosis · 4 cells with half the chromosome sets'}`
+                  : chapters[chapter].detail}
               </span>
             </figcaption>
             <button
               className={styles.pause}
               type="button"
+              hidden={!enhanced}
               disabled={reduced}
-              onClick={() => setPaused(!paused)}
+              aria-pressed={paused}
+              onClick={() => setPaused((value) => !value)}
             >
-              {reduced
-                ? 'Reduced motion'
-                : paused
-                  ? 'Play motion'
-                  : 'Pause motion'}
+              {reduced ? 'Still view' : paused ? 'Play motion' : 'Pause motion'}
             </button>
           </figure>
           <div
             className={styles.sceneControls}
             role="group"
             aria-label="Choose a scale"
+            hidden={!enhanced}
           >
             {chapters.map((item, i) => (
               <button
                 key={item.label}
                 type="button"
+                onClick={() => choose(i)}
                 aria-pressed={chapter === i}
-                onClick={() =>
-                  entries.current[i]?.scrollIntoView({
-                    block: 'center',
-                    behavior: reduced ? 'instant' : 'smooth',
-                  })
-                }
               >
+                <span aria-hidden="true">0{i + 1}</span>
                 {item.label}
               </button>
             ))}
@@ -375,52 +199,95 @@ export default function LifeJourney() {
           <div
             className={styles.divisionControls}
             role="group"
-            aria-label="Compare cell division"
-            hidden={chapter !== 3}
+            aria-label="Compare modern cell division"
+            hidden={chapter !== 5 || !enhanced}
           >
             <button
               type="button"
               aria-pressed={division === 'mitosis'}
               onClick={() => setDivision('mitosis')}
             >
-              Mitosis · Growth &amp; repair
+              Mitosis
             </button>
             <button
               type="button"
               aria-pressed={division === 'meiosis'}
               onClick={() => setDivision('meiosis')}
             >
-              Meiosis · Making egg &amp; sperm cells
+              Meiosis
             </button>
-            <p>
-              One chromosome pair shown. DNA is copied before division begins.
-            </p>
+            <span>Modern cells, much later in life’s history.</span>
           </div>
+          <p className={styles.scrollHint}>
+            Scroll to move through the story <span aria-hidden="true">↓</span>
+          </p>
         </div>
         <div className={styles.chapters}>
           {chapters.map((item, i) => (
             <article
-              ref={(el) => {
-                entries.current[i] = el;
-              }}
               key={item.label}
+              ref={(element) => {
+                entries.current[i] = element;
+              }}
               className={styles.chapter}
               data-active={chapter === i}
             >
               <p className={styles.number}>
-                0{i + 1} / {item.label}
+                0{i + 1} <span>/ {item.tag}</span>
               </p>
               <h3>{item.title}</h3>
               <p>{item.copy}</p>
-              {i === 3 && (
-                <Link href="/tools/cell-atlas">
-                  Look inside the Cell Atlas →
+              {i === 5 && (
+                <Link href="/resources/biology/protein-structure">
+                  Look closer at proteins <span aria-hidden="true">↗</span>
                 </Link>
               )}
             </article>
           ))}
         </div>
       </div>
+      <div className={styles.personal}>
+        <p className={styles.eyebrow}>Where this becomes personal</p>
+        <h3>
+          A molecular change.
+          <br />
+          An entire human life.
+        </h3>
+        <div>
+          <p>
+            I was born with Pyruvate Kinase Deficiency. The connection between a
+            molecule and a person is something I’ve lived with. Now I study
+            proteins, using code to ask what their shapes can tell us.
+          </p>
+          <Link href="/experience">
+            The questions behind my work <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      </div>
+      <details className={styles.sources}>
+        <summary>About the science &amp; visualizations</summary>
+        <p>
+          These are artistic 3D reconstructions, not microscope footage or a
+          molecular simulation. The protocell represents ideas being
+          investigated, not an established appearance or sequence of events.
+          Molecules are enlarged for visibility. The final scene jumps to modern
+          eukaryotic cells; its division movements are simplified.
+        </p>
+        <a
+          href="https://science.nasa.gov/astrobiology/learning-resources/alp/first-cells-arise/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          NASA · How did the first cells arise? ↗
+        </a>
+        <a
+          href="https://www3.mrc-lmb.cam.ac.uk/sites/recipe4life/the-science/to-life/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MRC Laboratory of Molecular Biology · To life ↗
+        </a>
+      </details>
     </section>
   );
 }

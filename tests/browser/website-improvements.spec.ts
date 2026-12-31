@@ -16,13 +16,15 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/');
-    const journey = page.getByRole('region', { name: /From science fiction/ });
+    const journey = page.getByRole('region', { name: 'Why Biology' });
     const scales = journey.getByRole('group', { name: 'Choose a scale' });
     for (const [index, label] of [
       'The cosmos',
-      'Our planet',
+      'Early Earth',
+      'A boundary',
+      'Living chemistry',
       'A first cell',
-      'Life, unfolding',
+      'And then, us',
     ].entries()) {
       await scales.getByRole('button', { name: label, exact: true }).click();
       await expect(journey.locator('figure')).toHaveAttribute(
