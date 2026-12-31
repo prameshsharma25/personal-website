@@ -8,6 +8,7 @@ import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
 import ComputationStudy from '../components/ComputationStudy';
+import ResearchProteinPortrait from '../components/ResearchProteinPortrait';
 
 const publications = [
   {
@@ -91,18 +92,7 @@ export default function Experience() {
           }
           aside={
             <>
-              <figure className={styles.cellPortrait}>
-                <Image
-                  unoptimized
-                  src="/images/biology/cell-interior.webp"
-                  alt="Blue cell cutaway showing the nucleus, a mitochondrion, Golgi membranes, and vesicles within the cell boundary"
-                  width="1200"
-                  height="800"
-                />
-                <figcaption>
-                  Inside a living system <span>3D cellular study</span>
-                </figcaption>
-              </figure>
+              <ResearchProteinPortrait />
               <p className={ui.miniLabel}>Current Research</p>
               <h2>Protein Structure &amp; Fold Switching</h2>
               <p>

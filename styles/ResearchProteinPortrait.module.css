@@ -1,0 +1,56 @@
+.portrait {
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+  border-bottom: 1px solid #245b8b44;
+  background: #e5eef3;
+}
+
+.structure {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: radial-gradient(ellipse at 50% 42%, #f5f9fc, #e0ebf2 78%);
+}
+
+.caption {
+  padding: 0.9rem 1.25rem 1rem;
+  border-top: 1px solid #245b8b20;
+  background: #e8f0f5;
+  color: #174d7d;
+}
+
+.title {
+  display: block;
+  font:
+    1rem/1.5 var(--font-display),
+    sans-serif;
+}
+
+.details {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.4rem;
+  color: #4b6f89;
+  font:
+    0.75rem/1.6 var(--font-body),
+    sans-serif;
+}
+
+.portrait .details a {
+  margin: 0;
+  color: #245b8b;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.details a:hover {
+  color: #123c62;
+}
+
+.details a:focus-visible {
+  outline: 2px solid #245b8b;
+  outline-offset: 4px;
+}
