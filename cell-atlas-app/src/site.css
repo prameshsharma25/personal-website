@@ -444,3 +444,30 @@
   border-color: rgba(40, 124, 112, .18);
   border-top-color: var(--mint);
 }
+.atlasUnavailable {
+  margin: 1rem 0;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid #245b8b;
+  border-radius: 16px;
+  background: #fff7ed;
+  color: #264858;
+  line-height: 1.7;
+}
+.atlasUnavailable h1,
+.atlasUnavailable h2 {
+  color: #174d7d;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+}
+.atlasUnavailable p { max-width: 65ch; margin: 1rem 0; }
+.atlasUnavailable > div { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.atlasUnavailable button {
+  padding: .6rem 1rem;
+  border: 1px solid #245b8b;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #174d7d;
+  font: inherit;
+  cursor: pointer;
+}
+.atlasUnavailable a { color: #174d7d; text-decoration: underline; text-underline-offset: 4px; }
+.atlasUnavailable :is(button, a):focus-visible { outline: 2px solid #245b8b; outline-offset: 3px; }

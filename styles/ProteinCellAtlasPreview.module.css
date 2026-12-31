@@ -18,6 +18,18 @@
   inset: 0 0 52%;
 }
 
+.unavailable {
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.unavailable p {
+  max-width: 26rem;
+}
+
 .calloutLayer {
   position: absolute;
   z-index: 1;

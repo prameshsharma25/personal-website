@@ -35,7 +35,9 @@ test('Posts lists essays and Mentorship lists guides without duplicate cards', a
   await expect(page.locator('a[href*="how-i-found-an-nih-postbac-lab"]')).toHaveCount(0);
   await page.goto('/mentorship');
   const guides = page.getByRole('region', { name: 'Start With A Guide' });
-  await expect(guides.getByRole('status')).toHaveText('5 Guides');
+  const carousel = guides.getByRole('group', { name: 'Research guides' });
+  await expect(carousel.getByRole('link')).toHaveCount(5);
+  await expect(guides.getByRole('button', { name: 'Choose a guide' })).toContainText('01');
   await expect(guides.locator('a[href^="/posts/"]')).toHaveCount(0);
   for (const slug of slugs) await expect(guides.locator(`a[href="/mentorship/${slug}"]`)).toHaveCount(1);
   await page.getByRole('link', { name: 'Browse Free Guides' }).click();

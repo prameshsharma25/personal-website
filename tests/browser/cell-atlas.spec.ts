@@ -66,9 +66,7 @@ test('Cell Atlas detail card remains visible at laptop widths', async ({
   const previewCard = page.locator('[data-tool="cell-atlas"]');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const detail = previewCard.locator('#cell-atlas-guide-detail');
-  await previewCard
-    .getByRole('button', { name: /Cell Functions/ })
-    .click();
+  await previewCard.getByRole('button', { name: /Cell Functions/ }).click();
   await expect(detail).toContainText('Common Cell Functions');
 
   for (const width of [768, 800, 801, 1024, 1100, 1280, 1440]) {
@@ -104,7 +102,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const functionCard = guide.getByRole('button', { name: /Cell Functions/ });
   const detail = guide.locator('#cell-atlas-guide-detail');
   const callout = previewCard.getByTestId('cell-atlas-model-callout');
-  const calloutText = callout.locator('[data-testid="cell-atlas-callout-text"]');
+  const calloutText = callout.locator(
+    '[data-testid="cell-atlas-callout-text"]'
+  );
   const calloutLine = callout.getByTestId('cell-atlas-callout-line');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const stage = previewCard.getByTestId('cell-atlas-3d-stage');
@@ -141,10 +141,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     await expect(callout).toHaveAttribute('data-target', target);
     await expect(calloutLine).toHaveAttribute('data-target', target);
     await expect(calloutText).toHaveText(label);
-    await expect(calloutText).toHaveCSS(
-      'background-color',
-      'rgba(0, 0, 0, 0)'
-    );
+    await expect(calloutText).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(calloutText).toHaveCSS('border-top-width', '0px');
     await expect(calloutText).toHaveCSS('box-shadow', 'none');
     const [lineEnd, stageBounds] = await Promise.all([
@@ -256,4 +253,51 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     viewport: document.documentElement.clientWidth,
   }));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+});
+
+test('Cell Atlas keeps its page usable when WebGL is unavailable', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      kind: string,
+      ...args: unknown[]
+    ) {
+      if (
+        kind === 'webgl' ||
+        kind === 'webgl2' ||
+        kind === 'experimental-webgl'
+      )
+        return null;
+      return Reflect.apply(original, this, [kind, ...args]);
+    } as typeof original;
+  });
+  await page.goto('/tools/cell-atlas');
+  await expect(
+    page.getByRole('heading', { name: 'Explore The Animal Cell', exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: '3D' })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+  await page
+    .getByRole('navigation', { name: 'Main Navigation' })
+    .getByRole('link', { name: 'Resources', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/resources$/);
+
+  await page.goto('/tools');
+  const preview = page.locator('[data-tool="cell-atlas"]');
+  await expect(preview.getByRole('status')).toContainText('needs WebGL');
+  await preview.getByRole('button', { name: 'Cell Functions', exact: true }).click();
+  await expect(preview.locator('#cell-atlas-guide-detail')).toContainText('Common Cell Functions');
+
+  await page.goto('/cell-atlas/index.html');
+  await expect(page.getByRole('status')).toContainText('couldn’t start');
+  await page.getByRole('link', { name: 'Explore biology lessons' }).click();
+  await expect(page).toHaveURL(/\/resources$/);
+  expect(errors).toEqual([]);
 });

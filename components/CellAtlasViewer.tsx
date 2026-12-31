@@ -1,13 +1,38 @@
-import { useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { mountCellAtlas } from '../cell-atlas-app/src/main';
 
 export default function CellAtlasViewer() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
-    if (!rootRef.current) return;
-    return mountCellAtlas(rootRef.current);
-  }, []);
+    if (!rootRef.current || unavailable) return;
+    try {
+      return mountCellAtlas(rootRef.current);
+    } catch {
+      setUnavailable(true);
+    }
+  }, [unavailable]);
+
+  if (unavailable) {
+    return (
+      <div className="atlasUnavailable" role="status">
+        <h2>The 3D cell viewer couldn’t start</h2>
+        <p>
+          This viewer needs WebGL. Try enabling hardware acceleration in your
+          browser or opening it in another browser. You can still explore the
+          biology lessons.
+        </p>
+        <div>
+          <button type="button" onClick={() => setUnavailable(false)}>
+            Try again
+          </button>
+          <Link href="/resources">Explore biology lessons →</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="atlasApp" ref={rootRef} tabIndex={-1}>

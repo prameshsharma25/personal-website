@@ -16,6 +16,7 @@ export default function ProteinCellAtlasPreview() {
   const calloutPointRef = useRef<SVGCircleElement>(null);
   const calloutLabelRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
+  const [unavailable, setUnavailable] = useState(false);
   const activeStepRef = useRef(activeStep);
   const renderSceneRef = useRef<(() => void) | null>(null);
   activeStepRef.current = activeStep;
@@ -34,11 +35,17 @@ export default function ProteinCellAtlasPreview() {
     camera.position.set(0, 5.2, 14.2);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -900,7 +907,7 @@ export default function ProteinCellAtlasPreview() {
   return (
     <figure
       className={styles.preview}
-      aria-label="Interactive 3D model of an animal cell"
+      aria-label={unavailable ? 'Animal cell guide' : 'Interactive 3D model of an animal cell'}
     >
       <div
         className={styles.cellStage}
@@ -908,8 +915,14 @@ export default function ProteinCellAtlasPreview() {
         data-testid="cell-atlas-3d-stage"
         aria-hidden="true"
       />
+      {unavailable && (
+        <div className={`${styles.cellStage} ${styles.unavailable}`} role="status">
+          <p>The 3D preview needs WebGL. You can still explore the cell guide below.</p>
+        </div>
+      )}
       <div
         className={styles.calloutLayer}
+        hidden={unavailable}
         data-step={activeStep}
         data-target={callout.target}
         data-testid="cell-atlas-model-callout"
@@ -947,8 +960,8 @@ export default function ProteinCellAtlasPreview() {
         />
       </div>
       <figcaption className={styles.caption}>
-        <span className={styles.liveDot} />
-        Cell Atlas · Live 3D Model
+        {!unavailable && <span className={styles.liveDot} />}
+        Cell Atlas · {unavailable ? 'Cell Guide' : 'Live 3D Model'}
       </figcaption>
     </figure>
   );
