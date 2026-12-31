@@ -39,7 +39,7 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 
     const goals = page.getByRole('complementary', {
-      name: '2026 Goals',
+      name: 'Yearly Goals',
       exact: true,
     });
     const invitation = page.getByRole('complementary', {
@@ -82,6 +82,9 @@ for (const width of [320, 390, 1199, 1200, 1440, 1920]) {
     expect(substack!.y).toBeGreaterThanOrEqual(youtube!.y + youtube!.height);
 
     await expectSeparate(note, invitation);
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'false');
+    await dismiss.click();
+    await expect(nextYear).toHaveAttribute('aria-hidden', 'true');
     await showNextYear.click();
     await expect(dismiss).toBeFocused();
     await expect(nextYear).toHaveAttribute('aria-hidden', 'false');

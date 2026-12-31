@@ -116,7 +116,7 @@ test('hemoglobin preview remains visible when WebGL is unavailable', async ({ pa
         )
     )
     .toBe(true);
-  await expect(figure.getByRole('button', { name: 'Zoom In' })).toBeDisabled();
+  await expect(figure.getByRole('button', { name: 'Zoom In' })).toHaveCount(0);
   await expect(figure.locator('[class*="proteinName"]')).toHaveText(
     'Hemoglobin'
   );

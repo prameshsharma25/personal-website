@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import ToolPreviewFeatureSymbol, {
   type ToolPreviewFeatureSymbolName,
 } from './ToolPreviewFeatureSymbol';
@@ -39,8 +41,8 @@ export const cellAtlasSteps: Record<
     title: '3D Navigation',
     detailTitle: 'Navigate The 3D Model',
     description:
-      'Rotate and zoom the model to inspect structures from different angles.',
-    topics: ['Rotate', 'Zoom', 'Inspect'],
+      'Rotate and select the model to inspect structures from different angles.',
+    topics: ['Rotate', 'Select', 'Inspect'],
     callout: {
       target: 'membrane',
       title: 'Membrane',
@@ -80,10 +82,11 @@ export default function CellAtlasLearningCards({
           return (
             <button
               key={step}
-              className={styles.card}
+              className={`${styles.card} ${featureStyles.card}`}
               type="button"
               aria-pressed={activeStep === step}
               aria-controls="cell-atlas-guide-detail"
+              style={{ '--tone': { anatomy: '#ffc67c', navigation: '#83efc6', function: '#c6afff' }[step] } as CSSProperties}
               data-symbol={card.symbol}
               onClick={() => onStepChange(step)}
             >

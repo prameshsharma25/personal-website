@@ -1882,3 +1882,9 @@
 .canvas { background-color: var(--navy); color: var(--on-navy); }
 
 .toolCopy p, .toolCopy li { color: var(--content-card-muted); }
+
+/* Equal desktop cards, with content-led stacking on smaller screens. */
+.toolDeck { display: grid; grid-auto-rows: 1fr; gap: 1.5rem; }
+.toolDeck .toolCard { width: 100%; margin-block: 0; }
+.toolDeck .toolCard[data-tool='cell-atlas'] .toolVisual { min-height: 0; }
+@media (max-width: 1000px) { .toolDeck { grid-auto-rows: auto; } }

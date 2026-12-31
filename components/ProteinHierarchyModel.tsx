@@ -161,7 +161,7 @@ export default function ProteinHierarchyModel({
       </a>
       {state === 'ready' && (
         <span className={styles.modelHint}>
-          Drag to turn · Scroll or pinch to zoom · Arrow keys turn
+          Drag to turn · Scroll to explore the page · Arrow keys turn
         </span>
       )}
     </div>

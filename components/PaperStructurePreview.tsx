@@ -1,3 +1,4 @@
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
@@ -432,6 +433,8 @@ export default function PaperStructurePreview() {
           <button
             key={feature.key}
             type="button"
+            className={featureStyles.card}
+            style={{ '--tone': feature.color } as CSSProperties}
             data-symbol={feature.icon}
             aria-pressed={selectedFeature === index}
             onClick={() => {

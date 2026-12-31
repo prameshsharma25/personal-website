@@ -39,6 +39,7 @@ export default function ProteinCellAtlasPage() {
         <header className={atlas.heading}>
           <p className={atlas.eyebrow}>Cell Biology / Interactive 3D Atlas</p>
           <h1>Explore The Animal Cell</h1>
+          <p>Look inside an animal cell, follow the structures that keep it running, and discover how their jobs connect. Read the guide or open the model to explore in 3D.</p>
         </header>
         <section
           className={atlas.viewerSection}

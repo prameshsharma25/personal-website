@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
+import LifeJourney from '../components/LifeJourney';
 import ActionLink from '../components/ActionLink';
 import { STARTING_GUIDES } from '../lib/site';
 import styles from '../styles/Home.module.css';
@@ -23,6 +24,7 @@ export default function Home() {
         </div>
         <ProteinStudy />
       </section>
+      <LifeJourney />
       <section data-reveal className={styles.start} aria-labelledby="start-heading">
         <div className={styles.sectionHeader}>
           <h2 id="start-heading">Looking for your first research lab?</h2>

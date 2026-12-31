@@ -1,3 +1,4 @@
+import featureStyles from '../styles/ToolFeatureCards.module.css';
 import { useState, type CSSProperties } from 'react';
 import styles from '../styles/ProteinSequenceAlignmentPreview.module.css';
 
@@ -87,6 +88,8 @@ export default function ProteinSequenceAlignmentPreview() {
           <button
             key={item}
             type="button"
+            className={featureStyles.card}
+            style={{ '--tone': ['#ffc67c', '#83efc6', '#c6afff'][index] } as CSSProperties}
             aria-pressed={focus === item}
             onClick={() => setFocus(item)}
           >

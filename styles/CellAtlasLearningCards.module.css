@@ -5,6 +5,7 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: clamp(1.125rem, 2.3vw, 1.75rem);
+  padding-bottom: 1.5rem;
   border-top: 1px solid rgba(29, 92, 154, 0.2);
   font-family: var(--font-body), Arial, sans-serif;
   background: linear-gradient(

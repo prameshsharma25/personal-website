@@ -20,7 +20,7 @@ export default function ProteinFoldingPreview() {
       />
       <figcaption>
         {ready
-          ? 'Drag to turn · Scroll or pinch to zoom'
+          ? 'Drag to turn · Scroll to explore the page'
           : 'A real protein, with bonds and contacts to explore.'}
       </figcaption>
     </figure>

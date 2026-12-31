@@ -245,3 +245,26 @@
     padding-inline: 1rem;
   }
 }
+
+.storySection { margin-top: 3.5rem; scroll-margin-top: 2rem; }
+.gridHeading { display: flex; flex-wrap: wrap; flex-direction: column; gap: .25rem; margin-bottom: 1.5rem; }
+.gridHeading h2 { font: 500 clamp(2rem, 4vw, 3rem)/1.1 var(--font-display),sans-serif; color: #174d7d; }
+.storyGrid, .researchGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; }
+.storyCard { position: relative; min-width: 0; padding: clamp(1.4rem, 3vw, 2.5rem); border: 1px solid #245b8b; border-radius: 18px; background: #fff7edf5; color: #425f7a; line-height: 1.8; }
+.storyCard h3 { color: #174d7d; font: 500 clamp(1.35rem, 2.6vw, 1.85rem)/1.3 var(--font-display),sans-serif; margin: 1.25rem 0 1rem; letter-spacing: -.025em; }
+.storyCard p { font-size: .95rem; margin-block: .8rem; }
+.cardNumber { display: block; color: #436e91; font-size: .68rem; letter-spacing: .07em; text-transform: uppercase; }
+.storyDrawing { width: 100%; height: 120px; margin-top: 1.5rem; color: #5689ae; }
+.codeMark { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 120px; margin-top: 1.5rem; color: #5689ae; font: 1.1rem/1.8 ui-monospace,monospace; }
+.originCard { background: radial-gradient(ellipse at 20% 0,#c7dfed55,transparent 65%),#fff7ed; }
+.bridgeCard { grid-column: 1/-1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; }
+.pathMap { list-style: none; margin: 0; display: grid; align-content: center; }
+.pathMap li { position: relative; padding: .7rem 0 .7rem 1.7rem; border-left: 1px solid #76a2c0; font-size: .82rem; }
+.pathMap li::before { content: ''; position: absolute; left: -5px; top: 1.15rem; width: 9px; height: 9px; background: #fff7ed; border: 1px solid #245b8b; border-radius: 50%; }
+.pathMap li:last-child { color: #174d7d; font-weight: 600; }
+.pathMap li:last-child::before { background: #245b8b; }
+.questionCard { grid-column: 1/-1; background: linear-gradient(140deg,#e8f0f655,#fff7ed); }
+.questionCard h3 { max-width: 32ch; font-size: clamp(1.7rem,3.5vw,2.6rem); }
+.questionCard p { max-width: 65ch; }
+.foldDrawing { float: right; width: 45%; margin: 2rem 0 2rem 2rem; color: #5689ae; }
+@media(max-width:700px) { .storyGrid,.researchGrid,.bridgeCard { grid-template-columns: 1fr; } .bridgeCard { gap: 1.5rem; } .foldDrawing { float:none; width:100%; margin:1.5rem 0; } }

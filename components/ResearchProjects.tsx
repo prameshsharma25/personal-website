@@ -40,7 +40,11 @@ function ProjectCard({
     const observer =
       'IntersectionObserver' in window
         ? new IntersectionObserver(
-            (entries) => setVisible(entries[0].intersectionRatio >= 0.25),
+            (entries) => {
+              // Fast scrolling can queue both exit and entry events together.
+              const latest = entries[entries.length - 1];
+              if (latest) setVisible(latest.intersectionRatio >= 0.25);
+            },
             { threshold: 0.25 }
           )
         : null;

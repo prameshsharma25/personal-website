@@ -161,7 +161,7 @@ test('cell artwork and readable content survive without JavaScript', async ({
     await expect(page.locator(parts)).toHaveCount(11);
     await expect(page.locator(scene)).toHaveAttribute('data-motion', 'static');
     await expect(
-      page.getByRole('heading', { name: 'Pramesh Sharma', exact: true })
+      page.getByRole('heading', { name: 'The Questions Behind The Work', exact: true })
     ).toBeVisible();
     await page
       .getByRole('navigation', { name: 'About Page Sections' })

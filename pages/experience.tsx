@@ -70,7 +70,7 @@ export default function Experience() {
         <AboutBackdrop />
         <PageIntro
           eyebrow="About / Computational Biologist"
-          title="Pramesh Sharma"
+          title="The Questions Behind The Work"
           description={
             <>
               I develop computational tools to study protein structure and
@@ -133,77 +133,177 @@ export default function Experience() {
           <a href="#publications">Papers</a>
         </nav>
         <section
-          data-reveal
           id="background"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="background-heading"
         >
-          <div className={styles.sectionLabel}>
-            <p className={styles.eyebrow}>01</p>
+          <header className={styles.gridHeading}>
+            <p className={styles.eyebrow}>01 / A path into biology</p>
             <h2 id="background-heading">Background</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <div className={styles.education}>
-              <h3>University of California, Davis</h3>
-              <p>B.S. in Computer Science · 2024</p>
-            </div>
-            <p>
-              I started at community college before transferring to UC Davis.
-              Internships at Genentech and NASA introduced me to biological
-              research; a year in software engineering strengthened the skills I
-              now bring to it.
-            </p>
-            <p>
-              I was born with Pyruvate Kinase Deficiency. Living with a rare
-              genetic disease shaped the questions I wanted to ask, and helped
-              me see why I wanted to return to biology. I’m interested in
-              understanding how molecular changes affect the way biological
-              systems work.
-            </p>
-            <Link
-              href="/posts/quitting-100k-software-job"
-              className={styles.textLink}
+          </header>
+          <div className={styles.storyGrid}>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.originCard}`}
             >
-              Read About My Move From Software To Research →
-            </Link>
+              <span className={styles.cardNumber}>The starting question</span>
+              <svg
+                viewBox="0 0 300 120"
+                className={styles.storyDrawing}
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 65h55l13-25 16 52 20-70 20 43h40l18-27 17 54 16-27h65"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <circle
+                  cx="150"
+                  cy="60"
+                  r="43"
+                  fill="#a9cce51c"
+                  stroke="currentColor"
+                  strokeDasharray="3 7"
+                />
+              </svg>
+              <h3>Biology was personal first.</h3>
+              <p>
+                I was born with Pyruvate Kinase Deficiency. Living with a rare
+                genetic disease made me curious about how a small molecular
+                change can affect an entire person.
+              </p>
+              <p>
+                That question stayed with me, even when I took a different path.
+              </p>
+            </article>
+            <article data-reveal className={styles.storyCard}>
+              <span className={styles.cardNumber}>Learning a way to think</span>
+              <div className={styles.codeMark} aria-hidden="true">
+                <span>
+                  {'{'} curiosity {'}'}
+                </span>
+                <span>↓</span>
+                <span>code → experiments</span>
+              </div>
+              <h3>A foundation in computation.</h3>
+              <p>
+                Community college led me to UC Davis, where I earned my B.S. in
+                Computer Science in 2024. A year in software engineering taught
+                me how to turn a question into something I could build and test.
+              </p>
+            </article>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.bridgeCard}`}
+            >
+              <div>
+                <span className={styles.cardNumber}>
+                  Following the question back
+                </span>
+                <h3>From software to living systems.</h3>
+                <p>
+                  Internships at Genentech and NASA introduced me to biological
+                  research. Today, in Dr. Lauren Porter’s lab at NIH, I bring
+                  that engineering background to the study of proteins.
+                </p>
+                <Link
+                  href="/posts/quitting-100k-software-job"
+                  className={styles.textLink}
+                >
+                  Why I moved from software to research →
+                </Link>
+              </div>
+              <ol className={styles.pathMap} aria-label="My path into research">
+                <li>Community college</li>
+                <li>UC Davis · Computer science</li>
+                <li>Genentech &amp; NASA · Research</li>
+                <li>Software engineering</li>
+                <li>NIH · Protein science</li>
+              </ol>
+            </article>
           </div>
         </section>
         <section
-          data-reveal
           id="research"
-          className={styles.section}
+          className={styles.storySection}
           aria-labelledby="research-heading"
         >
-          <div className={styles.sectionLabel}>
-            <p className={styles.eyebrow}>02</p>
+          <header className={styles.gridHeading}>
+            <p className={styles.eyebrow}>02 / Questions I’m working on</p>
             <h2 id="research-heading">Research</h2>
-          </div>
-          <div className={styles.sectionBody}>
-            <p className={styles.lead}>
-              How can the same protein sequence support different structures?
-            </p>
-            <p>
-              My research focuses on fold-switching proteins: proteins that can
-              adopt different structures. I’m interested in how their sequences
-              support those changes, and in what models such as AlphaFold
-              capture or miss.
-            </p>
-            <p>
-              I bring a software engineering background to these questions,
-              building analysis pipelines and tools that help researchers
-              examine model predictions.
-            </p>
-            <ul className={styles.topics} aria-label="Research Interests">
-              <li>Protein Structure</li>
-              <li>Fold Switching</li>
-              <li>Interpretable Machine Learning</li>
-              <li>Research Software</li>
-            </ul>
-            <div className={styles.links}>
-              <Link href="/resources/biology/amino-acids" className={styles.textLink}>
-                Explore Biology Behind The Work →
+          </header>
+          <div className={styles.researchGrid}>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.questionCard}`}
+            >
+              <span className={styles.cardNumber}>
+                One sequence. More than one possibility.
+              </span>
+              <svg
+                className={styles.foldDrawing}
+                viewBox="0 0 600 180"
+                aria-hidden="true"
+              >
+                <g
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                >
+                  <path d="M65 140C10 110 125 110 65 80S10 50 65 20M140 140C85 110 200 110 140 80S85 50 140 20" />
+                  <path
+                    d="M230 90h120m-18-12 18 12-18 12"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 6"
+                  />
+                  <path d="M400 30v120q0 15 20 15t20-15V30q0-15 20-15t20 15v120q0 15 20 15t20-15V30" />
+                </g>
+                <g stroke="#397eb155" strokeWidth="1">
+                  <path d="M410 45h20m-20 25h20m-20 25h20m-20 25h20m60-75h20m-20 25h20m-20 25h20m-20 25h20" />
+                </g>
+              </svg>
+              <h3>
+                How can the same protein sequence support different structures?
+              </h3>
+              <p>
+                I study fold-switching proteins: proteins that can adopt
+                different structures. I want to understand how their sequences
+                support those changes.
+              </p>
+              <Link
+                href="/resources/biology/fold-switching"
+                className={styles.textLink}
+              >
+                Explore a protein with two shapes →
               </Link>
-            </div>
+            </article>
+            <article data-reveal className={styles.storyCard}>
+              <span className={styles.cardNumber}>The prediction</span>
+              <h3>What does a model see?</h3>
+              <p>
+                I’m interested in what models such as AlphaFold capture about
+                these proteins—and what they miss.
+              </p>
+              <ul className={styles.topics} aria-label="Research Interests">
+                <li>Protein Structure</li>
+                <li>Fold Switching</li>
+                <li>Interpretable Machine Learning</li>
+              </ul>
+            </article>
+            <article data-reveal className={styles.storyCard}>
+              <span className={styles.cardNumber}>The experiment in code</span>
+              <h3>Build tools to ask better questions.</h3>
+              <p>
+                I develop analysis pipelines and research software that help
+                researchers inspect structures, compare predictions, and look
+                more closely at unexpected results.
+              </p>
+              <Link href="/tools" className={styles.textLink}>
+                Open the research tools →
+              </Link>
+            </article>
           </div>
         </section>
         <ResearchProjects />

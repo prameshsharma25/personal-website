@@ -120,7 +120,7 @@ export default function AmyloidStructureViewer({
       scene.setView(initialView.current);
     } else if (kind === 'left' || kind === 'right')
       scene.rotate(kind === 'left' ? -20 : 20, 'y');
-    else scene.zoom(kind === 'in' ? 1.2 : 0.8);
+
     scene.render();
   };
   if (structure.modelIndex !== 0)
@@ -191,27 +191,13 @@ export default function AmyloidStructureViewer({
           >
             ↷
           </button>
-          <button
-            disabled={state !== 'ready'}
-            onClick={() => act('in')}
-            aria-label="Zoom In"
-          >
-            +
-          </button>
-          <button
-            disabled={state !== 'ready'}
-            onClick={() => act('out')}
-            aria-label="Zoom Out"
-          >
-            −
-          </button>
-          <button disabled={state !== 'ready'} onClick={() => act('reset')}>
+              <button disabled={state !== 'ready'} onClick={() => act('reset')}>
             Reset View
           </button>
         </div>
       </div>
       <p className={styles.caption}>
-        Drag to rotate · Scroll to zoom · Colors identify chains, not
+        Drag to rotate · Scroll to explore the page · Colors identify chains, not
         confidence.{' '}
         {reportAvailable
           ? 'Warnings describe the assembly; this view does not localize them to residues.'

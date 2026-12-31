@@ -17,6 +17,14 @@ export default function ProteinCellAtlasPreview() {
   const calloutLabelRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
   const [unavailable, setUnavailable] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) { setEnabled(true); observer.disconnect(); }
+    }, { rootMargin: '150px' });
+    if (stageRef.current) observer.observe(stageRef.current);
+    return () => observer.disconnect();
+  }, []);
   const activeStepRef = useRef(activeStep);
   const renderSceneRef = useRef<(() => void) | null>(null);
   activeStepRef.current = activeStep;
@@ -28,7 +36,8 @@ export default function ProteinCellAtlasPreview() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage || !enabled) return;
+    const compact = matchMedia('(max-width: 700px)').matches;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
@@ -39,14 +48,14 @@ export default function ProteinCellAtlasPreview() {
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
+        antialias: !compact,
         powerPreference: 'low-power',
       });
     } catch {
       setUnavailable(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -56,7 +65,7 @@ export default function ProteinCellAtlasPreview() {
 
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
-    const sphereGeometry = new THREE.SphereGeometry(1, 32, 24);
+    const sphereGeometry = new THREE.SphereGeometry(1, compact ? 16 : 24, compact ? 12 : 18);
     geometries.add(sphereGeometry);
 
     const material = (
@@ -862,8 +871,8 @@ export default function ProteinCellAtlasPreview() {
       }
     };
     const intersectionObserver = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
+      (entries) => {
+        visible = entries[entries.length - 1]?.isIntersecting ?? false;
         if (visible) {
           renderFrame();
           startAnimation();
@@ -902,7 +911,7 @@ export default function ProteinCellAtlasPreview() {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [enabled]);
 
   return (
     <figure

@@ -27,14 +27,14 @@ async function drag(page: Page, model: Locator) {
     .not.toEqual(before.slice(4));
 }
 
-async function wheelZoom(page: Page, model: Locator) {
+async function wheelScroll(page: Page, model: Locator) {
   const before = await view(model);
   const box = (await model.boundingBox())!;
   const scrollBefore = await page.evaluate(() => scrollY);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -120);
-  await expect.poll(async () => (await view(model))[3]).not.toBe(before[3]);
-  expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(scrollBefore);
+  expect((await view(model))[3]).toBe(before[3]);
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -48,7 +48,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 for (const lesson of ['fold-switching', 'protein-folding']) {
-  test(`${lesson}: drag, zoom, highlight, reset, and keyboard controls work together`, async ({
+  test(`${lesson}: drag, scroll, highlight, reset, and keyboard controls work together`, async ({
     page,
   }) => {
     await page.goto(`/resources/biology/${lesson}`);
@@ -76,7 +76,7 @@ for (const lesson of ['fold-switching', 'protein-folding']) {
       expect(await view(page.locator('[data-molecule="rfahBeta"]'))).toEqual(
         beta
       );
-    await wheelZoom(page, model);
+    await wheelScroll(page, model);
     const manipulated = await view(model);
     await page
       .getByRole('button', {
@@ -103,7 +103,7 @@ for (const lesson of ['fold-switching', 'protein-folding']) {
       .poll(async () => (await view(model)).slice(4))
       .not.toEqual(baseline.slice(4));
     await page.keyboard.press('+');
-    await expect.poll(async () => (await view(model))[3]).not.toBe(baseline[3]);
+    await expect.poll(async () => (await view(model))[3]).toBe(baseline[3]);
     await page.keyboard.press('Home');
     await expect.poll(() => view(model)).toEqual(baseline);
   });
@@ -121,7 +121,7 @@ test('All Resources protein previews respond directly', async ({ page }) => {
     await model.scrollIntoViewIfNeeded();
     await expect(model).toHaveAttribute('data-viewer', 'ready');
     await drag(page, model);
-    await wheelZoom(page, model);
+    await wheelScroll(page, model);
   }
 });
 
@@ -168,7 +168,7 @@ test.describe('Touch gestures', () => {
     isMobile: true,
   });
   for (const lesson of ['amino-acids', 'fold-switching', 'protein-folding']) {
-    test(`${lesson}: one finger rotates and two fingers zoom`, async ({
+    test(`${lesson}: one finger rotates and pinch keeps the model scale`, async ({
       page,
     }) => {
       await page.goto(`/resources/biology/${lesson}`);
@@ -223,7 +223,7 @@ test.describe('Touch gestures', () => {
       });
       await expect
         .poll(async () => (await view(model))[3])
-        .not.toBe(rotated[3]);
+        .toBe(rotated[3]);
       expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
       await cdp.detach();
       expect(
