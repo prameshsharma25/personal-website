@@ -49,7 +49,10 @@ test('Why Biology scrolls through six distinct 3D scenes with a modern-division 
     screenshots.push(await page.locator(`${renderer} canvas`).screenshot());
   }
   for (let i = 1; i < screenshots.length; i++)
-    expect(screenshots[i]).not.toEqual(screenshots[i - 1]);
+    expect(screenshots[i].equals(screenshots[i - 1])).toBe(false);
+  await expect(journey.locator('[data-cell-phase]')).toHaveText(
+    'A cell at work'
+  );
   await journey.getByRole('button', { name: 'Meiosis', exact: true }).click();
   await expect(journey.locator('figcaption')).toContainText('4 cells');
   await expect(journey.locator('figure')).toHaveAttribute(
@@ -77,6 +80,48 @@ test('Why Biology scrolls through six distinct 3D scenes with a modern-division 
     page.getByRole('heading', { name: 'Why Biology', exact: true })
   ).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test('the detailed modern cell pauses and changing division starts from its anatomy', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const journey = page.locator('#why-biology');
+  await journey
+    .getByRole('group', { name: 'Choose a scale' })
+    .getByRole('button', { name: 'And then, us', exact: true })
+    .click();
+  await expect(page.locator(renderer)).toHaveAttribute(
+    'data-renderer-state',
+    'ready'
+  );
+  await expect(journey.locator('[data-cell-phase]')).toHaveText(
+    'A cell at work'
+  );
+  // Let the fallback image's entrance fade finish before comparing pixels.
+  await expect(page.locator(`${renderer} img`)).toHaveCSS('opacity', '0');
+  const count = await page.locator(stage).getAttribute('data-render-count');
+  await expect
+    .poll(() => page.locator(stage).getAttribute('data-render-count'))
+    .not.toBe(count);
+  await journey
+    .getByRole('button', { name: 'Pause motion', exact: true })
+    .click();
+  await page.waitForTimeout(100);
+  const frozen = await page.locator(`${renderer} canvas`).screenshot();
+  await page.waitForTimeout(200);
+  expect(
+    frozen.equals(await page.locator(`${renderer} canvas`).screenshot())
+  ).toBe(true);
+  await journey.getByRole('button', { name: 'Meiosis', exact: true }).click();
+  await expect(page.locator(stage)).toHaveAttribute(
+    'data-division-phase',
+    'A cell at work'
+  );
+  await expect(page.locator(stage)).toHaveAttribute('data-visible-cells', '1');
+  await expect(
+    journey.getByRole('button', { name: 'Play motion', exact: true })
+  ).toBeVisible();
 });
 
 test('life motion is live, pausable, idle offscreen, and responsive to motion preferences', async ({

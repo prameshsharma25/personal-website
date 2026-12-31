@@ -8,6 +8,7 @@ type Props = {
   progress?: number;
   division?: 'mitosis' | 'meiosis';
   running: boolean;
+  onPhaseChange?: (phase: string) => void;
 };
 type Scene = { update: (state: Partial<Props>) => void; dispose: () => void };
 const posters = [
@@ -25,11 +26,14 @@ export default function BiologyScene({
   progress = 0,
   division = 'mitosis',
   running,
+  onPhaseChange,
 }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const latest = useRef({ chapter, progress, division, running });
   latest.current = { chapter, progress, division, running };
+  const phaseCallback = useRef(onPhaseChange);
+  phaseCallback.current = onPhaseChange;
   const [state, setState] = useState('poster');
   useEffect(() => {
     const element = mount.current;
@@ -57,6 +61,9 @@ export default function BiologyScene({
               },
               () => {
                 if (!cancelled) setState('ready');
+              },
+              (phase: string) => {
+                if (!cancelled) phaseCallback.current?.(phase);
               }
             );
             scene.current = mounted;

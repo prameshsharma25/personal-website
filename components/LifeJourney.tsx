@@ -59,6 +59,7 @@ export default function LifeJourney() {
   const entries = useRef<Array<HTMLElement | null>>([]);
   const [chapter, setChapter] = useState(0);
   const [division, setDivision] = useState<'mitosis' | 'meiosis'>('mitosis');
+  const [cellPhase, setCellPhase] = useState('A cell at work');
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(true);
   const [visible, setVisible] = useState(false);
@@ -153,12 +154,19 @@ export default function LifeJourney() {
               chapter={chapter}
               division={division}
               running={running}
+              onPhaseChange={setCellPhase}
             />
             <div className={styles.readout}>
               <span>WHY BIOLOGY / {chapters[chapter].tag.toUpperCase()}</span>
               <span>0{chapter + 1} — 06</span>
             </div>
             <div className={styles.sceneShade} />
+            {chapter === 5 && (
+              <p className={styles.cellPhase} data-cell-phase>
+                <span aria-hidden="true" />
+                {cellPhase}
+              </p>
+            )}
             <figcaption className={styles.caption} aria-live="polite">
               <span>{chapters[chapter].caption}</span>
               <span>
