@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   experimental: { scrollRestoration: true },
   async redirects() {
     return [
+      { source: '/games', destination: '/games/neon-district', permanent: false },
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
         source: `/biology/${slug}`,
         destination: `/resources/biology/${slug}`,
@@ -55,5 +56,5 @@ const nextConfig: NextConfig = {
 // Keep a production build from overwriting a running preview's webpack modules.
 export default (phase: string): NextConfig => ({
   ...nextConfig,
-  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? (process.env.NEXT_DEV_DIR || '.next-dev') : '.next',
 });

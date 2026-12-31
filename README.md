@@ -63,6 +63,16 @@ must be performed manually after setup.
 
 The Substack feed requires internet access.
 
+## Neon District game
+
+The uploaded Neon District: Afterhours prototype is available at
+`/games/neon-district` through the Games navigation link. Development and
+production builds bundle the game automatically; it runs locally in the
+visitor's browser after they choose to play. Desktop keyboard and mouse are
+required. See [the game setup and controls](neon-district-app/README.md) and
+[the integration audit](neon-district-app/AUDIT.md) for validation and remaining
+prototype limitations.
+
 ## Application essay PDFs
 
 The $5 collection contains the original statement-of-purpose and personal-statement
