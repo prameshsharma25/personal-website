@@ -182,26 +182,6 @@ export default function Experience() {
                 </p>
               </div>
             </article>
-            <article
-              data-reveal
-              className={`${styles.storyCard} ${styles.bridgeCard}`}
-            >
-              <span className={styles.cardNumber}>
-                Following the question back
-              </span>
-              <h3>From software to living systems.</h3>
-              <p>
-                Internships at Genentech and NASA introduced me to biological
-                research. Today, in Dr. Lauren Porter’s lab at NIH, I bring that
-                engineering background to the study of proteins.
-              </p>
-              <Link
-                href="/posts/quitting-100k-software-job"
-                className={styles.textLink}
-              >
-                Why I moved from software to research →
-              </Link>
-            </article>
           </div>
         </section>
         <section

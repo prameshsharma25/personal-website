@@ -303,12 +303,6 @@
   background:
     radial-gradient(ellipse at 20% 0, #c7dfed55, transparent 65%), #fff7ed;
 }
-.bridgeCard {
-  grid-column: 1/-1;
-}
-.bridgeCard p {
-  max-width: 70ch;
-}
 .questionCard {
   grid-column: 1/-1;
   background: linear-gradient(140deg, #e8f0f655, #fff7ed);
