@@ -1,5 +1,4 @@
 .preview {
-  --feature-color: #ffd07b;
   font-family: var(--font-body), Arial, sans-serif;
   display: flex;
   flex-direction: column;

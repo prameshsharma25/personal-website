@@ -13,6 +13,7 @@ const cardOrder: CellAtlasPreviewStep[] = ['anatomy', 'navigation', 'function'];
 export const cellAtlasSteps: Record<
   CellAtlasPreviewStep,
   {
+    color: string;
     symbol: ToolPreviewFeatureSymbolName;
     title: string;
     detailTitle: string;
@@ -25,6 +26,7 @@ export const cellAtlasSteps: Record<
   }
 > = {
   anatomy: {
+    color: '#a5dbb2',
     symbol: 'cell',
     title: 'Cell Anatomy',
     detailTitle: 'Explore Cell Structures',
@@ -37,6 +39,7 @@ export const cellAtlasSteps: Record<
     },
   },
   navigation: {
+    color: '#7cddd6',
     symbol: 'orbit',
     title: '3D Navigation',
     detailTitle: 'Navigate The 3D Model',
@@ -49,6 +52,7 @@ export const cellAtlasSteps: Record<
     },
   },
   function: {
+    color: '#d8cdbb',
     symbol: 'network',
     title: 'Cell Functions',
     detailTitle: 'Common Cell Functions',
@@ -86,7 +90,7 @@ export default function CellAtlasLearningCards({
               type="button"
               aria-pressed={activeStep === step}
               aria-controls="cell-atlas-guide-detail"
-              style={{ '--tone': { anatomy: '#ffc67c', navigation: '#83efc6', function: '#c6afff' }[step] } as CSSProperties}
+              style={{ '--tone': card.color } as CSSProperties}
               data-symbol={card.symbol}
               onClick={() => onStepChange(step)}
             >
@@ -104,6 +108,7 @@ export default function CellAtlasLearningCards({
         className={styles.detail}
         id="cell-atlas-guide-detail"
         data-step={activeStep}
+        style={{ '--feature-color': activeCard.color } as CSSProperties}
         aria-live="polite"
         aria-atomic="true"
       >

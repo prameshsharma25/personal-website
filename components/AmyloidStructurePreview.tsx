@@ -152,6 +152,7 @@ export default function AmyloidStructurePreview() {
       className={styles.preview}
       aria-label="Amyloid Structure Preview"
       data-topic={active}
+      style={{ '--feature-color': detail.color } as CSSProperties}
     >
       <figcaption className={styles.header}>
         <div>
