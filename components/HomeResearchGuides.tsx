@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import ActionLink from './ActionLink';
 import { STARTING_GUIDES } from '../lib/site';
 import styles from '../styles/HomeResearchGuides.module.css';
 
@@ -158,42 +157,6 @@ export default function HomeResearchGuides() {
             </article>
           );
         })}
-      </div>
-
-      <div className={styles.tracker}>
-        <div className={styles.workbook} aria-hidden="true">
-          <div className={styles.workbookHeader}>Lab-search tracker</div>
-          <div className={styles.worksheet}>
-            <span>Lab</span>
-            <span>Contact</span>
-            <span>Next step</span>
-            {Array.from({ length: 9 }, (_, i) => (
-              <i key={i} />
-            ))}
-          </div>
-          <div className={styles.sheetTabs}>
-            <span>Shortlist</span>
-            <span>Outreach</span>
-          </div>
-        </div>
-        <div className={styles.trackerCopy}>
-          <p className={styles.format}>Put it into practice</p>
-          <h3>Give your search a home.</h3>
-          <p>
-            Keep your lab shortlist, outreach, follow-ups, and mentor-fit notes
-            in one workbook.
-          </p>
-        </div>
-        <div className={styles.trackerAction}>
-          <ActionLink
-            href="/resources/lab-search-tracker"
-            event="tracker_invitation_click"
-            source="home"
-          >
-            Get The Free Lab-Search Tracker <span aria-hidden="true">→</span>
-          </ActionLink>
-          <span>Excel, CSV & PDF · No signup</span>
-        </div>
       </div>
     </section>
   );

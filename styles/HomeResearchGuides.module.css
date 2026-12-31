@@ -284,95 +284,6 @@
   line-height: 1;
   transition: transform 0.2s;
 }
-.tracker {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
-  padding: 1.3rem 1.4rem;
-  border: 1px solid #1d5c9a65;
-  border-radius: 6px 16px 16px 6px;
-  background: var(--content-card-bg);
-}
-.workbook {
-  color: var(--path-blue-deep);
-  border: 1px solid #1d5c9a60;
-  background: var(--surface-inset);
-  border-radius: 3px;
-  overflow: hidden;
-  box-shadow: 3px 3px 0 #1d5c9a10;
-  transform: rotate(-3deg);
-}
-.workbookHeader {
-  padding: 0.35rem 0.5rem;
-  background: #1d5c9a0d;
-  border-bottom: 1px solid #1d5c9a25;
-  font-size: 0.6rem;
-}
-.worksheet {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem 0.35rem;
-  padding: 0.4rem 0.5rem;
-}
-.worksheet span {
-  font-size: 0.48rem;
-}
-.worksheet i {
-  height: 3px;
-  background: #1d5c9a30;
-  border-radius: 2px;
-}
-.worksheet i:nth-child(3n) {
-  width: 70%;
-}
-.sheetTabs {
-  display: flex;
-  gap: 0.7rem;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.48rem;
-  border-top: 1px solid #1d5c9a20;
-}
-.sheetTabs span:first-child {
-  border-bottom: 2px solid #1d5c9a80;
-}
-.trackerCopy .format {
-  margin-bottom: 0.15rem;
-}
-.trackerCopy h3 {
-  font:
-    500 1.2rem/1.4 var(--font-display),
-    sans-serif;
-  color: var(--path-blue-deep);
-}
-.trackerCopy > p:last-child {
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  margin-top: 0.4rem;
-  max-width: 410px;
-}
-.trackerAction {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: flex-start;
-}
-.trackerAction a {
-  color: var(--path-blue);
-  font-size: 0.8rem;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.trackerAction a span {
-  margin-left: 0.35rem;
-  display: inline-block;
-}
-.trackerAction > span {
-  font-size: 0.67rem;
-  color: var(--text-dim);
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card:hover {
     transform: translateY(-3px);
@@ -397,16 +308,6 @@
   }
   .card h3 {
     font-size: 1.15rem;
-  }
-  .tracker {
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 0.8rem 1.3rem;
-  }
-  .workbook {
-    grid-row: span 2;
-  }
-  .trackerAction {
-    grid-column: 2;
   }
 }
 
@@ -472,19 +373,5 @@
   .cardFooter {
     margin-inline: 1.3rem;
     font-size: 0.82rem;
-  }
-  .tracker {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    padding: 1.3rem;
-  }
-  .workbook {
-    display: none;
-  }
-  .trackerAction {
-    grid-column: auto;
-  }
-  .trackerAction a {
-    line-height: 1.8;
   }
 }
