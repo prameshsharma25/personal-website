@@ -135,6 +135,93 @@ test('Tools page renders the Cell Atlas preview as a live 3D canvas', async ({
   await expect(stage.locator('canvas')).toHaveCount(1);
 });
 
+test('Cell Atlas preview stays forward-facing and suspends motion when it is not being viewed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/tools');
+  const card = page.locator('[data-tool="cell-atlas"]');
+  const stage = page.getByTestId('cell-atlas-3d-stage');
+  const line = card.getByTestId('cell-atlas-callout-line');
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute('data-render-count', /\d+/);
+
+  const targets: Record<string, number> = {};
+  for (const [step, label] of [
+    ['anatomy', 'Cell Anatomy'],
+    ['navigation', '3D Navigation'],
+    ['function', 'Cell Functions'],
+  ]) {
+    await card.getByRole('button', { name: label, exact: true }).click();
+    await stage.scrollIntoViewIfNeeded();
+    await expect(stage).toHaveAttribute('data-preview-step', step);
+    const before = await stage.getAttribute('data-render-count');
+    await expect
+      .poll(() => stage.getAttribute('data-render-count'))
+      .not.toBe(before);
+    for (let frame = 0; frame < 5; frame++) {
+      expect(
+        Math.abs(Number(await stage.getAttribute('data-view-yaw')))
+      ).toBeLessThan(Math.PI / 10);
+      await page.waitForTimeout(100);
+    }
+    const width = (await stage.boundingBox())!.width;
+    targets[step] = Number(await line.getAttribute('x2')) / width;
+  }
+  // The Golgi must remain visibly left of the nucleus; the membrane sits right.
+  expect(targets.function).toBeLessThan(targets.anatomy - 0.1);
+  expect(targets.navigation).toBeGreaterThan(targets.anatomy + 0.15);
+
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+  });
+  await expect(stage).not.toBeInViewport();
+  await page.waitForTimeout(150);
+  const offscreenFrames = await stage.getAttribute('data-render-count');
+  await page.waitForTimeout(250);
+  expect(await stage.getAttribute('data-render-count')).toBe(offscreenFrames);
+  await stage.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => stage.getAttribute('data-render-count'))
+    .not.toBe(offscreenFrames);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hiddenFrames = await stage.getAttribute('data-render-count');
+  await page.waitForTimeout(250);
+  expect(await stage.getAttribute('data-render-count')).toBe(hiddenFrames);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value: false,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect
+    .poll(() => stage.getAttribute('data-render-count'))
+    .not.toBe(hiddenFrames);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(100);
+  const stillFrames = await stage.getAttribute('data-render-count');
+  await page.waitForTimeout(250);
+  expect(await stage.getAttribute('data-render-count')).toBe(stillFrames);
+  await card.getByRole('button', { name: 'Cell Anatomy', exact: true }).click();
+  await expect(stage).toHaveAttribute('data-preview-step', 'anatomy');
+  expect(Number(await stage.getAttribute('data-render-count'))).toBeGreaterThan(
+    Number(stillFrames)
+  );
+  expect(errors).toEqual([]);
+});
+
 test('Cell Atlas detail card remains visible at laptop widths', async ({
   page,
 }) => {
