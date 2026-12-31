@@ -181,8 +181,10 @@ export default function Experience() {
               <span className={styles.cardNumber}>Learning a way to think</span>
               <h3>A foundation in computation.</h3>
               <p>
-                Community college led me to UC Davis, where I earned my B.S. in
-                Computer Science in 2024.
+                At Genentech, I built software to support drug manufacturing. At
+                NASA, I helped model how microbes respond to radiation. Now at
+                NIH, I use computation to explore how proteins fold and change
+                shape.
               </p>
               <ComputationStudy />
               <div className={styles.engineeringNote}>
