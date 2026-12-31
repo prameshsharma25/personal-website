@@ -252,7 +252,7 @@ export default function Experience() {
               <h3>What does a model see?</h3>
               <p>
                 I’m interested in what models such as AlphaFold capture about
-                these proteins—and what they miss.
+                these proteins and what they miss.
               </p>
               <ul className={styles.topics} aria-label="Research Interests">
                 <li>Protein Structure</li>
