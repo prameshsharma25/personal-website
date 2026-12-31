@@ -1,0 +1,9 @@
+{
+  "pdb": "2VGB",
+  "title": "Human erythrocyte pyruvate kinase",
+  "source": "https://www.rcsb.org/structure/2VGB",
+  "coordinates": "https://files.rcsb.org/download/2VGB.pdb",
+  "doi": "https://doi.org/10.2210/pdb2VGB/pdb",
+  "citation": "Valentini et al., J Biol Chem 277:23807 (2002). doi:10.1074/jbc.M202107200",
+  "display": "Experimental reference protein, chains A\u2013D. Backbone atoms N, CA, C and O retained with deposited secondary-structure records. No variant or patient-specific structure is represented."
+}

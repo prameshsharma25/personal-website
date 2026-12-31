@@ -413,21 +413,6 @@
 .originCard {
   background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
 }
-.molecularScale {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 2.2rem 0 1.4rem;
-  color: #436e91;
-  font:
-    0.72rem var(--font-display),
-    sans-serif;
-}
-.molecularScale i {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, #245b8b66, #245b8b11);
-}
 .computationStudy {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

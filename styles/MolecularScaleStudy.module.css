@@ -1,0 +1,128 @@
+.study {
+  margin: 1.4rem -0.6rem 1.6rem;
+  padding: 0.75rem 0 0;
+  border-bottom: 1px solid #245b8b24;
+  color: #2f5a7c;
+}
+.scenes {
+  position: relative;
+  height: clamp(180px, 20vw, 230px);
+  background: radial-gradient(ellipse at 48% 50%, #d7e7f333, transparent 70%);
+}
+.protein,
+.anatomy {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.protein {
+  left: 0;
+  width: 33.333%;
+}
+.anatomy {
+  left: 33.333%;
+  width: 66.667%;
+}
+.poster,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster {
+  object-fit: contain;
+}
+.canvas {
+  opacity: 0;
+  cursor: grab;
+}
+.canvas:active {
+  cursor: grabbing;
+}
+.canvas:focus-visible {
+  outline: 2px solid #245b8b;
+  outline-offset: -2px;
+}
+.canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.anatomy[data-ready='true'] .poster {
+  opacity: 0;
+}
+.anatomy[data-ready='true'] .canvas {
+  opacity: 1;
+}
+.connectorOne,
+.connectorTwo {
+  position: absolute;
+  top: 47%;
+  width: 8%;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #5087ae99;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.connectorOne {
+  left: 29%;
+}
+.connectorTwo {
+  left: 64%;
+}
+.connectorOne span,
+.connectorTwo span {
+  flex: 1;
+  border-top: 1px dashed #5087ae66;
+}
+.labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  text-align: center;
+}
+.labels span {
+  display: block;
+  color: #638099;
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.3rem;
+  text-transform: uppercase;
+}
+.labels strong {
+  display: block;
+  font:
+    500 0.73rem/1.4 var(--font-display),
+    sans-serif;
+  color: #174d7d;
+}
+.footnote {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 1.2rem;
+  padding: 0.7rem 0.2rem;
+  font-size: 0.56rem;
+  color: #617e94;
+}
+.footnote a {
+  color: #315f87;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .scenes {
+    height: 195px;
+  }
+  .labels span {
+    font-size: 0.52rem;
+    letter-spacing: 0.02em;
+  }
+  .labels strong {
+    font-size: 0.68rem;
+  }
+}

@@ -6,6 +6,7 @@ import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
+import MolecularScaleStudy from '../components/MolecularScaleStudy';
 
 const publications = [
   {
@@ -161,13 +162,7 @@ export default function Experience() {
               className={`${styles.storyCard} ${styles.originCard}`}
             >
               <span className={styles.cardNumber}>The starting question</span>
-              <div className={styles.molecularScale} aria-hidden="true">
-                <span>A molecule</span>
-                <i />
-                <span>A cell</span>
-                <i />
-                <span>A person</span>
-              </div>
+              <MolecularScaleStudy />
               <h3>Biology was personal first.</h3>
               <p>
                 I was born with Pyruvate Kinase Deficiency. Living with a rare
@@ -219,8 +214,8 @@ export default function Experience() {
               <h3>From software to living systems.</h3>
               <p>
                 Internships at Genentech and NASA introduced me to biological
-                research. Today, in Dr. Lauren Porter’s lab at NIH, I bring
-                that engineering background to the study of proteins.
+                research. Today, in Dr. Lauren Porter’s lab at NIH, I bring that
+                engineering background to the study of proteins.
               </p>
               <Link
                 href="/posts/quitting-100k-software-job"
