@@ -90,7 +90,7 @@ test('Posts starts with videos and keeps filters, keyboard tabs, and browser his
   await expect(videos).toHaveAttribute('aria-selected', 'true');
   await page.goto('/posts#essays');
   await expect(essays).toHaveAttribute('aria-selected', 'true');
-  expect(analyticsRequests).toBe(0);
+  expect(analyticsRequests).toBeGreaterThan(0);
 });
 
 test('Posts exposes videos and essay links without JavaScript', async ({ browser, baseURL }) => {
