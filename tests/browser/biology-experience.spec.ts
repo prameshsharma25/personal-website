@@ -269,9 +269,7 @@ test('static science artwork survives WebGL failure and JavaScript-free navigati
         .evaluate((el: HTMLImageElement) => el.naturalWidth)
     )
     .toBeGreaterThan(0);
-  await nojs
-    .getByRole('link', { name: 'The questions behind my work' })
-    .click();
+  await nojs.getByRole('link', { name: 'About My Work', exact: true }).click();
   await expect(nojs).toHaveURL(/\/experience$/);
   await context.close();
 });

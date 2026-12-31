@@ -254,24 +254,6 @@ export default function LifeJourney() {
           ))}
         </div>
       </div>
-      <div className={styles.personal}>
-        <p className={styles.eyebrow}>Where this becomes personal</p>
-        <h3>
-          A molecular change.
-          <br />
-          An entire human life.
-        </h3>
-        <div>
-          <p>
-            I was born with Pyruvate Kinase Deficiency. The connection between a
-            molecule and a person is something I’ve lived with. Now I study
-            proteins, using code to ask what their shapes can tell us.
-          </p>
-          <Link href="/experience">
-            The questions behind my work <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </div>
     </section>
   );
 }
