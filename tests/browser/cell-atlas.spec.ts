@@ -96,6 +96,89 @@ test('Cell Atlas opens directly into 3D, updates details, and renders only on in
   expect(errors).toEqual([]);
 });
 
+for (const profile of [
+  { name: 'Retina desktop', width: 1440, height: 1000, density: 2 },
+  { name: 'high-density phone', width: 390, height: 844, density: 3 },
+]) {
+  test(`Cell Atlas canvas and labels share the viewer frame on ${profile.name}`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: profile.width, height: profile.height },
+      deviceScaleFactor: profile.density,
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      await page.route('**/*', (route) =>
+        new URL(route.request().url()).origin === new URL(baseURL!).origin
+          ? route.continue()
+          : route.abort()
+      );
+      await page.goto('/tools/cell-atlas');
+      const stage = page.getByTestId('cell-atlas-stage');
+      await stage.scrollIntoViewIfNeeded();
+      await expect(page.locator('[data-atlas-state]')).toHaveAttribute(
+        'data-atlas-state',
+        'ready'
+      );
+      const expectAlignedLayers = async () => {
+        await expect
+          .poll(() =>
+            stage.evaluate((mount) => {
+              const canvas = mount.querySelector('canvas')!;
+              const labels = mount.querySelector(':scope > div')!;
+              const frame = mount.getBoundingClientRect();
+              const layers = [
+                canvas.getBoundingClientRect(),
+                labels.getBoundingClientRect(),
+              ];
+              return Math.max(
+                ...layers.flatMap((layer) => [
+                  Math.abs(layer.x - frame.x),
+                  Math.abs(layer.y - frame.y),
+                  Math.abs(layer.width - frame.width),
+                  Math.abs(layer.height - frame.height),
+                ])
+              );
+            })
+          )
+          .toBeLessThan(1);
+      };
+      await expectAlignedLayers();
+      for (const width of [profile.width - 100, profile.width]) {
+        await page.setViewportSize({ width, height: profile.height });
+        await expectAlignedLayers();
+      }
+      await stage.focus();
+      await page.keyboard.press('+');
+      await page.keyboard.press('ArrowRight');
+      await page
+        .getByRole('button', { name: 'Reset view', exact: true })
+        .click();
+      await expectAlignedLayers();
+      const resolution = await stage
+        .locator('canvas')
+        .evaluate((canvas: HTMLCanvasElement) => ({
+          bufferWidth: canvas.width,
+          layoutWidth: canvas.clientWidth,
+        }));
+      if (profile.width > 700) {
+        expect(resolution.bufferWidth).toBeGreaterThan(resolution.layoutWidth);
+        expect(resolution.bufferWidth).toBeLessThanOrEqual(
+          Math.ceil(resolution.layoutWidth * 1.5)
+        );
+      } else {
+        expect(resolution.bufferWidth).toBe(resolution.layoutWidth);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('Cell Atlas retains readable details without JavaScript and redirects its old URLs', async ({
   browser,
   request,
