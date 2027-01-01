@@ -1,0 +1,376 @@
+.banner {
+  --mint: #9affdf;
+  --pink: #ff72bf;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 0 3.5rem;
+  background: #060e18;
+  color: #f0fcff;
+  border: 1px solid #367b80;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% 100%,
+    20px 100%,
+    0 calc(100% - 20px)
+  );
+}
+
+.city {
+  position: absolute;
+  z-index: -3;
+  inset: 0 0 0 25%;
+}
+
+.cityImage {
+  object-fit: cover;
+  object-position: 57% center;
+  filter: brightness(1.35) saturate(1.12);
+}
+
+.banner::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #060e18 0%,
+      #060e18f7 26%,
+      #060e18b8 49%,
+      #060e1820 76%
+    ),
+    linear-gradient(
+      0deg,
+      #060e18e8,
+      transparent 25%,
+      transparent 76%,
+      #060e1880
+    );
+}
+
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(var(--mint), #9affdf40 60%, var(--pink));
+  pointer-events: none;
+}
+
+.scanlines {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #a6fbff05 0 1px,
+    transparent 1px 5px
+  );
+  pointer-events: none;
+}
+
+.frame {
+  position: absolute;
+  top: 78px;
+  right: 28px;
+  width: 42px;
+  height: 42px;
+  border-top: 1px solid #9affdf99;
+  border-right: 1px solid #9affdf99;
+  pointer-events: none;
+}
+
+.topline,
+.bottomline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 32px;
+  font:
+    10px/1.6 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.topline {
+  min-height: 55px;
+  border-bottom: 1px solid #98e6e525;
+  color: #bed5df;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+}
+
+.status i {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  background: var(--mint);
+  box-shadow: 0 0 10px #9affdf99;
+}
+
+.copy {
+  position: relative;
+  width: min(100%, 535px);
+  padding: 33px 32px 35px;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  color: var(--pink);
+  font:
+    11px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: '//';
+  letter-spacing: -0.08em;
+}
+
+.title {
+  margin: 0 0 20px;
+  color: #f0fcff;
+  font:
+    900 clamp(42px, 6.5vw, 70px)/1.05 var(--font-veilrun),
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-shadow:
+    2px 0 #ff72bf,
+    -2px 0 #79ffe2;
+}
+
+.tagline {
+  margin: 0 0 10px;
+  color: #f0fcff;
+  font:
+    600 clamp(19px, 2.6vw, 26px)/1.3 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.description {
+  max-width: 355px;
+  margin: 0;
+  color: #c0d1dc;
+  font:
+    400 13px/1.85 var(--font-body),
+    sans-serif;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 50px;
+  padding: 14px 20px;
+  border: 1px solid #bfffe9;
+  border-radius: 0;
+  background: var(--mint);
+  color: #06231f;
+  font:
+    800 12px/1.5 var(--font-veilrun),
+    sans-serif;
+  text-decoration: none;
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.play svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  transition: transform 180ms ease;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 5px;
+}
+
+.requirements {
+  margin: 0;
+  color: #b5ccd3;
+  font:
+    10px/1.8 ui-monospace,
+    monospace;
+}
+
+.bottomline {
+  min-height: 51px;
+  border-top: 1px solid #98e6e525;
+  color: #d0e7ea;
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.features li::before {
+  content: '+';
+  color: var(--pink);
+}
+
+.location {
+  color: var(--mint);
+  text-align: right;
+}
+
+@media (hover: hover) {
+  .play:hover {
+    background: #c3ffe9;
+    box-shadow: 0 0 25px #9affdf2e;
+  }
+  .play:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+@media (max-width: 850px) {
+  .copy {
+    width: min(100%, 470px);
+  }
+  .city {
+    left: 15%;
+  }
+  .location {
+    display: none;
+  }
+  .topline {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 640px) {
+  .banner {
+    margin-bottom: 2.5rem;
+  }
+  .city {
+    inset: 0 0 auto;
+    height: 290px;
+  }
+  .cityImage {
+    object-position: 67% 45%;
+  }
+  .banner::before {
+    background: linear-gradient(
+      180deg,
+      #060e1855 0%,
+      #060e1800 100px,
+      #060e1820 170px,
+      #060e18 280px
+    );
+  }
+  .topline {
+    margin: 0 20px;
+    min-height: 50px;
+    align-items: flex-start;
+    padding: 16px 0;
+  }
+  .topline > span:first-child {
+    max-width: 80px;
+  }
+  .status {
+    max-width: 135px;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .frame {
+    top: 88px;
+    right: 20px;
+    width: 30px;
+    height: 30px;
+  }
+  .copy {
+    width: 100%;
+    padding: 170px 22px 28px;
+  }
+  .title {
+    font-size: clamp(35px, 9.6vw, 59px);
+    margin-bottom: 17px;
+  }
+  .description {
+    font-size: 13px;
+    max-width: 390px;
+  }
+  .actions {
+    gap: 14px;
+  }
+  .play {
+    min-height: 48px;
+    padding: 12px 16px;
+    gap: 13px;
+  }
+  .requirements {
+    font-size: 9px;
+  }
+  .bottomline {
+    margin: 0 22px;
+    padding: 16px 0;
+    font-size: 9px;
+  }
+  .features {
+    gap: 8px 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play,
+  .play svg {
+    transition: none;
+  }
+  .play:hover svg {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .banner {
+    border: 1px solid CanvasText;
+    clip-path: none;
+  }
+  .title {
+    text-shadow: none;
+  }
+  .play {
+    border: 2px solid LinkText;
+  }
+}

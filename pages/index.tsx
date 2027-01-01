@@ -4,6 +4,7 @@ import ProteinStudy from '../components/ProteinStudy';
 import LifeJourney from '../components/LifeJourney';
 import ActionLink from '../components/ActionLink';
 import HomeResearchGuides from '../components/HomeResearchGuides';
+import VeilrunBanner from '../components/VeilrunBanner';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -59,6 +60,7 @@ export default function Home() {
           </div>
           <ProteinStudy />
         </section>
+        <VeilrunBanner />
         <LifeJourney />
         <HomeResearchGuides />
         <section
