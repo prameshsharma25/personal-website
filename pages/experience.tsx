@@ -240,7 +240,7 @@ export default function Experience() {
                 Build Tools To Ask Better Questions.
               </h3>
               <p>
-                I develop analysis pipelines and research software that help
+                I develop pipelines and software that help
                 researchers inspect structures, compare predictions, and look
                 more closely at unexpected results.
               </p>
