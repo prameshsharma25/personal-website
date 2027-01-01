@@ -8,6 +8,7 @@ import { canObserve, segmentBlocked } from './navigation.mjs';
 import { createRoutePlanner, formatRouteDistance } from './route-guidance.mjs';
 import { createDeliveryNetwork } from './delivery-network.mjs';
 import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
+import { PURSUIT, createCruiser, createPursuitNavigator, stepCruiser, vehicleContact, pursuitImpact, pursuitContactSpeeds } from './police-pursuit.mjs';
 import { createHighwayNetwork, highwayBuildingHeight, sampleHighway } from './highway-network.mjs';
 import { createHighwayWorld } from './highway-world.js';
 import { createSkyVehicle, skyVehicleInventory, PATROL_LAMP_EMITTER } from './sky-vehicles.js';
@@ -27,7 +28,7 @@ import { createKabukiInterior } from './kabuki-interiors.js';
 import { purchaseNightService, NIGHT_CROWD_LANES } from './kabuki-nightlife-plan.mjs';
 import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
 import { installPlayerTools } from './player-tools.js';
-import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
+import { createCityActivity, createPedestrianBlocker, createSpatialGrid } from './city-activity.mjs';
 import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, metroCanWalk, metroCanWalkCar, metroLocalRoute, metroTime } from './metro-service.mjs';
 import { createMetroStation } from './metro-station.js';
 import { characterDesign, characterDistrict } from './npc-design.mjs';
@@ -3680,6 +3681,8 @@ function clearWarrantOnDeath() {
   warrantSystem.lastKnownZ = respawnCheckpoint.z;
   warrantSystem.clearToastShown = true;
   for (const patrol of policeAirPatrols) patrol.isPursuing = false;
+  groundAssignments=[];groundContact=null;groundDispatchAt=-Infinity;
+  for(const car of streetCars)if(car.pursuit){car.pursuit.active=false;car.pursuit.lastSeen=null;car.pursuit.nextPlan=0;}
   updateWarrantUI();
 }
 
@@ -5231,6 +5234,7 @@ function enterVehicle(car) {
   }
   resetMeleeCombat(false);
   drivenVehicle = car; car.isDriven = true; car.driveSpeed = 0; car.heading = car.group.rotation.y;
+  car.impactYawVelocity=0;car.impactVx=0;car.impactVz=0;
   if (!car.spawnPosition || car.spawnPosition.lengthSq() < 1) car.spawnPosition = car.group.position.clone();
   car.health = car.health ?? 100; car.maxHealth = car.maxHealth ?? 100;
   car.fuel = car.fuel ?? 100; car.fuelMax = car.fuelMax ?? 100; car.fuelEmptyNotified = false;
@@ -5424,6 +5428,8 @@ function checkVehicleToVehicleImpact(car, x, z) {
   if (Math.abs(car.driveSpeed || 0) < 6 || gameElapsed - (car.lastCollisionAt ?? -Infinity) < 0.65) return false;
   for (const other of streetCars) {
     if (other === car || other.destroyed || !other.group.visible) continue;
+    // Managed cruisers use oriented hull contact and relative velocity below.
+    if (other.police && other.pursuit) continue;
     const radius = (car.isMotorcycle ? 1.45 : 3.45) + (other.isMotorcycle ? 1.35 : 3.15);
     const d = Math.hypot(other.group.position.x-x, other.group.position.z-z);
     if (d < radius) {
@@ -5442,10 +5448,15 @@ function checkVehicleToVehicleImpact(car, x, z) {
 function updateVehicleWreckRespawns(elapsed) {
   for (const car of streetCars) {
     if (!car.destroyed || !car.respawnAt || elapsed < car.respawnAt) continue;
+    // Recovery may replace an abandoned wreck, never one beside the courier.
+    const recoveryRadius=activityBudget.actorRadius+45;
+    if(Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z)<recoveryRadius || car.spawnPosition&&Math.hypot(car.spawnPosition.x-player.x,car.spawnPosition.z-player.z)<recoveryRadius)continue;
     car.destroyed = false; car.health = car.maxHealth || 100; car.fuel = car.fuelMax || 100; car.nitro = car.nitroMax || 100; car.fuelEmptyNotified = false;
     car.group.traverse(node => { if (node.isMesh && node.userData.preWreckMaterial) { node.material = node.userData.preWreckMaterial; node.userData.wreckMaterial?.dispose(); delete node.userData.wreckMaterial; delete node.userData.preWreckMaterial; } });
     if (car.spawnPosition) car.group.position.copy(car.spawnPosition);
-    car.group.visible = true; car.driveSpeed = 0; car.respawnAt = 0; car.motionCoord = null;
+    car.group.visible = true; car.driveSpeed = 0; car.respawnAt = 0;
+    car.motionCoord = car.axis === 'x' ? car.group.position.x : car.group.position.z;
+    if(car.pursuit)car.pursuit=createCruiser({id:streetCars.indexOf(car),x:car.group.position.x,z:car.group.position.z,heading:car.heading});
     setToast('SYNFUEL RECOVERY  ·  VEHICLE REPLACEMENT DELIVERED');
   }
 }
@@ -5486,10 +5497,15 @@ function updateDrivenVehicle(dt) {
     setToast('FUEL DEPLETED  ·  ENGINE CUT OUT  ·  FIND A SYNFUEL STATION');
   }
   if (Math.abs(car.driveSpeed) > 0.35) car.heading -= steer * (isBike ? 1.92 : 1.45) * dt * Math.sign(car.driveSpeed) * (1-Math.min(.48,Math.abs(car.driveSpeed)/110));
+  // Tire grip recovers gradually after side contact; steering stays available.
+  car.heading += (car.impactYawVelocity || 0) * dt;
+  car.impactYawVelocity = (car.impactYawVelocity || 0) * Math.exp(-2.2*dt);
+  car.impactVx = (car.impactVx || 0) * Math.exp(-2.8*dt);
+  car.impactVz = (car.impactVz || 0) * Math.exp(-2.8*dt);
   const dirX = Math.cos(car.heading), dirZ = -Math.sin(car.heading);
   const oldX = car.group.position.x, oldZ = car.group.position.z;
-  const nx = THREE.MathUtils.clamp(oldX + dirX * car.driveSpeed * dt, -cityRadius + 6, cityRadius - 6);
-  const nz = THREE.MathUtils.clamp(oldZ + dirZ * car.driveSpeed * dt, -cityRadius + 6, cityRadius - 6);
+  const nx = THREE.MathUtils.clamp(oldX + (dirX * car.driveSpeed + car.impactVx) * dt, -cityRadius + 6, cityRadius - 6);
+  const nz = THREE.MathUtils.clamp(oldZ + (dirZ * car.driveSpeed + car.impactVz) * dt, -cityRadius + 6, cityRadius - 6);
   const collisionRadius = isBike ? 1.28 : 3.5;
   const sweepCount=Math.max(1,Math.ceil(Math.hypot(nx-oldX,nz-oldZ)/.55));
   let barrier=false;
@@ -5552,6 +5568,79 @@ function updateDrivenVehicle(dt) {
   }
 }
 const TRAFFIC_LOOP_LENGTH = 1120;
+const pursuitRoadBlocked=createPedestrianBlocker(collisionBoxes,3.5);
+const pursuitHullBlocked=createPedestrianBlocker(collisionBoxes,1.75);
+const pursuitNavigator=createPursuitNavigator(roadAxes,{blocked:(x,z)=>Math.abs(x)>cityRadius-5||Math.abs(z)>cityRadius-5||pursuitRoadBlocked(x,z)});
+let groundDispatchAt=-Infinity,groundAssignments=[],groundContact=null;
+function groundHullBlocked(x,z,heading) {
+  if(Math.abs(x)>cityRadius-5||Math.abs(z)>cityRadius-5)return true;
+  const fx=Math.cos(heading),fz=-Math.sin(heading);
+  return [-2.1,0,2.1].some(offset=>pursuitHullBlocked(x+fx*offset,z+fz*offset));
+}
+function vehicleBody(car) {
+  return {id:car.pursuitId??(car.pursuitId=streetCars.indexOf(car)),x:car.group.position.x,z:car.group.position.z,heading:car.heading,
+    speed:car.destroyed?0:car===drivenVehicle?car.driveSpeed:car.parked?0:car.pursuit?.speed??car.aiSpeed??0,
+    halfLength:car.isMotorcycle?1.65:3.6,halfWidth:car.isMotorcycle ? .65 : 1.6,motorcycle:!!car.isMotorcycle};
+}
+function resolveCruiserContact(car,elapsed) {
+  const suspect=drivenVehicle;if(!suspect||suspect.destroyed)return;
+  const unit=car.pursuit,result=pursuitImpact(unit,vehicleBody(suspect),elapsed);
+  if(!result)return;
+  const contactSpeeds=pursuitContactSpeeds(unit,vehicleBody(suspect),result);
+  suspect.driveSpeed=contactSpeeds.targetSpeed;unit.speed=contactSpeeds.unitSpeed;
+  // Separate hulls before applying damage. Resting contact cannot repeatedly
+  // charge damage or reset a spin, and building clearance is preserved.
+  const push=Math.min(result.depth+.025,.85);
+  const sx=suspect.group.position.x+result.x*push*.55,sz=suspect.group.position.z+result.z*push*.55;
+  if(!collides(sx,sz,0,suspect.isMotorcycle?1.28:3.5)){suspect.group.position.x=sx;suspect.group.position.z=sz;player.x=sx;player.z=sz;}
+  const ux=unit.x-result.x*push*.65,uz=unit.z-result.z*push*.65;
+  if(!groundHullBlocked(ux,uz,unit.heading)){unit.x=ux;unit.z=uz;}
+  if(result.kind!=='RESTING'){
+    suspect.impactYawVelocity=THREE.MathUtils.clamp((suspect.impactYawVelocity||0)+result.yaw,-2,2);
+    suspect.impactVx=THREE.MathUtils.clamp((suspect.impactVx||0)+result.x*result.shove,-5,5);
+    suspect.impactVz=THREE.MathUtils.clamp((suspect.impactVz||0)+result.z*result.shove,-5,5);
+    suspect.driveSpeed*=result.slow;unit.speed*=result.kind==='PIT'?.86:.94;
+    applyVehicleDamage(suspect,result.damage,result.kind==='PIT'?'POLICE PIT CONTACT':'POLICE VEHICLE CONTACT');
+    applyVehicleDamage(car,result.damage*.6,'PURSUIT CONTACT');
+    if(result.kind==='PIT')setToast('REAR QUARTER HIT · COUNTERSTEER / BRAKE');
+  }
+  car.group.position.set(unit.x,.95,unit.z);
+}
+function updateGroundPolice(dt,elapsed) {
+  const wanted=warrantSystem.heat>.01&&!playerDead;
+  const observed=wanted&&warrantSystem.detected&&!activeInterior&&!metroRiding;
+  if(observed)groundContact={x:player.x,z:player.z,heading:drivenVehicle?.heading??yaw+Math.PI/2,
+    speed:drivenVehicle?.driveSpeed??Math.hypot(player.vx,player.vz),vehicle:!!drivenVehicle,motorcycle:!!drivenVehicle?.isMotorcycle,halfWidth:drivenVehicle?.isMotorcycle ? .65 : 1.6};
+  if(!wanted){groundContact=null;groundAssignments=[];}
+  if(wanted&&elapsed>=groundDispatchAt){
+    const point=groundContact||{x:warrantSystem.lastKnownX,z:warrantSystem.lastKnownZ};
+    const available=streetCars.filter(car=>car.police&&!car.destroyed&&Math.hypot(car.group.position.x-point.x,car.group.position.z-point.z)<420);
+    groundAssignments=groundAssignments.filter(car=>available.includes(car));
+    const limit=Math.min(PURSUIT.maxUnits,Math.max(1,Math.ceil(warrantSystem.heat)));
+    for(const car of available.sort((a,b)=>Math.hypot(a.group.position.x-point.x,a.group.position.z-point.z)-Math.hypot(b.group.position.x-point.x,b.group.position.z-point.z)))if(groundAssignments.length<limit&&!groundAssignments.includes(car))groundAssignments.push(car);
+    groundAssignments=groundAssignments.slice(0,limit);groundDispatchAt=elapsed+.5;
+    for(const car of groundAssignments)if(!car.pursuit){car.pursuit=createCruiser({...vehicleBody(car)});car.parked=false;car.patrolStandby=false;car.aiState='WARRANT_PURSUIT';}
+  }
+  if(!streetCars.some(car=>car.pursuit&&!car.destroyed))return;
+  const bodies=streetCars.filter(car=>car!==drivenVehicle).map(vehicleBody);
+  const grid=createSpatialGrid(bodies,32);
+  for(const car of streetCars){
+    if(!car.police||!car.pursuit||car.destroyed)continue;
+    const unit=car.pursuit,near=grid.near(unit.x,unit.z,60).filter(other=>other.id!==unit.id);
+    const role=groundAssignments.indexOf(car);
+    stepCruiser(unit,dt,{time:elapsed,wanted,assigned:role>=0,role:Math.max(0,role),target:observed?groundContact:null,
+      lastKnown:groundContact||{x:warrantSystem.lastKnownX,z:warrantSystem.lastKnownZ},navigator:pursuitNavigator,obstacles:near,
+      blocked:(x,z,heading)=>groundHullBlocked(x,z,heading)||near.some(other=>{
+        const next=vehicleContact({x,z,heading},other);if(!next)return false;
+        const old=vehicleContact(unit,other);return !old||next.depth>old.depth+.001;
+      })});
+    car.driveSpeed=unit.speed;car.aiSpeed=Math.abs(unit.speed);car.heading=unit.heading;
+    car.aiState='WARRANT_PURSUIT';car.group.position.set(unit.x,.95,unit.z);car.group.rotation.y=unit.heading;
+    if(!activeInterior&&!playerDead)resolveCruiserContact(car,elapsed);
+    if(car.group.userData.lightbar){const lamps=car.group.userData.lightbar,flash=Math.sin(elapsed*17+car.phase)>0;lamps.redLamp.material.opacity=unit.active?(flash?1:.12):.2;lamps.blueLamp.material.opacity=unit.active?(flash?.12:1):.2;}
+    if(unit.active&&!activeInterior)car.group.visible=true;
+  }
+}
 function nextTrafficSignalForCar(car, coord) {
   const row = car.laneOffset;
   const direction = car.aiDirection || Math.sign(car.speed) || 1;
@@ -5566,6 +5655,7 @@ function nextTrafficSignalForCar(car, coord) {
   return best;
 }
 function updateStreetCars(dt, elapsed) {
+  updateGroundPolice(dt,elapsed);
   cityActivity.prepareTraffic(streetCars,elapsed,drivenVehicle);
   for (const car of streetCars) {
     if (car.destroyed) continue;
@@ -5573,7 +5663,7 @@ function updateStreetCars(dt, elapsed) {
       car.group.position.y = car.isMotorcycle ? 0.0 : 0.95;
       continue;
     }
-    if(car.patrolStandby && warrantSystem.heat>0 && warrantSystem.detected && Math.hypot(player.x-car.group.position.x,player.z-car.group.position.z)<warrantSystem.radarRadius*1.28){car.parked=false;car.patrolStandby=false;}
+    if(car.police&&car.pursuit)continue;
     if (car.parked) {
       car.group.position.y = car.isMotorcycle ? 0.0 : 0.95;
       const indicator = car.group.userData.alarmIndicator;
@@ -5581,25 +5671,6 @@ function updateStreetCars(dt, elapsed) {
       continue;
     }
 
-    if (car.police && warrantSystem.heat > 0 && warrantSystem.detected) {
-      const dx = player.x - car.group.position.x, dz = player.z - car.group.position.z;
-      const dist = Math.hypot(dx,dz);
-      if (dist < warrantSystem.radarRadius * 1.28 && dist > 7) {
-        car.aiState = 'WARRANT_PURSUIT';
-        const desiredHeading = Math.atan2(-dz, dx);
-        let angleDelta = ((desiredHeading - car.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        car.heading += THREE.MathUtils.clamp(angleDelta, -1.65*dt, 1.65*dt);
-        car.driveSpeed = THREE.MathUtils.damp(car.driveSpeed || 0, 31, 2.5, dt);
-        const hx=Math.cos(car.heading), hz=-Math.sin(car.heading);
-        const nx=car.group.position.x+hx*car.driveSpeed*dt, nz=car.group.position.z+hz*car.driveSpeed*dt;
-        if (!collides(nx,nz,0,3.2)) car.group.position.set(nx,0.95,nz);
-        car.group.rotation.y=car.heading;
-        if (car.group.userData.lightbar) { const flash=Math.sin(elapsed*17+car.phase)>0; car.group.userData.lightbar.redLamp.material.opacity=flash?1:0.12; car.group.userData.lightbar.blueLamp.material.opacity=flash?0.12:1; }
-        continue;
-      }
-    }
-
-    if(car.aiState==='WARRANT_PURSUIT'){car.parked=true;car.patrolStandby=true;car.aiState='PARKED';car.driveSpeed=0;car.aiSpeed=0;car.speed=0;continue;}
     cityActivity.stepVehicle(car,dt,elapsed);
     const vehicleBaseY = car.isMotorcycle ? 0.0 : 0.95;
     if (car.axis === 'x') car.group.position.set(car.motionCoord, vehicleBaseY, car.laneOffset + car.lane);
@@ -5609,6 +5680,7 @@ function updateStreetCars(dt, elapsed) {
       ? (car.aiDirection > 0 ? 0 : Math.PI)
       : (car.aiDirection > 0 ? -Math.PI / 2 : Math.PI / 2);
     car.heading = car.group.rotation.y;
+    if(car.spawnPosition.lengthSq()<1)car.spawnPosition.copy(car.group.position);
 
     if (car.police && car.group.userData.lightbar) {
       const flash = Math.sin(elapsed * 12 + car.phase) > 0;
@@ -7148,7 +7220,7 @@ function updateActorVisibility() {
   const exterior = !activeInterior || metroRiding;
   const near = (object, radius) => exterior && Math.hypot(object.position.x - player.x, object.position.z - player.z) < radius;
   for (const item of traffic) item.group.visible = near(item.group, activityBudget.actorRadius * 1.8);
-  for (const item of streetCars) item.group.visible = item === drivenVehicle || (!item.destroyed && near(item.group, activityBudget.actorRadius));
+  for (const item of streetCars) item.group.visible = item === drivenVehicle || near(item.group, item.pursuit?.active ? Math.max(440,activityBudget.actorRadius) : activityBudget.actorRadius);
   for (const patrol of policeAirPatrols) patrol.group.visible = near(patrol.group, activityBudget.actorRadius * 1.8);
   for (const item of citizens) item.mesh.visible = item.alive && near(item.mesh, activityBudget.actorRadius);
 }
@@ -7422,6 +7494,7 @@ if (runtimeOptions.has('diagnostics')) {
     navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
     skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
     airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
+    groundPolice:{...pursuitNavigator.diagnostics(),assigned:groundAssignments.map(car=>streetCars.indexOf(car)),units:streetCars.filter(car=>car.police).map(car=>({...vehicleBody(car),mode:car.pursuit?.mode??'TRAFFIC_PATROL',role:car.pursuit?.role??-1,active:!!car.pursuit?.active,visible:car.group.visible&&world.visible,destroyed:car.destroyed,health:car.health,lastSeen:car.pursuit?.lastSeen,contacts:car.pursuit?.contacts??0,pits:car.pursuit?.pits??0,lastContact:car.pursuit?.lastContact,route:car.pursuit?.route,maxStep:car.pursuit?.maxStep??0,renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1)}))},
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
@@ -7444,7 +7517,7 @@ if (runtimeOptions.has('diagnostics')) {
     interior: activeInterior,
     inVehicle: !!drivenVehicle,
     driverAvatars:streetCars.filter(car=>car.driverAvatar).length,
-    vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,speed:drivenVehicle.driveSpeed} : null,
+    vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,speed:drivenVehicle.driveSpeed,heading:drivenVehicle.heading,impactYaw:drivenVehicle.impactYawVelocity||0} : null,
     metroRiding,
     quality: qualityMode,
     frameMs: performanceAverageMs,
@@ -7467,6 +7540,29 @@ if (runtimeOptions.has('diagnostics')) {
 // Explicitly opt-in local acceptance harness. Never created on normal game URLs.
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
+    stagePoliceChase({distance=22,lateral=4.2,count=1,speed=32}={}) {
+      clearWarrantOnDeath();
+      const heading=drivenVehicle?.heading??yaw+Math.PI/2;
+      if(drivenVehicle)drivenVehicle.driveSpeed=speed;
+      const selected=streetCars.filter(car=>car.police&&!car.destroyed).slice(0,count);
+      selected.forEach((car,index)=>{
+        let side=(index%2?-1:1)*(lateral<0?-1:1);const along=-distance-index*13;
+        const placement=sign=>({x:player.x+Math.cos(heading)*along+Math.sin(heading)*Math.abs(lateral)*sign,z:player.z-Math.sin(heading)*along+Math.cos(heading)*Math.abs(lateral)*sign});
+        let p=placement(side);if(groundHullBlocked(p.x,p.z,heading)){side*=-1;p=placement(side);}
+        if(groundHullBlocked(p.x,p.z,heading))throw new Error('Blocked pursuit fixture');
+        car.group.position.set(p.x,.95,p.z);
+        car.heading=heading;car.group.rotation.y=heading;car.parked=false;car.health=100;car.group.visible=true;
+        car.pursuit=createCruiser({...vehicleBody(car),speed:drivenVehicle?speed+3:0});car.aiState='WARRANT_PURSUIT';
+        car.pursuit.side=side;
+        car.group.children.find(node=>node.isMesh).onAfterRender=()=>{car.group.userData.lastBodyRenderTick=animationTicks;};
+      });
+      groundAssignments=selected;warrantSystem.heat=Math.max(1,count);warrantSystem.detected=true;warrantSystem.state='PURSUIT';
+      warrantSystem.lastKnownX=player.x;warrantSystem.lastKnownZ=player.z;warrantSystem.lastCrimeAt=gameElapsed;warrantSystem.lastDetectedAt=gameElapsed;
+      return selected.map(car=>streetCars.indexOf(car));
+    },
+    damagePolice(id,amount=100) {const car=streetCars[id];if(!car?.police)throw new Error('Not a cruiser');applyVehicleDamage(car,amount,'TEST COLLISION');},
+    expireWreckRecovery(id) {const car=streetCars[id];if(!car?.destroyed)throw new Error('Expected a wreck');car.respawnAt=gameElapsed-.01;},
+    clearPoliceSearch() {clearWarrantOnDeath();},
     damagePlayer(amount) { playerCombatInvulnerableUntil=0; applyCombatPlayerDamage(amount,'TEST OPPONENT'); },
     wreckDrivenVehicle() { if(!drivenVehicle)throw new Error('Enter a vehicle first'); applyVehicleDamage(drivenVehicle,1000,'TEST COLLISION'); },
     resourceInventory() {return sceneResourceInventory(true);},

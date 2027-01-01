@@ -6,6 +6,18 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Persistent police pursuits
+
+Fix the close-range pursuit transition that could return cruisers to an old
+traffic coordinate. Cruisers now retain their position, follow connected roads,
+match speed, attempt rear-quarter PIT contact and coordinate interception or
+rolling blocks. Contacts use oriented hulls and relative velocity; steering
+remains available during recovery. Lost-sight searches retain the last observed
+position. Nearby wrecks remain visible and cannot respawn in front of the player.
+
+See [POLICE-PURSUITS.md](POLICE-PURSUITS.md) for actual game captures, performance
+bounds, current limits and acceptance coverage.
+
 ## FLATLINED death sequence
 
 The static death card is replaced by a 4.2-second third-person courier collapse,

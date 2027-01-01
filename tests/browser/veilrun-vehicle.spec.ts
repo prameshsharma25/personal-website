@@ -26,6 +26,10 @@ for (const backend of ['default', 'webgl']) {
         .toBe(true);
       const state = () =>
         page.evaluate(() => (window as any).neonDistrictDiagnostics());
+      // Browser capture can be observable before pointerlockchange finishes
+      // enabling game input and focusing the canvas. Wait for both states.
+      await expect.poll(async () => (await state()).paused).toBe(false);
+      await expect(page.locator('canvas.webgl')).toBeFocused();
       const index = await page.evaluate(
         (bike) => (window as any).veilrunTest.stageVehicleDrive(bike),
         kind === 'motorcycle'

@@ -35,6 +35,7 @@ export default defineConfig({
     'veilrun-sky-vehicles.spec.ts',
     'veilrun-nightlife.spec.ts',
     'veilrun-flatline.spec.ts',
+    'veilrun-police.spec.ts',
   ],
   timeout: 180000,
   workers: 1,

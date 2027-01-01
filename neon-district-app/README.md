@@ -31,6 +31,12 @@ the city slows down and loses color. R or Return to checkpoint skips the sequenc
 and respawns; Esc pauses it. Remapped Recover and reduced-motion preferences
 are respected. See [the death sequence and validation](FLATLINE.md).
 
+**Police pursuits:** cruisers keep their position when they close on you, follow
+roads, match speed and attempt car PITs or rolling blocks. Contact affects
+handling, with steering and braking available to recover. Losing sight starts
+a search at the last observed location. Nearby wrecks stay visible. See
+[pursuit behavior and validation](POLICE-PURSUITS.md).
+
 The game page is a night courier's dispatch desk: real Kabuki street/skyline
 photographs, a first-delivery docket, client notes and a collapsible field guide.
 The engine loads only after Play. Its window fills the viewport; Exit city and
@@ -166,6 +172,8 @@ body kit. Shared geometry and distance LODs keep the fleet bounded. See
   poses, pooled contact sparks and original positional procedural sound effects.
 - `src/flatline.mjs`, `src/flatline-presentation.js`: separate cinematic/world
   clocks, camera clearance and a reusable articulated courier collapse.
+- `src/police-pursuit.mjs`: persistent cruiser state, road routing, interception,
+  PIT setup, hull contact, last-seen search and patrol steering.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
 - `src/dispatch.css`: loading, dispatch introduction and scrollable pause sheet.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.
