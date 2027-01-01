@@ -634,7 +634,6 @@ function buildDistrictAdPlaylist(seedAd) {
 }
 
 const animatedAdDisplays = [];
-const hologramAds = [];
 function drawDistrictAd(display, elapsed) {
   const { ctx, canvas, texture, ad } = display;
   const w = canvas.width, h = canvas.height;
@@ -719,41 +718,6 @@ function addDistrictAdScreen(x, z, y, rotationY, ad, width = 24, height = 10, wa
   };
   scanline.material.color.set(display.ad.accent);
   animatedAdDisplays.push(display); drawDistrictAd(display, 0);
-  return group;
-}
-function addHologramAd(x, z, y, theme, accent) {
-  const root = getChunkRoot(x, z);
-  const group = new THREE.Group(); group.position.set(x, y, z); root.add(group);
-  const glow = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .88, toneMapped: false });
-  const glass = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-  const base = new THREE.Mesh(new THREE.TorusGeometry(5.0, .14, 8, 48), glow); base.rotation.x = Math.PI / 2; base.position.y = .55; group.add(base);
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(3.5, .07, 6, 40), glow); inner.rotation.x = Math.PI / 2; inner.position.y = .72; group.add(inner);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.25, 4.4, 13, 20, 1, true), glass); beam.position.y = 6.9; group.add(beam);
-  const art = new THREE.Group(); art.position.y = 10.0; group.add(art);
-  if (theme === 'ramen') {
-    const bowlMat = new THREE.MeshBasicMaterial({ color: 0xff9a70, transparent: true, opacity: .84, wireframe: true, toneMapped: false });
-    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 1.5, 1.45, 24, 1, true), bowlMat); bowl.position.y = -.25; art.add(bowl);
-    const broth = new THREE.Mesh(new THREE.TorusGeometry(1.78, .12, 6, 32), glow); broth.position.y = .5; art.add(broth);
-    for (let i = 0; i < 5; i++) { const noodle = new THREE.Mesh(new THREE.TorusGeometry(.48 + i * .14, .055, 5, 24), glow); noodle.rotation.x = Math.PI / 2; noodle.position.set((i - 2) * .23, .62, (i % 2 ? .3 : -.3)); art.add(noodle); }
-  } else if (theme === 'koi') {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .72, wireframe: true, toneMapped: false })); body.scale.set(1.55, .62, .55); art.add(body);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.1, 4), glow); tail.position.x = -3.0; tail.rotation.z = Math.PI / 2; art.add(tail);
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(.8, 1.3, 4), glass); fin.position.set(.1, 1.0, 0); fin.rotation.z = Math.PI; art.add(fin);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 8), glow); eye.position.set(2.05, .25, .45); art.add(eye);
-  } else if (theme === 'diamond') {
-    const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(2.25, 0), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .84, wireframe: true, toneMapped: false })); art.add(diamond);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(3.05, .08, 6, 40), glow); halo.rotation.x = Math.PI / 2.8; art.add(halo);
-  } else if (theme === 'data') {
-    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 2), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .72, wireframe: true, toneMapped: false })); art.add(orb);
-    for (let i = 0; i < 8; i++) { const node = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 8), glow); const a = i * Math.PI / 4; node.position.set(Math.cos(a) * 3.5, Math.sin(a * 2) * 1.1, Math.sin(a) * 3.5); art.add(node); }
-  } else if (theme === 'lantern') {
-    const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(2.4, 0), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .7, wireframe: true, toneMapped: false })); lantern.scale.set(.8, 1.25, .8); art.add(lantern);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(3.2, .10, 6, 40), glow); halo.rotation.x = Math.PI / 2; art.add(halo);
-  } else {
-    const core = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .76, wireframe: true, toneMapped: false })); art.add(core);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(3.0, .08, 6, 40), glow); halo.rotation.x = Math.PI / 2; art.add(halo);
-  }
-  hologramAds.push({ group, art, base, inner, phase: rand(0, 10), baseY: 10, theme });
   return group;
 }
 
@@ -1004,17 +968,9 @@ const neonMileNorthPortal = { brand: 'NEON MILE / MEDIA ROW', title: 'WELCOME TO
 const neonMileSouthPortal = { brand: 'NEON MILE / MEDIA ROW', title: 'LOOK UP. THE CITY IS SELLING.', subtitle: 'BROADCAST DISTRICT  ·  24 HOUR MEDIA', ticker: 'LIVE CAMPAIGNS  /  PUBLIC SCREENS  /  STREETCAST NETWORK', accent: '#62f4ff', background: '#071c2a', deep: '#123f53', theme: 'default', frame: 0x205064 };
 addDistrictAdScreen(66, -220, 24, 0, neonMileNorthPortal, 36, 9, false);
 addDistrictAdScreen(66, 220, 24, Math.PI, neonMileSouthPortal, 36, 9, false);
-// Oversized product projections hover over the plaza edges, clear of the vehicle lanes.
-const neonMileHoloA = addHologramAd(48, -112, 3.4, 'diamond', 0xff59b8);
-const neonMileHoloB = addHologramAd(84, 118, 3.4, 'koi', 0x59f2ff);
-neonMileHoloA.scale.setScalar(1.65);
-neonMileHoloB.scale.setScalar(1.65);
-addHologramAd(-330, 276, 3, 'ramen', 0xffa06f);      // Lower Grid: street food projection
-addHologramAd(-198, 160, 4, 'lantern', 0xff5fa6);  // Kitsune: nightlife / lantern brand
-addHologramAd(-330, -350, 5, 'koi', 0xff765f);     // Kabuki: animated koi crest
-addHologramAd(330, -365, 20, 'diamond', 0xe8d6a8); // Federal: luxury banking emblem
-addHologramAd(132, -145, 8, 'data', 0x61efff);     // Glass: data/cloud projection
-addHologramAd(0, -66, 5, 'default', 0x75fff2);     // Central: city network emblem
+// Preserve the eight legacy random draws so removing the decorative projections
+// does not reshuffle later city systems for existing world seeds.
+for (let i = 0; i < 8; i++) rand(0, 10);
 
 // Each city chunk owns its own instanced façade batches. Nearby districts render; distant
 // districts are hidden as units, so their buildings and thousands of windows cost no draw calls.
@@ -1335,21 +1291,6 @@ const highwayWorld = createHighwayWorld({network:highwayNetwork,world,collisionB
 const skyHighwayCars = highwayWorld.cars;
 function updateAirHighwayTraffic(dt) {
   highwayWorld.update(dt,player,activityBudget.actorRadius*1.8,!activeInterior||metroRiding,qualityMode==='AUTO'?autoQualityTier:qualityMode);
-}
-
-// Rooftop hologram beacons on the central tower and several district corners.
-const beaconData = [
-  { x: 2 * spacing - 25, z: -spacing - 25, y: 235, color: 0x4ef7ed },
-  { x: -2 * spacing + 25, z: spacing + 25, y: 65, color: 0xff5ca6 },
-  { x: -spacing + 25, z: -2 * spacing - 25, y: 155, color: 0xffc36a }
-];
-for (const b of beaconData) {
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 34, 8), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.32 }));
-  beam.position.set(b.x, b.y, b.z);
-  scene.add(beam);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), new THREE.MeshBasicMaterial({ color: b.color }));
-  orb.position.set(b.x, b.y + 17, b.z);
-  scene.add(orb);
 }
 
 // Rain is one dynamic line-segment buffer instead of thousands of individual meshes.
@@ -7325,13 +7266,6 @@ function animate(timestamp) {
     const audioLinked = ambientAudioEnabled && citywireReporterState.supported && !playerDead &&
       Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z) < CITYWIRE_AUDIBLE_RADIUS;
     cityNewsBridge.screen.animate(elapsed, presenterPerformance, audioLinked);
-  }
-  // Decorative movement is limited to the nearby, visible scene.
-  if (exterior) {
-    for (const holo of hologramAds) {
-      if (holo.art.getWorldPosition(tempVec).distanceToSquared(camera.position) > activityBudget.actorRadius ** 2) continue;
-      holo.art.rotation.y = elapsed * (holo.theme === 'koi' ? 0.5 : 0.22) + holo.phase;
-    }
   }
   updatePerformance(frameDelta, elapsed);
   renderFrame();

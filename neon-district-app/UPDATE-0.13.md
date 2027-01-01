@@ -6,6 +6,16 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Clear city projections
+
+Remove all eight decorative hologram advertisements, including the Kabuki koi
+cone, floating rings and wireframe figures, plus three rooftop hologram beacons.
+Delete their geometry construction and animation updates. Preserve the legacy
+random sequence so later city placement stays stable for existing world seeds.
+The runtime rebuild passes; local Chromium visits all eight cleared locations
+on WebGPU and forced WebGL without browser errors. Kabuki and Neon Mile captures
+confirm the cleared view.
+
 ## Civilian street cars and instruments
 
 Replace the repeated civilian body with six original models: Sable coupe,
