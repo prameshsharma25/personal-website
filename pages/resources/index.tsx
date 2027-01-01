@@ -32,31 +32,6 @@ export default function Resources() {
           illustration={<PageIllustration topic="resources" />}
         />
         <ContinueLearning />
-        <nav
-          className={`${styles.lessonIndex} ${styles.fourLessons}`}
-          aria-label="Choose A Biology Lesson"
-        >
-          <a href="#amino-acids">
-            <span>01</span>
-            <strong>Amino Acids</strong>
-            <span aria-hidden="true">↘</span>
-          </a>
-          <a href="#protein-folding">
-            <span>02</span>
-            <strong>Bonds & Interactions</strong>
-            <span aria-hidden="true">↘</span>
-          </a>
-          <a href="#protein-structure">
-            <span>03</span>
-            <strong>Structure Levels</strong>
-            <span aria-hidden="true">↘</span>
-          </a>
-          <a href="#fold-switching">
-            <span>04</span>
-            <strong>Two Protein Shapes</strong>
-            <span aria-hidden="true">↘</span>
-          </a>
-        </nav>
         <section id="biology" aria-labelledby="biology-heading">
           <div className={styles.sectionHeading}>
             <h2 id="biology-heading">Explore The Visual Lessons</h2>
