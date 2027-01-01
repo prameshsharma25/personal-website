@@ -97,7 +97,20 @@ export function installPlayerTools({ getSave, pause }) {
       if (
         event.target instanceof Element &&
         event.target.closest('input,select,textarea,button') &&
-        !event.target.closest('#death-overlay')
+        !event.target.closest('#death-overlay') &&
+        !(
+          event.target.closest('#city-navigation, #navigation-toggle') &&
+          !event.target.closest('input,select,textarea')
+        )
+      )
+        return;
+      // Navigation's hotkey still works on its buttons, while arrows/Space
+      // retain their native menu behavior even when mapped to movement.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('#city-navigation, #navigation-toggle') &&
+        canonicalKey(bindings, event.code) !== 'KeyM' &&
+        event.code !== 'KeyM'
       )
         return;
       const code = canonicalKey(bindings, event.code);

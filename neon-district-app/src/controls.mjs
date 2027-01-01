@@ -11,6 +11,7 @@ export const ACTIONS = Object.freeze([
   ['KeyC', 'Vehicle camera'],
   ['KeyR', 'Recover'],
   ['KeyH', 'Guide'],
+  ['KeyM', 'Navigation / courier jobs'],
   ['Digit1', 'Hands'],
   ['Digit2', 'Grapple equipment'],
   ['Digit3', 'Katana'],
@@ -37,39 +38,39 @@ export function allowedKey(code) {
 export function normalizeBindings(raw) {
   const result = { ...DEFAULT_BINDINGS };
   if (!raw || typeof raw !== 'object') return result;
-  // Adding guard must not erase controls saved by earlier builds, including
-  // players who already assigned Q to movement or another action.
-  if (raw.KeyQ === undefined) {
-    const legacy = ACTIONS.filter(([action]) => action !== 'KeyQ');
-    const values = legacy.map(([action]) => raw[action]);
-    if (
-      values.every((code) => typeof code === 'string' && allowedKey(code)) &&
-      new Set(values).size === values.length
-    ) {
-      const guardKey = [
-        'KeyQ',
-        'KeyV',
-        'KeyB',
-        'KeyZ',
-        'KeyG',
-        ...Array.from(
-          { length: 26 },
-          (_, i) => `Key${String.fromCharCode(65 + i)}`
-        ),
-      ].find((code) => !values.includes(code));
-      return {
-        ...Object.fromEntries(legacy.map(([action]) => [action, raw[action]])),
-        KeyQ: guardKey,
-      };
-    }
-  }
-  const entries = ACTIONS.map(([action]) => [action, raw[action]]);
+  // Preserve older complete layouts when new actions are added. Allocate a free
+  // key if the player already uses the new default for another action.
+  const required = ACTIONS.filter(
+    ([action]) => !['KeyQ', 'KeyM'].includes(action)
+  );
+  if (required.some(([action]) => !allowedKey(raw[action] || '')))
+    return result;
+  const supplied = ACTIONS.filter(([action]) => raw[action] !== undefined);
+  const values = supplied.map(([action]) => raw[action]);
   if (
-    entries.every(([, code]) => typeof code === 'string' && allowedKey(code)) &&
-    new Set(entries.map(([, code]) => code)).size === entries.length
+    values.some((code) => typeof code !== 'string' || !allowedKey(code)) ||
+    new Set(values).size !== values.length
   )
-    return Object.fromEntries(entries);
-  return result;
+    return result;
+  const migrated = Object.fromEntries(
+    supplied.map(([action]) => [action, raw[action]])
+  );
+  for (const [action] of ACTIONS) {
+    if (migrated[action]) continue;
+    const key = [
+      action,
+      'KeyV',
+      'KeyB',
+      'KeyZ',
+      'KeyG',
+      ...Array.from(
+        { length: 26 },
+        (_, i) => `Key${String.fromCharCode(65 + i)}`
+      ),
+    ].find((code) => !Object.values(migrated).includes(code));
+    migrated[action] = key;
+  }
+  return migrated;
 }
 export function remapBinding(bindings, action, physical) {
   if (!(action in DEFAULT_BINDINGS) || !allowedKey(physical))

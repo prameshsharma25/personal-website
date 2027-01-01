@@ -43,6 +43,8 @@ import { TATTOO_SHOP, canPickUpGeorge, pickUpGeorge, returnGeorge, recoverGeorge
 import { createKabukiInterior } from './kabuki-interiors.js';
 import { purchaseNightService, NIGHT_CROWD_LANES } from './kabuki-nightlife-plan.mjs';
 import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
+import { buildCityDirectory, courierDirectory, courierSelection } from './city-directory.mjs';
+import { createNavigationPanel } from './navigation-panel.js';
 import { installPlayerTools } from './player-tools.js';
 import { createCityActivity, createPedestrianBlocker, createSpatialGrid } from './city-activity.mjs';
 import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, metroCanWalk, metroCanWalkCar, metroLocalRoute, metroTime } from './metro-service.mjs';
@@ -67,6 +69,8 @@ window.addEventListener('veilrun-import-save', () => { importingSave = true; });
 const story = createFirstShift(savedGame.story);
 const underworld = savedGame.underworld;
 const george = savedGame.george;
+let navigationPlace = null;
+let directoryTracking = false;
 let routeFocus=george.metRen&&george.status!=='home'?'george':underworld.job?'underworld':savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
 const storyLift = { active:false, startY:0, endY:0, progress:0, duration:0 };
 const routeGuidance={key:'',networkKey:'',route:null,field:null,localField:null,objective:null,status:'idle',local:false,lastAt:-Infinity,instruction:''};
@@ -4291,7 +4295,9 @@ function completeCourierDelivery() {
   showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. Parcel condition: ${integrity}%. ${onTime ? 'The recipient confirms delivery. Your rider rating improves.' : 'The deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS\nROUTE DISCOVERY BONUS: ${routeBonus}\nDISCRETION BONUS: ${discretion}\n\n${job.title === 'FIRST LIGHT' ? 'Your next story starts at NIGHT DISPATCH, the kiosk just east at 80 / 66. Mara’s THE LAST CLEAN LITRE connects Lower Grid, Neon Mile and a Federal rooftop.' : 'Return to the amber dispatch kiosk or Kitsune Market for your next job.'}`, action: 'RETURN TO THE CITY' });
 }
 function acceptCourierJob() {
+  if (courierStatus !== 'idle') return;
   routeFocus='courier';
+  routeGuidance.key='';
   courierStatus = 'pickup'; parcelIntegrity = 100; parcelRoute.clear(); parcelHeat = 0;
   updateCourierUI(); persistGame(); setToast(`COURIER JOB ACCEPTED  ·  ${currentCourierJob().title}`);
 }
@@ -4305,19 +4311,21 @@ function collectCourierParcel() {
 
 function getMissionDestination() {
   const undergroundGoal=underworldGoal(underworld);
-  if(activeInterior==='undercity')return undergroundGoal||{x:undercityExitTarget.position.x,z:undercityExitTarget.position.z,name:undercityExitTarget.label,phase:'EXIT',source:'underworld'};
+  if(activeInterior==='undercity' && (!directoryTracking || routeFocus==='underworld'))return undergroundGoal||{x:undercityExitTarget.position.x,z:undercityExitTarget.position.z,name:undercityExitTarget.label,phase:'EXIT',source:'underworld'};
   const goals=[];
+  if (routeFocus === 'place' && navigationPlace) return {...navigationPlace, source:'place', phase:'DESTINATION'};
   const catGoal=georgeGoal(george);
-  if(catGoal && george.status === 'carrying') return catGoal;
+  if(catGoal && george.status === 'carrying' && !directoryTracking) return catGoal;
   if(catGoal) goals.push(catGoal);
-  if(undergroundGoal){const entrance=[...undercityEntrances].sort((a,b)=>Math.hypot(a.frontX-player.x,a.frontZ-player.z)-Math.hypot(b.frontX-player.x,b.frontZ-player.z))[0];goals.push({x:entrance.frontX,z:entrance.frontZ,name:`ENTER ${entrance.district} / ${undergroundGoal.name}`,source:'underworld',phase:undergroundGoal.phase});}
+  if(undergroundGoal && activeInterior==='undercity')goals.push(undergroundGoal);
+  else if(undergroundGoal){const entrance=[...undercityEntrances].sort((a,b)=>Math.hypot(a.frontX-player.x,a.frontZ-player.z)-Math.hypot(b.frontX-player.x,b.frontZ-player.z))[0];goals.push({x:entrance.frontX,z:entrance.frontZ,name:`ENTER ${entrance.district} / ${undergroundGoal.name}`,source:'underworld',phase:undergroundGoal.phase});}
   const storyGoal=shiftGoal(story);
   if(storyGoal)goals.push({...storyGoal,source:'story',phase:story.stage===1?'PICKUP':story.stage===2?'HANDOVER':'DROP-OFF'});
   if(courierStatus==='pickup')goals.push({...DISPATCH,name:'DISPATCH PARCEL',source:'courier',phase:'PICKUP'});
   if(courierStatus==='delivery') {const job=currentCourierJob();if(job?.destination)goals.push({x:job.destination.frontX??job.destination.x,z:job.destination.frontZ??job.destination.z,name:job.destinationName,source:'courier',phase:'DROP-OFF'});}
   if(missionStage===1&&labEntry)goals.push({x:labEntry.frontX,z:labEntry.frontZ,name:'HELIOS / RESEARCH SERVER',source:'mission',phase:'PICKUP'});
   if(missionStage===2) {const kira=citizens.find(c=>c.name==='Kira');if(kira)goals.push({x:kira.baseX,z:kira.baseZ,name:'KIRA / KITSUNE MARKET',source:'mission',phase:'DROP-OFF'});}
-  return goals.find(g=>g.source===routeFocus)||goals[0]||null;
+  return goals.find(g=>g.source===routeFocus)||goals[0]||(activeInterior==='undercity'?{x:undercityExitTarget.position.x,z:undercityExitTarget.position.z,name:undercityExitTarget.label,phase:'EXIT',source:'underworld'}:null);
 }
 function updateStats() {
   persistGame();
@@ -6417,7 +6425,7 @@ function setLocked(value) {
     hud.classList.add('hidden');
   } else if (playerDead) {
     pauseHint.classList.add('hidden');
-  } else if (cityModal && !cityModal.classList.contains('hidden')) {
+  } else if (!$('city-navigation').hidden || (cityModal && !cityModal.classList.contains('hidden'))) {
     pauseHint.classList.add('hidden');
   } else {
     pauseHint.classList.remove('hidden');
@@ -6459,7 +6467,7 @@ document.addEventListener('mousemove', (event) => {
 });
 renderer.domElement.addEventListener('click', () => {
   if (!intro.classList.contains('hidden')) return;
-  if (!isLocked && help.classList.contains('hidden')) lockPointer();
+  if (!isLocked && help.classList.contains('hidden') && $('city-navigation').hidden) lockPointer();
 });
 $('enter-button').addEventListener('click', () => {
   if (ambientAudioEnabled) startAmbientAudio();
@@ -6471,7 +6479,7 @@ $('enter-button').addEventListener('click', () => {
   lockPointer();
 });
 function toggleHelp() {
-  if (playerDead) return;
+  if (playerDead || !$('city-navigation').hidden) return;
   help.classList.toggle('hidden');
   if (!help.classList.contains('hidden')) {
     setLocked(false);
@@ -6523,11 +6531,54 @@ $('equipment-hotbar')?.querySelectorAll('[data-equipment]').forEach((button) => 
   });
 });
 
+const cityPlaces = buildCityDirectory({entries:buildingEntries, stations:metroStations, hatches:undercityEntrances, fuel:fuelStations});
+function invalidateDirectoryRoute() {
+  routeGuidance.key=''; routeGuidance.localKey=''; routeGuidance.lastAt=-Infinity;
+  routeGuidance.departure=null; updateMinimap(); updateCourierUI();
+}
+function resumeDirectoryTask() {
+  navigationPlace=null; directoryTracking=true;
+  routeFocus=courierStatus!=='idle'?'courier':georgeGoal(george)?'george':shiftGoal(story)?'story':underworldGoal(underworld)?'underworld':'mission';
+  invalidateDirectoryRoute();
+}
+const cityNavigation = createNavigationPanel({
+  places:cityPlaces,
+  getJobs:()=>[...courierDirectory(courierContracts,courierIndex,courierStatus),{
+    id:'story-water',name:FIRST_SHIFT.title,category:'Story courier',district:'Lower Grid → Neon Mile → Federal roof',
+    description:'Mara’s fragile water meter needs Jun’s authentication and Inez’s rooftop registry. Meet Mara at Night Dispatch to choose your run.',
+    payout:720,seconds:FIRST_SHIFT.deadline,active:story.stage>0&&story.stage<4,disabled:false,
+    action:story.stage>0&&story.stage<4?'TRACK ACTIVE STORY':'ROUTE TO NIGHT DISPATCH',
+  }],
+  getTracking:()=>({place:routeFocus==='place'?navigationPlace?.id:null, task:courierStatus!=='idle'||!!georgeGoal(george)||!!shiftGoal(story)||!!underworldGoal(underworld)||missionStage===1||missionStage===2,
+    label:getMissionDestination()?`Following: ${getMissionDestination().name}`:'Pick a place, or take a courier job.'}),
+  canOpen:()=>!playerDead && intro.classList.contains('hidden') && help.classList.contains('hidden') && cityModal.classList.contains('hidden') && $('metro-route-panel').classList.contains('hidden'),
+  pause:()=>{pauseGame();pauseHint.classList.add('hidden');},
+  resume:()=>{lockPointer();},
+  selectPlace:id=>{
+    const place=cityPlaces.find(p=>p.id===id);if(!place)return false;
+    navigationPlace=place;directoryTracking=true;routeFocus='place';invalidateDirectoryRoute();
+    setToast(`ROUTE SET / ${place.name}`);return true;
+  },
+  selectJob:id=>{
+    if(id==='story-water') {
+      directoryTracking=true;
+      if(story.stage>0&&story.stage<4){navigationPlace=null;routeFocus='story';}
+      else {navigationPlace=cityPlaces.find(p=>p.id==='night-dispatch');routeFocus='place';}
+      invalidateDirectoryRoute();return true;
+    }
+    const selection=courierSelection(courierContracts,id,courierIndex,courierStatus);if(!selection)return false;
+    courierIndex=selection.index;navigationPlace=null;directoryTracking=true;routeFocus='courier';
+    if(selection.accept)acceptCourierJob();
+    invalidateDirectoryRoute();return true;
+  },
+  resumeTask:resumeDirectoryTask,
+  clearPlace:resumeDirectoryTask,
+});
 installPlayerTools({getSave:snapshotGame,pause:pauseGame});
 
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof Element && event.target.closest('select, input, textarea')) return;
-  if (event.target instanceof Element && event.target.closest('button') && !['Escape','KeyH','KeyR'].includes(event.code)) return;
+  if (event.target instanceof Element && event.target.closest('button') && !['Escape','KeyH','KeyR','KeyM'].includes(event.code)) return;
   if (!intro.classList.contains('hidden')) return;
   if (playerDead) {
     if (event.code === 'KeyR' && !event.repeat) {
@@ -6543,6 +6594,8 @@ document.addEventListener('keydown', (event) => {
     pauseGame();
     return;
   }
+  if (event.code === 'KeyM' && !event.repeat) { event.preventDefault(); cityNavigation.toggle(); return; }
+  if (cityNavigation.isOpen()) return;
   if (event.code === 'KeyH' && !event.repeat) { toggleHelp(); return; }
   if (!help.classList.contains('hidden')) {
     if (event.code === 'Escape') help.classList.add('hidden');
@@ -6724,14 +6777,14 @@ function updateDistrict() {
 function routeObjectiveKey(goal) {
   return `${goal.source}:${goal.phase}:${goal.x}:${goal.z}:${goal.y||0}:${courierStatus}:${missionStage}`;
 }
-function updateUnderworldGuidance(goal,panel) {
+function updateUnderworldGuidance(goal,panel,exitChoices=null) {
   panel.hidden=false;
-  const key=`underworld:${goal.phase}:${goal.x}:${goal.z}`;
+  const key=`underworld:${goal.phase}:${goal.x}:${goal.z}:${goal.name}`;
   if(routeGuidance.localKey!==key || !routeGuidance.localField){
     routeGuidance.key=key;routeGuidance.localKey=key;routeGuidance.field=null;
     const boxes=undercityCollisionBoxes.map(b=>({...b,minY:b.minY-UNDERCITY_FLOOR_Y,maxY:b.maxY-UNDERCITY_FLOOR_Y}));
     routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:UNDERWORLD_BOUNDS,cell:1,radius:PLAYER_RADIUS,speed:9});
-    routeGuidance.localField=routeGuidance.localPlanner.begin(goal);
+    routeGuidance.localField=routeGuidance.localPlanner.begin(exitChoices||goal);
   }
   routeGuidance.key=key;routeGuidance.field=null;
   routeGuidance.objective=goal;routeGuidance.local=true;routeGuidance.localFinal=true;routeGuidance.localBounds=UNDERWORLD_BOUNDS;
@@ -6744,9 +6797,35 @@ function updateUnderworldGuidance(goal,panel) {
   $('minimap-route-next').textContent=goal.name;
   $('minimap-route-destination').textContent=goal.name;
 }
+function updateDirectoryDeparture(goal,panel) {
+  const key=`${routeObjectiveKey(goal)}:${routeGuidance.networkKey}`;
+  if(routeGuidance.departure?.key!==key) {
+    routeGuidance.departure={key,field:routeGuidance.network.begin(goal),exits:null};
+    routeGuidance.localKey='';routeGuidance.localField=null;
+  }
+  const departure=routeGuidance.departure;
+  departure.field.advance(2);
+  if(!departure.field.ready) {
+    routeGuidance.route=null;routeGuidance.local=true;routeGuidance.status='mapping';routeGuidance.field=null;
+    $('minimap-route-phase').textContent='FINDING STREET EXIT';
+    $('minimap-route-distance').textContent='—';$('minimap-route-eta').textContent='COMPARING EXITS';
+    $('minimap-route-destination').textContent=goal.name;$('minimap-route-next').textContent='MAPPING ROUTE TO THE CITY';
+    return;
+  }
+  if(!departure.exits)departure.exits=undercityEntrances.flatMap(e=>{
+    const route=departure.field.route({x:e.frontX,z:e.frontZ,y:0});
+    return route?[{x:e.exitX,z:e.exitZ,name:`CLIMB TO ${e.district} / CONTINUE TO ${goal.name}`,arrivalSeconds:route.seconds+3}]:[];
+  });
+  // The local search includes each exit's remaining surface journey in its cost.
+  // Its distance shows the immediate underground leg; the surface route follows on exit.
+  const choices=departure.exits.length?departure.exits:undercityEntrances.map(e=>({x:e.exitX,z:e.exitZ,name:`CLIMB TO ${e.district} / RETURN TO STREET`}));
+  updateUnderworldGuidance({...goal,phase:'STREET EXIT'},panel,choices);
+  const exit=routeGuidance.route?.goal;
+  if(exit){routeGuidance.instruction=exit.name;$('minimap-route-next').textContent=exit.name;}
+  $('minimap-route-eta').textContent=routeGuidance.route?`~${Math.ceil(routeGuidance.route.seconds)}s · EXIT + CITY JOURNEY`:'MAPPING EXITS';
+}
 function updateRouteGuidance() {
   const goal=getMissionDestination(),panel=$('minimap-route');
-  if(activeInterior==='undercity'){updateUnderworldGuidance(goal,panel);return;}
   if(!goal) {routeGuidance.route=null;routeGuidance.objective=null;routeGuidance.status='idle';routeGuidance.local=false;routeGuidance.key='';routeGuidance.field=null;routeGuidance.localField=null;panel.hidden=true;return;}
   panel.hidden=false;routeGuidance.objective=goal;
   const fare=story.unlocks.includes('priority-transit')?10:25;
@@ -6755,6 +6834,19 @@ function updateRouteGuidance() {
     routeGuidance.networkKey=networkKey;
     routeGuidance.network=createDeliveryNetwork({boxes:collisionBoxes,stations:metroStations,railLength:metroRailLength,canPayFare:credits>=fare,fare,radius:PLAYER_RADIUS});
     routeGuidance.key='';
+  }
+  if(activeInterior==='undercity') {
+    if(goal.source==='underworld')updateUnderworldGuidance(goal,panel);
+    else updateDirectoryDeparture(goal,panel);
+    return;
+  }
+  if(goal.source==='place' && activeInterior && goal.entryType===activeInterior && currentEntry?.frontX===goal.x && currentEntry?.frontZ===goal.z && !metroRiding) {
+    routeGuidance.route={goal:{x:player.x,z:player.z,name:goal.name},distance:0,seconds:0,segments:[],modes:['walk']};
+    routeGuidance.local=true;routeGuidance.localFinal=true;routeGuidance.localBounds=23;routeGuidance.status='ready';
+    routeGuidance.field=null;routeGuidance.key='';routeGuidance.instruction='ARRIVED / EXPLORE INSIDE';
+    $('minimap-route-phase').textContent='ARRIVED';$('minimap-route-distance').textContent='0 m';
+    $('minimap-route-destination').textContent=goal.name;$('minimap-route-eta').textContent='AT YOUR DESTINATION';
+    $('minimap-route-next').textContent=routeGuidance.instruction;return;
   }
   const key=routeObjectiveKey(goal);
   if(routeGuidance.key!==key) {
@@ -6824,6 +6916,7 @@ function updateRouteGuidance() {
   const transfer=route?.segments.find(s=>s.mode!=='walk');
   if(!instruction) {
     if(goal.source==='george' && george.status==='wandering')instruction='LOOK FOR WHITE PAWS · GET CLOSE AND INTERACT';
+    else if(route&&route.distance<5 && goal.source==='place')instruction=goal.arrival;
     else if(route&&route.distance<5)instruction=route.goal?.name?.includes('ENTER MARKET')?'E / ENTER MARKET FOR PICKUP':'E / INTERACT AT DESTINATION';
     else if(first?.mode!=='walk'&&first?.instruction)instruction=first.instruction;
     else if(transfer)instruction=`FOLLOW LINE · ${transfer.instruction}`;
@@ -6835,7 +6928,7 @@ function updateRouteGuidance() {
   $('minimap-route-distance').textContent=route?formatRouteDistance(route.distance):'—';
   $('minimap-route-eta').textContent=route?`~${Math.max(1,Math.ceil(route.seconds))}s · FASTEST FOOT / TRANSIT`:'MAPPING';
   $('minimap-route-next').textContent=instruction;
-  const destinationName=route?.goal?.name || goal.name;
+  const destinationName=goal.source==='place'||(routeGuidance.local&&!routeGuidance.localFinal)?goal.name:route?.goal?.name || goal.name;
   $('minimap-route-destination').textContent=destinationName;
   $('minimap-route-destination').title=destinationName;
   $('minimap-route-next').title=destinationName;
@@ -7069,7 +7162,7 @@ function updateMinimap() {
   ctx.strokeStyle = 'rgba(88,246,240,.22)';
   ctx.beginPath(); ctx.arc(px, pz, 13, 0, Math.PI * 2); ctx.stroke();
   const destination = routeGuidance.route?.goal || getMissionDestination();
-  if (destination && (story.stage>0 && story.stage<4 || missionStage !== 3 || courierStatus !== 'idle')) {
+  if (destination) {
     const dx = w / 2 + destination.x * scale;
     const dz = h / 2 + destination.z * scale;
     ctx.fillStyle = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowColor = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowBlur = 7;
@@ -7528,7 +7621,7 @@ function animate(timestamp) {
   // Pointer release must not freeze the collapse. Presentation runs on real
   // time; only the nearby city advances on the separate slow-motion clock.
   if (playerDead) { renderFlatline(frameDelta); return; }
-  if (!isLocked || document.hidden || !help.classList.contains('hidden')) {
+  if (!isLocked || document.hidden || !help.classList.contains('hidden') || cityNavigation.isOpen()) {
     if (pauseDrawNeeded && !document.hidden) {
       renderFrame();
       pauseDrawNeeded = false;
@@ -7686,6 +7779,7 @@ if (runtimeOptions.has('diagnostics')) {
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
     lift:{...storyLift,y:firstShiftWorld.liftY},
     grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview,anchor:{x:grappleState.anchor.x,y:grappleState.anchor.y,z:grappleState.anchor.z},moving:!!grappleState.movingObject,landing:grappleState.landing?{x:grappleState.landing.x,y:grappleState.landing.y,z:grappleState.landing.z,kind:grappleState.landing.kind || 'relay'}:null,approach:grappleState.approach,wallHold:!!grappleState.wallHold},
+    directory:{open:cityNavigation.isOpen(),selected:navigationPlace?.id,places:cityPlaces.map(p=>({...p}))},
     navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
     skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
     airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),

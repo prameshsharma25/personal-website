@@ -308,3 +308,7 @@ footing. Mid-wall latches remain swing anchors; F or Space releases them.
 Ordinary towers have physical service decks with edge markings and panel seams;
 Kabuki keeps its existing narrow galleries and roof forms. See
 [rooftop traversal](TRAVERSAL.md) for collision and validation details.
+
+## City navigation
+
+Press **M** or select **NAVIGATE** above the minimap for searchable places and courier jobs. Choose a destination for the quickest mapped route; accept a job to track pickup and then drop-off. See [controls, routing and contract behavior](CITY-NAVIGATION.md).
