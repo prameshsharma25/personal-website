@@ -171,6 +171,12 @@ export async function loadArchitectureKit(baseURL = './assets/') {
           group.matrixAutoUpdate = false;
           group.updateMatrix();
           root.add(group);
+          // Tower batches never move; only their LOD visibility changes. Cache
+          // rooted world transforms once for rendering, bounds, and raycasts.
+          group.updateWorldMatrix(true, true);
+          group.traverse((object) => {
+            object.matrixWorldAutoUpdate = false;
+          });
           lodGroups.push(group);
         }
         batches.push({

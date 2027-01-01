@@ -1,6 +1,9 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const output = process.argv[2] || 'current';
+const location = process.env.NEON_PROFILE_LOCATION || 'spawn';
+if (!['spawn', 'kabuki'].includes(location))
+  throw new Error('NEON_PROFILE_LOCATION must be spawn or kabuki.');
 if (!/^[a-z0-9-]+$/i.test(output))
   throw new Error('Use a simple result label.');
 fs.mkdirSync('.local', { recursive: true });
@@ -19,7 +22,7 @@ const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3821';
       });
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.addInitScript(() => {
+      await page.addInitScript((location) => {
         let seed = 42;
         Math.random = () => {
           seed = (1664525 * seed + 1013904223) >>> 0;
@@ -31,9 +34,14 @@ const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3821';
         );
         localStorage.setItem(
           'veilrun-save-v2',
-          JSON.stringify({ version: 2, worldSeed: 42 })
+          JSON.stringify({
+            version: 2,
+            worldSeed: 42,
+            checkpoint:
+              location === 'kabuki' ? { x: -264, z: -250, yaw: 0 } : undefined,
+          })
         );
-      });
+      }, location);
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setCPUThrottlingRate', { rate });
       await page.goto(
@@ -94,6 +102,7 @@ const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3821';
         window.neonDistrictDiagnostics()
       );
       const result = {
+        location,
         browser: browser.version(),
         viewport: { width: 1440, height: 900 },
         seed: 42,

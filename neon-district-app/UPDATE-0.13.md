@@ -63,6 +63,39 @@ dwell, wall/neighbor avoidance, saved choices, payment, one-time completion,
 key swaps and invalid saves. Asset tests inspect the real GLB bytes, distinct
 geometry, LOD ordering, checksums, bounds and download budget.
 
+Local acceptance passed all 27 browser cases and 31 unit/asset cases, including
+both continuous delivery routes, Kabuki access from the public street, the
+unlocked skybridge and repeated vehicle entry. The skybridge test was corrected
+to await native mouse capture before sending movement. Two additional checks
+passed with the exact full Chromium distribution used by CI. CI uses Chromium’s
+full-browser headless mode after the separate headless shell failed initial
+mouse capture on its Mac runner; no pointer-lock or gameplay state is faked.
+
+## Measured rendering sample
+
+Apple M2, 16 GiB RAM, macOS 27.3, Chrome 159.0.8154.59, WebGPU, 1440×900,
+seed 42, Auto detail, audio off. Each sequential run used a 2.4-second warmup
+and one ten-second stationary sample at the Neon Mile spawn. Runtime code was
+unminified for readable CPU profiles. No other game browser was running.
+
+| CPU slowdown | Mean frame interval | 95th percentile | Draw calls | Detail   |
+| ------------ | ------------------: | --------------: | ---------: | -------- |
+| 1×           |            16.64 ms |         16.7 ms |        908 | Balanced |
+| 4×           |            19.63 ms |         33.4 ms |        697 | Low      |
+
+Caching immutable tower world matrices reduced the 4× sample mean from
+24.65 to 19.63 ms with the same ending detail and draw-call count. The 95th
+percentile stayed 33.4 ms. These are short animation-frame samples, not GPU
+timestamps or guaranteed performance on other devices. The three-minute local
+traversal runs recorded a stable scene geometry fingerprint on both WebGPU and
+WebGL2, with uploaded geometry increasing from 1,061 to 1,069 after warmup as
+previously unseen actors entered view. Neither run logged a browser error.
+
+Raw summaries and method details: [benchmarks/0.13-webgpu.json](benchmarks/0.13-webgpu.json).
+Reproduce using `scripts/profile-neon-district.cjs` as described in
+[PERFORMANCE.md](PERFORMANCE.md); set `NEON_PROFILE_LOCATION=kabuki` to sample
+Lantern Court instead of spawn. Restore the normal minified game build afterward.
+
 ## Performance boundaries and remaining release work
 
 WebGPU and WebGL use the same assets. Instancing, shared materials, LODs,
