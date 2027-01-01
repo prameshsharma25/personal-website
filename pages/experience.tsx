@@ -180,7 +180,7 @@ export default function Experience() {
                   <div>
                     <Image
                       unoptimized
-                      src="/images/projects/rfah-alpha.webp"
+                      src="/images/projects/about-rfah-alpha.webp"
                       alt="RfaH C-terminal domain in its alpha-helical state"
                       width="1200"
                       height="1200"
@@ -191,7 +191,7 @@ export default function Experience() {
                   <div>
                     <Image
                       unoptimized
-                      src="/images/projects/rfah-beta.webp"
+                      src="/images/projects/about-rfah-beta.webp"
                       alt="RfaH C-terminal domain in its beta-barrel state"
                       width="1200"
                       height="1200"
