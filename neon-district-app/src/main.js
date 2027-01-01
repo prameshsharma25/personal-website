@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
+import { planBuildingLanding, solidSurfaceAt } from './building-traversal.mjs';
+import { createBuildingTerraces } from './building-terraces.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
 import { budgetFor, createRateGate, createResolutionController, MIN_RENDER_SCALE, selectNearbyCrowd } from './performance.mjs';
@@ -782,7 +784,7 @@ for (let bx = -3; bx <= 3; bx++) {
           minX:x+proxy.minX*width,maxX:x+proxy.maxX*width,
           minZ:z+proxy.minZ*depth,maxZ:z+proxy.maxZ*depth,
           minY:proxy.minY*height,maxY:proxy.maxY*height,
-          walkableTop:true,roofY:proxy.maxY*height,
+          walkableTop:true,roofY:proxy.maxY*height,buildingId:`${x},${z}`,districtId:district.id,
           roofMinX:x+(proxy.roofMinX ?? proxy.minX)*width,roofMaxX:x+(proxy.roofMaxX ?? proxy.maxX)*width,
           roofMinZ:z+(proxy.roofMinZ ?? proxy.minZ)*depth,roofMaxZ:z+(proxy.roofMaxZ ?? proxy.maxZ)*depth,
           label:signData?.[0] || district.name.toUpperCase(),
@@ -799,6 +801,7 @@ for (let bx = -3; bx <= 3; bx++) {
 }
 
 architecture.finalize(getChunkRoot);
+const buildingTerraces = createBuildingTerraces(collisionBoxes,getChunkRoot);
 const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot});
 const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot});
 buildingFootprints.push(...kabukiSkyline.footprints);
@@ -2832,6 +2835,7 @@ for (const entry of buildingEntries.filter(e => e.type === 'transit' || e.type =
   for (let n = 0; n < 4; n++) {
     const ax = entry.x + (n - 1.5) * 5.2;
     const unit = addBox(world, 3.2, 2.1, 2.8, mat(0x293b47, 0.62, 0.68), ax, entry.roofFloor + 1.05, entry.z - 5, true);
+    collisionBoxes.push({minX:ax-1.6,maxX:ax+1.6,minZ:entry.z-6.4,maxZ:entry.z-3.6,minY:entry.roofFloor,maxY:entry.roofFloor+2.1,label:entry.name+' plant room'});
     addBox(world, 3.25, 0.14, 2.9, glow, ax, entry.roofFloor + 2.15, entry.z - 5, false, false);
   }
   const beacon = new THREE.Group();
@@ -3150,6 +3154,8 @@ function fireGrappleNow() {
   grappleState.landing=findRelayLanding(hit.object);
   if(grappleState.landing)grappleState.anchor.set(grappleState.landing.x,grappleState.landing.y+4.6,grappleState.landing.z);
   grappleState.approach=null;
+  grappleState.pullTarget=null;
+  grappleState.wallHold=false;
   if(grappleState.landing && player.y-PLAYER_EYE_HEIGHT<grappleState.landing.y+.5) {
     const landing=grappleState.landing,dx=player.x-landing.x,dz=player.z-landing.z,d=Math.hypot(dx,dz)||1;
     // First winch up beside the platform, then over its edge. A straight line
@@ -3167,6 +3173,24 @@ function fireGrappleNow() {
   }
   grappleScratch.normalMatrix.getNormalMatrix(surfaceMatrix);
   grappleState.anchorNormal.applyMatrix3(grappleScratch.normalMatrix).normalize();
+  if (!grappleState.landing && !vehicle) {
+    const landing=planBuildingLanding({hit:hit.point,player:{x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z},boxes:collisionBoxes});
+    if (landing) {
+      grappleState.landing=landing;
+      grappleState.pullTarget=new THREE.Vector3(landing.x,landing.y+5.2,landing.z);
+      if(landing.approach && player.y-PLAYER_EYE_HEIGHT<landing.y+landing.clearance)
+        grappleState.approach=new THREE.Vector3(landing.approach.x,landing.approach.y+PLAYER_EYE_HEIGHT+3,landing.approach.z);
+    } else {
+      // Keep the capsule outside the surface, even when a decorative facade is
+      // slightly inside a conservative collision hull. Wall anchors remain
+      // useful for swinging; only real, clear terraces trigger a landing.
+      const normal=grappleState.anchorNormal;
+      for(let offset=1.1;offset<=8;offset+=.35) {
+        const target=hit.point.clone().addScaledVector(normal,offset);
+        if(!collides(target.x,target.z,target.y-PLAYER_EYE_HEIGHT)) {grappleState.pullTarget=target;break;}
+      }
+    }
+  }
   grappleState.movingObject = vehicle;
   if (vehicle) {
     vehicle.updateWorldMatrix(true, false);
@@ -3182,7 +3206,7 @@ function fireGrappleNow() {
   const playerToAnchor = Math.hypot(hit.point.x - player.x, hit.point.y - player.y, hit.point.z - player.z);
   grappleState.ropeLength = Math.max(4.6, playerToAnchor * 1.025);
   grappleState.lastDistance = playerToAnchor;
-  grappleState.targetName = grappleState.landing?.name || (vehicle ? 'MOVING VEHICLE' : 'BUILDING ANCHOR');
+  grappleState.targetName = grappleState.landing?.name || (vehicle ? 'MOVING VEHICLE' : 'WALL ANCHOR');
   if(story.stage===2 || story.stage===3)story.route='roof';
   grappleState.fireElapsed = 0;
   grappleState.fireDuration = THREE.MathUtils.clamp(grappleState.start.distanceTo(hit.point) / 165, 0.12, 0.34);
@@ -3222,8 +3246,8 @@ function releaseGrapple(launch = true) {
 }
 
 function grapplePullPoint() {
-  if(grappleState.approach && player.y-PLAYER_EYE_HEIGHT>=grappleState.landing.y+.5)grappleState.approach=null;
-  return grappleState.approach || grappleState.anchor;
+  if(grappleState.approach && player.y-PLAYER_EYE_HEIGHT>=grappleState.landing.y+(grappleState.landing.clearance ?? .5))grappleState.approach=null;
+  return grappleState.approach || grappleState.pullTarget || grappleState.anchor;
 }
 function updateGrapple(dt) {
   if (!grappleState.active) return;
@@ -3283,7 +3307,7 @@ function updateGrapple(dt) {
   // Accelerate along the tether while preserving tangential velocity, so the
   // player is drawn rapidly toward rooftops and can still steer the approach.
   const radialSpeed = player.vx * pullX + verticalVelocity * pullY + player.vz * pullZ;
-  const targetPullSpeed = Math.min(58, Math.max(4, (distance-2.6)*1.8));
+  const targetPullSpeed = Math.min(58, Math.max(grappleState.landing ? 4 : 0, (distance-2.6)*1.8));
   if (distance < 11) { const brake=Math.exp(-3.4*dt);player.vx*=brake;player.vz*=brake;verticalVelocity*=brake; }
   const pullAcceleration = THREE.MathUtils.clamp(62 + distance * 0.20, 62, 88);
   if (radialSpeed < targetPullSpeed) {
@@ -3292,8 +3316,12 @@ function updateGrapple(dt) {
     verticalVelocity += pullY * impulse;
     player.vz += pullZ * impulse;
   }
-  if(grappleState.landing && Math.hypot(player.x-grappleState.landing.x,player.z-grappleState.landing.z)<2.6 && player.y-PLAYER_EYE_HEIGHT>grappleState.landing.y+.05 && distance<5.0) {
-    releaseGrapple(false);player.vx*=.2;player.vz*=.2;verticalVelocity=Math.min(verticalVelocity,0);setToast('RELAY REACHED / RELEASED FOR A SOFT LANDING');
+  const landing=grappleState.landing;
+  const arrivalRadius=landing?.kind==='roof' ? .75 : 2.6;
+  if(landing && !grappleState.approach && Math.hypot(player.x-landing.x,player.z-landing.z)<arrivalRadius && player.y-PLAYER_EYE_HEIGHT>landing.y+.05 && distance<5.0 && !collides(player.x,player.z,landing.y)) {
+    releaseGrapple(false);player.vx*=.12;player.vz*=.12;verticalVelocity=Math.min(verticalVelocity,0);setToast(landing.kind==='roof'?'ROOFTOP REACHED / CABLE RELEASED':'RELAY REACHED / RELEASED FOR A SOFT LANDING');
+  } else if(!landing && distance<4.8 && !grappleState.wallHold) {
+    grappleState.wallHold=true;setToast('WALL ANCHOR / F OR SPACE TO RELEASE · AIM AT A ROOF EDGE TO LAND');
   }
   updateWeaponUI();
   updateGrappleLine();
@@ -6462,14 +6490,8 @@ function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
   const highwaySurface=highwayNetwork.surfaces.surface(x,z,feetY,tolerance);
   let best = highwaySurface ? {y:highwaySurface.y,collider:null} : null;
   if (feetY <= tolerance) best = { y: 0, collider: null };
-  for (const b of collisionBoxes) {
-    if (!b.walkableTop || b.enabled===false) continue;
-    const top = b.roofY ?? b.maxY;
-    if (Math.abs(feetY - top) > tolerance) continue;
-    if (overlapsRect(x, z, b.roofMinX ?? b.minX, b.roofMaxX ?? b.maxX, b.roofMinZ ?? b.minZ, b.roofMaxZ ?? b.maxZ, 0.12)) {
-      if (!best || top > best.y) best = { y: top, collider: b };
-    }
-  }
+  const solid=solidSurfaceAt(collisionBoxes,x,z,feetY+tolerance,feetY-tolerance,PLAYER_RADIUS);
+  if(solid && Math.abs(feetY-solid.y)<=tolerance && (!best || solid.y>best.y))best=solid;
   return best;
 }
 function findLandingSurface(x, z, oldFeet, newFeet) {
@@ -6478,13 +6500,8 @@ function findLandingSurface(x, z, oldFeet, newFeet) {
   const highwaySurface=highwayNetwork.surfaces.landing(x,z,oldFeet,newFeet);
   let best = highwaySurface ? {y:highwaySurface.y,collider:null} : null;
   if (oldFeet >= -0.02 && newFeet <= 0.04) best = { y: 0, collider: null };
-  for (const b of collisionBoxes) {
-    if (!b.walkableTop || b.enabled===false) continue;
-    const top = b.roofY ?? b.maxY;
-    if (oldFeet >= top - 0.08 && newFeet <= top + 0.08 && overlapsRect(x, z, b.roofMinX ?? b.minX, b.roofMaxX ?? b.maxX, b.roofMinZ ?? b.minZ, b.roofMaxZ ?? b.maxZ, 0.12)) {
-      if (!best || top > best.y) best = { y: top, collider: b };
-    }
-  }
+  const solid=solidSurfaceAt(collisionBoxes,x,z,oldFeet,newFeet,PLAYER_RADIUS);
+  if(solid && (!best || solid.y>best.y))best=solid;
   return best;
 }
 function syncRoofContext(surface) {
@@ -6886,6 +6903,7 @@ function updatePlayer(dt) {
     return;
   }
   if (drivenVehicle) { updateDrivenVehicle(dt); updateDistrict(); return; }
+  const beforeMove={x:player.x,y:player.y,z:player.z};
   forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
   right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   desired.set(0, 0, 0);
@@ -6971,14 +6989,22 @@ function updatePlayer(dt) {
         if(collides(player.x,player.z,next-PLAYER_EYE_HEIGHT)){verticalVelocity=0;break;}
         player.y=next;
       }
-    } else player.y += verticalVelocity * dt;
+    } else {
+      const nextY=player.y+verticalVelocity*dt;
+      // Resolve descent before the rope solver. Its starting capsule must not
+      // already be inside the deck when it tries to slide sideways.
+      const floor=findLandingSurface(player.x,player.z,oldFeet,nextY-PLAYER_EYE_HEIGHT);
+      player.y=floor ? floor.y+PLAYER_EYE_HEIGHT : nextY;
+    }
     if (grappleState.active) {
       const beforeTetherX = player.x;
+      const beforeTetherY = player.y;
       const beforeTetherZ = player.z;
       constrainGrapplePosition();
       // Tether projection cannot push the capsule through a building wall.
       if (!activeInterior && collides(player.x, player.z, player.y - PLAYER_EYE_HEIGHT)) {
         player.x = beforeTetherX;
+        player.y = beforeTetherY;
         player.z = beforeTetherZ;
         player.vx *= 0.35;
         player.vz *= 0.35;
@@ -7026,6 +7052,14 @@ function updatePlayer(dt) {
     const feetAfterTether = player.y - PLAYER_EYE_HEIGHT;
     const supportAfterTether = supportedSurfaceAt(player.x, player.z, feetAfterTether, 0.24);
     if (!supportAfterTether || Math.abs(supportAfterTether.y - feetAfterTether) > 0.4) onGround = false;
+  }
+
+  // Reject the whole displacement if combined gravity/rope/axis motion ever
+  // produces penetration. Restoring only X/Z left the head buried in a roof.
+  if(!activeInterior && collides(player.x,player.z,player.y-PLAYER_EYE_HEIGHT) &&
+      !collides(beforeMove.x,beforeMove.z,beforeMove.y-PLAYER_EYE_HEIGHT)) {
+    Object.assign(player,beforeMove);player.vx=0;player.vz=0;verticalVelocity=0;
+    onGround=!!supportedSurfaceAt(player.x,player.z,player.y-PLAYER_EYE_HEIGHT);
   }
 
   // Losing roof support drops the player back into free fall; roof access is not
@@ -7443,11 +7477,11 @@ if (runtimeOptions.has('diagnostics')) {
     resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
     advertising:{...advertising.diagnostics(),screens:animatedAdDisplays.map(d=>({id:d.campaignId,format:d.format,switches:d.switches,period:d.campaignDuration})),tower:{id:cityMegaScreen.campaignId,switches:cityMegaScreen.switches,width:cityMegaScreen.width,height:cityMegaScreen.height}},
-    architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
+    architecture: {...architecture.diagnostics(), terraces:buildingTerraces, districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
     saveVersion: SAVE_VERSION,
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
     lift:{...storyLift,y:firstShiftWorld.liftY},
-    grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview,anchor:{x:grappleState.anchor.x,y:grappleState.anchor.y,z:grappleState.anchor.z},moving:!!grappleState.movingObject},
+    grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview,anchor:{x:grappleState.anchor.x,y:grappleState.anchor.y,z:grappleState.anchor.z},moving:!!grappleState.movingObject,landing:grappleState.landing?{x:grappleState.landing.x,y:grappleState.landing.y,z:grappleState.landing.z,kind:grappleState.landing.kind || 'relay'}:null,approach:grappleState.approach,wallHold:!!grappleState.wallHold},
     navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
     skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
     airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
@@ -7467,7 +7501,7 @@ if (runtimeOptions.has('diagnostics')) {
     simulation:{animationTicks,physicsElapsed,lastFrameDelta:lastAnimationDelta,frameAgeMs:performance.now()-lastAnimationAt,hidden:document.hidden,helpVisible:!help.classList.contains('hidden'),playerDead},
     paused: !isLocked,
     position: { x: player.x, y: player.y, z: player.z },
-    motion:{onGround,vx:player.vx,vz:player.vz,verticalVelocity,keys:Object.keys(keys).filter(key=>keys[key])},
+    motion:{onGround,penetrating:!drivenVehicle&&!activeInterior&&collides(player.x,player.z,player.y-PLAYER_EYE_HEIGHT),vx:player.vx,vz:player.vz,verticalVelocity,keys:Object.keys(keys).filter(key=>keys[key])},
     health: playerHealth,
     flatline:{...flatlineClock.snapshot(),paused:flatlinePaused,cause:flatlineCause,...flatlinePresentation.diagnostics(),camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z}},
     credits,

@@ -320,6 +320,14 @@ test('repeated vehicle entry reuses its avatar and exit preserves its actual par
       )
       .toBe(true);
     await page.keyboard.press('KeyC');
+    // The chase camera eases out of the cabin before showing its driver.
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () => (window as any).neonDistrictDiagnostics().vehicle.avatarVisible
+        )
+      )
+      .toBe(true);
     const d = await page.evaluate(() =>
       (window as any).neonDistrictDiagnostics()
     );

@@ -614,3 +614,14 @@ balance the economy and faction progression; and review audio/accessibility.
 Touch, controller support, accounts and cloud saves are outside this desktop
 iteration. The broader design brief remains a product roadmap, not a list of
 features silently claimed complete by this update.
+
+## Solid rooftop landings
+
+- Regular roof and terrace grapples approach outside the wall, clear the lip,
+  then release above a clear landing patch. Wall anchors retain manual release.
+- Instanced service decks cover ordinary tower collision caps, with flush edge
+  markings and panel seams. This closes the unsupported band on tapered towers.
+- Falling body contact resolves before rope correction. Solid beams and roof
+  edges catch the player, and an invalid move restores all three coordinates.
+- Lift-roof plant rooms have colliders; landing selection avoids obstructions.
+- Details and acceptance scope: [TRAVERSAL.md](TRAVERSAL.md).

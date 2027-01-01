@@ -24,6 +24,7 @@ export default defineConfig({
     'veilrun-activity.spec.ts',
     'veilrun-recovery.spec.ts',
     'veilrun-grapple.spec.ts',
+    'veilrun-building-landings.spec.ts',
     'veilrun-guidance-flight.spec.ts',
     'veilrun-highway.spec.ts',
     'veilrun-melee.spec.ts',

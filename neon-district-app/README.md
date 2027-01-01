@@ -263,3 +263,10 @@ and forced-WebGL sessions. Run locally with
 `sh scripts/local.sh exec -- playwright test --config=playwright.veilrun.config.ts`.
 The config serves the built runtime on port 3838 without launching the website.
 CI compatibility results do not qualify a specific consumer GPU or thermal budget.
+
+**Grapple landings:** aim within 14 metres of a clear roof or terrace lip. The
+winch approaches outside the wall, clears the edge and releases above solid
+footing. Mid-wall latches remain swing anchors; F or Space releases them.
+Ordinary towers have physical service decks with edge markings and panel seams;
+Kabuki keeps its existing narrow galleries and roof forms. See
+[rooftop traversal](TRAVERSAL.md) for collision and validation details.
