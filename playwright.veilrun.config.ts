@@ -24,6 +24,7 @@ export default defineConfig({
     'veilrun-activity.spec.ts',
     'veilrun-recovery.spec.ts',
     'veilrun-grapple.spec.ts',
+    'veilrun-guidance-flight.spec.ts',
   ],
   timeout: 180000,
   workers: 1,

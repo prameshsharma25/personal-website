@@ -5,6 +5,9 @@ import { readPreferences, savePreferences } from './preferences.js';
 import { budgetFor, createRateGate, createResolutionController, MIN_RENDER_SCALE, selectNearbyCrowd } from './performance.mjs';
 import { seededRandom, createSimulationClock } from './simulation.mjs';
 import { canObserve, segmentBlocked } from './navigation.mjs';
+import { createRoutePlanner, formatRouteDistance } from './route-guidance.mjs';
+import { createDeliveryNetwork } from './delivery-network.mjs';
+import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
 import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
@@ -23,7 +26,9 @@ let saveReady = false;
 let importingSave = false;
 window.addEventListener('veilrun-import-save', () => { importingSave = true; });
 const story = createFirstShift(savedGame.story);
+let routeFocus=savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
 const storyLift = { active:false, startY:0, endY:0, progress:0, duration:0 };
+const routeGuidance={key:'',networkKey:'',route:null,field:null,localField:null,objective:null,status:'idle',local:false,lastAt:-Infinity,instruction:''};
 let landingFeedback = 0;
 let lastAutosave = -Infinity;
 
@@ -1289,11 +1294,15 @@ function makeAerialPolice(index) {
   // Unit-height cone: its narrow end is the lamp emitter and its wide end
   // tracks the actual courier position in world space (never the grapple anchor).
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 28, 1, 20, 1, true), policeBeamMaterial.clone());
-  beam.position.set(0, -48, 0); beam.scale.set(1, 96, 1); beam.material.opacity = 0.075; group.add(beam);
+  beam.position.set(0, -48, 0); beam.scale.set(1, 96, 1); beam.material.opacity = 0.075;
+  beam.userData.grappleIgnore = true; beam.raycast = () => {}; group.add(beam);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), new THREE.MeshBasicMaterial({color:0xa7dfff}));
   lamp.position.set(0,-0.9,0); group.add(lamp);
   scene.add(group);
-  policeAirPatrols.push({ group, beam, sirenRed, sirenBlue, phase: index * 2.2, axis: index % 2 ? 'z' : 'x', lane: -370 + index * 260, speed: index % 2 ? 18 : -14, fuel: 100, fuelMax: 100 });
+  const flight = createPatrolFlight(index);
+  group.position.set(flight.x,flight.y,flight.z);
+  group.rotation.order='YXZ'; group.rotation.y=-flight.heading;
+  policeAirPatrols.push({ group, beam, sirenRed, sirenBlue, flight, phase: index * 2.2, fuel: 100, fuelMax: 100, searchlightTarget:new THREE.Vector3(flight.x,0,flight.z) });
 }
 for (let i=0;i<4;i++) makeAerialPolice(i);
 
@@ -1858,7 +1867,7 @@ for (const [position, title, subtitle] of [[DISPATCH, 'COURIER GUILD', 'E / DISP
   addBox(kiosk, 1.7, 0.16, 1.2, amberGlow, 0, 2.2, 0);
   addBillboard(kiosk, 5.8, 1.6, 0, 4.2, 0, 0, title, subtitle, '#ffc46d');
 }
-if (marketEntry) addCitizen('Kira', 'FIXER / KITSUNE MARKET', marketEntry, -8, 3, 0x372034, 0xff5fa6, { important: true, range: 0.55, dialogue: 'Kira runs small jobs for people who do not want their names attached to them.' });
+if (marketEntry) addCitizen('Kira', 'FIXER / KITSUNE MARKET', {x:marketEntry.frontX,z:marketEntry.frontZ}, -8, 3, 0x372034, 0xff5fa6, { important: true, range: 0.55, dialogue: 'Kira runs small jobs for people who do not want their names attached to them.' });
 if (labEntry) addCitizen('Dr. Imani', 'RESEARCHER / HELIOS LABS', labEntry, 8, 3, 0x18392f, 0x75ffaf, { important: true, range: 0.35, dialogue: 'A researcher who has seen too much of the city’s private data.' });
 if (apartmentEntry) addCitizen('Jun', 'RESIDENT / STACK 09', apartmentEntry, -8, 3, 0x222c46, 0xb49bff, { important: true, range: 0.55, dialogue: 'Jun has lived in Stack 09 since before the district was rezoned.' });
 if (clinicEntry) addCitizen('Mara', 'MED TECH / SYN//TH', clinicEntry, 8, 3, 0x34202a, 0xff8cb3, { important: true, range: 0.25, dialogue: 'Mara keeps the clinic running through the night shift.' });
@@ -3736,14 +3745,19 @@ function visibleGrappleHit() {
   const hits=grappleRaycaster.intersectObjects(candidates,true);
   const hit=hits.find(h=>{
     if(!h.object?.isMesh || h.distance<1.8 || h.distance>grappleRaycaster.far || !h.face)return false;
-    for(let node=h.object;node;node=node.parent)if(!node.visible)return false;
+    for(let node=h.object;node;node=node.parent)if(!node.visible || node.userData?.grappleIgnore)return false;
+    const materials=Array.isArray(h.object.material)?h.object.material:[h.object.material];
+    if(materials.every(m=>m?.transparent && (m.opacity<.35 || m.depthWrite===false)))return false;
     const standingRelay=findRelayLanding(h.object);
     if(standingRelay && h.distance<9 && Math.abs(player.y-PLAYER_EYE_HEIGHT-standingRelay.y)<1.5)return false;
     return true;
   });
   if(hit) {
     const vehicle=findHookableVehicle(hit.object),building=findHookableBuilding(hit.object);
-    if(vehicle?hit.point.y>.45:building?hit.point.y>1.35:hit.point.y>7)return hit;
+    // Vehicles remain solid occluders, but the launcher only attaches to fixed
+    // architecture. A patrol or its light cannot become a moving aim-assist anchor.
+    if(vehicle)return null;
+    if(building&&hit.point.y>1.35)return hit;
   }
   // A small, honest cone assists only the four authored cyan relay bars. Solid
   // geometry still occludes the target; it cannot lock through a wall.
@@ -4619,7 +4633,7 @@ function updateMissionUI() {
   if (story.stage > 0 && story.stage < 4) {
     missionPanel.classList.remove('hidden'); title.textContent=FIRST_SHIFT.title;
     const goal=shiftGoal(story);
-    objectiveText.textContent = story.stage===3 ? 'Federal Annex: street lift or the cyan rooftop relays. Deliver to Inez, 96m above the street.' : `${goal.name}. Follow the amber route on the map.`;
+    objectiveText.textContent = story.stage===3 ? 'Federal Annex: street lift or the cyan rooftop relays. Deliver to Inez, 96m above the street.' : `${goal.name}. Follow the live pickup/drop-off route on the map.`;
     missionStepText.textContent=`${story.stage} / 3 · ${Math.round(story.integrity)}% FRAGILE · ${Math.ceil(Math.max(0,FIRST_SHIFT.deadline-story.elapsed))}s · ${story.route.toUpperCase()}`;
     progress.style.width=`${story.stage/3*100}%`;return;
   }
@@ -4644,6 +4658,7 @@ function updateMissionUI() {
   }
 }
 function setMissionStage(stage) {
+  routeFocus='mission';
   missionStage = stage;
   updateMissionUI();
   persistGame();
@@ -4691,10 +4706,11 @@ function addStoryChoice(label,action) {
   $('modal-extra').appendChild(button);
 }
 function useStoryTarget(target) {
+  routeFocus='story';updateMinimap();
   if(target.kind==='story-board') {
     if(story.stage>0 && story.stage<4) {
       const goal=shiftGoal(story);
-      showModal({type:'NIGHT DISPATCH / ACTIVE STORY',kicker:'MARA · JUN · INEZ',title:FIRST_SHIFT.title,body:`NEXT: ${goal.name}\n\nFree route: follow the amber street line. The cyan neighborhood metro entrances cost ${story.unlocks.includes('priority-transit')?10:25} credits per ride. At the Federal Annex, the public lift reaches the roof; cyan relay bars offer a faster grapple approach.\n\nFragile meter: ${Math.round(story.integrity)}%. Brake gently and avoid hard landings. Late deliveries still receive reduced payment.`,action:'RETURN TO THE ROUTE'});return;
+      showModal({type:'NIGHT DISPATCH / ACTIVE STORY',kicker:'MARA · JUN · INEZ',title:FIRST_SHIFT.title,body:`NEXT: ${goal.name}\n\nThe minimap compares clear street, metro and rooftop routes. Walking to the public lift is free. The cyan neighborhood metro entrances cost ${story.unlocks.includes('priority-transit')?10:25} credits per ride. At the Federal Annex, the public lift reaches the roof; cyan relay bars offer a faster grapple approach.\n\nFragile meter: ${Math.round(story.integrity)}%. Brake gently and avoid hard landings. Late deliveries still receive reduced payment.`,action:'RETURN TO THE ROUTE'});return;
     }
     showModal({type:'NIGHT DISPATCH / ORIGINAL FIRST SHIFT',kicker:story.completed?'MARA REMEMBERS YOUR LAST DELIVERY':'MARA / LOWER GRID WATER CO-OP',title:FIRST_SHIFT.title,body:`${story.completed?'Another night, another meter. Mara trusts you to get this one through.':'Mara has one working water meter and a block of neighbors whose taps have gone dry. The billing network says their tanks are full.'}\n\nCollect her fragile meter in Lower Grid. Jun can authenticate it in Neon Mile. Inez will accept the readings at the Federal Annex rooftop before the registry closes.\n\nChoose a public record for the neighborhood or a higher corporate payment. Walk the free street route, pay for metro, or risk the rooftop relays.\n\nCOMMUNITY ${story.communityRep} · CIVIC RESERVE ${story.corporateRep}`,action:'ACCEPT MARA’S ROUTE',onAction:()=>{Object.assign(story,{stage:1,completed:false,elapsed:0,integrity:100,route:'street',choice:'community'});persistGame();updateMissionUI();updateMinimap();setToast('MARA IS WAITING / LOWER GRID WATER CO-OP');}});return;
   }
@@ -4750,8 +4766,8 @@ function updateCourierUI() {
   panel.classList.remove('hidden');
   const job = currentCourierJob();
   $('courier-title').textContent = job?.title || 'COURIER ROUTE';
-  const distance = Math.round(Math.hypot((job.destination.frontX ?? job.destination.x) - (activeInterior ? currentEntry?.x ?? player.x : player.x), (job.destination.frontZ ?? job.destination.z) - (activeInterior ? currentEntry?.z ?? player.z : player.z)));
-  $('courier-route').textContent = courierStatus === 'pickup' ? 'E / COLLECT AT AMBER DISPATCH KIOSK OR KITSUNE MARKET' : `${job.destinationName} · ${distance}m · PARCEL ${Math.round(parcelIntegrity)}%`;
+  const distance=routeGuidance.objective?.source==='courier'&&routeGuidance.route?formatRouteDistance(routeGuidance.route.distance):routeGuidance.objective&&routeGuidance.objective.source!=='courier'?'OTHER TASK TRACKED':'MAPPING ROUTE';
+  $('courier-route').textContent = courierStatus === 'pickup' ? `PICKUP · ${distance} · FOLLOW MINIMAP` : `${job.destinationName} · ${distance} · PARCEL ${Math.round(parcelIntegrity)}%`;
   if (courierStatus === 'delivery') {
     parcelRoute.add(metroRiding ? 'metro' : activeInterior === 'undercity' ? 'undercity' : drivenVehicle ? 'vehicle' : !activeInterior && player.y > 15 ? 'rooftop' : 'street');
     parcelHeat = Math.max(parcelHeat, warrantSystem.heat);
@@ -4779,25 +4795,27 @@ function completeCourierDelivery() {
   showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. Parcel condition: ${integrity}%. ${onTime ? 'The recipient confirms delivery. Your rider rating improves.' : 'The deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS\nROUTE DISCOVERY BONUS: ${routeBonus}\nDISCRETION BONUS: ${discretion}\n\n${job.title === 'FIRST LIGHT' ? 'Your next story starts at NIGHT DISPATCH, the kiosk just east at 80 / 66. Mara’s THE LAST CLEAN LITRE connects Lower Grid, Neon Mile and a Federal rooftop.' : 'Return to the amber dispatch kiosk or Kitsune Market for your next job.'}`, action: 'RETURN TO THE CITY' });
 }
 function acceptCourierJob() {
+  routeFocus='courier';
   courierStatus = 'pickup'; parcelIntegrity = 100; parcelRoute.clear(); parcelHeat = 0;
   updateCourierUI(); persistGame(); setToast(`COURIER JOB ACCEPTED  ·  ${currentCourierJob().title}`);
 }
 function collectCourierParcel() {
   if (courierStatus !== 'pickup') { setToast('NO PARCEL ASSIGNED'); return; }
+  routeFocus='courier';
   courierStatus = 'delivery'; courierStartedAt = gameElapsed; courierLate = false;
   parcelRoute.add('street'); updateCourierUI(); persistGame();
   setToast('PARCEL COLLECTED  ·  FOLLOW THE AMBER MARKER');
 }
 
 function getMissionDestination() {
-  const storyGoal=shiftGoal(story);if(storyGoal)return {...storyGoal};
-  if (courierStatus === 'pickup') return { ...DISPATCH };
-  if (courierStatus === 'idle' && missionStage === 0) return { ...DISPATCH };
-  if (courierStatus === 'delivery') { const job = currentCourierJob(); return job?.destination ? { x: job.destination.frontX, z: job.destination.frontZ } : null; }
-  if (missionStage === 1) return labEntry ? { x: labEntry.frontX, z: labEntry.frontZ } : null;
-  if (missionStage === 2) return marketEntry ? { x: marketEntry.frontX, z: marketEntry.frontZ } : null;
-  if (missionStage === 0) return marketEntry ? { x: marketEntry.frontX, z: marketEntry.frontZ } : null;
-  return null;
+  const goals=[];
+  const storyGoal=shiftGoal(story);
+  if(storyGoal)goals.push({...storyGoal,source:'story',phase:story.stage===1?'PICKUP':story.stage===2?'HANDOVER':'DROP-OFF'});
+  if(courierStatus==='pickup')goals.push({...DISPATCH,name:'DISPATCH PARCEL',source:'courier',phase:'PICKUP'});
+  if(courierStatus==='delivery') {const job=currentCourierJob();if(job?.destination)goals.push({x:job.destination.frontX??job.destination.x,z:job.destination.frontZ??job.destination.z,name:job.destinationName,source:'courier',phase:'DROP-OFF'});}
+  if(missionStage===1&&labEntry)goals.push({x:labEntry.frontX,z:labEntry.frontZ,name:'HELIOS / RESEARCH SERVER',source:'mission',phase:'PICKUP'});
+  if(missionStage===2) {const kira=citizens.find(c=>c.name==='Kira');if(kira)goals.push({x:kira.baseX,z:kira.baseZ,name:'KIRA / KITSUNE MARKET',source:'mission',phase:'DROP-OFF'});}
+  return goals.find(g=>g.source===routeFocus)||goals[0]||null;
 }
 function updateStats() {
   persistGame();
@@ -4806,6 +4824,7 @@ function updateStats() {
   try { localStorage.setItem('neon-district-credits', String(credits)); localStorage.setItem('neon-district-reputation', String(reputation)); } catch (_) { /* storage may be disabled */ }
 }
 function showKiraDialogue() {
+  routeFocus='mission';updateMinimap();
   if (missionStage === 0) {
     showModal({
       type: 'FIXER CHANNEL / ENCRYPTED', kicker: 'KITSUNE NIGHT MARKET', title: 'A SMALL DATA PROBLEM',
@@ -4902,6 +4921,7 @@ function openMetroRoutePanel() {
     button.className = 'metro-route-option';
     button.type = 'button';
     button.innerHTML = `<b>${station.name}</b><small>${station.district}  ·  ${story.unlocks.includes('priority-transit') ? 10 : 25}₡ / SCENIC CITY LOOP</small>`;
+    if(routeGuidance.metroDestination===station.id){button.dataset.recommended='true';button.append(document.createTextNode('RECOMMENDED FOR ACTIVE ROUTE'));}
     button.addEventListener('click', () => startMetroRide(station));
     options.appendChild(button);
   }
@@ -5217,6 +5237,7 @@ function useTarget(target) {
     return;
   }
   if (target.kind === 'courier-board') {
+    routeFocus='courier';updateMinimap();
     const job = courierContracts[courierIndex % courierContracts.length];
     if (courierStatus !== 'idle') {
       showModal({ type: 'COURIER GUILD / ACTIVE ROUTE', kicker: 'RIDER NETWORK', title: job.title, body: courierStatus === 'pickup' ? 'Collect at the amber Media Row dispatch kiosk or the Kitsune parcel rack to start the delivery clock.' : `Package onboard. Deliver to ${job.destinationName}. ${job.brief}`, action: 'BACK TO DISPATCH' });
@@ -6026,13 +6047,16 @@ function updateStreetCars(dt, elapsed) {
   }
 }
 
-function aimPoliceSearchlightAtCourier(patrol) {
+function aimPoliceSearchlightAtCourier(patrol, dt) {
   // Beam is a tapered unit cylinder: +Y is the narrow emitter, -Y is the
   // broad illuminated footprint. Convert the courier's current world position
   // into interceptor-local space every frame so a moving grapple anchor cannot
   // capture the spotlight direction.
   const emitter = new THREE.Vector3(0, -0.9, 0);
-  const targetWorld = new THREE.Vector3(player.x, Math.max(0.45, player.y - 0.45), player.z);
+  const contact=patrol.flight.lastSeen;
+  const desired=new THREE.Vector3(contact?.x ?? patrol.group.position.x,Math.max(.45,(contact?.y ?? 1)-.45),contact?.z ?? patrol.group.position.z);
+  patrol.searchlightTarget.lerp(desired,1-Math.exp(-2.6*dt));
+  const targetWorld=patrol.searchlightTarget.clone();
   patrol.group.updateMatrixWorld(true);
   const targetLocal = patrol.group.worldToLocal(targetWorld);
   const axis = new THREE.Vector3().subVectors(emitter, targetLocal);
@@ -6043,35 +6067,33 @@ function aimPoliceSearchlightAtCourier(patrol) {
   patrol.beam.material.opacity = 0.13;
 }
 
+function patrolRoofClearance(x,z,aheadX,aheadZ) {
+  let top=0;
+  const minX=Math.min(x,aheadX)-7,maxX=Math.max(x,aheadX)+7,minZ=Math.min(z,aheadZ)-7,maxZ=Math.max(z,aheadZ)+7;
+  for(const box of collisionBoxes)if(box.enabled!==false && box.maxX>=minX && box.minX<=maxX && box.maxZ>=minZ && box.minZ<=maxZ)top=Math.max(top,box.maxY||0);
+  return top;
+}
 function updatePoliceAirPatrols(elapsed, dt = 0.016) {
-  const loopLength=980;
-  const nearestPatrols = policeAirPatrols.map(p => ({p,d:Math.hypot(p.group.position.x-player.x,p.group.position.z-player.z)})).sort((a,b)=>a.d-b.d).slice(0,2);
-  for(const patrol of policeAirPatrols){
-    const along=((elapsed*patrol.speed+patrol.phase*44)%loopLength+loopLength)%loopLength-490;
-    const nearest = nearestPatrols.find(item=>item.p===patrol);
-    const intercepting = warrantSystem.heat > 0 && warrantSystem.detected && nearest && nearest.d < 310;
-    if (intercepting) {
-      const dx=player.x-patrol.group.position.x, dz=player.z-patrol.group.position.z;
-      const d=Math.max(0.001,Math.hypot(dx,dz));
-      const step=Math.min(d,54*dt);
-      patrol.group.position.x += dx/d*step; patrol.group.position.z += dz/d*step;
-      patrol.group.position.y = THREE.MathUtils.damp(patrol.group.position.y, Math.max(62, player.y+22), 1.8, dt);
-      patrol.group.rotation.y=Math.atan2(-dz,dx);
-      patrol.isPursuing=true;
-      aimPoliceSearchlightAtCourier(patrol);
-    } else {
-      patrol.isPursuing=false;
-      if(patrol.axis==='x'){patrol.group.position.set(along,78+Math.sin(elapsed*0.7+patrol.phase)*3,patrol.lane);patrol.group.rotation.y=patrol.speed>0?0:Math.PI;}
-      else {patrol.group.position.set(patrol.lane,84+Math.sin(elapsed*0.8+patrol.phase)*3,along);patrol.group.rotation.y=patrol.speed>0?Math.PI/2:-Math.PI/2;}
-      patrol.beam.position.set(0, -48, 0);
-      patrol.beam.quaternion.identity();
-      patrol.beam.scale.set(1, 96, 1);
-      patrol.beam.rotation.x=Math.sin(elapsed*0.62+patrol.phase)*0.22;
-      patrol.beam.rotation.z=Math.cos(elapsed*0.54+patrol.phase)*0.2;
-      patrol.beam.material.opacity = 0.075;
+  const closest=[...policeAirPatrols].sort((a,b)=>Math.hypot(a.flight.x-player.x,a.flight.z-player.z)-Math.hypot(b.flight.x-player.x,b.flight.z-player.z)).slice(0,2);
+  for(const patrol of policeAirPatrols) {
+    const distance=Math.hypot(patrol.flight.x-player.x,patrol.flight.z-player.z);
+    const contact=warrantSystem.heat>0 && warrantSystem.detected && !activeInterior && closest.includes(patrol) && distance<350;
+    stepPatrolFlight(patrol.flight,dt,{wanted:warrantSystem.heat>0,target:contact?{x:player.x,y:player.y,z:player.z,vx:player.vx,vz:player.vz}:null,clearance:patrolRoofClearance});
+    const f=patrol.flight;
+    patrol.group.position.set(f.x,f.y,f.z);
+    // Hull points along local +X. Pitch follows climb; roll follows lateral turn.
+    patrol.group.rotation.set(f.bank,-f.heading,f.pitch,'YXZ');
+    patrol.isPursuing=f.mode!=='PATROL';
+    if(patrol.isPursuing)aimPoliceSearchlightAtCourier(patrol,dt);
+    else {
+      patrol.beam.position.set(0,-48,0);patrol.beam.quaternion.identity();patrol.beam.scale.set(1,96,1);
+      patrol.beam.rotation.x=Math.sin(elapsed*.62+patrol.phase)*.22;
+      patrol.beam.rotation.z=Math.cos(elapsed*.54+patrol.phase)*.2;
+      patrol.beam.material.opacity=.075;
     }
     const flash=Math.sin(elapsed*9+patrol.phase)>0;
-    patrol.sirenRed.material.opacity=flash?1:0.15; patrol.sirenBlue.material.opacity=flash?0.15:1;
+    patrol.sirenRed.material.color.setHex(flash?0xff2d4f:0x35101c);
+    patrol.sirenBlue.material.color.setHex(flash?0x101f35:0x2d8cff);
   }
 }
 
@@ -6934,7 +6956,122 @@ function updateDistrict() {
   }
 }
 
+function routeObjectiveKey(goal) {
+  return `${goal.source}:${goal.phase}:${goal.x}:${goal.z}:${goal.y||0}:${courierStatus}:${missionStage}`;
+}
+function updateRouteGuidance() {
+  const goal=getMissionDestination(),panel=$('minimap-route');
+  if(!goal) {routeGuidance.route=null;routeGuidance.objective=null;routeGuidance.status='idle';routeGuidance.local=false;routeGuidance.key='';routeGuidance.field=null;routeGuidance.localField=null;panel.hidden=true;return;}
+  panel.hidden=false;routeGuidance.objective=goal;
+  const fare=story.unlocks.includes('priority-transit')?10:25;
+  const networkKey=`${credits>=fare}:${fare}:${story.unlocks.join(',')}`;
+  if(routeGuidance.networkKey!==networkKey) {
+    routeGuidance.networkKey=networkKey;
+    routeGuidance.network=createDeliveryNetwork({boxes:collisionBoxes,stations:metroStations,railLength:metroRailLength,canPayFare:credits>=fare,fare});
+    routeGuidance.key='';
+  }
+  const key=routeObjectiveKey(goal);
+  if(routeGuidance.key!==key) {
+    routeGuidance.key=key;routeGuidance.lastAt=-Infinity;
+    const goals=[goal];
+    if(courierStatus==='pickup'&&goal.source==='courier'&&marketEntry)goals.push({x:marketEntry.frontX,z:marketEntry.frontZ,name:'KITSUNE PARCEL RACK / ENTER MARKET',phase:'PICKUP',arrivalSeconds:6});
+    routeGuidance.field=routeGuidance.network.begin(goals);routeGuidance.route=null;
+  }
+  if(gameElapsed-routeGuidance.lastAt<.4 && routeGuidance.context===`${activeInterior}:${interiorLevel}:${metroRiding}`)return;
+  routeGuidance.lastAt=gameElapsed;routeGuidance.context=`${activeInterior}:${interiorLevel}:${metroRiding}`;
+  let start={x:player.x,y:Math.max(0,player.y-PLAYER_EYE_HEIGHT),z:player.z},prefix=null;
+  if(start.y<.35)start.y=0;
+  if(activeInterior)start={x:metroRiding?metroRideDestination.frontX:currentEntry.frontX??currentEntry.x,y:0,z:metroRiding?metroRideDestination.frontZ:currentEntry.frontZ??currentEntry.z};
+  else if(storyLift.active) {start={x:FIRST_SHIFT.lift.x,y:storyLift.endY,z:FIRST_SHIFT.lift.z};prefix='PUBLIC LIFT / STAY ABOARD';}
+  else if(grappleState.active&&grappleState.landing){start={...grappleState.landing};prefix=`GRAPPLE / LAND AT ${start.name}`;}
+  else if(roofMode&&currentEntry){start={x:currentEntry.frontX,y:0,z:currentEntry.frontZ};prefix='E / RETURN TO STREET LIFT';}
+  const surface=routeGuidance.field.route(start);
+  routeGuidance.local=false;routeGuidance.route=surface;routeGuidance.metroDestination=null;
+  let instruction=prefix;
+  if(activeInterior&&!metroRiding) {
+    const targets=interiorTargets.get(activeInterior)||[];
+    let kind=interiorLevel?'stairs-down':'exit';
+    if(activeInterior==='lab'&&missionStage===1&&goal.source==='mission'&&interiorLevel===0)kind='lab-terminal';
+    if(activeInterior==='shop'&&courierStatus==='pickup'&&goal.source==='courier'&&interiorLevel===0)kind='courier-pickup';
+    if(activeInterior==='undercity')kind='undercity-exit';
+    const ride=surface?.segments.find(s=>s.mode==='metro');
+    if(activeInterior==='metro'&&ride?.origin===metroCurrentStation?.id) {
+      kind=interiorLevel?'metro-board':'stairs';routeGuidance.metroDestination=ride.destination;
+    }
+    const target=targets.find(t=>t.kind===kind);
+    if(target) {
+      const floor=activeInterior==='undercity'?UNDERCITY_FLOOR_Y:activeInterior==='metro'?(interiorLevel?-12:0):(interiorLevel?6.2:0);
+      const localKey=`${activeInterior}:${interiorLevel}:${kind}`;
+      if(routeGuidance.localKey!==localKey) {
+        routeGuidance.localKey=localKey;
+        const boxes=(activeInterior==='undercity'?undercityCollisionBoxes:interiorCollisionBoxes.get(activeInterior)||[]).map(b=>({...b,minY:b.minY-floor,maxY:b.maxY-floor}));
+        routeGuidance.localBounds=activeInterior==='undercity'?88:activeInterior==='metro'?40:23;
+        routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:routeGuidance.localBounds,cell:1,radius:.5,speed:9});
+        routeGuidance.localField=routeGuidance.localPlanner.begin({x:target.position.x,z:target.position.z,name:target.label});
+      }
+      routeGuidance.local=true;
+      const local=routeGuidance.localField.route({x:player.x,z:player.z,y:0});
+      routeGuidance.route=local;
+      instruction=kind==='metro-board'?`${metroTrainAtPlatform?'E / BOARD':'WAIT FOR TRAIN'} → ${metroStations.find(s=>s.id===ride.destination)?.name}`:target.label;
+      if(local&&['exit','stairs-down','undercity-exit'].includes(kind)&&surface){local.distance+=surface.distance;local.seconds+=surface.seconds;}
+    }
+  } else if(metroRiding&&surface) {
+    const fraction=Math.max(0,1-metroRideTimer/metroRideDuration);
+    surface.distance+=fraction*metroRideDeltaU*metroRailLength;surface.seconds+=Math.max(0,metroRideDuration-metroRideTimer);
+    instruction=`STAY ABOARD → ${metroRideDestination.name}`;
+  }
+  const route=routeGuidance.route;
+  const ready=routeGuidance.local?routeGuidance.localField?.ready:routeGuidance.field.ready;
+  routeGuidance.status=route?'ready':ready?'unmapped':'mapping';
+  const first=route?.segments.find(s=>s.distance>.5||s.mode!=='walk');
+  const transfer=route?.segments.find(s=>s.mode!=='walk');
+  if(!instruction) {
+    if(route&&route.distance<5)instruction=route.goal?.name?.includes('ENTER MARKET')?'E / ENTER MARKET FOR PICKUP':'E / INTERACT AT DESTINATION';
+    else if(first?.mode!=='walk'&&first?.instruction)instruction=first.instruction;
+    else if(transfer)instruction=`FOLLOW LINE · ${transfer.instruction}`;
+    else instruction=drivenVehicle?'STREET ROUTE · PARK TO INTERACT':'FOLLOW AMBER STREET ROUTE';
+  }
+  if(!route)instruction=ready?'RETURN TO A MAPPED STREET OR LANDING':'CALCULATING CLEAR ROUTE';
+  routeGuidance.instruction=instruction;
+  $('minimap-route-phase').textContent=goal.phase;
+  $('minimap-route-distance').textContent=route?formatRouteDistance(route.distance):'—';
+  $('minimap-route-eta').textContent=route?`~${Math.max(1,Math.ceil(route.seconds))}s · FASTEST FOOT / TRANSIT`:'MAPPING';
+  $('minimap-route-next').textContent=instruction;
+  const destinationName=route?.goal?.name || goal.name;
+  $('minimap-route-destination').textContent=destinationName;
+  $('minimap-route-destination').title=destinationName;
+  $('minimap-route-next').title=destinationName;
+}
+function drawGuidanceRoute(ctx,w,h,scale) {
+  if(!routeGuidance.route||routeGuidance.local)return;
+  ctx.save();ctx.lineWidth=2.3;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const segment of routeGuidance.route.segments) {
+    ctx.strokeStyle=segment.mode==='metro'?'#68fff0':segment.mode==='grapple'?'#c6a1ff':'#ffc36d';
+    ctx.setLineDash(segment.mode==='walk'?[]:[3,2]);ctx.beginPath();
+    ctx.moveTo(w/2+segment.from.x*scale,h/2+segment.from.z*scale);
+    if(segment.mode==='metro') {
+      const a=metroStations.find(s=>s.id===segment.origin),b=metroStations.find(s=>s.id===segment.destination);
+      if(a&&b){const delta=(b.u-a.u+1)%1;for(let i=0;i<=40;i++){const p=metroLoopCurve.getPointAt((a.u+delta*i/40)%1);ctx.lineTo(w/2+p.x*scale,h/2+p.z*scale);}}
+    }
+    ctx.lineTo(w/2+segment.to.x*scale,h/2+segment.to.z*scale);ctx.stroke();
+    if(segment.mode==='lift'){ctx.fillStyle='#ffc36d';ctx.font='bold 9px sans-serif';ctx.fillText('↕',w/2+segment.to.x*scale+4,h/2+segment.to.z*scale);}
+  }
+  ctx.restore();
+}
+function drawInteriorGuidance(ctx,w,h) {
+  const scale=(w-16)/(routeGuidance.localBounds*2),cx=w/2,cy=h/2;
+  ctx.fillStyle='#06111a';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#678390';
+  const boxes=activeInterior==='undercity'?undercityCollisionBoxes:interiorCollisionBoxes.get(activeInterior)||[];
+  const floor=activeInterior==='undercity'?UNDERCITY_FLOOR_Y:activeInterior==='metro'?(interiorLevel?-12:0):(interiorLevel?6.2:0);
+  for(const b of boxes)if(b.maxY>floor+.3&&b.minY<floor+1.7)ctx.fillRect(cx+b.minX*scale,cy+b.minZ*scale,(b.maxX-b.minX)*scale,(b.maxZ-b.minZ)*scale);
+  if(routeGuidance.route){ctx.strokeStyle='#ffc36d';ctx.lineWidth=2;ctx.beginPath();for(const [i,s] of routeGuidance.route.segments.entries()){if(!i)ctx.moveTo(cx+s.from.x*scale,cy+s.from.z*scale);ctx.lineTo(cx+s.to.x*scale,cy+s.to.z*scale);}ctx.stroke();const goal=routeGuidance.route.goal;ctx.fillStyle='#ffc36d';ctx.beginPath();ctx.arc(cx+goal.x*scale,cy+goal.z*scale,3,0,Math.PI*2);ctx.fill();}
+  ctx.save();ctx.translate(cx+player.x*scale,cy+player.z*scale);ctx.rotate(-yaw);ctx.fillStyle='#68fff0';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(-3,4);ctx.lineTo(3,4);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.fillStyle='#b5d7df';ctx.font='bold 8px sans-serif';ctx.fillText(`${activeInterior.toUpperCase()} / ${interiorLevel?'PLATFORM / UPPER':'ENTRANCE'}`,6,12);
+}
+
 function updateMinimap() {
+  updateRouteGuidance();
   const canvas = $('minimap');
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
@@ -7025,11 +7162,6 @@ function updateMinimap() {
     const rd = Math.max(1.5, b.d * scale);
     ctx.fillRect(x - rw / 2, z - rd / 2, rw, rd);
   }
-  if(story.stage>0 && story.stage<4) {
-    const points=FIRST_SHIFT.streetPaths[story.stage===1?'pickup':story.stage===2?'handover':'roof'];
-    ctx.strokeStyle='#ffc36d';ctx.lineWidth=2;ctx.setLineDash([3,2]);ctx.beginPath();
-    points.forEach((p,i)=>{const x=w/2+p.x*scale,z=h/2+p.z*scale;if(i)ctx.lineTo(x,z);else ctx.moveTo(x,z);});ctx.stroke();ctx.setLineDash([]);
-  }
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
     if (!citizen.alive) continue;
@@ -7100,6 +7232,7 @@ function updateMinimap() {
     const nz = h / 2 + agent.z * scale;
     if (nx >= 1 && nx <= w - 1 && nz >= 1 && nz <= h - 1) ctx.fillRect(nx - 0.7, nz - 0.7, 1.4, 1.4);
   }
+  drawGuidanceRoute(ctx,w,h,scale);
   const mapX = activeInterior === 'metro' && metroRiding ? player.x : (activeInterior && currentEntry ? currentEntry.x : player.x);
   const mapZ = activeInterior === 'metro' && metroRiding ? player.z : (activeInterior && currentEntry ? currentEntry.z : player.z);
   const px = w / 2 + mapX * scale;
@@ -7117,7 +7250,7 @@ function updateMinimap() {
   ctx.restore();
   ctx.strokeStyle = 'rgba(88,246,240,.22)';
   ctx.beginPath(); ctx.arc(px, pz, 13, 0, Math.PI * 2); ctx.stroke();
-  const destination = getMissionDestination();
+  const destination = routeGuidance.route?.goal || getMissionDestination();
   if (destination && (story.stage>0 && story.stage<4 || missionStage !== 3 || courierStatus !== 'idle')) {
     const dx = w / 2 + destination.x * scale;
     const dz = h / 2 + destination.z * scale;
@@ -7145,6 +7278,7 @@ function updateMinimap() {
     ctx.save();ctx.translate(px,pz);ctx.rotate(-yaw);ctx.fillStyle='#75fff2';ctx.shadowColor='#75fff2';ctx.shadowBlur=7;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(-3,4);ctx.lineTo(3,4);ctx.closePath();ctx.fill();ctx.restore();
     if(undercityHidden){ctx.fillStyle='#ffb479';ctx.font='bold 7px sans-serif';ctx.fillText('SIGNAL MASK / ACTIVE',8,h-20);}
   }
+  if(routeGuidance.local)drawInteriorGuidance(ctx,w,h);
 }
 
 function updatePlayer(dt) {
@@ -7549,6 +7683,8 @@ function animate(timestamp) {
     physicsElapsed += physicsClock.advance(dt, updatePlayer);
     if(story.stage===2 || story.stage===3) story.elapsed+=dt;
   }
+  if(routeGuidance.field && !routeGuidance.field.ready)routeGuidance.field.advance(2);
+  if(routeGuidance.localField && !routeGuidance.localField.ready)routeGuidance.localField.advance(2);
   updateRain(dt);
   updateKatana(dt);
   updateVehicleExplosions(dt);
@@ -7591,8 +7727,8 @@ function animate(timestamp) {
     updateNpcHealthUI();
     if(story.stage>0 && story.stage<4)updateMissionUI();
     updateGrapplePreview();
-    if (courierStatus !== 'idle') updateCourierUI();
     updateMinimap();
+    if (courierStatus !== 'idle') updateCourierUI();
     updateInteraction();
   }
   updateNearbyDisplays(elapsed);
@@ -7668,7 +7804,9 @@ if (runtimeOptions.has('diagnostics')) {
     saveVersion: SAVE_VERSION,
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
     lift:{...storyLift,y:firstShiftWorld.liftY},
-    grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview},
+    grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview,anchor:{x:grappleState.anchor.x,y:grappleState.anchor.y,z:grappleState.anchor.z},moving:!!grappleState.movingObject},
+    navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
+    airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
@@ -7721,6 +7859,17 @@ if (runtimeOptions.get('test') === '1') {
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
       updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
+    },
+    stagePatrolSearchlight() {
+      const patrol=policeAirPatrols[0];
+      Object.assign(patrol.flight,{x:player.x,y:player.y+58,z:player.z-16,speed:0,vy:0,heading:0,lastSeen:{x:player.x,y:player.y,z:player.z},mode:'ORBIT'});
+      patrol.group.position.set(patrol.flight.x,patrol.flight.y,patrol.flight.z);patrol.group.rotation.set(0,0,0);patrol.group.visible=true;
+      patrol.searchlightTarget.set(player.x,Math.max(.45,player.y-.45),player.z);aimPoliceSearchlightAtCourier(patrol,.1);
+      patrol.group.updateMatrixWorld(true);camera.updateMatrixWorld(true);grappleRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+      const oldBeamHits=[];THREE.Mesh.prototype.raycast.call(patrol.beam,grappleRaycaster,oldBeamHits);
+      const hit=visibleGrappleHit();updateGrapplePreview();
+      warrantSystem.heat=1;warrantSystem.detected=true;warrantSystem.lastCrimeAt=gameElapsed;warrantSystem.lastDetectedAt=gameElapsed;
+      return {oldBeamIntersections:oldBeamHits.filter(h=>h.distance>1.8).length,selected:findRelayLanding(hit?.object)?.name || null,vehicle:!!findHookableVehicle(hit?.object)};
     },
     enterInterior(type) { const entry=buildingEntries.find(entry=>entry.type===type); if (!entry) throw new Error('Unknown interior'); enterBuilding(entry); },
     enterMetro(index=0) { const station=metroStations[index]; if (!station) throw new Error('Unknown station'); enterMetroStation(station); },

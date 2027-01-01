@@ -47,6 +47,19 @@ guide. Under **Controls & save files**, choose an action and press a new key;
 occupied keys swap and Esc remains reserved for pause. Download a JSON backup
 or preview and load an imported save. Exit city unloads the game completely.
 
+Active pickups, deliveries and research tasks now show routed distance and an
+estimated fastest walking/transit route beside the minimap. Amber segments follow
+clear streets, cyan follows a paid metro connection, and violet marks authored
+grapple relays. The route recalculates as you move, includes roof lifts, excludes
+unaffordable transit, and switches to an interior map when the next action is
+inside. Times estimate walking, boarding and travel; they do not predict traffic
+or guarantee the quickest arbitrary rooftop or vehicle maneuver.
+
+The grapple attaches to fixed architecture and authored anchors. Searchlight
+cones are visual effects, and vehicles cannot become grapple targets. Aerial
+patrols accelerate, bank, climb ahead of roofs, orbit a visible courier and search
+the last reported position before continuing their patrol without snapping.
+
 ## Architecture and assets
 
 - `src/main.js`: existing gameplay orchestration, repaired transitions, interiors,

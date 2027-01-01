@@ -1,0 +1,184 @@
+import { test, expect } from '@playwright/test';
+const state = (page: any) =>
+  page.evaluate(() => (window as any).neonDistrictDiagnostics());
+async function start(page: any, save: any = {}, renderer = 'default') {
+  await page.addInitScript((save: any) => {
+    localStorage.setItem(
+      'neon-district-settings-v1',
+      JSON.stringify({ quality: 'PERFORMANCE', audio: false })
+    );
+    localStorage.setItem(
+      'veilrun-save-v2',
+      JSON.stringify({ version: 2, ...save })
+    );
+  }, save);
+  await page.goto(
+    `/games/neon-district/index.html?diagnostics=1&test=1${renderer === 'webgl' ? '&renderer=webgl' : ''}`
+  );
+  await expect(page.locator('#enter-button')).toBeVisible({ timeout: 90000 });
+  await page.locator('#enter-button').click();
+  await expect.poll(async () => (await state(page)).paused).toBe(false);
+}
+for (const renderer of ['default', 'webgl']) {
+  test(`minimap switches from pickup to drop-off and distance decreases along a clear route: ${renderer}`, async ({
+    page,
+  }, info) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await start(
+      page,
+      { job: { status: 'pickup' }, story: { stage: 1 } },
+      renderer
+    );
+    await expect
+      .poll(async () => (await state(page)).navigation.status, {
+        timeout: 20000,
+      })
+      .toBe('ready');
+    await expect(page.locator('#minimap-route-phase')).toHaveText('PICKUP');
+    await page.keyboard.press('KeyE');
+    await expect
+      .poll(async () => (await state(page)).courier.status)
+      .toBe('delivery');
+    await expect(page.locator('#minimap-route-phase')).toHaveText('DROP-OFF');
+    await expect
+      .poll(async () => (await state(page)).navigation.status, {
+        timeout: 20000,
+      })
+      .toBe('ready');
+    const before = await state(page);
+    expect(before.navigation.route.distance).toBeGreaterThan(100);
+    await page.evaluate(() =>
+      (window as any).veilrunTest.lookAt({ x: 66, y: 1.8, z: -42 })
+    );
+    await page.keyboard.down('KeyW');
+    try {
+      await expect
+        .poll(async () => (await state(page)).navigation.route?.distance, {
+          timeout: 10000,
+        })
+        .toBeLessThan(before.navigation.route.distance - 10);
+    } finally {
+      await page.keyboard.up('KeyW');
+    }
+    const after = await state(page);
+    expect(after.health).toBe(100);
+    expect(after.navigation.route.segments.length).toBeGreaterThan(0);
+    await info.attach('live-navigation', {
+      body: JSON.stringify({
+        before: before.navigation,
+        after: after.navigation,
+      }),
+      contentType: 'application/json',
+    });
+    await page.screenshot({ path: `.local/veilrun-guidance-${renderer}.png` });
+    expect(errors).toEqual([]);
+  });
+  test(`a searchlight cannot capture the grapple and the interceptor flies independently: ${renderer}`, async ({
+    page,
+  }, info) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await start(page, {}, renderer);
+    const setup = await page.evaluate(() => {
+      const h = (window as any).veilrunTest;
+      h.teleport({ x: 330, y: 1.8, z: -134 });
+      h.lookAt({ x: 330, y: 22.6, z: -162 });
+      return h.stagePatrolSearchlight();
+    });
+    expect(setup.oldBeamIntersections).toBeGreaterThan(0);
+    expect(setup.selected).toBe('RELAY 01');
+    expect(setup.vehicle).toBe(false);
+    const before = await state(page);
+    await page.keyboard.press('KeyF');
+    await expect
+      .poll(async () => (await state(page)).grapple.active)
+      .toBe(true);
+    const attached = await state(page);
+    expect(attached.grapple.target).toBe('RELAY 01');
+    expect(attached.grapple.moving).toBe(false);
+    await expect
+      .poll(
+        async () =>
+          Math.hypot(
+            (await state(page)).airPatrols[0].x - before.airPatrols[0].x,
+            (await state(page)).airPatrols[0].z - before.airPatrols[0].z
+          ),
+        { timeout: 15000 }
+      )
+      .toBeGreaterThan(8);
+    const after = await state(page);
+    expect(after.airPatrols[0].speed).toBeGreaterThan(0);
+    expect(Math.abs(after.airPatrols[0].bank)).toBeGreaterThan(0.01);
+    expect(after.grapple.moving).toBe(false);
+    await info.attach('searchlight-and-flight', {
+      body: JSON.stringify({
+        setup,
+        before: before.airPatrols,
+        attached: attached.grapple,
+        after: after.airPatrols,
+      }),
+      contentType: 'application/json',
+    });
+    expect(errors).toEqual([]);
+  });
+}
+test('Federal rooftop guidance uses a physical vertical link and renders height in its route', async ({
+  page,
+}, info) => {
+  await start(page, { story: { stage: 3, integrity: 100 } });
+  await expect
+    .poll(async () => (await state(page)).navigation.status, { timeout: 20000 })
+    .toBe('ready');
+  const d = await state(page);
+  expect(d.navigation.route.goal.y).toBe(96);
+  expect(
+    d.navigation.route.modes.some((m: string) =>
+      ['lift', 'grapple'].includes(m)
+    )
+  ).toBe(true);
+  expect(d.navigation.route.distance).toBeGreaterThan(400);
+  await info.attach('roof-navigation', {
+    body: JSON.stringify(d.navigation),
+    contentType: 'application/json',
+  });
+});
+test('an accepted research task guides to the interior terminal', async ({
+  page,
+}) => {
+  await start(page, { missionStage: 1 });
+  await page.evaluate(() => (window as any).veilrunTest.enterInterior('lab'));
+  await expect
+    .poll(async () => (await state(page)).navigation.status, { timeout: 20000 })
+    .toBe('ready');
+  const d = await state(page);
+  expect(d.navigation.local).toBe(true);
+  expect(d.navigation.instruction).toContain('RESEARCH SERVER');
+  expect(d.navigation.route.distance).toBeGreaterThan(5);
+});
+
+test('research drop-off reaches Kira on the pavement and clears guidance when completed', async ({
+  page,
+}) => {
+  await start(page, { missionStage: 2 });
+  await expect
+    .poll(async () => (await state(page)).navigation.status, { timeout: 20000 })
+    .toBe('ready');
+  const goal = (await state(page)).navigation.route.goal;
+  expect(
+    await page.evaluate(
+      (g: any) => (window as any).veilrunTest.collisionAt(g.x, g.z, 0),
+      goal
+    )
+  ).toBe(false);
+  await page.evaluate(
+    (g: any) =>
+      (window as any).veilrunTest.teleport({ x: g.x, y: 1.8, z: g.z - 1 }),
+    goal
+  );
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-action')).toHaveText('COLLECT 750 CREDITS');
+  await page.locator('#modal-action').click();
+  await expect.poll(async () => (await state(page)).missionStage).toBe(3);
+  await expect(page.locator('#minimap-route')).toBeHidden();
+});

@@ -351,3 +351,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); out
 .save-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 #import-save { display:block;max-width:230px;font-size:11px;margin-top:6px; }
 #player-tools-status { color:#bcece4; font-size:12px;line-height:1.5; }
+
+/* Active delivery guidance stays next to the map, not in a separate overlay. */
+#minimap-route {width:100%; border-top:1px solid #ffc36d44;padding-top:6px;color:#ffc36d;}
+#minimap-route[hidden] {display:none;}
+.route-summary {display:flex;justify-content:space-between;align-items:center;gap:6px;font:700 9px var(--display);letter-spacing:.08em;}
+#minimap-route-distance {font:700 17px var(--display);white-space:nowrap;color:#ffdc9b;}
+#minimap-route-eta {display:block;font:600 8px var(--display);color:#b8cbd0;margin-top:2px;}
+#minimap-route-next {display:block;font:600 9px/1.3 var(--display);margin-top:4px;overflow-wrap:anywhere;}
+.metro-route-option[data-recommended=true] {border-color:#ffc36d;color:#ffdc9b;}
+
+#minimap-route-destination {display:block;font:600 8px var(--display);color:#e1ecee;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

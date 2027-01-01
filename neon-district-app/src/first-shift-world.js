@@ -29,7 +29,7 @@ export function createFirstShiftWorld({ world, collisionBoxes, addBillboard }) {
   kiosk(FIRST_SHIFT.handover,'JUN / EXCHANGE','NEON MILE / PUBLIC EVIDENCE');
   // A narrow Federal service annex, with a real street-to-roof exterior lift.
   const f=FIRST_SHIFT.roof,l=FIRST_SHIFT.lift;
-  box(12,95,18,341,47.5,-221,stone);collider(341,47.5,-221,12,95,18,'FEDERAL SERVICE ANNEX');
+  const annex=box(12,95,18,341,47.5,-221,stone);annex.userData.hookableBuilding=true;collider(341,47.5,-221,12,95,18,'FEDERAL SERVICE ANNEX');
   for(const x of [337,339,341,343,345])box(.38,89,.25,x,46,-211.85,glass);
   // Roof wraps an open 6×6 lift shaft: the moving cabin never passes through a solid deck.
   for(const [x,z,w,d] of [[341,-220.5,14,21],[336,-206.5,4,7],[346,-206.5,4,7],[341,-203.5,6,1]]) {

@@ -36,6 +36,36 @@ The game remains a desktop playable alpha. Its current public URL is
    save export/import with a preview before replacement. An imported save cannot
    be overwritten by the old session’s pagehide autosave.
 
+## Live guidance and patrol follow-up
+
+Active courier pickups/drop-offs and research objectives have a live minimap
+route, remaining path distance, walking/transit ETA, destination and next action.
+A collision-aware grid and explicit metro/lift/grapple links minimize estimated
+travel time. Fare availability changes the available connections; the dispatcher
+and Kitsune rack are both pickup choices. Indoor objectives use a local map.
+Route fields are computed in bounded cooperative slices and reused as the player
+moves. Estimates cover mapped walking/transit connections, not arbitrary driving,
+parkour or unpredictable traffic delays.
+
+Patrol searchlight cones no longer intercept grapple rays. Fixed building
+surfaces and authored anchors are hookable; vehicle hulls remain occluders but
+cannot take the grapple lock. Interceptors use bounded acceleration, braking,
+turning and climbing, bank through turns, orbit instead of hovering directly
+over the player, and retain a last-seen search before smoothly resuming patrol.
+
+`veilrun-routing-flight.test.ts` checks collision detours, transfer costs,
+vertical connectivity, pickup selection, boundary handling and flight limits.
+`veilrun-guidance-flight.spec.ts` checks live pickup/drop-off distance, real
+searchlight interference, independent aircraft motion, rooftop guidance and
+interior tasks on the actual renderer. The searchlight regression confirms the
+original cone geometry intersects the aim ray before verifying the real grapple
+attaches to the building relay instead. The tracked objective follows the most recent task
+interaction, so an existing story does not take over a newly collected parcel.
+Kira now stands on the market pavement rather than inside its exterior volume.
+
+The follow-up passes 47 unit/asset checks, typecheck and seven new browser cases;
+the existing relay, skybridge and vehicle regressions also pass locally.
+
 ## Acceptance and reproducibility
 
 `tests/browser/veilrun-route.spec.ts` walks routes with keyboard input and uses
