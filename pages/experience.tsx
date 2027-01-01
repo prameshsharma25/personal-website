@@ -3,6 +3,7 @@ import PageIllustration from '../components/PageIllustration';
 import Link from 'next/link';
 import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
+import ui from '../styles/Interface.module.css';
 import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
@@ -71,7 +72,7 @@ export default function Experience() {
       <main className={styles.page}>
         <AboutBackdrop />
         <header className={styles.aboutIntro}>
-          <p className={styles.introEyebrow}>About / Computational Biologist</p>
+          <p className={ui.eyebrow}>About / Computational Biologist</p>
           <h1>The Questions Behind The Work</h1>
           <p className={styles.introDescription}>
             I develop computational tools to study protein structure and

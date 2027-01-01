@@ -4,7 +4,7 @@
   padding: 0 1.5rem 4rem;
 }
 .intro {
-  padding: 4.8rem 0 3rem;
+  padding: 5rem 0 3rem;
 }
 .intro > div {
   min-width: 0;
@@ -17,6 +17,18 @@
 }
 .stackedIntro {
   align-items: start;
+}
+.introIllustration {
+  width: 100%;
+  max-width: 440px;
+  justify-self: center;
+  color: #648bb4;
+}
+.introIllustration > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 .asideStack {
   display: grid;
@@ -401,6 +413,9 @@
   }
   .title {
     font-size: clamp(2.6rem, 10vw, 3.7rem);
+  }
+  .introIllustration {
+    max-width: 320px;
   }
   .aside {
     max-width: 520px;

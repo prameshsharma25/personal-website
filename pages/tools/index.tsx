@@ -232,14 +232,12 @@ export default function Tools() {
       />
       <main className={`${ui.page} ${styles.toolsPage}`}>
         <PageIntro
-          className={styles.workbenchIntro}
           eyebrow="Tools / Structural Biology"
           title="A Closer Look At"
           accent="Your Structures."
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
-        >
-          <ToolsStructureStudy className={styles.structureStudy} />
-        </PageIntro>
+          illustration={<ToolsStructureStudy />}
+        />
         <div className={styles.toolDeck}>
           {tools.map(
             ({

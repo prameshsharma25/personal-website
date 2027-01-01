@@ -36,7 +36,7 @@
   z-index: -1;
   pointer-events: none;
 }
-.heroCopy { padding-bottom: 1.5rem; border-bottom: 3px double #1d5c9a40; }
+.heroCopy { padding-bottom: 1.5rem; }
 @media (max-width: 720px) {
   .hero::before { width: 80%; top: auto; bottom: 6rem; right: 10%; }
 }

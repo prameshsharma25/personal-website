@@ -314,14 +314,7 @@
 /* A compact section illustration keeps the opening aligned with other pages. */
 .aboutIntro {
   position: relative;
-  padding: 4.8rem 36% 2.5rem 0;
-}
-.introEyebrow {
-  color: var(--accent);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  margin-bottom: 1.2rem;
+  padding: 5rem 36% 3rem 0;
 }
 .aboutIntro h1 {
   font:
@@ -434,7 +427,7 @@
 }
 @media (max-width: 760px) {
   .aboutIntro {
-    padding: 4rem 0 1.5rem;
+    padding: 3rem 0 2.5rem;
   }
   .researchDrawing {
     position: static;
