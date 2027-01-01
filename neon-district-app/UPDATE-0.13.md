@@ -61,12 +61,18 @@ three module LODs.
 Skyline validation includes four additional unit/asset checks, real keyboard
 ascents and descents at all three terraces, ground-route collision clearance,
 resident route adoption, distant LOD visibility, stable scene geometry and
-physical grapple attachment on WebGPU and forced WebGL. The complete local
-game regression and fresh Mac/Windows CI are being rerun for this update.
-The preceding melee commit passed locally but its hosted run exposed three
-failures: Windows skybridge traversal and two Mac WebGPU combat timing cases.
-They are tracked separately from the shrine checks; this update does not claim
-that hosted compatibility has passed until the new run finishes.
+physical grapple attachment on WebGPU and forced WebGL. All 75 unit/asset checks passed. The complete local run passed all 32
+existing gameplay cases, including both 180-second renderer traversals with
+no browser errors and a stable 2,202 scene geometries after warm-up. Its new
+route audit exposed two pedestrian clearances; after moving the small west
+pagoda and routing the courts around gate pillars, both shrine cases passed
+on WebGPU and forced WebGL. The game build, typecheck and lint also passed
+(lint retains one unrelated existing warning).
+
+Mac/Windows CI is being rerun for the final update. The preceding melee
+commit passed locally but its hosted run exposed a Windows skybridge traversal
+failure and two Mac WebGPU combat timing cases. Hosted compatibility is not
+claimed until the new run finishes; see the PR for its current status.
 
 ## Katana duel follow-up
 

@@ -1835,7 +1835,7 @@ const crowdLanes = [
   { axis: 'z', fixed: -350, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
   { axis: 'z', fixed: -340, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
   // Redistribute the same 200 Kabuki pedestrians into the new tea-house courts.
-  ...TEMPLE_PRECINCTS.map(p=>({axis:'x',fixed:p.shopZ+5,min:p.x-26,max:p.x+26,count:40,spread:.45,armed:true}))
+  ...TEMPLE_PRECINCTS.map(p=>({axis:'x',fixed:p.forecourtZ??p.shopZ+5,min:p.x-26,max:p.x+26,count:40,spread:.45,armed:true}))
 ];
 let crowdIndex = 0;
 for (const lane of crowdLanes) {

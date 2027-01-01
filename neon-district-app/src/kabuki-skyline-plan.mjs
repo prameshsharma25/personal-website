@@ -54,6 +54,7 @@ export const TEMPLE_PRECINCTS = Object.freeze([
     steps: 25,
     stairX: -277,
     shopZ: -350,
+    forecourtZ: -340.5,
   },
 ]);
 export const SKY_PAGODAS = Object.freeze([
@@ -96,7 +97,7 @@ export const SKY_PAGODAS = Object.freeze([
   {
     id: 'west-votive',
     name: 'West Votive',
-    x: -426,
+    x: -435,
     z: -222,
     y: 0.16,
     scale: 0.55,
@@ -180,6 +181,13 @@ export function createTempleCollisionPlan() {
     boxes.push(result);
     return result;
   };
+  // Existing monumental gate beside Sky Mirror: its scaled bases and columns
+  // are physical obstacles for the newly inhabited forecourt.
+  for (const side of [-1, 1]) {
+    const z = -330 + side * 17.2 * 0.86;
+    box(-264, z, 3.87, 3.87, 0, 1.38, 'Sky Mirror torii plinth');
+    box(-264, z, 2.6, 2.6, 1.38, 19.1, 'Sky Mirror torii pillar');
+  }
   for (const p of TEMPLE_PRECINCTS) {
     box(p.x, p.z, p.width, p.depth, 0, p.height, p.name + ' terrace', true);
     const approach = templeApproach(p);

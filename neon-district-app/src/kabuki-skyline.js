@@ -425,7 +425,7 @@ export function createKabukiSkyline({
   const pedestrianRoutes = TEMPLE_PRECINCTS.map((p) => {
     const a = templeApproach(p),
       z = p.shopZ + 4.6,
-      forecourtZ = Math.max(z + 2, a.gateZ + 2);
+      forecourtZ = Math.max(z + 2, a.gateZ + 2, p.forecourtZ ?? -Infinity);
     return {
       id: 'kabuki-' + p.id,
       name: p.name + ' tea and garden walk',
@@ -437,6 +437,8 @@ export function createKabukiSkyline({
         { x: p.stairX - 8, z: forecourtZ, purpose: 'temple', dwell: 5 },
         { x: p.stairX + 8, z: forecourtZ, purpose: 'meet', dwell: 5 },
         { x: p.x + 23, z, purpose: 'craft', dwell: 8 },
+        { x: p.x + 23, z: forecourtZ + 2, purpose: 'walk', dwell: 0 },
+        { x: p.x - 23, z: forecourtZ + 2, purpose: 'walk', dwell: 0 },
       ],
     };
   });
