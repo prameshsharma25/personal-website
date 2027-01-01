@@ -86,7 +86,7 @@ async function walk(
       }
       if (Date.now() - progressAt > 3500)
         throw new Error(
-          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}`
+          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}, motion=${JSON.stringify(d.motion)}, vehicle=${JSON.stringify(d.vehicle)}, lift=${JSON.stringify(d.lift)}, health=${d.health}`
         );
       await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
         ...target,
@@ -105,6 +105,34 @@ async function walk(
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 test.setTimeout(240000);
+
+test('authored street corridors have continuous capsule clearance', async ({
+  page,
+}) => {
+  await enter(page);
+  const blocked = await page.evaluate(() => {
+    const harness = (window as any).veilrunTest,
+      paths = harness.fixtures().firstShift.streetPaths;
+    const failures = [];
+    for (const name of ['pickup', 'handover', 'roof']) {
+      const path = paths[name];
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1],
+          b = path[i],
+          length = Math.hypot(b.x - a.x, b.z - a.z),
+          steps = Math.ceil(length * 2);
+        for (let j = 0; j <= steps; j++) {
+          const x = a.x + ((b.x - a.x) * j) / steps,
+            z = a.z + ((b.z - a.z) * j) / steps;
+          if (harness.collisionAt(x, z, 0))
+            failures.push({ route: name, x, z });
+        }
+      }
+    }
+    return failures.slice(0, 15);
+  });
+  expect(blocked).toEqual([]);
+});
 
 test('the complete first shift is walkable from dispatch through Lower Grid and Neon Mile to the Federal roof lift', async ({
   page,
@@ -169,11 +197,12 @@ test('Kabuki alley, pavilion steps and both service lanes can be traversed on fo
 }, testInfo) => {
   await enter(page);
   const court = (await fixtures(page)).kabuki;
-  // Initial setup at the district gate; every subsequent position is walked.
-  await page.evaluate(
-    (p) => (window as any).veilrunTest.teleport(p),
-    court.spawn
-  );
+  // Initial setup on the public street outside the gate; all access is walked.
+  await page.evaluate((p) => (window as any).veilrunTest.teleport(p), {
+    ...court.spawn,
+    z: -198,
+  });
+  await walk(page, court.spawn);
   await walk(page, court.approach);
   await walk(page, court.porch, 0.7);
   expect((await state(page)).position.y).toBeCloseTo(court.porchFloor + 1.8, 1);
@@ -251,6 +280,12 @@ test('the alternate first shift uses paid metro platforms and every grapple rela
     await expect
       .poll(async () => (await state(page)).grapple.active, { timeout: 18000 })
       .toBe(false);
+    await expect
+      .poll(
+        async () => Math.abs((await state(page)).position.y - landing.y - 1.8),
+        { timeout: 8000 }
+      )
+      .toBeLessThan(0.2);
     const d = await state(page);
     expect(
       Math.hypot(d.position.x - landing.x, d.position.z - landing.z)

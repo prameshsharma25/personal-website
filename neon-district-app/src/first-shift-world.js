@@ -73,9 +73,14 @@ export function createFirstShiftWorld({ world, collisionBoxes, addBillboard }) {
     const c=collider(x,y-.1,-204,.37,.2,3,'COMMUNITY SKYBRIDGE / STEP');c.enabled=false;c.step=true;unlockColliders.push(c);
   }
   stairInstances.instanceMatrix.needsUpdate=true;
-  for(const [x,z,w,d] of [[276,-206.5,3,8],[308.5,-209,65,3],[339.5,-208.5,4,6]]) {
+  for(const [x,z,w,d] of [[274.8,-206.5,3,11],[308.5,-209,67.4,6],[339.5,-208.5,4,6]]) {
     box(w,.3,d,x,95.85,z,steel,skybridge);
-    const c=collider(x,95.85,z,w,.3,d,'COMMUNITY SKYBRIDGE');c.enabled=false;unlockColliders.push(c);
+    const c=collider(x,95.85,z,w,.3,d,'COMMUNITY SKYBRIDGE');c.enabled=false;c.step=true;unlockColliders.push(c);
+  }
+  for(const z of [-211.9,-206.1]) {
+    const width=54,x=306; // Open west stair entrance and east roof exit.
+    box(width,1,.18,x,96.5,z,steel,skybridge);
+    const rail=collider(x,96.5,z,width,1,.18,'COMMUNITY SKYBRIDGE / GUARDRAIL',false);rail.enabled=false;unlockColliders.push(rail);
   }
   box(65,.12,.15,308.5,96.6,-210.4,teal,skybridge);
   skybridge.visible=false;

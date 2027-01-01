@@ -68,7 +68,10 @@ geometry, LOD ordering, checksums, bounds and download budget.
 WebGPU and WebGL use the same assets. Instancing, shared materials, LODs,
 scheduled display updates and capped nearby activity remain in place. Kabuki
 uses three local lights at most, disabled on Low; lanterns share emission
-materials. Geometry is still allocated at startup rather than streamed out of
+materials. Human, equipment and wheel meshes share geometry; vehicle entry
+reuses its driver avatar. The sustained tests record both rendered resource
+counts and the scene geometry fingerprint to distinguish first-time GPU uploads
+from new allocations. Geometry is still allocated at startup rather than streamed out of
 memory. Three variants increase visual variety but do not make every tower
 unique. Interiors use separate coordinate spaces, and shopfronts are service
 counters rather than complete explorable homes.

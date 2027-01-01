@@ -132,6 +132,9 @@ function sharedCylinderGeometry(rt, rb, h, segments) {
   if (!cylinderGeometryCache.has(key)) cylinderGeometryCache.set(key, new THREE.CylinderGeometry(rt, rb, h, segments));
   return cylinderGeometryCache.get(key);
 }
+const sphereGeometryCache=new Map(),torusGeometryCache=new Map();
+function sharedSphereGeometry(...args){const key=args.join(':');if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(...args));return sphereGeometryCache.get(key);}
+function sharedTorusGeometry(...args){const key=args.join(':');if(!torusGeometryCache.has(key))torusGeometryCache.set(key,new THREE.TorusGeometry(...args));return torusGeometryCache.get(key);}
 const asphaltMat = mat(0x101722, 0.95, 0.12);
 const sidewalkMat = mat(0x202936, 0.9, 0.12);
 const concreteMat = mat(0x151d2b, 0.86, 0.22);
@@ -1554,7 +1557,7 @@ function makeStreetCar(index, faction = 'civilian') {
     addBox(group, 0.65, 0.27, 0.13, whiteGlow, 3.57, -0.18, side * 0.92, false, false);
     addBox(group, 0.55, 0.25, 0.13, pinkGlow, -3.57, -0.18, side * 0.92, false, false);
     for (const x of [-2.3, 2.3]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 10), trimMat);
+      const wheel = new THREE.Mesh(sharedCylinderGeometry(0.48, 0.48, 0.28, 10), trimMat);
       wheel.rotation.x = Math.PI / 2;
       wheel.position.set(x, -0.38, side * 1.52);
       group.add(wheel);
@@ -1632,14 +1635,14 @@ function makeMotorcycle(x, z, heading, districtName, index, moving = false) {
   group.userData.drivableVehicle = true;
   group.userData.motorcycle = true;
   const accent = bikeNeonMats[index % bikeNeonMats.length];
-  const wheelGeo = new THREE.CylinderGeometry(0.49, 0.49, 0.19, 12);
+  const wheelGeo = sharedCylinderGeometry(0.49, 0.49, 0.19, 12);
   const wheels = [];
   for (const wx of [-1.08, 1.12]) {
     const tire = new THREE.Mesh(wheelGeo, bikeTireMat);
     tire.rotation.x = Math.PI / 2;
     tire.position.set(wx, 0.50, 0);
     group.add(tire); wheels.push(tire);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.22, 10), trimMat);
+    const hub = new THREE.Mesh(sharedCylinderGeometry(0.18, 0.18, 0.22, 10), trimMat);
     hub.rotation.x = Math.PI / 2; hub.position.set(wx, 0.50, 0); group.add(hub);
   }
   addBikeRod(group, [-1.08,0.50,0], [-0.12,0.77,0], 0.075, bikeFrameMat);
@@ -1654,7 +1657,7 @@ function makeMotorcycle(x, z, heading, districtName, index, moving = false) {
   const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), whiteGlow);
   headlamp.scale.set(0.55, 0.72, 1.0); headlamp.position.set(1.42, 1.06, 0); group.add(headlamp);
   addBox(group, 0.12, 0.16, 0.34, pinkGlow, -1.18, 1.10, 0, false, false);
-  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.10,0.72,8), trimMat);
+  const exhaust = new THREE.Mesh(sharedCylinderGeometry(0.075,0.10,0.72,8), trimMat);
   exhaust.rotation.z = Math.PI/2; exhaust.position.set(-0.74,0.60,0.34); group.add(exhaust);
   const nitroFlame = new THREE.Group(); nitroFlame.position.set(-1.25,0.58,0.34); nitroFlame.rotation.z = Math.PI/2; nitroFlame.visible = false; group.add(nitroFlame);
   const flameOuter = new THREE.Mesh(new THREE.ConeGeometry(0.19,0.88,8), new THREE.MeshBasicMaterial({color:0x43cfff,transparent:true,opacity:0.84,depthWrite:false,toneMapped:false}));
@@ -1737,26 +1740,26 @@ function makeHuman(name, coatColor, accentColor, scale = 1) {
   const coat = mat(coatColor, 0.62, 0.18);
   const skin = mat(0xb77f69, 0.88, 0.02);
   const pants = mat(0x111a25, 0.8, 0.12);
-  const accent = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 1.1, roughness: 0.35 });
+  const accent = mat(accentColor,.35,0,{emissive:accentColor,emissiveIntensity:1.1});
   addBox(group, 0.8, 1.2, 0.45, coat, 0, 1.55, 0, true);
   addBox(group, 0.82, 0.19, 0.48, accent, 0, 1.9, -0.245, false, false);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), skin);
+  const head = new THREE.Mesh(sharedSphereGeometry(0.28, 12, 10), skin);
   head.position.set(0, 2.38, 0.02);
   group.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.29, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), mat(0x10131d, 0.92, 0));
+  const hair = new THREE.Mesh(sharedSphereGeometry(0.29, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), mat(0x10131d, 0.92, 0));
   hair.position.copy(head.position);
   hair.rotation.x = -0.05;
   group.add(hair);
   for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.9, 7), coat);
+    const arm = new THREE.Mesh(sharedCylinderGeometry(0.105, 0.12, 0.9, 7), coat);
     arm.position.set(side * 0.52, 1.58, 0);
     arm.rotation.z = side * -0.12;
     group.add(arm);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.9, 7), pants);
+    const leg = new THREE.Mesh(sharedCylinderGeometry(0.14, 0.13, 0.9, 7), pants);
     leg.position.set(side * 0.2, 0.48, 0);
     group.add(leg);
   }
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 5, 14), accent);
+  const collar = new THREE.Mesh(sharedTorusGeometry(0.28, 0.035, 5, 14), accent);
   collar.position.set(0, 2.12, 0);
   collar.rotation.x = Math.PI / 2;
   group.add(collar);
@@ -1771,15 +1774,15 @@ function attachNpcKatana(mesh) {
   rig.name = 'kabuki-resident-katana';
   rig.position.set(0.36, 0.92, -0.19);
   rig.rotation.z = -0.82;
-  const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.82, 0.065), mat(0x191b22, 0.48, 0.42));
+  const sheath = new THREE.Mesh(sharedBoxGeometry(0.075, 0.82, 0.065), mat(0x191b22, 0.48, 0.42));
   sheath.position.y = 0.30;
-  const endCap = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 6), mat(0x9e7544, 0.38, 0.72));
+  const endCap = new THREE.Mesh(sharedSphereGeometry(0.045, 7, 6), mat(0x9e7544, 0.38, 0.72));
   endCap.position.y = -0.12;
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.27, 8), mat(0x25202a, 0.82, 0.12));
+  const hilt = new THREE.Mesh(sharedCylinderGeometry(0.043, 0.048, 0.27, 8), mat(0x25202a, 0.82, 0.12));
   hilt.position.y = 0.82;
-  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 5, 12), mat(0xb38b55, 0.38, 0.78));
+  const guard = new THREE.Mesh(sharedTorusGeometry(0.075, 0.012, 5, 12), mat(0xb38b55, 0.38, 0.78));
   guard.position.y = 0.66; guard.rotation.x = Math.PI / 2;
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.83, 0.018), new THREE.MeshStandardMaterial({ color: 0xdde8eb, metalness: 0.94, roughness: 0.18, emissive: 0x18252a, emissiveIntensity: 0.18 }));
+  const blade = new THREE.Mesh(sharedBoxGeometry(0.038, 0.83, 0.018), mat(0xdde8eb,.18,.94,{emissive:0x18252a,emissiveIntensity:.18}));
   blade.position.y = 0.36;
   blade.visible = false;
   rig.add(sheath, endCap, hilt, guard, blade);
@@ -7617,10 +7620,22 @@ updateWeaponUI();
 applyQualityPreset(qualityMode);
 qualitySelect.value = qualityMode;
 if (audioToggle) audioToggle.textContent = ambientAudioEnabled ? 'AUDIO ON' : 'AUDIO OFF';
+let resourceInventoryCache=null,resourceInventoryAt=-Infinity;
+function sceneResourceInventory(includeIds=false) {
+  if(!includeIds && resourceInventoryCache && performance.now()-resourceInventoryAt<1000)return resourceInventoryCache;
+  const geometries=new Set(),materials=new Set();
+  scene.traverse(node=>{if(node.geometry)geometries.add(node.geometry.uuid);for(const material of Array.isArray(node.material)?node.material:node.material?[node.material]:[])materials.add(material.uuid);});
+  const ids=[...geometries].sort();let hash=2166136261;
+  for(const id of ids)for(let i=0;i<id.length;i++)hash=Math.imul(hash^id.charCodeAt(i),16777619);
+  const result={sceneGeometries:geometries.size,sceneMaterials:materials.size,geometryHash:(hash>>>0).toString(16)};
+  resourceInventoryCache=result;resourceInventoryAt=performance.now();
+  return includeIds?{...result,geometryIds:ids}:result;
+}
 // Opt-in, read-only diagnostics for repeatable local runtime checks.
 if (runtimeOptions.has('diagnostics')) {
   window.neonDistrictDiagnostics = () => ({
     backend: rendererBackend,
+    resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
     architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
     saveVersion: SAVE_VERSION,
@@ -7636,6 +7651,7 @@ if (runtimeOptions.has('diagnostics')) {
     elapsed: gameElapsed,
     paused: !isLocked,
     position: { x: player.x, y: player.y, z: player.z },
+    motion:{onGround,vx:player.vx,vz:player.vz,verticalVelocity,keys:Object.keys(keys).filter(key=>keys[key])},
     health: playerHealth,
     credits,
     missionStage,
@@ -7663,6 +7679,7 @@ if (runtimeOptions.has('diagnostics')) {
 // Explicitly opt-in local acceptance harness. Never created on normal game URLs.
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
+    resourceInventory() {return sceneResourceInventory(true);},
     lookAt(point) {
       const dx=point.x-player.x,dz=point.z-player.z,dy=(point.y??player.y)-player.y;
       yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));

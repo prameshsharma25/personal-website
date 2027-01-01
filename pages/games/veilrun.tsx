@@ -221,7 +221,7 @@ export default function VeilrunPage() {
               You’re an independent courier in a city built on top of itself.
               Learn the streets with FIRST LIGHT, a short clinic delivery from
               the amber Courier Guild kiosk. Then visit Night Dispatch nearby
-              for The Last Clean Litre: three clients, a fragile water sample,
+              for The Last Clean Litre: three clients, a fragile water meter,
               and a choice about who gets the evidence.
             </p>
             <ol className={styles.steps}>
@@ -237,9 +237,9 @@ export default function VeilrunPage() {
               </li>
               <li>
                 <strong>Take the night shift.</strong> At Night Dispatch, carry
-                Mara’s sample from Lower Grid through Jun’s Neon Mile exchange
-                to Inez on the Federal rooftop. Walk to the public roof lift,
-                pay for metro travel, or risk the grapple relays. Your decision
+                Mara’s meter from Lower Grid through Jun’s Neon Mile exchange to
+                Inez on the Federal rooftop. Walk to the public roof lift, pay
+                for metro travel, or risk the grapple relays. Your decision
                 changes faction trust and opens a new route benefit.
               </li>
             </ol>

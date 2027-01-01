@@ -35,26 +35,22 @@ test('players can remap movement, export progress, reject invalid imports and re
   const file = await downloaded;
   const saved = await readFile((await file.path())!, 'utf8');
   expect(JSON.parse(saved).game.credits).toBe(before.credits);
-  await page
-    .locator('#import-save')
-    .setInputFiles({
-      name: 'invalid.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from('{broken'),
-    });
+  await page.locator('#import-save').setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{broken'),
+  });
   await expect(page.locator('#player-tools-status')).toContainText(
     'not valid JSON'
   );
   expect((await state(page)).credits).toBe(before.credits);
   const imported = JSON.parse(saved);
   imported.game.credits = 2468;
-  await page
-    .locator('#import-save')
-    .setInputFiles({
-      name: 'backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(imported)),
-    });
+  await page.locator('#import-save').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(imported)),
+  });
   await expect(page.locator('#player-tools-status')).toContainText('2468');
   await page.locator('#confirm-import').click();
   await expect(page.locator('#enter-button')).toBeVisible({ timeout: 90000 });
@@ -123,6 +119,7 @@ for (const backend of ['default', 'webgl'])
         triangles: d.triangles,
         gpuBytes: d.gpuBytes,
         geometries: d.geometries,
+        resources: d.resourceInventory,
         position: d.position,
       });
     }
@@ -144,8 +141,15 @@ for (const backend of ['default', 'webgl'])
     expect(errors).toEqual([]);
     if (backend === 'webgl') expect(samples.at(-1).backend).toBe('WEBGL2');
     const warmed = samples.slice(6);
-    if (warmed.length > 4)
+    if (warmed.length > 4) {
       expect(warmed.at(-1).geometries).toBeLessThanOrEqual(
         Math.max(...warmed.slice(0, 4).map((s) => s.geometries)) + 50
       );
+      // Offscreen actors upload their existing geometry on first appearance.
+      // Scene identity separately catches real allocations across route cycles.
+      expect(new Set(warmed.map((s) => s.resources.geometryHash)).size).toBe(1);
+      expect(new Set(warmed.map((s) => s.resources.sceneGeometries)).size).toBe(
+        1
+      );
+    }
   });
