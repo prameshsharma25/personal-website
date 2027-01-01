@@ -6,6 +6,22 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Architectural storefronts
+
+Replace automatic building-name boards with 55 physical frontages and one
+wall mark at the Kabuki armory. Add district-specific canopies, windows, door
+furniture, wall lettering and supported emblems. Afterglow gains brass ribs and
+a record mark; Kabuki uses timber and lanterns; civic fronts have stone piers;
+Old Signal has shutters and pipework. Move overlapping news boards higher.
+
+Keep all existing building entries and destination labels. New canopies have
+solid landing surfaces and decorative details do not intercept grapples.
+Three shared materials, one 4 MiB lettering atlas and block/distance visibility
+replace per-sign name maps and halos. There are no new lights or animation
+updates. Four storefront cases and eight advertising/sign/rooftop regressions
+pass locally on WebGPU and forced WebGL, including real canopy landing and
+walking. See [design notes and actual captures](STOREFRONTS.md).
+
 ## Detailed district architecture and botanical kit
 
 Rebuild the six simpler district families in Blender, keeping three variants

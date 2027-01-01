@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
 import { planBuildingLanding, solidSurfaceAt } from './building-traversal.mjs';
 import { createDistrictTrees } from './district-trees.js';
+import { createStorefronts } from './storefronts.js';
 import { createBuildingTerraces } from './building-terraces.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
@@ -95,6 +96,7 @@ if (renderer.backend?.isWebGLBackend && renderer.samples > 0) {
 const advertising = await loadAdvertisingKit();
 const architecture = await loadArchitectureKit('./assets/', { advertising });
 const districtTrees = createDistrictTrees(architecture);
+const storefronts = createStorefronts();
 const rendererBackend = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.4);
 let adaptiveResolution = 1;
@@ -761,10 +763,6 @@ for (let bx = -3; bx <= 3; bx++) {
       architecture.queueBuilding({districtId:district.id,x,z,width,height,depth,chunkId:activeChunkKey});
       // Authored skyline geometry is instanced by district/chunk/LOD. Entrances
       // stay separate so gameplay targets remain readable at street level.
-      if (isFederalTower || isNexus || isMarket || isSpindle || isLab || isApartment || isClinic) {
-        addBox(building,4.2,5.6,0.35,darkGlassMat,0,2.8,-depth/2-0.22);
-        addBox(building,5.2,0.25,0.5,amberGlow,0,5.9,-depth/2-0.25);
-      }
       const signData = isFederalTower ? ['CIVIC RESERVE', 'FEDERAL DISTRICT / PRIVATE GOVERNANCE', '#e8d6a8']
         : isFederal ? ['FEDERAL DISTRICT', 'CIVIC RESERVE / CONTROLLED ACCESS', '#d5d0b7']
           : isJapanese ? [pick(['歌舞伎区', 'ネオン横丁', '刀剣堂', '新宿夜市']), pick(['KABUKI WARD / CORPORATE ARTS', 'NIGHT MARKET / PRIVATE SECURITY', 'KATANA HOUSE / AUTHORIZED CLIENTS', 'SHINJUKU ARCADE / OPEN 24H']), '#ff765d']
@@ -776,11 +774,10 @@ for (let bx = -3; bx <= 3; bx++) {
               : isClinic ? ['SYN//TH CLINIC', 'AUGMENTATION / TRAUMA CARE', '#ff7aa9']
                 : (random() < 0.19 ? pick(signNames) : null);
       if (signData) {
-        const bw = Math.min(width * 1.3, isFederalTower ? 42 : isFederal ? 32 : isNexus ? 28 : 21);
-        const bh = isFederalTower ? 9 : isFederal ? 7 : isNexus ? 7 : 5.5;
-        addBillboard(building, bw, bh, 0, Math.min(7.5, height * 0.12), -depth / 2 - 0.55, Math.PI, signData[0], signData[1], signData[2]);
+        storefronts.add({x,z:z-depth/2,width,district:district.id,title:signData[0],
+          enterable:isFederalTower||isNexus||isMarket||isSpindle||isLab||isApartment||isClinic});
       }
-      if (isFederalTower || isSlumNews) addNewsBillboard(building, Math.min(27,width), 6.5, 0, 9, -depth/2-0.8, Math.PI, isFederalTower ? '#f0dca9' : '#ff9a70');
+      if (isFederalTower || isSlumNews) addNewsBillboard(building, Math.min(27,width), 6.5, 0, isFederalTower ? 14 : 11, -depth/2-0.8, Math.PI, isFederalTower ? '#f0dca9' : '#ff9a70');
       for (const proxy of getCollisionProfile(district.id, variantFor(x,z))) {
         collisionBoxes.push({
           minX:x+proxy.minX*width,maxX:x+proxy.maxX*width,
@@ -1182,8 +1179,8 @@ for (const z of [-385, -350, -315, -280, -245]) {
     addBox(lantern, 1.72, 0.18, 1.34, vermilionMat, 0, 4.55, 0, false);
   }
 }
-const armorySign = addBillboard(kabukiRoot, 22, 5.5, -330, 13, -365, Math.PI, '刀剣堂 / KATANA HOUSE', 'CORPORATE ARMORY  ·  LICENSED CARRIERS ONLY', '#ff785f');
-const dojoSign = addBillboard(kabukiRoot, 16, 4.2, -264, 8, -280, Math.PI / 2, '剣道場 / KENDO HALL', 'TRADITIONAL FORMS  ·  NEURAL TRAINING', '#f2c47e');
+// Identify the armory at its physical counter instead of floating boards.
+storefronts.add({x:-345,y:3.3,z:-296.77,width:4.6,title:'刀剣堂',detail:'LICENSED BLADES',district:'kabuki',markOnly:true});
 const weaponKiosk = new THREE.Group(); weaponKiosk.position.set(-345, 0, -295); kabukiRoot.add(weaponKiosk);
 addBox(weaponKiosk, 5.4, 3.8, 3.4, lacquerMat, 0, 1.9, 0, true);
 addBox(weaponKiosk, 5.8, 0.35, 3.8, vermilionMat, 0, 4.0, 0, false);
@@ -2290,7 +2287,8 @@ for (const sx of [-1, 1]) {
   addBox(octant, 0.32, 125, 0.32, pinkGlow, sx * 11.8, 83, -11.8, false, false);
   addBox(octant, 0.32, 125, 0.32, cyanGlow, sx * 11.8, 83, 11.8, false, false);
 }
-addBillboard(octant, 25, 7, 0, 35, -12.2, Math.PI, 'OCTANT EXCHANGE', 'CENTRAL BUSINESS DISTRICT / PUBLIC ACCESS', '#64f7f0');
+storefronts.add({x:0,z:-13,width:24,title:'OCTANT EXCHANGE',district:'central',enterable:true});
+storefronts.finalize(getChunkRoot,collisionBoxes);
 
 // A facade-sized four-sided digital tower, with grounded commercial campaigns.
 let cityMegaScreen = null;
@@ -7147,6 +7145,7 @@ function applyQualityPreset(mode) {
   refreshCrowdBudget(gameElapsed);
   architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
   districtTrees.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
+  storefronts.update(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
   updateActorVisibility();
   refreshVisibleDisplays();
   if (renderStatus) renderStatus.textContent = `${rendererBackend}  /  ${qualityMode}`;
@@ -7196,6 +7195,7 @@ function updateChunkAndActorVisibility(dt) {
     updateChunkStreaming();
     architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
     districtTrees.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
+    storefronts.update(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
     refreshCrowdBudget(gameElapsed);
     updateActorVisibility();
     refreshVisibleDisplays();
@@ -7435,6 +7435,7 @@ window.addEventListener('pagehide', () => {
   citySoundscape?.dispose();
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
+  storefronts.dispose();
   districtTrees.dispose();
   architecture.dispose();
   advertising.dispose();
@@ -7477,6 +7478,7 @@ if (runtimeOptions.has('diagnostics')) {
     advertising:{...advertising.diagnostics(),screens:animatedAdDisplays.map(d=>({id:d.campaignId,format:d.format,switches:d.switches,period:d.campaignDuration})),tower:{id:cityMegaScreen.campaignId,switches:cityMegaScreen.switches,width:cityMegaScreen.width,height:cityMegaScreen.height}},
     architecture: {...architecture.diagnostics(), terraces:buildingTerraces, districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
     vegetation:districtTrees.diagnostics(),
+    storefronts:storefronts.diagnostics(),
     saveVersion: SAVE_VERSION,
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
     lift:{...storyLift,y:firstShiftWorld.liftY},
@@ -7612,7 +7614,7 @@ if (runtimeOptions.get('test') === '1') {
       pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
       player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
-      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); districtTrees.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); districtTrees.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); storefronts.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
     },
     setTimeOfDay(hour) {if(!Number.isFinite(hour))return;timeOffsetHours=((hour%24)+24)%24-(21+gameElapsed*24/dayLengthSeconds)%24;updateTimeAndWeather(gameElapsed);pauseDrawNeeded=true;},
@@ -7687,7 +7689,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { storefronts:storefronts.fixtures(), trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

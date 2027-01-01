@@ -96,10 +96,17 @@ on the player's device; this is browser speech, without recorded terminal reverb
 fills the city's LED displays, including the former blank pink tower panels.
 Neon Mile mixes tall posters, wide campaigns and ribbon screens, with realistic
 cabinet mounts, restrained screen detail and cleaner storefront lettering.
-Soft LED glow follows campaign colours, with matching light around storefront
-and news displays. The artwork and text stay clear inside the illuminated edge.
+Soft LED glow follows campaign colours, with matching light around news
+displays. The artwork and text stay clear inside the illuminated edge.
 Shared campaign textures rotate without per-frame canvas uploads. See
 [the advertising design and rendering budget](ADVERTISING.md).
+
+**Architectural storefronts:** automatic building-name boards are replaced by
+55 physical frontages with canopies, window frames, door details, wall lettering
+and mounted emblems. Afterglow has a brass listening-room entrance; Kabuki uses
+timber lattice and lanterns; civic, industrial and residential fronts have their
+own treatments. Canopies support landing and walking, and existing entrances
+remain clear. See [the storefront design and checks](STOREFRONTS.md).
 
 **District architecture and trees:** Lower Grid has fire escapes and shuttered
 shops; Neon Mile has framed media towers; Glass Quarter has glazing and sunshades;

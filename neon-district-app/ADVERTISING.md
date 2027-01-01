@@ -21,17 +21,19 @@ the prototype's moving glitches, scan beams and glowing advertisement borders.
 Forty-eight physical ad faces cover the blank pink media panels on the Blender
 Neon Mile towers. They use the same architecture chunk and three LOD lifetimes,
 with shared instanced geometry and campaign materials. The original narrow
-facade accents remain, at lower emission. Storefront and entrance signs use
-clearer lettering, restrained colour and a thin rule; municipal and transit
+facade accents remain, at lower emission. Automatic building-name boards are
+replaced by [physical storefronts](STOREFRONTS.md): wall lettering, canopies,
+windows, door furniture and mounted emblems. Functional municipal and transit
 signs use cream backgrounds. The live news content and presenter remain intact.
 
 ![Octant tower screens from the street](previews/advertising/octant.png)
 
 ## Digital glow
 
-Advertising screens, facade panels, storefront billboards and public news
+Advertising screens, facade panels, functional signboards and public news
 displays now have a soft LED halo. Its colour follows each campaign when an ad
-changes; storefronts and news retain their own accent. The photograph is
+changes; retained signs and news use their own accent. Architectural storefronts
+use luminous lettering and trim instead of a rectangular halo. The photograph is
 slightly brighter, while the halo's transparent centre preserves text and
 product detail. Foreground buildings occlude it and the grapple ignores it.
 
@@ -49,9 +51,11 @@ Four WebP downloads total 308 KiB. Eight campaigns are baked once into four
 formats: 1024×512 landscape, 512×1024 portrait, 640×640 square and 1024×256 ribbon.
 The finite library contains 32 shared materials/maps, with 52.5 MiB of base RGBA
 canvas storage. This is not compressed GPU memory: uploaded maps also need
-mipmaps, and the browser retains source image/canvas storage. Storefront maps
-are cached by wording, accent and aspect ratio; the current city uses 62 maps,
-35.3 MiB of base RGBA storage. There is no per-building copy of a campaign.
+mipmaps, and the browser retains source image/canvas storage. Remaining sign maps
+are cached by wording, accent and aspect ratio; the current city uses 45 maps,
+25.5 MiB of base RGBA storage, down from 62 maps / 35.3 MiB. The new architectural
+lettering shares a separate 4 MiB atlas for all 55 fronts and the armory mark.
+There is no per-building copy of a campaign.
 
 Campaign rotation selects an existing material. It does not redraw a canvas,
 allocate a map or mark a texture dirty. A map uploads when first used; later
