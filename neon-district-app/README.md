@@ -57,6 +57,13 @@ with contemporary outfits. Police wear navy uniforms with readable insignia,
 caps, radios and duty belts; federal officers, private security, medics, couriers
 and shopkeepers have distinct work clothes. See [character design](CHARACTERS.md).
 
+**CITYWIRE television:** Mira Vex presents the Neon Mile streetcast with an
+original cyan-and-ink portrait, expressive eyes, speaking mouth shapes and a
+tailored broadcast jacket. Clear headlines and a lower third replace the boxed
+prototype layout. Both sides read normally. Nearby system speech follows the
+same report; a cached expression atlas keeps the presenter moving even on Low.
+See [the presenter artwork and rendering notes](CITYWIRE.md).
+
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
 with shallow steps and an open porch. Residents visit the shops and courtyard. Above it, six pagodas cascade across

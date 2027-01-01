@@ -31,6 +31,7 @@ export default defineConfig({
     'veilrun-vehicle.spec.ts',
     'veilrun-metro.spec.ts',
     'veilrun-characters.spec.ts',
+    'veilrun-citywire.spec.ts',
   ],
   timeout: 180000,
   workers: 1,

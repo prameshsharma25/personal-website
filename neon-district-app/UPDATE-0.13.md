@@ -58,6 +58,39 @@ blocked storage and loader recovery. Typecheck and lint pass, with one existing
 unrelated lint warning. These interface checks do not claim new platform or GPU
 performance qualification.
 
+## CITYWIRE presenter and television
+
+Mira Vex now has an original cyan-and-ink portrait with shaped facial planes,
+detailed eyes, a tailored jacket, earpiece and lapel microphone. Five speaking
+mouth shapes, blinking, breathing and a small tilt replace the prototype's
+continuously flapping oval. A larger portrait, quiet studio, clear headlines and
+lower third make the suspended Neon Mile screen legible from the street. Both
+faces now read normally; the rear canvas was previously mirrored twice.
+
+The two screen faces share one layout texture and one cached expression atlas.
+Expression changes use UV uniforms at up to 12 Hz and never reupload the atlas.
+Low retains its one-second layout interval; Balanced and High retain their
+existing limits. Offscreen and paused animation stops. On both local WebGPU and
+WebGL runs, 4.02 seconds produced 43 expression updates and four layout uploads,
+with the atlas texture version unchanged. Front/rear GPU pixel comparisons
+matched exactly, and both mouth and blink changes altered hundreds of pixels.
+
+Screen, captions and nearby system speech now select the same report. Pending
+speech holds a resting mouth; actual start, available word boundaries, end and
+cancellation update it. New reports cancel old speech and ignore stale callbacks.
+Text-driven mouth timing is approximate and depends on the OS voice; muted or
+distant screens retain a silent performance. No music or show assets were added.
+
+The five TV browser cases pass locally, covering both renderers, actual pose
+pixels, upload budgets, offscreen/pause suspension and controlled speech events.
+Twenty targeted unit checks cover performance scheduling, game state and the
+new presenter timing/headline logic. Existing incident/recovery and normal-URL
+isolation browser regressions also pass. The refreshed standalone package passes
+its TV, movement, architecture, combat and metro smoke checks with no browser
+errors. Production build and typecheck pass; lint has its existing unrelated
+warning. Hosted Mac/Windows checks remain separate from these local results.
+See [artwork and implementation notes](CITYWIRE.md).
+
 ## Vehicle visibility during long drives
 
 Parked cars and motorcycles previously remained children of their original

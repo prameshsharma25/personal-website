@@ -25,6 +25,8 @@ import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs
 import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, metroCanWalk, metroCanWalkCar, metroLocalRoute, metroTime } from './metro-service.mjs';
 import { createMetroStation } from './metro-station.js';
 import { characterDesign, characterDistrict } from './npc-design.mjs';
+import { createBroadcastPerformance } from './citywire-performance.mjs';
+import { createCitywireScreen } from './citywire-screen.js';
 import { createCharacter, createCharacterBatch, animateCharacter, characterGeometryInventory } from './npc-characters.js';
 
 let saveStorage;
@@ -468,6 +470,7 @@ const crimeWireStories = [
 ];
 const newsDaySeed = Math.floor(Date.now() / 86400000);
 const liveCitywireReports = [];
+const presenterPerformance = createBroadcastPerformance();
 let liveCitywireReportSequence = 1;
 function citywireBaseStory(index) {
   const [district,headline,category] = crimeWireStories[index % crimeWireStories.length];
@@ -478,6 +481,9 @@ function getLatestLiveCitywireReport(elapsed = gameElapsed) {
     if (elapsed - report.createdAt <= report.lifetime) return report;
   }
   return null;
+}
+function getCitywirePresenterStory(elapsed) {
+  return getLatestLiveCitywireReport(elapsed) || citywireBaseStory((newsDaySeed + Math.floor(elapsed / 22)) % crimeWireStories.length);
 }
 function getCitywireStoryForScreen(elapsed, offset = 0) {
   const latest = getLatestLiveCitywireReport(elapsed);
@@ -2444,105 +2450,6 @@ addCityMegaScreen(octant);
 // A monumental suspended CITYWIRE broadcast bridges the two towers at the
 // entrance to Neon Mile. Both faces show the same live presenter/news feed.
 let cityNewsBridge = null;
-function drawCityNewsPresenter(ctx, canvas, elapsed, story) {
-  const w = canvas.width, h = canvas.height;
-  const pulse = 0.5 + 0.5 * Math.sin(elapsed * 7.2);
-  const blink = Math.sin(elapsed * 1.63 + 0.7) > 0.982;
-  const mouthOpen = 5 + 15 * (0.5 + 0.5 * Math.sin(elapsed * 13.5));
-  ctx.clearRect(0, 0, w, h);
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#050912'); bg.addColorStop(.48, '#111b2b'); bg.addColorStop(1, '#220c25');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  // Studio grid and vertical light columns.
-  ctx.save(); ctx.globalAlpha = .15; ctx.strokeStyle = '#63efff'; ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-  for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-  ctx.restore();
-  const leftGlow = ctx.createRadialGradient(180, 260, 5, 180, 260, 500);
-  leftGlow.addColorStop(0, 'rgba(37,211,225,.18)'); leftGlow.addColorStop(1, 'rgba(37,211,225,0)');
-  ctx.fillStyle = leftGlow; ctx.fillRect(0, 0, w, h);
-  const presenterGlow = ctx.createRadialGradient(860, 280, 10, 860, 280, 360);
-  presenterGlow.addColorStop(0, 'rgba(255,63,158,.20)'); presenterGlow.addColorStop(1, 'rgba(255,63,158,0)');
-  ctx.fillStyle = presenterGlow; ctx.fillRect(520, 0, 500, h);
-  // Left-side news desk and headline package.
-  ctx.fillStyle = '#09121d'; ctx.fillRect(28, 28, 565, 455);
-  ctx.strokeStyle = '#58f2ed'; ctx.lineWidth = 3; ctx.strokeRect(28, 28, 565, 455);
-  ctx.fillStyle = '#58f2ed'; ctx.font = '700 24px Orbitron, sans-serif'; ctx.fillText('CITYWIRE  /  NIGHT DESK', 54, 72);
-  ctx.fillStyle = '#ff557f'; ctx.fillRect(54, 94, 138, 30);
-  ctx.fillStyle = '#fff'; ctx.font = '700 18px Orbitron, sans-serif'; ctx.fillText('● LIVE', 66, 116);
-  ctx.fillStyle = '#9fb2bf'; ctx.font = '600 18px Rajdhani, sans-serif';
-  ctx.fillText(`${story.district}  /  ${story.category}  /  CITY REPORT`, 54, 163, 510);
-  ctx.fillStyle = '#f5fbff'; ctx.shadowColor = '#62f4ff'; ctx.shadowBlur = 15;
-  ctx.font = '900 42px Rajdhani, sans-serif';
-  const headlineWords = story.headline.split(' '); let lines = [], line = '';
-  for (const word of headlineWords) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > 500 && line) { lines.push(line); line = word; } else line = test;
-  }
-  if (line) lines.push(line);
-  lines.slice(0, 3).forEach((lineText, i) => ctx.fillText(lineText, 54, 230 + i * 52, 510));
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#8ba4b1'; ctx.font = '600 17px Rajdhani, sans-serif';
-  let weatherLabel = 'RAIN'; try { weatherLabel = gameWeather || 'RAIN'; } catch (_) { /* initial screen draw occurs before weather state initialization */ }
-  ctx.fillText(`WEATHER / ${weatherLabel}   ·   TRANSIT / LIVE   ·   PUBLIC FEED`, 54, 428, 510);
-  // Presenter silhouette: tailored broadcast jacket, luminous collar and neck.
-  ctx.save();
-  ctx.fillStyle = '#111b2a'; ctx.strokeStyle = '#4de8ed'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(635, 510); ctx.quadraticCurveTo(640, 430, 700, 394); ctx.lineTo(770, 365); ctx.lineTo(895, 365); ctx.lineTo(965, 402); ctx.quadraticCurveTo(1002, 450, 1010, 510); ctx.lineTo(1010, 565); ctx.lineTo(635, 565); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Lapels and fine illuminated piping.
-  ctx.fillStyle = '#263446'; ctx.beginPath(); ctx.moveTo(748, 370); ctx.lineTo(810, 480); ctx.lineTo(852, 403); ctx.lineTo(886, 370); ctx.lineTo(834, 520); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#ff63b7'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(748, 375); ctx.lineTo(806, 482); ctx.lineTo(845, 408); ctx.stroke();
-  ctx.fillStyle = '#62f4ff'; ctx.fillRect(835, 466, 10, 94);
-  // Neck and face.
-  const neck = ctx.createLinearGradient(800, 300, 850, 405); neck.addColorStop(0, '#b77e84'); neck.addColorStop(1, '#583f59');
-  ctx.fillStyle = neck; ctx.fillRect(786, 330, 70, 75);
-  const face = ctx.createLinearGradient(735, 130, 875, 380); face.addColorStop(0, '#edc2a7'); face.addColorStop(.52, '#b77f80'); face.addColorStop(1, '#68435e');
-  ctx.fillStyle = face; ctx.beginPath(); ctx.ellipse(818, 259, 105, 142, -.035, 0, Math.PI * 2); ctx.fill();
-  // Cyberpunk asymmetrical hair and temple plating.
-  const hair = ctx.createLinearGradient(710, 100, 915, 300); hair.addColorStop(0, '#ff4f9a'); hair.addColorStop(.42, '#7f4cff'); hair.addColorStop(1, '#20d7df');
-  ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(714, 245); ctx.quadraticCurveTo(686, 104, 812, 91); ctx.quadraticCurveTo(925, 77, 929, 214); ctx.lineTo(888, 178); ctx.lineTo(870, 119); ctx.lineTo(818, 166); ctx.lineTo(770, 135); ctx.lineTo(750, 210); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#1d2639'; ctx.beginPath(); ctx.moveTo(717, 220); ctx.quadraticCurveTo(685, 280, 735, 340); ctx.lineTo(752, 244); ctx.closePath(); ctx.fill();
-  // Eyes and a luminous augmented left eye.
-  ctx.fillStyle = '#382c3a'; ctx.beginPath(); ctx.ellipse(779, 256, 19, blink ? 2 : 7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(858, 256, 18, blink ? 2 : 7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#67ffff'; ctx.shadowColor = '#48ffff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(779, 256, 7, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-  // Transparent cybernetic visor over one brow/eye.
-  ctx.strokeStyle = 'rgba(102,246,255,.92)'; ctx.lineWidth = 4; ctx.fillStyle = 'rgba(40,190,218,.18)';
-  ctx.beginPath(); ctx.moveTo(745, 232); ctx.lineTo(797, 222); ctx.lineTo(808, 269); ctx.lineTo(751, 279); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#ff75b6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(747, 286); ctx.lineTo(789, 280); ctx.stroke();
-  // Nose, mouth with a live speaking cycle, and ear implant.
-  ctx.strokeStyle = 'rgba(71,43,53,.72)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(818, 262); ctx.lineTo(808, 300); ctx.lineTo(824, 304); ctx.stroke();
-  ctx.fillStyle = '#54283e'; ctx.beginPath(); ctx.ellipse(824, 337, 25, mouthOpen, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ff9bbd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(824, 334, 28, mouthOpen + 2, 0, Math.PI, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#46f4ef'; ctx.beginPath(); ctx.arc(919, 274, 18, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#152a3c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(919, 274, 11, 0, Math.PI * 2); ctx.stroke();
-  // Animated hand gesture beside the presenter.
-  const gesture = Math.sin(elapsed * 2.1) * 12;
-  ctx.strokeStyle = '#c28c92'; ctx.lineWidth = 17; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(950, 445); ctx.quadraticCurveTo(984, 405 + gesture, 970, 365 + gesture); ctx.stroke();
-  ctx.fillStyle = '#d7a0a0'; ctx.beginPath(); ctx.arc(970, 354 + gesture, 17, 0, Math.PI * 2); ctx.fill();
-  // Floating host ID and audio waveform.
-  ctx.fillStyle = 'rgba(5,13,23,.86)'; ctx.fillRect(635, 520, 374, 42);
-  ctx.fillStyle = '#62f4ff'; ctx.font = '700 18px Orbitron, sans-serif'; ctx.fillText('MIRA VEX  /  NIGHT ANCHOR', 652, 548);
-  ctx.strokeStyle = '#ff65b6'; ctx.lineWidth = 3; ctx.beginPath();
-  for (let i = 0; i < 38; i++) { const x = 624 + i * 10; const amp = 4 + Math.abs(Math.sin(elapsed * 11 + i * .42)) * 18; ctx.moveTo(x, 596 - amp); ctx.lineTo(x, 596 + amp); }
-  ctx.stroke();
-  ctx.restore();
-  // Bottom breaking-news ticker.
-  ctx.fillStyle = '#ed315a'; ctx.fillRect(0, h - 70, 230, 70);
-  ctx.fillStyle = '#fff'; ctx.font = '800 24px Orbitron, sans-serif'; ctx.fillText(story.live ? 'BREAKING / LIVE' : 'PUBLIC SERVICE', 20, h - 27);
-  ctx.fillStyle = '#07121d'; ctx.fillRect(230, h - 70, w - 230, 70);
-  ctx.fillStyle = '#e9f7fb'; ctx.font = '700 22px Rajdhani, sans-serif';
-  const ticker = `${story.ticker}     /     CITYWIRE PUBLIC FEED     /     ${story.category}     /     ${story.district}`;
-  const tickerWidth = ctx.measureText(ticker).width;
-  const scroll = (elapsed * 95) % Math.max(1, tickerWidth + w - 230);
-  ctx.save(); ctx.beginPath(); ctx.rect(245, h - 62, w - 260, 56); ctx.clip();
-  ctx.fillText(ticker, 245 - scroll, h - 27); ctx.fillText(ticker, 245 - scroll + tickerWidth + 90, h - 27); ctx.restore();
-  // LED raster and periodic broadcast glitch.
-  ctx.fillStyle = 'rgba(255,255,255,.055)';
-  for (let y = 5; y < h; y += 6) ctx.fillRect(0, y, w, 1);
-  if (Math.sin(elapsed * 9.2) > .989) { ctx.fillStyle = 'rgba(255,60,125,.24)'; ctx.fillRect(0, 160 + (Math.floor(elapsed * 7) % 5) * 24, w, 12); }
-}
 function addSuspendedCityNewsScreen() {
   const root = new THREE.Group();
   root.name = 'citywire-suspended-live-news-bridge';
@@ -2551,23 +2458,13 @@ function addSuspendedCityNewsScreen() {
   const width = 54, height = 28, centerY = 49;
   const frameMat = mat(0x121d29, 0.34, 0.82);
   const trussMat = mat(0x394b56, 0.42, 0.76);
-  const frontCanvas = document.createElement('canvas'); frontCanvas.width = 1280; frontCanvas.height = 640;
-  const backCanvas = document.createElement('canvas'); backCanvas.width = 1280; backCanvas.height = 640;
-  const frontCtx = frontCanvas.getContext('2d'), backCtx = backCanvas.getContext('2d');
-  const frontTexture = new THREE.CanvasTexture(frontCanvas); frontTexture.colorSpace = THREE.SRGBColorSpace; frontTexture.anisotropy = 8;
-  const backTexture = new THREE.CanvasTexture(backCanvas); backTexture.colorSpace = THREE.SRGBColorSpace; backTexture.anisotropy = 8;
-  const screenMaterialFront = new THREE.MeshBasicMaterial({ map: frontTexture, toneMapped: false, side: THREE.DoubleSide });
-  const screenMaterialBack = new THREE.MeshBasicMaterial({ map: backTexture, toneMapped: false, side: THREE.DoubleSide });
+  const screen = createCitywireScreen(root, width, height, centerY);
   // Main armored housing and twin luminous broadcast rails.
   addBox(root, width + 2.3, height + 2.3, 2.0, frameMat, 0, centerY, 0, false, false);
   addBox(root, width + 1.1, .46, .24, cyanGlow, 0, centerY + height / 2 + .58, 1.08, false, false);
   addBox(root, width + 1.1, .36, .24, pinkGlow, 0, centerY - height / 2 - .52, 1.08, false, false);
   addBox(root, .36, height, .24, cyanGlow, -width / 2 - .48, centerY, 1.08, false, false);
   addBox(root, .36, height, .24, pinkGlow, width / 2 + .48, centerY, 1.08, false, false);
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), screenMaterialFront);
-  front.position.set(0, centerY, 1.08); root.add(front);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(width, height), screenMaterialBack);
-  back.position.set(0, centerY, -1.08); back.rotation.y = Math.PI; root.add(back);
   // Structural trusses and suspension cables visibly connect the panel to both towers.
   function addBeamBetween(a, b, radius, material) {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
@@ -2590,26 +2487,18 @@ function addSuspendedCityNewsScreen() {
     addBeamBetween([towerX, centerY + 14, -.5], [towerX + side * 4, centerY + 30, -.5], .075, cyanGlow);
   }
   addBox(root, width + 1.4, 1.1, 2.5, trussMat, 0, centerY - height / 2 - 1.75, 0, false, false);
-  const display = { root, frontCtx, backCtx, frontTexture, backTexture, frontCanvas, backCanvas, lastDraw: -10, lastStory: -1, width, height, centerY };
+  const display = { root, screen, lastDraw: -10, lastStory: -1, width, height, centerY };
   drawSuspendedCityNews(display, 0);
   return display;
 }
 function drawSuspendedCityNews(display, elapsed) {
-  const story = getCitywireStoryForScreen(elapsed,0);
-  const {district,headline,category} = story;
-  story.ticker = `${district} / ${headline} / ${category} / ${story.live ? 'LIVE POLICE RESPONSE' : 'METRO RESPONSE MONITORING'} / PUBLIC FEED`;
-  for (const [ctx, canvas, texture, mirror] of [
-    [display.frontCtx, display.frontCanvas, display.frontTexture, false],
-    [display.backCtx, display.backCanvas, display.backTexture, true]
-  ]) {
-    ctx.save();
-    if (mirror) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
-    drawCityNewsPresenter(ctx, canvas, elapsed, story);
-    ctx.restore();
-    texture.needsUpdate = true;
-  }
+  const story = getCitywirePresenterStory(elapsed);
+  presenterPerformance.setStory(story, elapsed);
+  let weather = 'RAIN';
+  try { weather = gameWeather; } catch (_) { /* First draw precedes weather initialization. */ }
+  display.screen.draw(elapsed, story, weather);
   display.lastDraw = elapsed;
-  display.lastStory = story.id || story.baseIndex || -1;
+  display.lastStory = story.id;
 }
 cityNewsBridge = addSuspendedCityNewsScreen();
 
@@ -5975,11 +5864,13 @@ function chooseCitywireVoice() {
 }
 
 function cancelCitywireSpeech(resetStory = false) {
-  if (citywireReporterState.supported && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-    try { window.speechSynthesis.cancel(); } catch (_) { /* browser speech engine may already be shutting down */ }
-  }
+  // Clear ownership first: some engines invoke cancellation callbacks immediately.
   citywireReporterState.currentUtterance = null;
   citywireReporterState.currentStoryIndex = -1;
+  presenterPerformance.endSpeech();
+  if (citywireReporterState.supported && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+    try { window.speechSynthesis.cancel(); } catch (_) { /* Browser is shutting down. */ }
+  }
   if (resetStory) citywireReporterState.lastStoryStarted = -1;
 }
 
@@ -6000,10 +5891,17 @@ function updateCitywireReporterAudio(elapsed) {
     return;
   }
 
-  const latestLiveStory = getLatestLiveCitywireReport(elapsed);
-  const story = latestLiveStory || citywireBaseStory((newsDaySeed + Math.floor(elapsed / 22)) % crimeWireStories.length);
+  const story = getCitywirePresenterStory(elapsed);
+  if (citywireReporterState.currentUtterance && citywireReporterState.currentStoryIndex !== story.id) {
+    cancelCitywireSpeech();
+    citywireReporterState.nextSpeakAt = elapsed + .2;
+  }
+  // A visible headline and its voice must change together, within the existing
+  // screen upload budget. Offscreen broadcasts can continue without a redraw.
+  if (visibleScreenJobs.some(job => job.kind === 'bridge') && cityNewsBridge.lastStory !== story.id) return;
+  presenterPerformance.setStory(story, elapsed);
   const storyKey = story.id || story.baseIndex;
-  const {district,headline,category} = story;
+  const {district,headline} = story;
   const volume = THREE.MathUtils.clamp(0.12 + 0.88 * (1 - distance / CITYWIRE_AUDIBLE_RADIUS), 0.12, 1);
   citywireVoicePanel.style.display = 'block';
   citywireVoiceLabel.textContent = `CITYWIRE STREETCAST  /  MIRA VEX  /  ${district}${story.live ? '  /  BREAKING' : ''}`;
@@ -6028,8 +5926,15 @@ function updateCitywireReporterAudio(elapsed) {
   utterance.rate = 0.94;
   utterance.pitch = 0.88;
   utterance.volume = volume * audioVolume;
+  utterance.onstart = () => {
+    if (citywireReporterState.currentUtterance === utterance) presenterPerformance.startSpeech(gameElapsed);
+  };
+  utterance.onboundary = event => {
+    if (citywireReporterState.currentUtterance === utterance) presenterPerformance.boundary(event.charIndex, gameElapsed);
+  };
   utterance.onend = () => {
     if (citywireReporterState.currentUtterance === utterance) {
+      presenterPerformance.endSpeech();
       citywireReporterState.currentUtterance = null;
       citywireReporterState.currentStoryIndex = -1;
       citywireReporterState.nextSpeakAt = gameElapsed + 0.7;
@@ -6037,6 +5942,7 @@ function updateCitywireReporterAudio(elapsed) {
   };
   utterance.onerror = () => {
     if (citywireReporterState.currentUtterance === utterance) {
+      presenterPerformance.endSpeech();
       citywireReporterState.currentUtterance = null;
       citywireReporterState.currentStoryIndex = -1;
       citywireReporterState.nextSpeakAt = gameElapsed + 2.0;
@@ -6045,10 +5951,11 @@ function updateCitywireReporterAudio(elapsed) {
   citywireReporterState.lastStoryStarted = storyKey;
   citywireReporterState.currentStoryIndex = storyKey;
   citywireReporterState.currentUtterance = utterance;
+  presenterPerformance.queueSpeech();
   try { window.speechSynthesis.speak(utterance); }
   catch (error) {
     console.warn('CITYWIRE reporter speech unavailable', error);
-    citywireReporterState.currentUtterance = null;
+    cancelCitywireSpeech();
   }
 }
 
@@ -7178,7 +7085,7 @@ function refreshVisibleDisplays() {
 }
 
 function updateNearbyDisplays(elapsed) {
-  // One screen job per frame. The suspended broadcast has two texture faces.
+  // One layout upload per frame; both suspended TV faces share one texture.
   if (activeInterior && !metroRiding) return;
   for (let checked = 0; checked < visibleScreenJobs.length; checked++) {
     const job = visibleScreenJobs[screenCursor++ % visibleScreenJobs.length];
@@ -7196,7 +7103,7 @@ function updateNearbyDisplays(elapsed) {
     } else if (job.kind === 'bridge') drawSuspendedCityNews(display, elapsed);
     else drawCityMegaScreen(display, elapsed);
     job.lastUpdate = elapsed;
-    const uploads = job.kind === 'bridge' ? 2 : 1;
+    const uploads = 1;
     activityCounters.adTextures += uploads;
     activityCounters.maxAdUploadsPerFrame = Math.max(activityCounters.maxAdUploadsPerFrame, uploads);
     break;
@@ -7298,6 +7205,11 @@ function animate(timestamp) {
     updateInteraction();
   }
   updateNearbyDisplays(elapsed);
+  if (visibleScreenJobs.some(job => job.kind === 'bridge')) {
+    const audioLinked = ambientAudioEnabled && citywireReporterState.supported && !playerDead &&
+      Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z) < CITYWIRE_AUDIBLE_RADIUS;
+    cityNewsBridge.screen.animate(elapsed, presenterPerformance, audioLinked);
+  }
   // Decorative movement is limited to the nearby, visible scene.
   if (exterior) {
     for (const holo of hologramAds) {
@@ -7377,6 +7289,9 @@ if (runtimeOptions.has('diagnostics')) {
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
     events: simulationEvents.map(event=>({...event, witnesses:[...event.witnesses]})),
+    television: { ...cityNewsBridge.screen.diagnostics(), ...presenterPerformance.diagnostics(),
+      displayedStory: cityNewsBridge.lastStory, audioStory: citywireReporterState.currentStoryIndex,
+      visible: visibleScreenJobs.some(job => job.kind === 'bridge') },
     broadcasts: liveCitywireReports.map(report=>({id:report.id,eventId:report.eventId,state:report.state,headline:report.headline})),
     worldAudit: { inaccessibleDoors:buildingEntries.filter(entry=>collisionBoxes.some(b=>b.minY<2 && b.maxY>0 && overlapsRect(entry.frontX,entry.frontZ,b.minX,b.maxX,b.minZ,b.maxZ,0.45))).length, roadBuildingOverlaps:buildingFootprints.filter(b=>roadAxes.some(axis=>Math.abs(axis-b.x)<b.w/2+6 || Math.abs(axis-b.z)<b.d/2+6)).length },
     elapsed: gameElapsed,
@@ -7415,6 +7330,10 @@ if (runtimeOptions.has('diagnostics')) {
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
     resourceInventory() {return sceneResourceInventory(true);},
+    broadcastPreview() { return cityNewsBridge.screen.preview(); },
+    stageBroadcast(headline='CITY LOOP / NIGHT SERVICE RESTORED') {
+      return recordLiveCitywireCrime({district:'NEON MILE',headline,category:'TRANSIT',state:'SERVICE UPDATE',script:`CityWire update. ${headline.replaceAll('/', '. ')}. The next train is now approaching Neon Mile. Please stand behind the platform line.`});
+    },
     stageVehicleDrive(motorcycle=false) {
       // Start on a quiet perimeter stretch; travel uses normal E/C/W controls.
       const car=streetCars.find(car=>car.parked&&!car.police&&!car.destroyed&&!!car.isMotorcycle===motorcycle&&chunkKeyFromWorld(car.spawnPosition.x,car.spawnPosition.z)==='3,-3');
