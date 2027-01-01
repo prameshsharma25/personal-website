@@ -311,10 +311,10 @@
   }
 }
 
-/* A compact section illustration keeps the opening aligned with other pages. */
+/* Let the ribbon fill the right column without crowding the introduction. */
 .aboutIntro {
   position: relative;
-  padding: 5rem 44% 3rem 0;
+  padding: 4rem 48% 2rem 0;
 }
 .introDescription {
   color: #425f7a;
@@ -332,7 +332,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 43%;
+  width: 46%;
   height: auto;
   color: #648bb4;
   pointer-events: none;
@@ -440,15 +440,15 @@
 }
 @media (max-width: 760px) {
   .aboutIntro {
-    padding: 3rem 0 2.5rem;
+    padding: 2.5rem 0 1.5rem;
   }
   .researchDrawing {
     position: static;
     transform: none;
     display: block;
-    width: 320px;
-    max-width: 100%;
-    margin: 1.5rem auto 0;
+    width: 100%;
+    max-width: 420px;
+    margin: 1.25rem auto 0;
   }
   .storyGrid {
     grid-template-columns: 1fr;
