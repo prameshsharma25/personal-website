@@ -1,0 +1,86 @@
+.mark {
+  display: block;
+  overflow: visible;
+}
+
+.molecule {
+  transform-origin: 38px 43px;
+}
+
+.phosphate,
+.halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.halo {
+  opacity: 0.35;
+}
+
+.first {
+  --pulse-delay: 0s;
+}
+.second {
+  --pulse-delay: -2.8s;
+}
+.third {
+  --pulse-delay: -2s;
+}
+
+.label {
+  fill: #326284;
+  font-family: var(--font-display), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .molecule {
+    animation: drift 7s ease-in-out infinite;
+  }
+
+  .phosphate {
+    animation: breathe 3.6s ease-in-out infinite;
+    animation-delay: var(--pulse-delay);
+  }
+
+  .halo {
+    animation: energy 3.6s ease-in-out infinite;
+    animation-delay: var(--pulse-delay);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0.7px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-1.3px) rotate(2deg);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes energy {
+  0%,
+  60%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.2;
+  }
+  30% {
+    transform: scale(1.2);
+    opacity: 0.75;
+  }
+}
