@@ -63,14 +63,14 @@ must be performed manually after setup.
 
 The Substack feed requires internet access.
 
-## Neon District game
+## VEILRUN: Night Dispatch
 
-The uploaded Neon District: Afterhours prototype is available at
-`/games/neon-district` through the Games navigation link. Development and
+VEILRUN: Night Dispatch, rebuilt from the supplied Neon District prototype,
+is available at `/games/veilrun` through the Games navigation link. Development and
 production builds bundle the game automatically; it runs locally in the
 visitor's browser after they choose to play. Desktop keyboard and mouse are
 required. See [the game setup and controls](neon-district-app/README.md) and
-[the integration audit](neon-district-app/AUDIT.md) for validation and remaining
+[the rebuild and release checklist](neon-district-app/REBUILD.md) for validation and remaining
 prototype limitations.
 
 ## Application essay PDFs

@@ -82,7 +82,7 @@
 }
 .heroCopy {
   padding: 58px clamp(28px, 5vw, 78px) 60px;
-  max-width: 770px;
+  max-width: 900px;
 }
 .eyebrow {
   margin: 0 0 20px;
@@ -98,7 +98,7 @@
 .heroCopy h1 {
   margin: 0;
   font:
-    700 clamp(62px, 8.7vw, 128px)/0.86 var(--font-display),
+    700 clamp(62px, 8.4vw, 120px)/0.92 var(--font-display),
     sans-serif;
   letter-spacing: -0.065em;
   color: #f2fffb;
@@ -112,7 +112,7 @@
     500 16px var(--font-display),
     sans-serif;
   color: #e1f6ec;
-  letter-spacing: 0.21em;
+  letter-spacing: 0.12em;
 }
 .description {
   max-width: 420px;
@@ -292,6 +292,76 @@
   color: #597b85;
   text-align: right;
 }
+.districts {
+  padding: 36px;
+  margin: 0 0 48px;
+  color: #deeeec;
+  background: #081d25;
+  border: 1px solid #21434a;
+}
+.districtHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  margin-bottom: 30px;
+}
+.districtHeading .eyebrow {
+  color: #d6aa80;
+  margin-bottom: 12px;
+}
+.districtHeading h2 {
+  margin: 0;
+  color: #eff8f4;
+  font:
+    500 clamp(26px, 3vw, 38px)/1.2 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.districtHeading > p {
+  max-width: 340px;
+  margin: 0;
+  color: #97b0b5;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.districtGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: #25414a;
+  border: 1px solid #25414a;
+}
+.districtCard {
+  padding: 24px 20px;
+  background: #0b222b;
+}
+.districtNumber {
+  color: #769999;
+  font:
+    500 8px var(--font-display),
+    sans-serif;
+  letter-spacing: 0.13em;
+}
+.districtCard h3 {
+  margin: 22px 0 10px;
+  color: #a7f6dc;
+  font:
+    500 20px var(--font-display),
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.districtCard strong {
+  color: #e3e8dd;
+  font-size: 11px;
+  font-weight: 500;
+}
+.districtCard p {
+  color: #8eabb1;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 12px 0 0;
+}
 .stage {
   position: fixed;
   inset: 0;
@@ -367,6 +437,17 @@
   outline-offset: 5px;
 }
 @media (max-width: 800px) {
+  .districts {
+    padding: 24px;
+  }
+  .districtGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .districtHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
   .hero {
     min-height: 0;
   }
@@ -412,6 +493,15 @@
   }
 }
 @media (max-width: 450px) {
+  .districts {
+    padding: 24px 16px;
+  }
+  .districtGrid {
+    grid-template-columns: 1fr;
+  }
+  .districtCard {
+    padding: 20px;
+  }
   .heroTop {
     padding: 24px 20px;
     font-size: 8px;
@@ -422,7 +512,7 @@
     padding-right: 24px;
   }
   .heroCopy h1 {
-    font-size: clamp(48px, 15vw, 64px);
+    font-size: clamp(43px, 12.8vw, 58px);
   }
   .subtitle {
     font-size: 12px;

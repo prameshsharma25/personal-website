@@ -53,8 +53,8 @@ test('website entry is discoverable, responsive, and loads the engine only on re
       runtimeRequests.push(request.url());
   });
   await page.goto('/games');
-  await expect(page).toHaveURL(/\/games\/neon-district$/);
-  await expect(page.locator('h1')).toHaveText('NEONDISTRICT');
+  await expect(page).toHaveURL(/\/games\/veilrun$/);
+  await expect(page.locator('h1')).toHaveText('VEILRUN');
   await expect(
     page
       .getByRole('navigation', { name: 'Main Navigation' })
@@ -62,28 +62,28 @@ test('website entry is discoverable, responsive, and loads the engine only on re
       .first()
   ).toHaveAttribute('aria-current', 'page');
   await expect(
-    page.locator('iframe[title="Neon District: Afterhours game"]')
+    page.locator('iframe[title="VEILRUN: Night Dispatch game"]')
   ).toHaveCount(0);
   expect(runtimeRequests).toEqual([]);
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
-    '/games/neon-district'
+    '/games/veilrun'
   );
   await page.screenshot({
     path: '.local/neon-website-desktop.png',
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Play Neon District' }).click();
+  await page.getByRole('button', { name: 'Play VEILRUN' }).click();
   const game = page.frameLocator(
-    'iframe[title="Neon District: Afterhours game"]'
+    'iframe[title="VEILRUN: Night Dispatch game"]'
   );
   await expect(game.locator('#enter-button')).toBeVisible({ timeout: 90000 });
   await expect(
-    page.getByRole('dialog', { name: 'Neon District game' })
+    page.getByRole('dialog', { name: 'VEILRUN game' })
   ).toBeVisible();
   await game.getByRole('button', { name: 'ENTER THE CITY' }).click();
   await expect(game.locator('#hud')).toBeVisible();
   const gameElement = await page
-    .locator('iframe[title="Neon District: Afterhours game"]')
+    .locator('iframe[title="VEILRUN: Night Dispatch game"]')
     .elementHandle();
   const gameFrame = await gameElement!.contentFrame();
   await expect
@@ -103,10 +103,10 @@ test('website entry is discoverable, responsive, and loads the engine only on re
     .toBe(false);
   await page.getByRole('button', { name: 'Exit city' }).click();
   await expect(
-    page.locator('iframe[title="Neon District: Afterhours game"]')
+    page.locator('iframe[title="VEILRUN: Night Dispatch game"]')
   ).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Play Neon District' })
+    page.getByRole('button', { name: 'Play VEILRUN' })
   ).toBeFocused();
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe(
     'hidden'
@@ -172,6 +172,10 @@ test('WebGPU gameplay supports movement, pause, equipment, respawn, and legacy s
   expect((await diagnostics(page)).position).toEqual(paused.position);
   expect((await diagnostics(page)).activity).toEqual(paused.activity);
   await page.locator('#quality-select').selectOption('PERFORMANCE');
+  await page.locator('#audio-volume').focus();
+  await page.keyboard.press('Home');
+  for (let step = 0; step < 7; step++) await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#audio-volume')).toHaveValue('35');
   await page.locator('#audio-toggle').click();
   await expect(page.locator('#audio-toggle')).toHaveText('AUDIO OFF');
   await page.locator('#pause-hint').click();
@@ -193,6 +197,7 @@ test('WebGPU gameplay supports movement, pause, equipment, respawn, and legacy s
   await ready(page);
   await expect(page.locator('#quality-select')).toHaveValue('PERFORMANCE');
   await expect(page.locator('#audio-toggle')).toHaveText('AUDIO OFF');
+  await expect(page.locator('#audio-volume')).toHaveValue('35');
   expect((await diagnostics(page)).credits).toBe(3210);
   expect(errors).toEqual([]);
   expect(externalRequests).toEqual([]);
@@ -312,11 +317,11 @@ test('touch visitors get a desktop requirement without downloading the game', as
   });
   const page = await context.newPage();
   try {
-    await page.goto('/games/neon-district');
-    await page.getByRole('button', { name: 'Play Neon District' }).click();
+    await page.goto('/games/veilrun');
+    await page.getByRole('button', { name: 'Play VEILRUN' }).click();
     await expect(page.getByRole('status')).toContainText('keyboard and mouse');
     await expect(
-      page.locator('iframe[title="Neon District: Afterhours game"]')
+      page.locator('iframe[title="VEILRUN: Night Dispatch game"]')
     ).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)

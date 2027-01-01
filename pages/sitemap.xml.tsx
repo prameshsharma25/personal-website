@@ -19,7 +19,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/privacy',
     '/road-to-10000',
     '/tools',
-    '/games/neon-district',
+    '/games/veilrun',
     '/tools/cell-atlas',
     '/tools/protein-sequence-alignment',
     '/tools/amyloid-inspector',

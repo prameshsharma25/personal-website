@@ -1,0 +1,11 @@
+VEILRUN original architectural kit — asset provenance
+
+The geometry, vertex colors, Blender scene, and glTF models in this directory
+were created specifically for this project from original geometric designs.
+No third-party models, photographs, texture maps, or protected fictional
+locations are included. This provenance statement does not add a public
+license or change the project's existing ownership or distribution terms.
+
+The Blender application and Python API used to generate them have their own
+licenses. Blender is not redistributed with the game. Three.js retains its
+separate MIT license in the generated runtime.

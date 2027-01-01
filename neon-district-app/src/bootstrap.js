@@ -2,6 +2,81 @@
 const loading = document.getElementById('loading-screen');
 let failed = false;
 
+// Transient notices should not occupy the aiming area for the rest of a shift.
+const toast = document.getElementById('center-toast');
+let toastTimer;
+const toastObserver = new MutationObserver(() => {
+  if (!toast || toast.classList.contains('hidden')) return;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
+});
+if (toast)
+  toastObserver.observe(toast, {
+    childList: true,
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+window.addEventListener(
+  'pagehide',
+  () => {
+    toastObserver.disconnect();
+    clearTimeout(toastTimer);
+  },
+  { once: true }
+);
+
+// The first-delivery card goes away when a job starts, without interrupting play.
+const onboarding = document.getElementById('dispatch-onboarding');
+document.getElementById('dismiss-onboarding')?.addEventListener('click', () => {
+  onboarding?.classList.add('hidden');
+});
+const courierPanel = document.getElementById('courier-panel');
+const onboardingObserver = new MutationObserver(() => {
+  if (courierPanel && !courierPanel.classList.contains('hidden')) {
+    onboarding?.classList.add('hidden');
+    onboardingObserver.disconnect();
+  }
+});
+if (courierPanel)
+  onboardingObserver.observe(courierPanel, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+window.addEventListener('pagehide', () => onboardingObserver.disconnect(), {
+  once: true,
+});
+
+const guide = document.getElementById('help');
+const guideClose = document.getElementById('help-close');
+const guideObserver = new MutationObserver(() => {
+  if (guide && !guide.classList.contains('hidden')) guideClose?.focus();
+});
+if (guide)
+  guideObserver.observe(guide, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (!guide || guide.classList.contains('hidden')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      guideClose?.click();
+      document.getElementById('pause-hint')?.focus();
+    } else if (event.key === 'Tab') {
+      // The guide currently has one focusable action: close and return to play.
+      event.preventDefault();
+      guideClose?.focus();
+    }
+  },
+  true
+);
+window.addEventListener('pagehide', () => guideObserver.disconnect(), {
+  once: true,
+});
+
 function notifyHost(type) {
   if (window.parent !== window) {
     window.parent.postMessage(
@@ -15,7 +90,7 @@ function showFailure(error) {
   if (failed) return;
   failed = true;
   window.dispatchEvent(new Event('neon-fatal'));
-  console.error('Neon District could not run.', error);
+  console.error('VEILRUN could not run.', error);
   document.exitPointerLock?.();
   document.getElementById('intro').classList.add('hidden');
   loading.classList.remove('hidden');

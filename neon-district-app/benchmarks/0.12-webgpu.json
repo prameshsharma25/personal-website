@@ -1,0 +1,356 @@
+[
+  {
+    "browser": "159.0.8154.59",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "seed": 42,
+    "rate": 1,
+    "frames": {
+      "count": 602,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "mean": 16.613621262453513
+    },
+    "diagnostics": {
+      "backend": "WEBGPU",
+      "title": "VEILRUN: Night Dispatch",
+      "architecture": {
+        "models": 24,
+        "bytes": 2182836,
+        "source": "Blender 5.3.1",
+        "buildings": 196,
+        "batches": 70,
+        "visibleBuildingsByLOD": [
+          16,
+          32,
+          16
+        ],
+        "districts": [
+          "lower",
+          "neon",
+          "kabuki",
+          "federal",
+          "glass",
+          "central",
+          "signal",
+          "residential"
+        ],
+        "loadedModels": 24,
+        "fallback": false
+      },
+      "saveVersion": 2,
+      "worldSeed": 42,
+      "courier": {
+        "status": "idle",
+        "completed": 0,
+        "index": 0,
+        "title": "FIRST LIGHT",
+        "kind": "neighborhood",
+        "integrity": 100,
+        "elapsed": 0,
+        "route": []
+      },
+      "warrant": {
+        "state": "CLEAN",
+        "heat": 0,
+        "detected": false
+      },
+      "events": [],
+      "broadcasts": [],
+      "worldAudit": {
+        "inaccessibleDoors": 0,
+        "roadBuildingOverlaps": 0
+      },
+      "elapsed": 12.498500000000048,
+      "paused": false,
+      "position": {
+        "x": 66,
+        "y": 1.8,
+        "z": 66
+      },
+      "health": 100,
+      "credits": 1500,
+      "missionStage": 0,
+      "equipment": "grapple",
+      "interior": null,
+      "inVehicle": false,
+      "vehicle": null,
+      "metroRiding": false,
+      "quality": "AUTO",
+      "frameMs": 16.66578947370381,
+      "calls": 845,
+      "triangles": 260535,
+      "geometries": 508,
+      "textures": 33,
+      "gpuBytes": 74945107,
+      "buildings": 197,
+      "crowd": 1760,
+      "activeCrowd": 220,
+      "crowdBudget": 220,
+      "effectiveQuality": "BALANCED",
+      "visibleScreens": 13,
+      "activity": {
+        "crowd": 253,
+        "traffic": 281,
+        "citizens": 217,
+        "hud": 93,
+        "adTextures": 346,
+        "maxAdUploadsPerFrame": 2
+      }
+    },
+    "top": [
+      {
+        "name": "(idle)",
+        "ms": 7063
+      },
+      {
+        "name": "updateMatrixWorld",
+        "ms": 410
+      },
+      {
+        "name": "multiplyMatrices",
+        "ms": 277
+      },
+      {
+        "name": "copyExternalImageToTexture",
+        "ms": 265
+      },
+      {
+        "name": "(program)",
+        "ms": 234
+      },
+      {
+        "name": "writeBuffer",
+        "ms": 231
+      },
+      {
+        "name": "project",
+        "ms": 188
+      },
+      {
+        "name": "get",
+        "ms": 125
+      },
+      {
+        "name": "equals",
+        "ms": 117
+      },
+      {
+        "name": "setVertexBuffer",
+        "ms": 100
+      },
+      {
+        "name": "setBindGroup",
+        "ms": 83
+      },
+      {
+        "name": "_renderObjectDirect",
+        "ms": 81
+      },
+      {
+        "name": "getForRender",
+        "ms": 76
+      },
+      {
+        "name": "needsRenderUpdate",
+        "ms": 68
+      },
+      {
+        "name": "setFromEuler",
+        "ms": 55
+      },
+      {
+        "name": "get needsGeometryUpdate",
+        "ms": 45
+      },
+      {
+        "name": "draw",
+        "ms": 43
+      },
+      {
+        "name": "sort",
+        "ms": 40
+      }
+    ],
+    "errors": []
+  },
+  {
+    "browser": "159.0.8154.59",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "seed": 42,
+    "rate": 4,
+    "frames": {
+      "count": 560,
+      "p50": 16.69999999999891,
+      "p95": 33.30000000000018,
+      "mean": 17.867321428563425
+    },
+    "diagnostics": {
+      "backend": "WEBGPU",
+      "title": "VEILRUN: Night Dispatch",
+      "architecture": {
+        "models": 24,
+        "bytes": 2182836,
+        "source": "Blender 5.3.1",
+        "buildings": 196,
+        "batches": 70,
+        "visibleBuildingsByLOD": [
+          16,
+          0,
+          32
+        ],
+        "districts": [
+          "lower",
+          "neon",
+          "kabuki",
+          "federal",
+          "glass",
+          "central",
+          "signal",
+          "residential"
+        ],
+        "loadedModels": 24,
+        "fallback": false
+      },
+      "saveVersion": 2,
+      "worldSeed": 42,
+      "courier": {
+        "status": "idle",
+        "completed": 0,
+        "index": 0,
+        "title": "FIRST LIGHT",
+        "kind": "neighborhood",
+        "integrity": 100,
+        "elapsed": 0,
+        "route": []
+      },
+      "warrant": {
+        "state": "CLEAN",
+        "heat": 0,
+        "detected": false
+      },
+      "events": [],
+      "broadcasts": [],
+      "worldAudit": {
+        "inaccessibleDoors": 0,
+        "roadBuildingOverlaps": 0
+      },
+      "elapsed": 12.808099999994054,
+      "paused": false,
+      "position": {
+        "x": 66,
+        "y": 1.8,
+        "z": 66
+      },
+      "health": 100,
+      "credits": 1500,
+      "missionStage": 0,
+      "equipment": "grapple",
+      "interior": null,
+      "inVehicle": false,
+      "vehicle": null,
+      "metroRiding": false,
+      "quality": "AUTO",
+      "frameMs": 17.11216216222257,
+      "calls": 639,
+      "triangles": 219799,
+      "geometries": 511,
+      "textures": 33,
+      "gpuBytes": 67512866,
+      "buildings": 197,
+      "crowd": 1760,
+      "activeCrowd": 100,
+      "crowdBudget": 100,
+      "effectiveQuality": "PERFORMANCE",
+      "visibleScreens": 12,
+      "activity": {
+        "crowd": 207,
+        "traffic": 298,
+        "citizens": 209,
+        "hud": 95,
+        "adTextures": 199,
+        "maxAdUploadsPerFrame": 2
+      }
+    },
+    "top": [
+      {
+        "name": "updateMatrixWorld",
+        "ms": 1503
+      },
+      {
+        "name": "multiplyMatrices",
+        "ms": 1077
+      },
+      {
+        "name": "(program)",
+        "ms": 995
+      },
+      {
+        "name": "writeBuffer",
+        "ms": 760
+      },
+      {
+        "name": "project",
+        "ms": 614
+      },
+      {
+        "name": "copyExternalImageToTexture",
+        "ms": 539
+      },
+      {
+        "name": "get",
+        "ms": 384
+      },
+      {
+        "name": "setVertexBuffer",
+        "ms": 375
+      },
+      {
+        "name": "equals",
+        "ms": 338
+      },
+      {
+        "name": "(idle)",
+        "ms": 338
+      },
+      {
+        "name": "_renderObjectDirect",
+        "ms": 305
+      },
+      {
+        "name": "getForRender",
+        "ms": 238
+      },
+      {
+        "name": "draw",
+        "ms": 203
+      },
+      {
+        "name": "setBindGroup",
+        "ms": 193
+      },
+      {
+        "name": "intersectsObject",
+        "ms": 181
+      },
+      {
+        "name": "get needsGeometryUpdate",
+        "ms": 173
+      },
+      {
+        "name": "needsRenderUpdate",
+        "ms": 136
+      },
+      {
+        "name": "setIndexBuffer",
+        "ms": 128
+      }
+    ],
+    "errors": []
+  }
+]

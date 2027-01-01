@@ -222,3 +222,120 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 .noscript-message { position: fixed; inset: 0; z-index: 200; padding: 15vh 10vw; background: #050812; color: white; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* VEILRUN: a quieter dispatch HUD. Controls and technical readouts live at pause. */
+.intro-copy { width: min(820px, 88vw); padding-left: clamp(8px, 3vw, 44px); }
+.intro-copy h1 { font-size: clamp(60px, 10vw, 124px); line-height: .95; white-space: nowrap; }
+.intro-subtitle { margin: 10px 0 18px; color: #cfddd9; font: 500 13px var(--display); letter-spacing: .42em; }
+.intro-copy > p { max-width: 560px; font-size: 16px; line-height: 1.7; }
+.intro-briefing { max-width: 570px; padding: 16px 20px; margin-top: 22px; background: #10232cc9; border-left: 2px solid #e7b478; }
+.intro-briefing > span { color: #e7b478; font: 600 9px var(--display); letter-spacing: .13em; }
+.intro-briefing ol { margin: 12px 0; padding-left: 18px; color: #bfd0d4; font-size: 13px; line-height: 2; }
+.intro-briefing li { padding-left: 4px; }
+.intro-briefing small { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; color: #86a4ad; font-size: 10px; }
+.intro-briefing small > span { padding: 0 3px; }
+#enter-button { background: #a7f6dc; color: #092622; border-color: #a7f6dc; margin-top: 24px; box-shadow: none; }
+#enter-button b { color: #092622; }
+#enter-button:hover { background: #d6ffef; box-shadow: none; }
+#intro { overflow-y: auto; gap: 28px; }
+#hud .hud-top { min-height: 62px; gap: 24px; padding: 12px 24px; background: linear-gradient(#05121de8, #05121d88, transparent); }
+.brand-lockup { min-width: 145px; }
+.brand-icon { border-color: #a7f6dc; color: #a7f6dc; box-shadow: none; }
+.system-readout { margin-right: 0; font-size: 9px; }
+#render-status, #frame-status, #crowd-audio-status, .system-readout .hud-divider, .system-readout > i { display: none; }
+.district-readout { min-width: 160px; }
+.coordinates { display: none; }
+.explore-hint { position: absolute; left: 0; bottom: 0; margin: 0; padding: 0; background: transparent; color: #a9bdc4; font-size: 9px; }
+.mini-wrap { width: 190px; padding: 8px; margin-left: auto; background: #07141de6; box-shadow: none; }
+#minimap { width: 172px; height: 172px; }
+.mini-legend { font-size: 7px; gap: 6px 8px; }
+#health-panel, #courier-panel, #mission-panel, #warrant-panel, #vehicle-hud, #npc-health-panel, #equipment-hotbar, #weapon-status, #player-stats { backdrop-filter: none; box-shadow: none; background: #081823df; }
+#health-panel { width: 205px; left: 24px; bottom: 100px; padding: 12px; }
+#health-panel #respawn-button { display: none; }
+#weapon-status { left: 24px; bottom: 72px; background: transparent; border: 0; padding: 0; font-size: 9px; }
+#player-stats { left: 24px; right: auto; bottom: 44px; padding: 0; border: 0; background: transparent; }
+#courier-panel, #mission-panel, #warrant-panel { right: 24px; width: 290px; }
+#courier-panel, #mission-panel { top: 84px; margin-top: 0; padding: 16px; }
+#courier-title, #mission-title { font-size: 13px; letter-spacing: .04em; line-height: 1.5; }
+#courier-route, #mission-objective { font-size: 12px; line-height: 1.7; margin: 8px 0; }
+#courier-step, #mission-step { color: #9bb2bc; font-size: 8px; line-height: 1.8; }
+#hud:has(#courier-panel:not(.hidden)) #mission-panel { display: none; }
+#warrant-panel { top: 270px; padding: 12px 16px; }
+#equipment-hotbar { padding: 4px; bottom: 20px; }
+.hotbar-slot { height: 48px; width: 72px; grid-template-rows: 20px 12px; border-color: #35505b; transition: background .16s; }
+.hotbar-slot .slot-icon { font-size: 16px; padding-left: 7px; }
+.hotbar-slot small { display: none; }
+.hotbar-slot.selected { box-shadow: none; }
+.hotbar-slot.selected .slot-icon { text-shadow: none; }
+#help-toggle { top: auto; bottom: 270px; right: 20px; width: auto; min-height: 32px; padding: 8px 12px; color: #c1dfd9; font: 600 9px var(--display); letter-spacing: .08em; }
+#pause-hint { z-index: 25; top: 28%; width: min(380px, calc(100vw - 48px)); padding: 20px 24px; text-align: left; transform: translate(-50%, 0); border-color: #7aa596; background: #112e32; box-shadow: 0 20px 60px #0005; letter-spacing: 0; }
+#pause-hint small { display: block; margin-bottom: 13px; color: #b3d1c6; font: 600 9px var(--display); letter-spacing: .16em; }
+#pause-hint > span { display: flex; justify-content: space-between; align-items: center; color: #e9fff5; font: 500 21px var(--display); }
+#pause-hint b { color: #a7f6dc; }
+#pause-settings { display: none; pointer-events: auto; position: absolute; z-index: 24; top: calc(28% + 96px); left: 50%; transform: translateX(-50%); width: min(380px, calc(100vw - 48px)); padding: 20px 24px; background: #081923fa; border: 1px solid #35545b; }
+#pause-hint:not(.hidden) ~ #pause-settings { display: block; }
+.pause-settings-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.audio-settings-row { margin-top: 12px; }
+.volume-settings { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 16px; color: #c1d5d6; font-size: 11px; }
+.volume-settings output { color: #a7f6dc; }
+#audio-volume { grid-column: 1 / -1; width: 100%; accent-color: #a7f6dc; cursor: pointer; }
+#audio-volume:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+.pause-settings-row label, .pause-settings-row > span { color: #c1d5d6; font-size: 12px; }
+#pause-settings #quality-select, #pause-settings #audio-toggle { font-size: 9px; padding: 10px; }
+#pause-settings p { color: #9bb2bb; font-size: 11px; line-height: 1.8; margin: 14px 0; }
+.pause-shortcuts { display: flex; flex-direction: column; gap: 9px; padding: 14px 0; border-top: 1px solid #29434d; color: #bed0d5; font-size: 11px; }
+.pause-shortcuts span { display: flex; align-items: center; gap: 9px; }
+#pause-settings > small { color: #718e9a; font-size: 10px; line-height: 1.6; }
+#dispatch-onboarding { position: absolute; right: 24px; top: 84px; width: 290px; padding: 18px; background: #081c28eb; border: 1px solid #35535d; border-left: 2px solid #e7b478; }
+#dispatch-onboarding > span { color: #dfb486; font: 600 8px var(--display); letter-spacing: .16em; }
+#dispatch-onboarding strong { display: block; margin-top: 12px; color: #eef8f4; font: 500 16px var(--display); }
+#dispatch-onboarding p { color: #afc4ca; font-size: 12px; line-height: 1.9; }
+#dispatch-onboarding small { color: #86a3ae; font: 600 8px var(--display); letter-spacing: .05em; }
+#dismiss-onboarding { position: absolute; top: 7px; right: 9px; width: 26px; height: 26px; border: 0; background: transparent; color: #9fb8bc; font-size: 20px; cursor: pointer; pointer-events: auto; }
+#pause-hint:not(.hidden) ~ #dispatch-onboarding { display: none; }
+#hud:has(#dispatch-onboarding:not(.hidden)) #mission-panel { display: none; }
+#hud:has(#pause-hint:not(.hidden)) #crosshair { display: none; }
+#help { padding: 28px; }
+#help > p { font-size: 13px; line-height: 1.8; }
+.help-controls { grid-template-columns: 145px 1fr; }
+.help-controls > b { font-size: 12px; line-height: 1.6; font-weight: 500; }
+.help-notes { padding-top: 14px; border-top: 1px solid #28424c; }
+.help-notes h3 { font: 500 17px var(--display); }
+.help-notes p { font-size: 12px; line-height: 1.8; }
+#vignette { box-shadow: inset 0 0 100px #0003; }
+#interaction-prompt { max-width: calc(100vw - 32px); bottom: 22%; font-size: 10px; letter-spacing: .05em; }
+#citywire-voice-panel { max-width: min(430px, calc(100vw - 440px)) !important; box-shadow: none !important; backdrop-filter: none !important; }
+@media (max-height: 740px) {
+  #intro { padding: 24px 34px; gap: 16px; }
+  .intro-copy h1 { font-size: clamp(54px, 8vw, 100px); margin: 8px 0; }
+  .intro-subtitle { margin: 6px 0 10px; font-size: 11px; }
+  .intro-copy > p { font-size: 13px; margin: 10px 0; }
+  .intro-briefing { margin-top: 14px; padding: 12px 16px; }
+  .intro-briefing ol { margin: 8px 0; font-size: 12px; line-height: 1.7; }
+  #enter-button { margin-top: 16px; padding: 12px 16px; }
+  .intro-bottom, .intro-top { font-size: 8px; }
+  #pause-hint { top: 18%; }
+  #pause-settings { top: calc(18% + 96px); }
+}
+@media (max-width: 950px) {
+  #hud .hud-top { gap: 16px; flex-wrap: nowrap; }
+  .system-readout { order: 0; width: auto; margin-left: auto; }
+  .brand-lockup { min-width: 130px; }
+  .district-readout { min-width: 135px; }
+  .district-readout b { font-size: 9px; }
+  #courier-panel, #mission-panel, #warrant-panel, #dispatch-onboarding { width: 250px; right: 16px; }
+  #dispatch-onboarding { padding: 14px; }
+  .mini-wrap { width: 158px; }
+  #minimap { width: 140px; height: 140px; }
+  #health-panel { width: 185px; }
+  #help-toggle { bottom: 244px; }
+  #citywire-voice-panel { max-width: 330px !important; }
+}
+@media (max-width: 600px) {
+  .intro-copy { width: 100%; padding-left: 0; }
+  .intro-top .live { display: none; }
+  .intro-briefing small { font-size: 9px; }
+  .intro-copy h1 { font-size: clamp(42px, 11vw, 64px); }
+  .intro-subtitle { letter-spacing: .25em; }
+  .district-readout { display: none; }
+}

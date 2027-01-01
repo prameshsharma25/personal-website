@@ -29,6 +29,10 @@ const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3821';
           'neon-district-settings-v1',
           JSON.stringify({ quality: 'AUTO', audio: false })
         );
+        localStorage.setItem(
+          'veilrun-save-v2',
+          JSON.stringify({ version: 2, worldSeed: 42 })
+        );
       });
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setCPUThrottlingRate', { rate });

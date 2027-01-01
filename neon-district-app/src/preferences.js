@@ -7,9 +7,10 @@ export function readPreferences() {
     return {
       quality: qualityModes.includes(value?.quality) ? value.quality : 'AUTO',
       audio: typeof value?.audio === 'boolean' ? value.audio : true,
+      volume: Number.isFinite(value?.volume) ? Math.max(0,Math.min(1,value.volume)) : 0.7,
     };
   } catch {
-    return { quality: 'AUTO', audio: true };
+    return { quality: 'AUTO', audio: true, volume:0.7 };
   }
 }
 

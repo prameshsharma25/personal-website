@@ -1,0 +1,77 @@
+# VEILRUN architecture kit
+
+These are original, script-authored Blender models, generated with Blender
+5.3.1 through its official `bpy` Python package. The checked-in source is
+`source/veilrun-district-kit.blend`, an editable gallery of all eight detailed
+models. The browser loads the exported self-contained `models/*.glb` files.
+No external textures, models, or fictional landmarks were copied.
+
+| Kit | Design language | Detail / medium / far triangles |
+| --- | --- | --- |
+| Lower Grid | Offset repair housing, service modules, rooftop water tanks | 2,848 / 448 / 84 |
+| Neon Mile | Media slabs with supported neon panels and a commercial crown | 2,328 / 288 / 204 |
+| Kabuki Ward | Tiered hipped eaves with upturned lips and warm lantern rails | 2,964 / 564 / 228 |
+| Federal District | Chamfered, tapered axial towers with ceremonial spires | 2,956 / 580 / 252 |
+| Glass Quarter | Faceted glass shell, diagonal braces, narrow setback crown | 2,832 / 432 / 192 |
+| Central Grid | Civic colonnades, shaded concourse, broad structural bands | 2,712 / 336 / 156 |
+| Old Signal | Reused industrial blocks, service ribs, stepped relay crown | 2,692 / 316 / 108 |
+| Eastern Stacks | Inhabited terrace bands, planter bays, neighborhood scale | 3,372 / 540 / 96 |
+
+Kitsune Market retains its own neighborhood name and storefront gameplay,
+sharing the Lower Grid mixed-use building kit. The district data also describes
+economic roles, landmarks, security character, and busy hours. Those descriptive
+fields are design data; they do not by themselves implement agent schedules.
+
+The 24 GLBs total **2,182,836 bytes** (about 2.08 MiB). There are no image maps,
+external buffers, skins, or animation tracks. Vertex colors supply architectural
+materials; nine shared material identities supply surfaces and district neon.
+Material export uses constant district emission because glTF does not have a
+vertex emission channel. All three LODs preserve their main silhouette.
+
+## Runtime conventions
+
+Models use glTF Y-up coordinates, base Y = 0, highest landing Y = 1, and an
+approximately unit X/Z footprint. `architecture.js` scales them to each
+building's width, height, and depth. This keeps the world coordinate system and
+existing street placement intact. The manifest records actual bounds, triangle
+counts, byte sizes, and SHA-256 checksums.
+
+Architecture is instanced by district, city chunk, and detail level. Only one
+LOD per chunk is rendered. Geometry and materials are shared; static instance
+matrices are uploaded once. LOD changes happen on the existing visibility tick,
+with a small deadband to avoid rapid switching. Hidden LOD meshes are also
+excluded before grapple triangle tests. Both WebGPU and WebGL use the same
+standard glTF materials.
+
+Collision proxies are intentionally separate from visual geometry. The kit
+provides stepped AABBs, including the Lower Grid offsets, and conservative
+landing rectangles inside the tapered/chamfered caps. Small decorative details
+and sloped facades do not have triangle-level physics. The source city still
+allocates its scene at startup; these LODs are not geometry streaming/unloading.
+
+## Rebuild
+
+With Blender installed:
+
+```sh
+blender --background --python scripts/generate-veilrun-assets.py
+```
+
+Alternatively, use Blender's official Python distribution in an isolated
+project environment (Python 3.13 on the development machine):
+
+```sh
+python3 -m venv .local/blender-python
+.local/blender-python/bin/python -m pip install bpy==5.3.1
+.local/blender-python/bin/python scripts/generate-veilrun-assets.py
+```
+
+Then run the website's `build:neon-district` script to copy the runtime models.
+The build does not ship the Blender tool or editable `.blend` source to visitors.
+Asset integrity tests parse the actual GLBs and check all eight kits, decreasing
+LOD triangle counts, self-contained buffers, file sizes, and the download budget.
+
+The editable source is generated geometry. Editing `.blend` manually requires
+re-exporting matching normalized GLBs and updating the manifest; re-running the
+script replaces those manual edits. See `LICENSE.txt` for provenance, without
+adding a public license grant to the project's assets.

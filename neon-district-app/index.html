@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#050812" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2710%27 fill=%27%23050812%27/%3E%3Cpath d=%27M12 8h40L32 56z%27 fill=%27%2365fff2%27/%3E%3C/svg%3E" />
-  <title>NEON DISTRICT — Afterhours 0.11.4 / Website Edition</title>
+  <title>VEILRUN: Night Dispatch — Playable Alpha 0.12</title>
   <meta name="robots" content="noindex" />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
   <div id="app">
-    <div id="loading-screen" class="screen">
-      <div class="loader-mark">ND<span>_</span></div>
+    <div id="loading-screen" class="screen" role="status" aria-live="polite">
+      <div class="loader-mark">VR<span>_</span></div>
       <div class="loader-bar"><i></i></div>
       <p>CONSTRUCTING THE CITY</p>
       <small>INITIALIZING GRAPHICS · PREPARING CITY CHUNKS</small>
@@ -20,33 +20,54 @@
     </div>
 
     <div id="intro" class="screen hidden">
-      <div class="intro-top"><span class="eyebrow">LOCAL GPU OPEN WORLD / 011.4</span><span class="live"><i></i> SYSTEM ONLINE</span></div>
+      <div class="intro-top"><span class="eyebrow">AN INDEPENDENT COURIER / AN ORIGINAL CYBERPUNK CITY</span><span class="live"><i></i> SYSTEM ONLINE</span></div>
       <div class="intro-copy">
-        <div class="overline">WELCOME TO THE AFTERHOURS</div>
-        <h1>NEON<br><span>DISTRICT</span></h1>
-        <p>Walk the Neon Mile beneath a canyon of live screens. The rooftops are roads. Every parcel has a price.</p>
-        <button id="enter-button"><span>ENTER THE CITY</span><b>↗</b></button>
+        <div class="overline">THE NIGHT SHIFT IS YOURS</div>
+        <h1>VEIL<span>RUN</span></h1>
+        <div class="intro-subtitle">NIGHT DISPATCH</div>
+        <p>The city belongs to the corporations. The routes belong to you.
+          Make your first delivery, then find your own way through the skyline.</p>
+        <div class="intro-briefing" aria-label="Your first delivery">
+          <span>YOUR FIRST JOB / FIRST LIGHT</span>
+          <ol><li>Press <kbd>E</kbd> at the nearby amber dispatch kiosk.</li><li>Accept the job, then press <kbd>E</kbd> again to collect.</li><li>Follow the amber marker north to the clinic. <kbd>E</kbd> delivers.</li></ol>
+          <small><kbd>W A S D</kbd> Move <span>·</span> <kbd>MOUSE</kbd> Look <span>·</span> <kbd>ESC</kbd> Pause &amp; settings</small>
+        </div>
+        <button id="enter-button" type="button"><span>ENTER THE CITY</span><b>↗</b></button>
       </div>
       <div class="intro-bottom">
-        <span>AFTERHOURS // BUILD 0.11.4</span>
+        <span>NIGHT DISPATCH // PLAYABLE ALPHA 0.12</span>
         <span>COURIER. CLIMBER. CITIZEN.</span>
       </div>
     </div>
 
     <div id="hud" class="hidden">
       <div class="hud-top">
-        <div class="brand-lockup"><span class="brand-icon">N</span><div><b>NEON DISTRICT</b><small>AFTERHOURS / 11.4</small></div></div>
+        <div class="brand-lockup"><span class="brand-icon">V</span><div><b>VEILRUN</b><small>NIGHT DISPATCH</small></div></div>
         <div class="district-readout"><span>YOU ARE IN</span><b id="district-name">CENTRAL GRID</b></div>
-        <div class="system-readout"><i></i> <span id="render-status">WEBGPU / AUTO</span> <span class="hud-divider">/</span> <b id="frame-status">GPU LOCAL</b> <span class="hud-divider">/</span> <b id="city-time">21:00</b> <span id="weather-mode">RAIN</span> <span id="crowd-audio-status" class="crowd-audio-status">CROWD QUIET</span> <button id="audio-toggle" type="button">AUDIO ON</button> <select id="quality-select" aria-label="Graphics quality"><option value="AUTO">AUTO</option><option value="PERFORMANCE">LOW</option><option value="BALANCED">BALANCED</option><option value="QUALITY">HIGH</option></select></div>
+        <div class="system-readout"><i></i> <span id="render-status">WEBGPU / AUTO</span> <span class="hud-divider">/</span> <b id="frame-status">GPU LOCAL</b> <span class="hud-divider">/</span> <b id="city-time">21:00</b> <span id="weather-mode">RAIN</span> <span id="crowd-audio-status" class="crowd-audio-status">CROWD QUIET</span> </div>
       </div>
       <div class="hud-bottom">
         <div class="coordinates"><span>POSITION</span><b id="coordinates">000 / 000</b></div>
-        <div class="explore-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>SPRINT</span><i></i><kbd>SPACE</kbd><span>JUMP / RELEASE</span><i></i><kbd>1–3</kbd><span>HOTBAR</span><i></i><kbd>F</kbd><span>GRAPPLE</span><i></i><kbd>F / SPACE</kbd><span>BREAK AWAY</span><i></i><kbd>E</kbd><span>INTERACT / BOARD METRO</span></div>
+        <div class="explore-hint"><kbd>E</kbd><span>INTERACT</span><i></i><kbd>ESC</kbd><span>SETTINGS</span><i></i><kbd>H</kbd><span>GUIDE</span></div>
         <div class="mini-wrap"><span class="mini-title">CITY MAP</span><canvas id="minimap" width="176" height="176"></canvas><div class="mini-legend"><span><i class="legend-dot legend-npc"></i>NPC</span><span><i class="legend-dot legend-contact"></i>CONTACT</span><span><i class="legend-dot legend-police"></i>POLICE</span><span><i class="legend-dot legend-corporate"></i>CORP</span><span><i class="legend-dot legend-federal"></i>FED</span><span><i class="legend-dot legend-food"></i>FOOD</span><span><i class="legend-dot legend-metro"></i>METRO</span><span><i class="legend-dot legend-undercity"></i>HIDEOUT</span></div></div>
       </div>
       <div id="crosshair"><i></i><i></i></div>
-      <div id="center-toast" class="hidden">DISTRICT ENTERED</div>
-      <button id="pause-hint" type="button" class="hidden">PAUSED · CLICK TO RESUME</button>
+      <div id="center-toast" class="hidden" role="status">DISTRICT ENTERED</div>
+      <button id="pause-hint" type="button" class="hidden"><small>SHIFT PAUSED</small><span>Resume your route <b>↗</b></span></button>
+      <section id="pause-settings" aria-label="Pause settings">
+        <div class="pause-settings-row"><label for="quality-select">City detail</label><select id="quality-select" aria-label="Graphics quality"><option value="AUTO">AUTO</option><option value="PERFORMANCE">LOW</option><option value="BALANCED">BALANCED</option><option value="QUALITY">HIGH</option></select></div>
+        <div class="pause-settings-row audio-settings-row"><span>City audio</span><button id="audio-toggle" type="button">AUDIO ON</button> </div>
+        <div class="volume-settings"><label for="audio-volume">Master volume</label><output id="audio-volume-value" for="audio-volume">70%</output><input id="audio-volume" type="range" min="0" max="100" step="5" value="70" /></div>
+        <p>Auto adjusts the city to your computer. Choose Low for a lighter skyline and smaller crowds.</p>
+        <div class="pause-shortcuts"><span><kbd>H</kbd> Field guide</span><span><kbd>R</kbd> Return to a safe checkpoint</span></div>
+        <small>Click Resume to capture the mouse. Esc releases it.</small>
+      </section>
+      <aside id="dispatch-onboarding" aria-label="First delivery guide">
+        <button id="dismiss-onboarding" type="button" aria-label="Dismiss first delivery guide">×</button>
+        <span>YOUR FIRST SHIFT</span><strong>Start at the amber kiosk.</strong>
+        <p>Press <kbd>E</kbd> to take FIRST LIGHT. Collect the medical parcel, follow the amber marker north, and deliver to the Public Clinic.</p>
+        <small>W A S D · MOVE &nbsp; / &nbsp; E · INTERACT</small>
+      </aside>
       <div id="interaction-prompt" class="hidden"><kbd>E</kbd><span id="interaction-label">INTERACT</span></div>
       <div id="courier-panel" class="hidden">
         <div class="courier-topline"><div class="panel-eyebrow"><i></i> COURIER GUILD / ACTIVE ROUTE</div><b id="courier-timer" class="courier-timer">WAITING</b></div>
@@ -107,7 +128,7 @@
     <div id="game-modal" class="hidden">
       <div class="modal-frame">
         <div class="modal-top"><span id="modal-type">NEURAL LINK</span><button id="modal-close" aria-label="Close">×</button></div>
-        <div class="modal-kicker" id="modal-kicker">NIGHT CITY NETWORK</div>
+        <div class="modal-kicker" id="modal-kicker">VEIL NETWORK</div>
         <h2 id="modal-title">SYSTEM MESSAGE</h2>
         <p id="modal-body"></p>
         <div id="modal-extra"></div>
@@ -115,19 +136,19 @@
       </div>
     </div>
 
-    <div id="help" class="hidden">
+    <div id="help" class="hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <button id="help-close" aria-label="Close help">×</button>
       <span class="eyebrow">FIELD GUIDE</span>
-      <h2>Find your own way.</h2>
-      <p>Your computer renders the city locally using WebGPU when available, with automatic WebGL 2 fallback. Explore, talk to residents, enter buildings and follow the active contract.</p>
+      <h2 id="help-title">Your route. Your rules.</h2>
+      <p>Start with FIRST LIGHT at the amber Courier Guild kiosk beside your starting point. Press E to accept, E again to collect, then follow the amber marker north to the Public Clinic. Press E at the dropbox to deliver. Return to dispatch for another job.</p>
       <div class="help-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>Move</b><span><kbd>MOUSE</kbd></span><b>Look around</b><span><kbd>SHIFT</kbd></span><b>Sprint</b><span><kbd>SPACE</kbd></span><b>Jump / release grapple</b><span><kbd>F</kbd></span><b>Fire / release grapple</b><span><kbd>E</kbd></span><b>Interact / enter a car; press E again to exit</b><span><kbd>C</kbd></span><b>Switch cockpit / chase view while driving (forward-facing look only)</b><span><kbd>1 / 2 / 3</kbd></span><b>Hotbar: free hands / grapple / katana</b><span><kbd>CLICK / X</kbd></span><b>Katana slash / damage NPCs</b><span><kbd>SHIFT</kbd></span><b>Nitro on motorcycles</b><span><kbd>AUDIO</kbd></span><b>Toggle rain and crowd ambience</b><span><kbd>F / SPACE</kbd></span><b>Break away from an automatic grapple zip</b><span><kbd>R</kbd></span><b>Respawn at last safe checkpoint (available anytime)</b><span><kbd>E</kbd></span><b>Enter metro stations, descend to the platform, and board when the train is docked</b><span><kbd>MOUSE</kbd></span><b>Pan freely around the moving metro carriage to view the city through panoramic windows</b><span><kbd>T</kbd></span><b>Cycle weather</b><span><kbd>ESC</kbd></span><b>Release cursor / close panel</b></div>
-      <small>Enter any M-marked Metro Loop station, descend to the underground platform, board when the train is docked, and choose a destination. The elevated rail circles the whole city. Talk to residents, accept Courier Guild contracts at Kitsune Market, buy meals at green food markers to restore health, and use the equipment hotbar: 1 free hands, 2 grapple, 3 katana. Free hands stows all equipment. F fires the grapple or breaks away after attachment; Space also breaks away. A successful latch automatically reels you toward the anchor. Press 3 to draw the katana; selecting another slot sheaths it first. The grapple and katana can never be visible together. The Lower Grid market lanes and Neon Mile advertising canyon are densely populated; residents appear as crowd pips on the map. Neon Mile runs north/south along the x=66 avenue, from z=-220 to z=220, with giant facade screens and two overhead media portals. Food stalls across the city restore health for credits; green markers show their locations. Kabuki Ward has Japanese-inspired streets, a corporate armory and bodyguards; federal agents and patrol cars hold the civic district. Climb the Federal Tower to look out over the Lower Grid. Fall damage reduces your health. Press R at any time to return to your last safe street checkpoint.</small>
+      <div class="help-notes"><h3>Beyond your first delivery</h3><p>Amber markers lead to contacts and deliveries. Green markers show food stalls. Metro stations are marked M; enter, head to the platform, and choose a destination when boarding is available. Use the mouse to look around during the ride.</p><p>Select the grapple with 2, aim at a building, and press F. A valid latch pulls you toward the anchor. F or Space releases the line. R returns you to a safe checkpoint if you get stuck.</p><p>Press Esc to change graphics or audio. Auto chooses a suitable detail budget; Low reduces the load. Progress is stored in this browser. Clearing site data clears your save.</p></div>
     </div>
 
-    <button id="help-toggle" class="hidden" title="Controls">?</button>
+    <button id="help-toggle" class="hidden" type="button" title="Controls and field guide (H)" aria-label="Open field guide">H · GUIDE</button>
     <div id="vignette"></div>
   </div>
   <script type="module" src="./src/bootstrap.js"></script>
-  <noscript><p class="noscript-message">Enable JavaScript to play Neon District. A keyboard and mouse are required.</p></noscript>
+  <noscript><p class="noscript-message">Enable JavaScript to play VEILRUN: Night Dispatch. A keyboard and mouse are required.</p></noscript>
 </body>
 </html>

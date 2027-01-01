@@ -1,6 +1,21 @@
 import * as THREE from 'three/webgpu';
+import { loadArchitectureKit, getCollisionProfile } from './architecture.js';
+import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
 import { budgetFor, createRateGate, selectNearbyCrowd } from './performance.mjs';
+import { seededRandom, createSimulationClock } from './simulation.mjs';
+import { canObserve, segmentBlocked } from './navigation.mjs';
+import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
+import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
+
+let saveStorage;
+try { saveStorage = window.localStorage; } catch (_) { saveStorage = null; }
+const savedGame = readSave(saveStorage);
+const random = seededRandom(savedGame.worldSeed);
+const physicsClock = createSimulationClock();
+const simulationEvents = [];
+let saveReady = false;
+let lastAutosave = -Infinity;
 
 const preferences = readPreferences();
 const runtimeOptions = new URLSearchParams(window.location.search);
@@ -19,6 +34,7 @@ try {
   renderer = new THREE.WebGPURenderer({ ...rendererOptions, forceWebGL: true });
   await renderer.init();
 }
+const architecture = await loadArchitectureKit();
 const rendererBackend = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.4);
 let adaptiveResolution = 1;
@@ -168,8 +184,8 @@ function updateChunkStreaming(force = false) {
   }
 }
 
-function rand(min, max) { return min + Math.random() * (max - min); }
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function rand(min, max) { return min + random() * (max - min); }
+function pick(arr) { return arr[Math.floor(random() * arr.length)]; }
 function queueStorefront(x, y, z, color, rotationY = 0) {
   tempObject.position.set(x, y, z);
   tempObject.rotation.set(0, rotationY, 0);
@@ -191,7 +207,7 @@ function makeFacadeBumpTexture() {
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(256, 256);
   for (let i = 0; i < image.data.length; i += 4) {
-    const grain = 208 + Math.floor(Math.random() * 30);
+    const grain = 208 + Math.floor(random() * 30);
     image.data[i] = grain;
     image.data[i + 1] = grain;
     image.data[i + 2] = grain;
@@ -218,6 +234,7 @@ function addBox(parent, w, h, d, material, x, y, z, cast = false, receive = true
   const mesh = new THREE.Mesh(sharedBoxGeometry(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = cast;
+  mesh.userData.collisionSolid = cast && h > 0.65;
   mesh.receiveShadow = receive;
   parent.add(mesh);
   return mesh;
@@ -225,6 +242,7 @@ function addBox(parent, w, h, d, material, x, y, z, cast = false, receive = true
 function addCylinder(parent, rTop, rBottom, h, material, x, y, z, segments = 8) {
   if (parent === world) parent = getChunkRoot(x, z);
   const mesh = new THREE.Mesh(sharedCylinderGeometry(rTop, rBottom, h, segments), material);
+  mesh.userData.collisionSolid = h > 1;
   mesh.position.set(x, y, z);
   parent.add(mesh);
   return mesh;
@@ -401,20 +419,20 @@ function addBillboard(parent, width, height, x, y, z, rotationY, title, subtitle
 
 const newsDisplays = [];
 const crimeWireStories = [
-  ['LOWER GRID 03', 'COURIER CREW ROBBED / 3 PARCELS MISSING', 'THEFT'],
-  ['UNDERDECK', 'WATER-TOKEN EXTORTION / NIGHT MARKET', 'EXTORTION'],
-  ['FEDERAL DISTRICT', 'EXECUTIVE CONVOY DIVERTED AT GATE 4', 'SECURITY'],
-  ['SUBLEVEL 08', 'UNLICENSED MEMORY MARKET RAIDED', 'BLACK MARKET'],
-  ['EASTERN STACKS', 'AUGMENT CLINIC OPERATING WITHOUT A LICENSE', 'PUBLIC NOTICE'],
-  ['KITSUNE MARKET', 'DELIVERY RIDER FAILED TO CHECK IN', 'MISSING'],
-  ['OLD SIGNAL', 'IDENTITY CACHE LEAK / 214 RECORDS EXPOSED', 'DATA CRIME']
+  ['LOWER GRID', 'COMMUNITY DISPATCH / WATER AND MEDICAL PARCELS', 'SERVICE'],
+  ['UNDERCITY', 'SERVICE HATCHES / FOLLOW AMBER WAYFINDING', 'TRANSIT'],
+  ['FEDERAL DISTRICT', 'CIVIC RESERVE / CONTROLLED PRIVATE ACCESS', 'NOTICE'],
+  ['KABUKI WARD', 'NIGHT MARKET / SHOPS OPEN THROUGH NIGHT SHIFT', 'SERVICE'],
+  ['EASTERN STACKS', 'RESIDENTIAL DELIVERY / KEEP WALKWAYS CLEAR', 'NOTICE'],
+  ['MEDIA ROW', 'COURIER GUILD / NEW RIDERS WELCOME', 'SERVICE'],
+  ['OLD SIGNAL', 'CITY LOOP / PUBLIC TRANSIT RUNNING', 'TRANSIT']
 ];
 const newsDaySeed = Math.floor(Date.now() / 86400000);
 const liveCitywireReports = [];
 let liveCitywireReportSequence = 1;
 function citywireBaseStory(index) {
   const [district,headline,category] = crimeWireStories[index % crimeWireStories.length];
-  return { id:`DAILY-${index}`, district, headline, category, baseIndex:index % crimeWireStories.length, live:false };
+  return { id:`NOTICE-${index}`, district, headline, category, script:`CityWire public service. ${district}. ${headline.toLowerCase().replaceAll('/', '. ')}.`, baseIndex:index % crimeWireStories.length, live:false };
 }
 function getLatestLiveCitywireReport(elapsed = gameElapsed) {
   for (const report of liveCitywireReports) {
@@ -430,10 +448,10 @@ function getCitywireStoryForScreen(elapsed, offset = 0) {
   const baseIndex = (newsDaySeed + Math.floor(elapsed / 24) + offset * 2) % crimeWireStories.length;
   return citywireBaseStory(baseIndex);
 }
-function recordLiveCitywireCrime({district,headline,category='CRIME',script,x=0,z=0}) {
+function recordLiveCitywireCrime({district,headline,category='CRIME',script,x=0,z=0,eventId=null,state='REPORTED'}) {
   const report = {
     id:`LIVE-${liveCitywireReportSequence++}`,
-    district, headline, category, script, x, z,
+    district, headline, category, script, x, z, eventId, state,
     createdAt:gameElapsed, lifetime:150, live:true
   };
   liveCitywireReports.unshift(report);
@@ -725,7 +743,7 @@ for (let bx = -3; bx <= 3; bx++) {
       if (isApartment) height = 72;
       if (isClinic) height = 96;
       // Give the skyline a few taller silhouettes toward the outer districts.
-      if (!isFederal && !isNexus && !isMarket && !isSpindle && Math.random() < 0.11) height *= 1.35;
+      if (!isFederal && !isNexus && !isMarket && !isSpindle && random() < 0.11) height *= 1.35;
       const x = cx + ox;
       const z = cz + oz;
       const building = new THREE.Group();
@@ -733,176 +751,14 @@ for (let bx = -3; bx <= 3; bx++) {
       building.position.set(x, 0, z);
       chunkRoot.add(building);
 
-      const baseHeight = isFederal ? Math.min(30, height * 0.12) : isLowerGrid ? Math.min(8, height * 0.2) : isNexus ? height * 0.32 : Math.min(12, height * 0.22);
-      const bodyHeight = height - baseHeight;
-      // A varied architectural palette replaces the original near-black monolithic towers.
-      // Most buildings are concrete, stone, ceramic or weathered metal; a minority use tinted curtain-wall glass.
-      const palette = [
-        0x8c9695, 0x9a9487, 0x737f88, 0x7d8580, 0x687d84,
-        0x9b8875, 0x697786, 0x827b73, 0x566d76, 0xaaa397
-      ];
-      const glassTower = isFederal || !isLowerGrid && !isJapanese && Math.random() < 0.22 && !isMarket;
-      const bodyMat = isLowerGrid
-        ? mat(pick([0x514b43, 0x65584b, 0x59615d, 0x4b5960, 0x756654]), 0.9, 0.12, { bumpMap: facadeBumpTexture, roughnessMap: facadeBumpTexture, bumpScale: 0.23 })
-        : isJapanese
-        ? mat(pick([0x6d3d35, 0x8a5143, 0x514a42, 0xb1a18a, 0x34383e, 0x746b5b]), 0.78, 0.18, { bumpMap: facadeBumpTexture, roughnessMap: facadeBumpTexture, bumpScale: 0.15 })
-        : isFederal
-        ? mat(pick([0x738d98, 0x9aa8aa, 0x637e8e, 0x8c9697, 0x526e7b]), 0.2, 0.78)
-        : glassTower
-        ? mat(pick([0x496570, 0x536f78, 0x405966, 0x627982]), 0.24, 0.58)
-        : mat(pick(palette), 0.72, 0.2, { bumpMap: facadeBumpTexture, roughnessMap: facadeBumpTexture, bumpScale: 0.13 });
-      const podiumMat = mat(pick([0x626a6d, 0x77786f, 0x53636a, 0x8b8376]), 0.76, 0.2, { bumpMap: facadeBumpTexture, roughnessMap: facadeBumpTexture, bumpScale: 0.19 });
-      addBox(building, width + 2, baseHeight, depth + 2, podiumMat, 0, baseHeight / 2, 0, true);
-      addBox(building, width, bodyHeight, depth, bodyMat, 0, baseHeight + bodyHeight / 2, 0, true);
-
-      // Layered façade: vertical piers, floor plates, corner caps and panel joints.
-      // These details are instanced later so the denser skyline remains inexpensive to render.
-      const facadeTone = isFederal ? pick([0xbcc9c9, 0xd4d2c4, 0x81949a, 0xa5b1af]) : isLowerGrid ? pick([0x6b6256, 0x7a6a58, 0x56615e, 0x655b52]) : isJapanese ? pick([0x9b6a4b, 0xc2a77c, 0x5b2727, 0x39383a]) : pick([0xc0b8a7, 0xa5aaa5, 0x536873, 0x69777a, 0x9a8c7b, 0x455d68]);
-      const darkTrimTone = pick([0x354b55, 0x465760, 0x756f65, 0x8c8d84]);
-      const frontZ = z - depth / 2 - 0.19;
-      const backZ = z + depth / 2 + 0.19;
-      const rightX = x + width / 2 + 0.19;
-      const leftX = x - width / 2 - 0.19;
-      const pierCount = Math.max(2, Math.floor(width / 9));
-      for (let pi = 0; pi <= pierCount; pi++) {
-        const px = -width / 2 + (width * pi / pierCount);
-        for (const faceZ of [frontZ, backZ]) {
-          queueFacadeBox(x + px, baseHeight + bodyHeight / 2, faceZ, 0.32, bodyHeight - 0.8, 0.22, facadeTone);
-        }
+      const district = districtAt(x,z);
+      architecture.queueBuilding({districtId:district.id,x,z,width,height,depth,chunkId:activeChunkKey});
+      // Authored skyline geometry is instanced by district/chunk/LOD. Entrances
+      // stay separate so gameplay targets remain readable at street level.
+      if (isFederalTower || isNexus || isMarket || isSpindle || isLab || isApartment || isClinic) {
+        addBox(building,4.2,5.6,0.35,darkGlassMat,0,2.8,-depth/2-0.22);
+        addBox(building,5.2,0.25,0.5,amberGlow,0,5.9,-depth/2-0.25);
       }
-      const sidePierCount = Math.max(2, Math.floor(depth / 9));
-      for (let pi = 0; pi <= sidePierCount; pi++) {
-        const pz = -depth / 2 + (depth * pi / sidePierCount);
-        queueFacadeBox(rightX, baseHeight + bodyHeight / 2, z + pz, 0.22, bodyHeight - 0.8, 0.32, facadeTone, Math.PI / 2);
-        queueFacadeBox(leftX, baseHeight + bodyHeight / 2, z + pz, 0.22, bodyHeight - 0.8, 0.32, facadeTone, Math.PI / 2);
-      }
-      const facadeFloorSpacing = isFederalTower ? 10.5 : isFederal ? 7.2 : isLowerGrid ? 3.2 : 3.65;
-      const floorBands = Math.max(2, Math.floor(bodyHeight / (isFederal ? 13.5 : 3.65)));
-      for (let f = 0; f <= floorBands; f++) {
-        const bandY = baseHeight + 1.8 + f * (isFederal ? 13.5 : 3.65);
-        if (bandY >= height - 1) continue;
-        queueFacadeBox(x, bandY, frontZ - 0.025, width + 0.18, 0.14, 0.24, darkTrimTone);
-        queueFacadeBox(x, bandY, backZ + 0.025, width + 0.18, 0.14, 0.24, darkTrimTone);
-        queueFacadeBox(rightX + 0.025, bandY, z, 0.24, 0.14, depth + 0.18, darkTrimTone, Math.PI / 2);
-        queueFacadeBox(leftX - 0.025, bandY, z, 0.24, 0.14, depth + 0.18, darkTrimTone, Math.PI / 2);
-      }
-      // A modest setback/penthouse gives selected towers a less uniform skyline profile.
-      if (!isNexus && height > 85 && Math.random() < 0.34) {
-        const setbackW = width * rand(0.68, 0.84);
-        const setbackD = depth * rand(0.68, 0.84);
-        const setbackH = rand(5, 11);
-        addBox(building, setbackW, setbackH, setbackD, mat(pick(palette), 0.58, 0.3), 0, height + setbackH / 2 - 0.5, 0, true);
-        addBox(building, setbackW + 0.8, 0.35, setbackD + 0.8, mat(0x9aa09b, 0.64, 0.28), 0, height + setbackH - 0.25, 0, false);
-      }
-
-      // Roof lip and a thin architectural accent on one corner.
-      addBox(building, width + 1.2, 0.85, depth + 1.2, mat(pick([0x58636a, 0x8a887d, 0x465d66]), 0.5, 0.48), 0, height + 0.25, 0, false);
-      const accentMat = Math.random() > 0.48 ? cyanGlow : pinkGlow;
-      const stripX = pick([-1, 1]) * (width / 2 + 0.12);
-      addBox(building, 0.34, height * rand(0.45, 0.92), 0.28, accentMat, stripX, height * 0.5, -depth / 2 - 0.22, false, false);
-      if (Math.random() < 0.55) {
-        addBox(building, width + 0.8, 0.32, 0.26, accentMat, 0, baseHeight + 1.0, -depth / 2 - 0.25, false, false);
-      }
-
-      // Windows are collected into global instanced geometry later for draw-call efficiency.
-      const floors = Math.max(5, Math.floor((height - 7) / facadeFloorSpacing));
-      const colsFront = Math.max(3, Math.floor((width - 5) / 4.2));
-      const colsSide = Math.max(3, Math.floor((depth - 5) / 4.2));
-      const windowChance = isFederalTower ? 0.40 : isFederal ? 0.52 : isLowerGrid ? 0.58 : isMarket ? 0.62 : 0.81;
-      const windowPalette = [0xffd6a0, 0xc7e1e8, 0xffe7bf, 0x9bc9d7, 0xd8d5ff, 0xffb9c9];
-      const frameTone = pick([0xb8b7ad, 0x52636a, 0x7a807c, 0x364d59]);
-      const addWindowInstance = (wx, wy, wz, rotY, color) => {
-        tempObject.position.set(wx, wy, wz);
-        tempObject.rotation.set(0, rotY, 0);
-        tempObject.scale.set(1, 1, 1);
-        tempObject.updateMatrix();
-        batchFor(windowBatches, activeChunkKey).push({ matrix: tempObject.matrix.clone(), color: color.clone() });
-
-        // Federal towers use fewer, larger façade modules to keep extreme heights economical.
-        if (isFederal) return;
-        // Four narrow frame members make each pane read as a real recessed window, not a glowing sticker.
-        const normal = new THREE.Vector3(0, 0, -0.11).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-        const ux = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-        const frameX = wx + normal.x, frameZ = wz + normal.z;
-        queueFacadeBox(frameX, wy + 0.79, frameZ, 2.62, 0.13, 0.21, frameTone, rotY);
-        queueFacadeBox(frameX, wy - 0.79, frameZ, 2.62, 0.13, 0.21, frameTone, rotY);
-        queueFacadeBox(frameX - ux.x * 1.25, wy, frameZ - ux.z * 1.25, 0.13, 1.56, 0.21, frameTone, rotY);
-        queueFacadeBox(frameX + ux.x * 1.25, wy, frameZ + ux.z * 1.25, 0.13, 1.56, 0.21, frameTone, rotY);
-      };
-      for (let f = 0; f < floors; f++) {
-        const wy = baseHeight + 4.0 + f * facadeFloorSpacing;
-        if (wy > height - 2.3) continue;
-        for (let c = 0; c < colsFront; c++) {
-          const wx = -width / 2 + 3.2 + c * ((width - 6.4) / Math.max(1, colsFront - 1));
-          if (Math.random() < windowChance) addWindowInstance(x + wx, wy, z - depth / 2 - 0.1, 0, new THREE.Color(pick(windowPalette)).multiplyScalar(rand(0.28, 0.92)));
-          if (Math.random() < windowChance) addWindowInstance(x + wx, wy, z + depth / 2 + 0.1, Math.PI, new THREE.Color(pick(windowPalette)).multiplyScalar(rand(0.28, 0.92)));
-        }
-        for (let c = 0; c < colsSide; c++) {
-          const wz = -depth / 2 + 3.2 + c * ((depth - 6.4) / Math.max(1, colsSide - 1));
-          if (Math.random() < windowChance) addWindowInstance(x + width / 2 + 0.1, wy, z + wz, -Math.PI / 2, new THREE.Color(pick(windowPalette)).multiplyScalar(rand(0.28, 0.92)));
-          if (Math.random() < windowChance) addWindowInstance(x - width / 2 - 0.1, wy, z + wz, Math.PI / 2, new THREE.Color(pick(windowPalette)).multiplyScalar(rand(0.28, 0.92)));
-        }
-      }
-
-      // Ground-floor glazing and entrances establish a readable street frontage.
-      const doorMat = new THREE.MeshPhysicalMaterial({ color: 0x28434b, roughness: 0.18, metalness: 0.35, transmission: 0.18, transparent: true, opacity: 0.92, emissive: 0x142a30, emissiveIntensity: 0.3 });
-      addBox(building, 4.2, 5.6, 0.35, doorMat, 0, 2.8, -depth / 2 - 0.22, false);
-      queueStorefront(x - 4.9, 2.65, z - depth / 2 - 0.27, pick([0x8db9bd, 0x9bb8b4, 0x6a9ca5]));
-      queueStorefront(x + 4.9, 2.65, z - depth / 2 - 0.27, pick([0x8db9bd, 0x9bb8b4, 0x6a9ca5]));
-      queueFacadeBox(x, 5.55, z - depth / 2 - 0.42, 11.0, 0.22, 0.9, pick([0xb2a58f, 0x6e858a, 0x9b7e73]));
-      addBox(building, 5.2, 0.25, 0.5, pick([cyanGlow, pinkGlow, amberGlow]), 0, 5.9, -depth / 2 - 0.25, false, false);
-      // Selected residential and mixed-use towers receive real projecting balconies and rails.
-      if (isApartment || (!isMarket && Math.random() < 0.16)) {
-        const balconyFloors = Math.min(6, Math.floor((bodyHeight - 10) / 14));
-        for (let bf = 0; bf < balconyFloors; bf++) {
-          const by = baseHeight + 6 + bf * 14;
-          const balconyW = width * rand(0.48, 0.72);
-          queueFacadeBox(x, by - 0.55, z - depth / 2 - 1.1, balconyW, 0.24, 2.15, 0x777d78);
-          queueFacadeBox(x, by + 0.12, z - depth / 2 - 2.15, balconyW, 0.12, 0.12, 0x9ba39e);
-          queueFacadeBox(x - balconyW / 2, by + 0.12, z - depth / 2 - 1.55, 0.12, 1.1, 1.25, 0x7d8988);
-          queueFacadeBox(x + balconyW / 2, by + 0.12, z - depth / 2 - 1.55, 0.12, 1.1, 1.25, 0x7d8988);
-        }
-      }
-
-      const acCount = isNexus ? 6 : Math.floor(rand(1, 4));
-      for (let a = 0; a < acCount; a++) {
-        const ax = rand(-width * 0.35, width * 0.35);
-        const az = rand(-depth * 0.35, depth * 0.35);
-        const ac = addBox(building, rand(3, 6), rand(1.8, 3.2), rand(3, 5), mat(0x394552, 0.7, 0.55), ax, height + 1.2, az);
-        addBox(building, 0.15, 1.1, 0.15, trimMat, ax, height + 3.0, az, false);
-      }
-      if (Math.random() < 0.48 || isNexus || isSpindle) {
-        const antennaHeight = isNexus ? 35 : rand(7, 19);
-        addCylinder(building, 0.18, 0.28, antennaHeight, trimMat, rand(-width * .2, width * .2), height + antennaHeight / 2, rand(-depth * .2, depth * .2), 7);
-        addBox(building, 1.8, 0.3, 1.8, accentMat, 0, height + antennaHeight * .78, 0, false, false);
-      }
-      if (isLowerGrid) {
-        // Water tanks, vent stacks and patched rooftop equipment make the Lower Grid feel improvised.
-        for (let tankIndex = 0; tankIndex < 3; tankIndex++) {
-          const tx = rand(-width * 0.34, width * 0.34);
-          const tz = rand(-depth * 0.34, depth * 0.34);
-          addCylinder(building, 1.05, 1.1, 2.8, mat(0x515b5a, 0.85, 0.35), tx, height + 1.4, tz, 9);
-          addBox(building, 1.55, 0.16, 1.55, trimMat, tx, height + 2.88, tz, false);
-        }
-        addBox(building, width * 0.72, 0.22, 0.24, mat(0x8d795d, 0.9, 0.12), 0, height * 0.42, -depth / 2 - 0.45, false);
-      }
-      // Japanese-inspired eaves, dark roof caps and warm lantern rails establish Kabuki Ward's identity.
-      if (isJapanese) {
-        const eaveMat = mat(pick([0x292b31, 0x49312d, 0x6d3430]), 0.48, 0.45);
-        const eaveY = baseHeight + Math.min(8, bodyHeight * 0.2);
-        addBox(building, width + 4.2, 0.55, depth + 4.2, eaveMat, 0, eaveY, 0, false);
-        addBox(building, width + 2.0, 0.34, depth + 2.0, mat(0xb38d5e, 0.52, 0.38), 0, eaveY + 0.38, 0, false, false);
-        if (height > 42) {
-          for (const side of [-1, 1]) addBox(building, width + 5.5, 0.30, 1.5, eaveMat, 0, height * 0.58 + side * 0, side * (depth * 0.34), false);
-        }
-      }
-      // Rooftop perimeter lights give the silhouettes a readable edge.
-      if (Math.random() < 0.3 || isNexus) {
-        for (let p = -1; p <= 1; p += 2) {
-          addBox(building, 0.35, 0.45, depth * 0.8, accentMat, p * (width / 2), height + 0.85, 0, false, false);
-        }
-      }
-
       const signData = isFederalTower ? ['CIVIC RESERVE', 'FEDERAL DISTRICT / PRIVATE GOVERNANCE', '#e8d6a8']
         : isFederal ? ['FEDERAL DISTRICT', 'CIVIC RESERVE / CONTROLLED ACCESS', '#d5d0b7']
           : isJapanese ? [pick(['歌舞伎区', 'ネオン横丁', '刀剣堂', '新宿夜市']), pick(['KABUKI WARD / CORPORATE ARTS', 'NIGHT MARKET / PRIVATE SECURITY', 'KATANA HOUSE / AUTHORIZED CLIENTS', 'SHINJUKU ARCADE / OPEN 24H']), '#ff765d']
@@ -912,39 +768,24 @@ for (let bx = -3; bx <= 3; bx++) {
           : isLab ? ['HELIOS LABS', 'BIOCOMPUTE / RESEARCH ANNEX', '#7dffa8']
             : isApartment ? ['STACK 09', 'RESIDENTIAL / LONG-STAY SUITES', '#b29aff']
               : isClinic ? ['SYN//TH CLINIC', 'AUGMENTATION / TRAUMA CARE', '#ff7aa9']
-                : (Math.random() < 0.19 ? pick(signNames) : null);
+                : (random() < 0.19 ? pick(signNames) : null);
       if (signData) {
         const bw = Math.min(width * 1.3, isFederalTower ? 42 : isFederal ? 32 : isNexus ? 28 : 21);
         const bh = isFederalTower ? 9 : isFederal ? 7 : isNexus ? 7 : 5.5;
-        addBillboard(building, bw, bh, 0, Math.min(height - 9, Math.max(8, height * 0.58)), -depth / 2 - 0.55, Math.PI, signData[0], signData[1], signData[2]);
+        addBillboard(building, bw, bh, 0, Math.min(7.5, height * 0.12), -depth / 2 - 0.55, Math.PI, signData[0], signData[1], signData[2]);
       }
-      if (isFederalTower) {
-        // A multi-stage crown gives the Federal Tower a legible, dominant silhouette.
-        addBox(building, width * 0.82, 24, depth * 0.82, mat(0x718994, 0.2, 0.82), 0, height + 12, 0, true);
-        addBox(building, width * 0.64, 31, depth * 0.64, mat(0x9caeae, 0.18, 0.76), 0, height + 39.5, 0, true);
-        addBox(building, width * 0.44, 28, depth * 0.44, mat(0x536f7d, 0.16, 0.85), 0, height + 69, 0, true);
-        addBox(building, width * 0.48, 0.8, depth * 0.48, amberGlow, 0, height + 84, 0, false, false);
-        addCylinder(building, 0.35, 0.65, 36, trimMat, 0, height + 102, 0, 8);
-        addNewsBillboard(building, 40, 9, 0, height * 0.54, -depth / 2 - 0.9, Math.PI, '#f0dca9');
-      } else if (isSlumNews || (isMarket && Math.random() < 0.45)) {
-        addNewsBillboard(building, Math.min(27, width * 1.05), 6.5, 0, Math.min(height - 7, height * 0.72), -depth / 2 - 0.8, Math.PI, '#ff9a70');
+      if (isFederalTower || isSlumNews) addNewsBillboard(building, Math.min(27,width), 6.5, 0, 9, -depth/2-0.8, Math.PI, isFederalTower ? '#f0dca9' : '#ff9a70');
+      for (const proxy of getCollisionProfile(district.id)) {
+        collisionBoxes.push({
+          minX:x+proxy.minX*width,maxX:x+proxy.maxX*width,
+          minZ:z+proxy.minZ*depth,maxZ:z+proxy.maxZ*depth,
+          minY:proxy.minY*height,maxY:proxy.maxY*height,
+          walkableTop:true,roofY:proxy.maxY*height,
+          roofMinX:x+(proxy.roofMinX ?? proxy.minX)*width,roofMaxX:x+(proxy.roofMaxX ?? proxy.maxX)*width,
+          roofMinZ:z+(proxy.roofMinZ ?? proxy.minZ)*depth,roofMaxZ:z+(proxy.roofMaxZ ?? proxy.maxZ)*depth,
+          label:signData?.[0] || district.name.toUpperCase(),
+        });
       }
-      if (isNexus) {
-        // A stepped crown makes the main tower stand out from the surrounding skyline.
-        addBox(building, width * 0.72, 25, depth * 0.72, darkGlassMat, 0, height + 13, 0, true);
-        addBox(building, width * 0.76, 0.6, depth * 0.76, cyanGlow, 0, height + 25.7, 0, false, false);
-        addBillboard(building, 24, 6, 0, height + 12, -depth * 0.36 - 0.7, Math.PI, 'NEXUS', 'CITY CORE / CONNECTED', '#54f8ee');
-      }
-
-      collisionBoxes.push({
-        minX: x - (width + 2) / 2, maxX: x + (width + 2) / 2,
-        minZ: z - (depth + 2) / 2, maxZ: z + (depth + 2) / 2,
-        maxY: height, minY: 0, walkableTop: true,
-        roofY: (isFederalTower || isNexus || isSpindle) ? height + 0.675 : height,
-        roofMinX: x - width / 2 + 0.35, roofMaxX: x + width / 2 - 0.35,
-        roofMinZ: z - depth / 2 + 0.35, roofMaxZ: z + depth / 2 - 0.35,
-        label: isFederalTower ? 'FEDERAL TOWER' : (signData?.[0] || 'CITY BUILDING')
-      });
       buildingFootprints.push({ x, z, w: width, d: depth, h: height });
       if (isFederalTower || isNexus || isMarket || isSpindle || isLab || isApartment || isClinic) {
         const type = isFederalTower ? 'federal' : isNexus ? 'corporate' : isMarket ? 'shop' : isSpindle ? 'transit' : isLab ? 'lab' : isApartment ? 'apartment' : 'clinic';
@@ -954,6 +795,9 @@ for (let bx = -3; bx <= 3; bx++) {
     });
   }
 }
+
+architecture.finalize(getChunkRoot);
+world.traverse(object => { if (object.userData.architecture) object.userData.hookableBuilding = true; });
 
 // City road pass: build asphalt only where the street corridor is genuinely clear.
 // This prevents long grid planes and lane paint from visually continuing beneath
@@ -1058,7 +902,7 @@ const neonMileCampaigns = [
   { brand: 'KITSUNE AFTERHOURS / BROADCAST 88', title: 'THE NIGHT HAS NO OFF SWITCH.', subtitle: 'MUSIC  ·  FOOD  ·  PRIVATE ROOMS', ticker: 'KITSUNE ROOFTOP FESTIVAL  /  LAST TRAIN AT 05:40  /  DOORS OPEN', accent: '#ff5aaf', background: '#260c25', deep: '#4b1747', theme: 'food', frame: 0x49203d },
   { brand: 'AURELIA / PRIVATE WEALTH', title: 'YOUR VIEW. YOUR RULES.', subtitle: 'SKYLINE RESIDENCES FROM 8.2M₡', ticker: 'FEDERAL DISTRICT LIVING  /  PRIVATE ELEVATOR ACCESS  /  APPLY NOW', accent: '#f4d79a', background: '#211c18', deep: '#403222', theme: 'luxury', frame: 0x4a3d2b },
   { brand: 'SYN//TH BIOLOGICS / HUMAN PERFORMANCE', title: 'OUTLIVE THE OLD YOU.', subtitle: 'REGENERATION  ·  AUGMENTATION  ·  LONGEVITY', ticker: 'SYN//TH CLINICS OPEN ALL NIGHT  /  INSURANCE PARTNERS ACCEPTED', accent: '#86ffbf', background: '#09251e', deep: '#124434', theme: 'biotech', frame: 0x1b4939 },
-  { brand: 'CITYWIRE LIVE / BREAKING CITY FEED', title: 'THE CITY NEVER LOOKS AWAY.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  PUBLIC SAFETY', ticker: 'CITYWIRE: LOWER GRID ALERT  /  FEDERAL GATE INSPECTIONS EXTENDED', accent: '#ffc36d', background: '#261b0c', deep: '#493018', theme: 'news', frame: 0x4b351d },
+  { brand: 'CITYWIRE LIVE / BREAKING CITY FEED', title: 'THE CITY NEVER LOOKS AWAY.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  PUBLIC SAFETY', ticker: 'CITYWIRE: PUBLIC SERVICE  /  VERIFIED LOCAL INCIDENTS', accent: '#ffc36d', background: '#261b0c', deep: '#493018', theme: 'news', frame: 0x4b351d },
   { brand: 'KATANA HOUSE / KABUKI WARD', title: 'MAKE EVERY SECOND COUNT.', subtitle: 'CORPORATE COURIER EQUIPMENT  ·  LICENSED CARRIERS', ticker: 'KABUKI WARD NIGHT PARADE  /  KENDO FINALS THIS WEEKEND', accent: '#ff765f', background: '#2a1013', deep: '#4a1b21', theme: 'japan', frame: 0x4c2526 },
   { brand: 'METRO-LOOP / CENTRAL TRANSIT AUTHORITY', title: 'THE CITY IS YOURS TO CROSS.', subtitle: 'EXPRESS SKYRAIL  ·  90-SECOND HEADWAYS', ticker: 'CENTRAL INTERCHANGE NOW BOARDING  /  LOWER GRID SERVICE DELAYS', accent: '#69fff0', background: '#072428', deep: '#10424a', theme: 'default', frame: 0x1d4c50 },
   { brand: 'NEXUS MEMORY / PERSONAL CLOUD', title: 'NEVER FORGET A THING.', subtitle: 'MEMORY STORAGE  ·  IDENTITY BACKUP', ticker: 'NEXUS CLOUD SUBSCRIPTIONS  /  YOUR PAST, SECURELY STORED', accent: '#a58aff', background: '#17102e', deep: '#30205a', theme: 'data', frame: 0x362b59 }
@@ -1317,7 +1161,7 @@ for (const block of blockCenters) {
     }
   }
   // A few benches and waste bins face the main pedestrian routes.
-  if (Math.random() < 0.82) {
+  if (random() < 0.82) {
     const bx = block.x + rand(-16, 16);
     const bz = block.z + 46.5;
     addBox(world, 3.4, 0.32, 0.85, mat(0x8a8171, 0.78, 0.12), bx, 0.85, bz, true);
@@ -1336,7 +1180,7 @@ for (let i = 0; i < 42; i++) {
   puddle.rotation.z = rand(0, Math.PI);
   const streetAxis = (Math.floor(rand(-4, 4)) + 0.5) * spacing;
   const along = rand(-cityRadius + 15, cityRadius - 15);
-  const onVerticalRoad = Math.random() < 0.5;
+  const onVerticalRoad = random() < 0.5;
   const x = onVerticalRoad ? streetAxis + rand(-12, 12) : along;
   const z = onVerticalRoad ? along : streetAxis + rand(-12, 12);
   puddle.position.set(x, -0.153, z);
@@ -1398,7 +1242,7 @@ function makeVehicle(index) {
     addBox(group, 0.8, 0.38, 0.18, pinkGlow, -5.25, -0.2, side * 1.35, false, false);
   }
   scene.add(group);
-  traffic.push({ group, axis: index % 2 === 0 ? 'x' : 'z', lane: rand(-250, 250), y: rand(32, 88), speed: rand(18, 35) * (Math.random() < .5 ? 1 : -1), phase: rand(0, 1000), fuel: 100, fuelMax: 100 });
+  traffic.push({ group, axis: index % 2 === 0 ? 'x' : 'z', lane: rand(-250, 250), y: rand(32, 88), speed: rand(18, 35) * (random() < .5 ? 1 : -1), phase: rand(0, 1000), fuel: 100, fuelMax: 100 });
 }
 for (let i = 0; i < 9; i++) makeVehicle(i);
 
@@ -1968,17 +1812,23 @@ const nexusEntry = buildingEntries.find(e => e.type === 'corporate');
 const transitEntry = buildingEntries.find(e => e.type === 'transit');
 const federalEntry = buildingEntries.find(e => e.type === 'federal');
 
-const courierContracts = [
-  { id: 'cold-chain', title: 'COLD CHAIN', origin: 'KITSUNE DISPATCH', destination: clinicEntry, destinationName: 'SYN//TH CLINIC', seconds: 145, payout: 480, brief: 'A temperature-sensitive organ-print cartridge. Keep it moving; the insulated sleeve has a short power reserve.' },
-  { id: 'white-glove', title: 'WHITE GLOVE', origin: 'KITSUNE DISPATCH', destination: federalEntry, destinationName: 'FEDERAL TOWER / CIVIC RESERVE', seconds: 240, payout: 1250, brief: 'A sealed arbitration wafer for a client inside the Federal District. Do not scan the package. Do not ask what it contains.' },
-  { id: 'memory-parcel', title: 'MEMORY PARCEL', origin: 'KITSUNE DISPATCH', destination: apartmentEntry, destinationName: 'STACK 09 RESIDENCES', seconds: 155, payout: 560, brief: 'A memory cassette for a resident who cannot risk using the city network. Hand it over intact.' }
-].filter(job => job.destination);
-let courierIndex = 0;
-let courierStatus = 'idle'; // idle, pickup, delivery
-let courierStartedAt = 0;
+const courierContracts = buildCourierContracts({clinic:clinicEntry, federal:federalEntry, apartment:apartmentEntry, lab:labEntry, market:marketEntry});
+let courierIndex = savedGame.contractIndex % courierContracts.length;
+let courierStatus = savedGame.job.status;
+let courierStartedAt = -savedGame.job.elapsed;
 let courierLate = false;
-let courierCompleted = 0;
-try { courierIndex = Math.max(0, Number(localStorage.getItem('neon-courier-index')) || 0) % Math.max(1, courierContracts.length); courierCompleted = Number(localStorage.getItem('neon-courier-completed')) || 0; } catch (_) {}
+let courierCompleted = savedGame.completed;
+let parcelIntegrity = savedGame.job.integrity;
+const parcelRoute = new Set(savedGame.job.route);
+let parcelHeat = savedGame.job.heat;
+// Dispatch and handover sit on the clear avenue, with no solid volume in the path.
+for (const [position, title, subtitle] of [[DISPATCH, 'COURIER GUILD', 'E / DISPATCH + PARCEL PICKUP'], [FIRST_HANDOVER, 'PUBLIC CLINIC', 'E / MEDICAL PARCEL HANDOVER']]) {
+  const kiosk = new THREE.Group(); kiosk.position.set(position.x - 2, 0, position.z);
+  getChunkRoot(position.x,position.z).add(kiosk);
+  addBox(kiosk, 1.6, 2.1, 1.1, concreteMat, 0, 1.05, 0);
+  addBox(kiosk, 1.7, 0.16, 1.2, amberGlow, 0, 2.2, 0);
+  addBillboard(kiosk, 5.8, 1.6, 0, 4.2, 0, 0, title, subtitle, '#ffc46d');
+}
 if (marketEntry) addCitizen('Kira', 'FIXER / KITSUNE MARKET', marketEntry, -8, 3, 0x372034, 0xff5fa6, { important: true, range: 0.55, dialogue: 'Kira runs small jobs for people who do not want their names attached to them.' });
 if (labEntry) addCitizen('Dr. Imani', 'RESEARCHER / HELIOS LABS', labEntry, 8, 3, 0x18392f, 0x75ffaf, { important: true, range: 0.35, dialogue: 'A researcher who has seen too much of the city’s private data.' });
 if (apartmentEntry) addCitizen('Jun', 'RESIDENT / STACK 09', apartmentEntry, -8, 3, 0x222c46, 0xb49bff, { important: true, range: 0.55, dialogue: 'Jun has lived in Stack 09 since before the district was rezoned.' });
@@ -1988,7 +1838,7 @@ if (marketEntry) addCitizen('Rook', 'COURIER GUILD / DISPATCH RUNNER', marketEnt
 // Background pedestrians populate the main avenues and plaza approaches.
 for (let i = 0; i < 30; i++) {
   const axis = (Math.floor(rand(-4, 4)) + 0.5) * spacing;
-  const side = Math.random() < 0.5 ? -1 : 1;
+  const side = random() < 0.5 ? -1 : 1;
   const x = axis + side * rand(15, 19);
   const z = rand(-420, 420);
   const dummyEntry = { x, z };
@@ -2127,7 +1977,7 @@ for (const lane of crowdLanes) {
   for (let i = 0; i < lane.count && crowdIndex < crowdCount; i++, crowdIndex++) {
     const t = (i + rand(-0.24, 0.24)) / Math.max(1, lane.count - 1);
     const along = THREE.MathUtils.lerp(lane.min, lane.max, THREE.MathUtils.clamp(t, 0, 1));
-    const direction = Math.random() < 0.5 ? -1 : 1;
+    const direction = random() < 0.5 ? -1 : 1;
     const agent = {
       axis: lane.axis,
       fixed: lane.fixed + rand(-(lane.spread || 0.24), lane.spread || 0.24),
@@ -2141,7 +1991,7 @@ for (const lane of crowdLanes) {
       coat: pick(crowdCoats),
       skin: pick(crowdSkins),
       accent: pick(crowdAccents),
-      hasBag: Math.random() < 0.19,
+      hasBag: random() < 0.19,
       isCrowdAgent: true,
       renderSlot: -1,
       faction: lane.armed ? 'kabuki' : 'civilian',
@@ -2235,7 +2085,7 @@ function restoreCrowdLane(agent) {
   const home = agent.crimeHome;
   if (home) {
     agent.axis = home.axis; agent.fixed = home.fixed; agent.min = home.min; agent.max = home.max;
-    agent.direction = home.direction || (Math.random() < 0.5 ? -1 : 1);
+    agent.direction = home.direction || (random() < 0.5 ? -1 : 1);
     const currentAlong = home.axis === 'x' ? agent.x : agent.z;
     agent.along = THREE.MathUtils.clamp(currentAlong, home.min, home.max);
     agent.x = home.axis === 'x' ? agent.along : home.fixed;
@@ -2252,21 +2102,23 @@ function createAmbientMugging(elapsed) {
     .filter(zone=>zone.d<245)
     .sort((a,b)=>a.d-b.d);
   if (!zones.length) return false;
-  const zone = zones[Math.floor(Math.random()*Math.min(zones.length,2))];
+  const zone = zones[Math.floor(random()*Math.min(zones.length,2))];
   const candidates = activeCrowdAgents.filter(agent => agent.alive && !agent.crimeRole && !agent.isHostile && agent.ragdollUntil <= elapsed && Math.hypot(agent.x-zone.x,agent.z-zone.z)<zone.radius);
   if (candidates.length < 2) return false;
   let mugger = null, victim = null, best = Infinity;
   // Prefer a pair already walking close together so the staging does not cause
   // a visible teleport or pull either pedestrian through a façade.
   for (let attempt=0; attempt<90; attempt++) {
-    const a = candidates[Math.floor(Math.random()*candidates.length)];
-    const b = candidates[Math.floor(Math.random()*candidates.length)];
+    const a = candidates[Math.floor(random()*candidates.length)];
+    const b = candidates[Math.floor(random()*candidates.length)];
     if (a===b || a.hasKatana && zone.district!=='KABUKI WARD') continue;
     const d = Math.hypot(a.x-b.x,a.z-b.z);
     if (d>2.1 && d<10.5 && d<best) { mugger=a; victim=b; best=d; if(d<5.5) break; }
   }
   if (!mugger || !victim) return false;
   const centerX=(mugger.x+victim.x)/2, centerZ=(mugger.z+victim.z)/2;
+  if (segmentBlocked({x:mugger.x,z:mugger.z,y:1}, {x:victim.x,z:victim.z,y:1}, collisionBoxes, 0.4)) return false;
+  if (collides(centerX-1.15,centerZ-1.15,0,0.4) || collides(centerX+1.15,centerZ+1.15,0,0.4)) return false;
   mugger.crimeHome=snapshotCrowdLane(mugger); victim.crimeHome=snapshotCrowdLane(victim);
   const axis = mugger.axis === victim.axis ? mugger.axis : 'x';
   const dirX = axis==='x' ? 1 : 0, dirZ = axis==='z' ? 1 : 0;
@@ -2286,21 +2138,20 @@ function createAmbientMugging(elapsed) {
   victim.muggedUntil=incident.resolvedAt+4;
   mugger.hasBag=true;
   victim.hasBag=false; // the mugging visibly transfers the victim's bag to the suspect
-  incident.report=recordLiveCitywireCrime({
-    district:zone.district,
-    headline:`LIVE MUGGING / ${zone.sector} / POLICE DISPATCHED`,
-    category:'MUGGING',x:centerX,z:centerZ,
-    script:`CityWire breaking. Police dispatch confirms a mugging in progress near ${zone.sector}, ${zone.district}. Witnesses say a resident was cornered on the sidewalk and forced to surrender a personal wallet. Officers are responding. Residents are advised to use the nearest illuminated public route and avoid the immediate area.`
-  });
   // Assign two nearby officers to the scene. They investigate the mugging even
   // when the player has no warrant; ordinary warrant pursuit retains priority.
-  const officers = citizens.filter(actor=>actor.alive && actor.securityType==='police')
+  const officers = citizens.filter(actor=>actor.alive && actor.securityType==='police' && Math.hypot(actor.mesh.position.x-centerX,actor.mesh.position.z-centerZ)<180)
     .sort((a,b)=>Math.hypot(a.mesh.position.x-centerX,a.mesh.position.z-centerZ)-Math.hypot(b.mesh.position.x-centerX,b.mesh.position.z-centerZ)).slice(0,2);
   for (const officer of officers) {
     officer.cityCrimeIncident=incident;
     officer.cityCrimeResponseUntil=incident.resolvedAt+18;
     incident.responders.push(officer);
   }
+  incident.witnesses = [victim.name || 'VICTIM'];
+  incident.dispatchStatus = officers.length ? 'DISPATCHED' : 'AWAITING UNIT';
+  incident.report=recordLiveCitywireCrime({district:zone.district,headline:`MUGGING / ${zone.sector} / ${incident.dispatchStatus}`,category:'MUGGING',x:centerX,z:centerZ,eventId:`AMBIENT-${incident.id}`,state:incident.state,script:`CityWire. A resident reports a mugging near ${zone.sector} in ${zone.district}. ${officers.length ? 'Nearby officers have been dispatched.' : 'Dispatch is awaiting an available unit.'}`});
+  simulationEvents.push({id:`AMBIENT-${incident.id}`,type:'MUGGING',severity:1,x:centerX,z:centerZ,createdAt:elapsed,witnesses:incident.witnesses,state:incident.state});
+  if (simulationEvents.length > 40) simulationEvents.shift();
   cityCrimeIncidents.push(incident);
   setToast(`CITYWIRE ALERT  ·  MUGGING REPORTED / ${zone.district}`);
   return true;
@@ -2321,24 +2172,35 @@ function updateCityCrimeSystem(dt, elapsed) {
         const dx=mugger.x-incident.x, dz=mugger.z-incident.z;
         const d=Math.max(0.001,Math.hypot(dx,dz));
         const step=4.1*dt;
-        mugger.x+=dx/d*step; mugger.z+=dz/d*step;
+        if (!collides(mugger.x+dx/d*step,mugger.z,0,0.4)) mugger.x+=dx/d*step;
+        if (!collides(mugger.x,mugger.z+dz/d*step,0,0.4)) mugger.z+=dz/d*step;
         mugger.yaw=Math.atan2(-dx,-dz); mugger.crimeArmPose={left:0.72,right:-0.72};
       }
       if (victim?.alive && elapsed>incident.threatEndsAt+1.4) {
         const dx=victim.x-incident.x, dz=victim.z-incident.z;
         const d=Math.max(0.001,Math.hypot(dx,dz));
-        victim.x+=dx/d*1.65*dt; victim.z+=dz/d*1.65*dt;
+        if (!collides(victim.x+dx/d*1.65*dt,victim.z,0,0.4)) victim.x+=dx/d*1.65*dt;
+        if (!collides(victim.x,victim.z+dz/d*1.65*dt,0,0.4)) victim.z+=dz/d*1.65*dt;
         victim.yaw=Math.atan2(-dx,-dz);
       }
     } else if (elapsed < incident.resolvedAt) {
-      incident.state='POLICE INVESTIGATING';
+      incident.state=incident.responders.length ? 'POLICE INVESTIGATING' : 'AWAITING UNIT';
     } else {
       if (mugger?.crimeIncident===incident) restoreCrowdLane(mugger);
       if (victim?.crimeIncident===incident) restoreCrowdLane(victim);
       for (const officer of incident.responders) {
         if (officer.cityCrimeIncident===incident) { officer.cityCrimeIncident=null; officer.cityCrimeResponseUntil=0; }
       }
+      incident.state='CLOSED';
       cityCrimeIncidents.splice(i,1);
+    }
+    const event = simulationEvents.find(event => event.id === `AMBIENT-${incident.id}`);
+    if (event) event.state = incident.state;
+    if (incident.report && incident.report.state !== incident.state) {
+      incident.report.state = incident.state;
+      incident.report.headline = `MUGGING / ${incident.sector} / ${incident.state}`;
+      incident.report.script = `CityWire update. The incident near ${incident.sector} in ${incident.district} is now ${incident.state.toLowerCase()}.`;
+      incident.report.id = `AMBIENT-${incident.id}-${incident.state}`;
     }
   }
   if (elapsed >= nextAmbientCrimeAt) {
@@ -2484,6 +2346,7 @@ function updateLowerGridCrowd(dt, elapsed) {
 // Enterable structures use bespoke interior sets; the city remains generated outside.
 const interiorRoots = new Map();
 const interiorTargets = new Map();
+const interiorCollisionBoxes = new Map();
 function makeInteriorConsole(parent, x, z, color = 0x54f8ee, w = 3.2) {
   const glow = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.65, metalness: 0.25, roughness: 0.32 });
   addBox(parent, w, 1.5, 1.35, mat(0x111d2b, 0.32, 0.62), x, 0.75, z, true);
@@ -2513,7 +2376,7 @@ function makeInterior(type) {
   for (let i = -2; i <= 2; i++) {
     addBox(root, 0.16, 0.12, 34, glow, i * 8, 8.72, 0, false, false);
   }
-  addBillboard(root, 16, 4.5, 0, 6.4, -20.55, 0, ({ federal: 'CIVIC RESERVE / PRIVATE GOVERNANCE', corporate: 'NEXUS / PRIVATE NETWORK', shop: 'KITSUNE / OPEN ALL NIGHT', transit: 'THE SPINDLE / SKY TRANSIT', lab: 'HELIOS / COMPUTATIONAL BIOLOGY', apartment: 'STACK 09 / RESIDENTIAL', clinic: 'SYN//TH / AUGMENTATION CLINIC' })[type], 'WELCOME TO THE AFTERHOURS', type === 'shop' ? '#ff5fa6' : type === 'lab' ? '#7dffa8' : type === 'federal' ? '#e8d6a8' : '#54f8ee');
+  addBillboard(root, 16, 4.5, 0, 6.4, -20.55, 0, ({ federal: 'CIVIC RESERVE / PRIVATE GOVERNANCE', corporate: 'NEXUS / PRIVATE NETWORK', shop: 'KITSUNE / OPEN ALL NIGHT', transit: 'THE SPINDLE / SKY TRANSIT', lab: 'HELIOS / COMPUTATIONAL BIOLOGY', apartment: 'STACK 09 / RESIDENTIAL', clinic: 'SYN//TH / AUGMENTATION CLINIC' })[type], 'VEILRUN / NIGHT DISPATCH', type === 'shop' ? '#ff5fa6' : type === 'lab' ? '#7dffa8' : type === 'federal' ? '#e8d6a8' : '#54f8ee');
 
   // Structural furnishing shared by the six bespoke spaces.
   if (type === 'lab') {
@@ -2599,6 +2462,14 @@ function makeInterior(type) {
   targets.push({ kind: 'stairs', label: 'CLIMB SERVICE STAIRS', position: new THREE.Vector3(15, 1, 8) });
   targets.push({ kind: 'stairs-down', label: 'DESCEND TO MAIN FLOOR', position: new THREE.Vector3(13, 8, -4) });
   targets.push({ kind: 'exit', label: 'EXIT TO STREET', position: new THREE.Vector3(0, 1, 17) });
+  root.updateMatrixWorld(true);
+  const proxies = [];
+  root.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.userData.collisionSolid) return;
+    const b = new THREE.Box3().setFromObject(mesh);
+    proxies.push({minX:b.min.x,maxX:b.max.x,minY:b.min.y,maxY:b.max.y,minZ:b.min.z,maxZ:b.max.z});
+  });
+  interiorCollisionBoxes.set(type, proxies);
   interiorRoots.set(type, root);
   interiorTargets.set(type, targets);
 }
@@ -2839,7 +2710,7 @@ function drawCityNewsPresenter(ctx, canvas, elapsed, story) {
   lines.slice(0, 3).forEach((lineText, i) => ctx.fillText(lineText, 54, 230 + i * 52, 510));
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#8ba4b1'; ctx.font = '600 17px Rajdhani, sans-serif';
-  let weatherLabel = 'RAIN'; try { weatherLabel = gameWeather; } catch (_) { /* initial screen draw occurs before weather state initialization */ }
+  let weatherLabel = 'RAIN'; try { weatherLabel = gameWeather || 'RAIN'; } catch (_) { /* initial screen draw occurs before weather state initialization */ }
   ctx.fillText(`WEATHER / ${weatherLabel}   ·   TRANSIT / LIVE   ·   PUBLIC FEED`, 54, 428, 510);
   // Presenter silhouette: tailored broadcast jacket, luminous collar and neck.
   ctx.save();
@@ -2886,7 +2757,7 @@ function drawCityNewsPresenter(ctx, canvas, elapsed, story) {
   ctx.restore();
   // Bottom breaking-news ticker.
   ctx.fillStyle = '#ed315a'; ctx.fillRect(0, h - 70, 230, 70);
-  ctx.fillStyle = '#fff'; ctx.font = '800 24px Orbitron, sans-serif'; ctx.fillText('BREAKING / LIVE', 20, h - 27);
+  ctx.fillStyle = '#fff'; ctx.font = '800 24px Orbitron, sans-serif'; ctx.fillText(story.live ? 'BREAKING / LIVE' : 'PUBLIC SERVICE', 20, h - 27);
   ctx.fillStyle = '#07121d'; ctx.fillRect(230, h - 70, w - 230, 70);
   ctx.fillStyle = '#e9f7fb'; ctx.font = '700 22px Rajdhani, sans-serif';
   const ticker = `${story.ticker}     /     CITYWIRE PUBLIC FEED     /     ${story.category}     /     ${story.district}`;
@@ -3235,7 +3106,7 @@ const metroStations = [];
 const metroStopDefinitions = [
   { id: 'neon', name: 'NEON MILE CENTRAL', district: 'NEON MILE / MEDIA ROW', u: 0.125, accent: 0x55fff1 },
   { id: 'federal', name: 'FEDERAL GATE', district: 'FEDERAL DISTRICT', u: 0.375, accent: 0xe7d6a2 },
-  { id: 'lower', name: 'LOWER GRID TERMINAL', district: 'LOWER GRID / SLUMS', u: 0.625, accent: 0xff9a70 },
+  { id: 'lower', name: 'LOWER GRID TERMINAL', district: 'LOWER GRID / COOPERATIVE STACKS', u: 0.625, accent: 0xff9a70 },
   { id: 'kabuki', name: 'KABUKI / OLD SIGNAL EXCHANGE', district: 'KABUKI WARD', u: 0.875, accent: 0xff6d66 }
 ];
 for (const def of metroStopDefinitions) {
@@ -3552,6 +3423,9 @@ const rooftopTargets = [];
 for (const entry of buildingEntries.filter(e => e.type === 'transit' || e.type === 'corporate' || e.type === 'federal')) {
   const y = entry.h;
   entry.roofFloor = entry.h + 0.675;
+  // A real cantilevered sky deck connects the authored crown to the lift landing.
+  addBox(world,entry.w-0.7,0.675,entry.d-0.7,concreteMat,entry.x,entry.h+0.3375,entry.z);
+  collisionBoxes.push({minX:entry.x-entry.w/2+0.35,maxX:entry.x+entry.w/2-0.35,minZ:entry.z-entry.d/2+0.35,maxZ:entry.z+entry.d/2-0.35,minY:entry.h,maxY:entry.roofFloor,walkableTop:true,roofY:entry.roofFloor,label:entry.name});
   entry.roofX = entry.x + entry.w / 2 - 3;
   entry.roofZ = entry.z + entry.d / 2 - 3;
   const rail = mat(0x3c5966, 0.42, 0.82);
@@ -3819,6 +3693,7 @@ function fireGrappleNow() {
   const hits = grappleRaycaster.intersectObjects(candidates, true);
   const hit = hits.find(h => {
     if (!h.object?.isMesh || h.distance < 1.8 || h.distance > grappleRaycaster.far || !h.face) return false;
+    for (let node=h.object;node;node=node.parent) if (!node.visible) return false;
     const vehicle = findHookableVehicle(h.object);
     const building = findHookableBuilding(h.object);
     // Building meshes are explicitly tagged, so a crosshair hit on a wall at
@@ -3836,7 +3711,12 @@ function fireGrappleNow() {
   grappleState.phase = 'firing';
   grappleState.anchor.copy(hit.point);
   grappleState.anchorNormal.copy(hit.face.normal);
-  grappleScratch.normalMatrix.getNormalMatrix(hit.object.matrixWorld);
+  const surfaceMatrix = hit.object.matrixWorld.clone();
+  if (hit.object.isInstancedMesh && hit.instanceId !== undefined) {
+    const instanceMatrix = new THREE.Matrix4(); hit.object.getMatrixAt(hit.instanceId,instanceMatrix);
+    surfaceMatrix.multiply(instanceMatrix);
+  }
+  grappleScratch.normalMatrix.getNormalMatrix(surfaceMatrix);
   grappleState.anchorNormal.applyMatrix3(grappleScratch.normalMatrix).normalize();
   grappleState.movingObject = vehicle;
   if (vehicle) {
@@ -4104,16 +3984,23 @@ function updateNpcHealthUI() {
 }
 let playerCombatInvulnerableUntil = 0;
 function reportCrime(crime, severity = 1) {
+  const location = { x:player.x, y:player.y, z:player.z };
+  const witnesses = activeInterior ? [] : citizens.filter(actor => actor.alive && canObserve({x:actor.mesh.position.x,y:1.7,z:actor.mesh.position.z}, location, collisionBoxes, actor.securityType ? 95 : 45));
+  const crowdWitness = !activeInterior && activeCrowdAgents.some(actor => actor.alive && canObserve({x:actor.x,y:1.7,z:actor.z},location,collisionBoxes,35));
+  const event = { id:`PLAYER-${simulationEvents.length + 1}-${Math.round(gameElapsed*100)}`, type:crime, severity, x:player.x, z:player.z, createdAt:gameElapsed, witnesses:witnesses.map(actor=>actor.name), state:witnesses.length || crowdWitness ? 'REPORTED' : 'UNREPORTED' };
+  if (crowdWitness) event.witnesses.push('STREET WITNESS');
+  simulationEvents.push(event); if (simulationEvents.length > 40) simulationEvents.shift();
+  if (event.state === 'UNREPORTED') { setToast(`${crime}  ·  NO WITNESS REPORT`); return; }
   warrantSystem.heat = THREE.MathUtils.clamp(warrantSystem.heat + severity, 0, 5);
   warrantSystem.lastCrimeAt = gameElapsed;
   warrantSystem.lastCrime = crime;
-  warrantSystem.lastKnownX = player.x;
-  warrantSystem.lastKnownZ = player.z;
-  warrantSystem.clearToastShown = false;
-  warrantSystem.state = 'SEARCHING';
+  warrantSystem.lastKnownX = player.x; warrantSystem.lastKnownZ = player.z;
+  warrantSystem.clearToastShown = false; warrantSystem.state = 'SEARCHING';
+  recordLiveCitywireCrime({district:districtFor(player.x,player.z), headline:`${crime} / WITNESS REPORT RECEIVED`, category:crime, x:player.x,z:player.z,eventId:event.id,script:`CityWire. A witness has reported ${crime.toLowerCase()} in ${districtFor(player.x,player.z)}. Dispatch is investigating the last reported location.`});
   updateWarrantUI();
   setToast(`${crime} REPORTED  ·  WARRANT ${'★'.repeat(Math.ceil(warrantSystem.heat))}`);
 }
+
 function updateWarrantUI() {
   const panel = $('warrant-panel');
   if (!panel) return;
@@ -4122,12 +4009,12 @@ function updateWarrantUI() {
   const state = $('warrant-state');
   const detail = $('warrant-detail');
   if (stars) stars.textContent = `${'★'.repeat(Math.ceil(warrantSystem.heat))}${'☆'.repeat(5-Math.ceil(warrantSystem.heat))}`;
-  if (state) state.textContent = activeInterior === 'undercity' && undercityHidden ? 'HIDEOUT / SIGNAL SHIELDED' : (warrantSystem.state === 'PURSUIT' ? 'POLICE PURSUIT' : warrantSystem.state === 'DISSOLVING' ? 'WARRANT DISSOLVING' : 'RADAR SEARCH');
+  if (state) state.textContent = activeInterior === 'undercity' && undercityHidden ? 'HIDEOUT / SIGNAL SHIELDED' : (warrantSystem.state === 'PURSUIT' ? 'POLICE PURSUIT' : warrantSystem.state === 'DISSOLVING' ? 'WARRANT DISSOLVING' : 'LAST-SEEN SEARCH');
   if (detail) detail.textContent = activeInterior === 'undercity'
     ? 'UNDERGROUND SERVICE NETWORK  ·  POLICE RADAR BLOCKED'
     : warrantSystem.detected
-      ? `RADAR LOCK  ·  ${Math.round(warrantSystem.nearestRadarDistance)}m TO NEAREST UNIT`
-      : `OFF RADAR  ·  ${warrantSystem.lastCrime || 'UNRESOLVED INCIDENT'}`;
+      ? `VISUAL CONTACT  ·  ${Math.round(warrantSystem.nearestRadarDistance)}m TO NEAREST UNIT`
+      : `OUT OF SIGHT  ·  ${warrantSystem.lastCrime || 'UNRESOLVED INCIDENT'}`;
 }
 function updateWarrantSystem(dt, elapsed) {
   if (warrantSystem.heat <= 0.01) {
@@ -4135,14 +4022,14 @@ function updateWarrantSystem(dt, elapsed) {
     updateWarrantUI(); return;
   }
   const units = [];
-  for (const officer of citizens) if (officer.alive && officer.securityType === 'police') units.push({ type: 'OFFICER', x: officer.mesh.position.x, z: officer.mesh.position.z, actor: officer });
-  for (const cruiser of streetCars) if (cruiser.police && !cruiser.destroyed) units.push({ type: 'CRUISER', x: cruiser.group.position.x, z: cruiser.group.position.z, actor: cruiser });
-  for (const interceptor of policeAirPatrols) units.push({ type: 'AERIAL', x: interceptor.group.position.x, z: interceptor.group.position.z, actor: interceptor });
+  for (const officer of citizens) if (officer.alive && officer.securityType === 'police') units.push({ type: 'OFFICER', x: officer.mesh.position.x, z: officer.mesh.position.z, actor: officer, y:1.7 });
+  for (const cruiser of streetCars) if (cruiser.police && !cruiser.destroyed) units.push({ type: 'CRUISER', x: cruiser.group.position.x, z: cruiser.group.position.z, actor: cruiser, y:1.9 });
+  for (const interceptor of policeAirPatrols) units.push({ type: 'AERIAL', x: interceptor.group.position.x, z: interceptor.group.position.z, actor: interceptor, y:interceptor.group.position.y });
   let nearest = Infinity;
   for (const unit of units) nearest = Math.min(nearest, Math.hypot(unit.x-player.x, unit.z-player.z));
   warrantSystem.units = units;
   warrantSystem.nearestRadarDistance = nearest;
-  const detected = !activeInterior && nearest <= warrantSystem.radarRadius;
+  const detected = !activeInterior && units.some(unit => canObserve(unit, {x:player.x,y:player.y,z:player.z}, collisionBoxes, unit.type === 'AERIAL' ? warrantSystem.radarRadius * 1.3 : warrantSystem.radarRadius));
   warrantSystem.detected = detected;
   if (detected) {
     warrantSystem.lastDetectedAt = elapsed;
@@ -4184,6 +4071,7 @@ function clearWarrantOnDeath() {
 
 function applyCombatPlayerDamage(amount, source = 'HOSTILE NPC') {
   if (playerDead || drivenVehicle || amount <= 0 || gameElapsed < playerCombatInvulnerableUntil) return;
+  if (courierStatus === 'delivery') parcelIntegrity = Math.max(0, parcelIntegrity - amount * 0.6);
   playerCombatInvulnerableUntil = gameElapsed + 0.48;
   playerHealth = Math.max(0, playerHealth - amount);
   updateHealthUI();
@@ -4269,6 +4157,7 @@ function applyFallDamage(impactSpeed) {
   if (impactSpeed <= FALL_DAMAGE_THRESHOLD || playerDead) return;
   const damage = Math.min(100, Math.round((impactSpeed - FALL_DAMAGE_THRESHOLD) * 3.35));
   if (damage <= 0) return;
+  if (courierStatus === 'delivery') parcelIntegrity = Math.max(0, parcelIntegrity - damage);
   playerHealth = Math.max(0, playerHealth - damage);
   updateHealthUI();
   showDamageFlash();
@@ -4283,8 +4172,14 @@ function applyFallDamage(impactSpeed) {
   }
 }
 function respawnPlayer() {
-  // Death and manual respawn both return the courier to a clean police state.
+  // A respawn is an atomic return to walking; transit may not overwrite it next frame.
+  metroRiding = false; metroRideDestination = null; metroRideTimer = 0;
+  metroRideDuration = 0; metroLookYaw = 0; metroLookPitch = 0;
+  metroCabinRoot.visible = false;
+  $('metro-route-panel')?.classList.add('hidden');
+  physicsClock.reset();
   clearWarrantOnDeath();
+  if (courierStatus === 'delivery') parcelIntegrity = Math.max(0, parcelIntegrity - 20);
   // Manual respawn is also the escape hatch for getting unstuck. If the player
   // is driving, cleanly hand the vehicle back to the traffic simulation first.
   playerDead = false;
@@ -4578,20 +4473,27 @@ function toggleKatana() {
 applyEquipmentVisibility();
 updateWeaponUI();
 
-try {
-  const savedStage = Number(localStorage.getItem('neon-district-mission'));
-  if (Number.isInteger(savedStage) && savedStage >= 0 && savedStage <= 3) missionStage = savedStage;
-  const savedCredits = Number(localStorage.getItem('neon-district-credits'));
-  if (Number.isFinite(savedCredits) && savedCredits >= 0) credits = savedCredits;
-  // One-time wallet grant migrates existing 0.8.x saves without overwriting a larger balance.
-  if (localStorage.getItem('neon-district-starter-grant-v1') !== 'true') {
-    credits = Math.max(credits, STARTER_WALLET);
-    localStorage.setItem('neon-district-starter-grant-v1', 'true');
-  }
-  const savedRep = Number(localStorage.getItem('neon-district-reputation'));
-  if (Number.isFinite(savedRep) && savedRep >= 0) reputation = savedRep;
-  rooftopSignalFound = localStorage.getItem('neon-district-signal') === 'true';
-} catch (_) { /* local persistence is optional */ }
+missionStage = savedGame.missionStage;
+credits = savedGame.credits;
+reputation = savedGame.reputation;
+katanaOwned = savedGame.katanaOwned;
+rooftopSignalFound = savedGame.rooftopSignalFound;
+if (!collides(savedGame.checkpoint.x, savedGame.checkpoint.z, 0)) {
+  Object.assign(respawnCheckpoint, savedGame.checkpoint);
+  Object.assign(player, savedGame.checkpoint);
+  yaw = savedGame.checkpoint.yaw;
+  camera.position.set(player.x, player.y, player.z);
+}
+saveReady = true;
+function persistGame() {
+  if (!saveReady) return false;
+  return writeSave(saveStorage, {
+    worldSeed: savedGame.worldSeed, credits, reputation, missionStage, katanaOwned, rooftopSignalFound,
+    completed: courierCompleted, contractIndex: courierIndex,
+    job: { status: courierStatus, elapsed: courierStatus === 'delivery' ? gameElapsed - courierStartedAt : 0, integrity: parcelIntegrity, heat:parcelHeat, route: [...parcelRoute] },
+    checkpoint: respawnCheckpoint,
+  });
+}
 let lastInteractionScan = 0;
 let gameHour = 21.0;
 let timeOffsetHours = 0;
@@ -4638,6 +4540,7 @@ function updateMissionUI() {
 function setMissionStage(stage) {
   missionStage = stage;
   updateMissionUI();
+  persistGame();
   try { localStorage.setItem('neon-district-mission', String(stage)); } catch (_) { /* storage may be disabled */ }
 }
 function hideModal() {
@@ -4645,7 +4548,7 @@ function hideModal() {
   modalActionHandler = null;
   if (!isLocked && intro.classList.contains('hidden')) pauseHint.classList.remove('hidden');
 }
-function showModal({ type = 'NEURAL LINK', kicker = 'NIGHT CITY NETWORK', title, body, action = 'CONTINUE', onAction = null, extra = '' }) {
+function showModal({ type = 'NEURAL LINK', kicker = 'VEIL NETWORK', title, body, action = 'CONTINUE', onAction = null, extra = '' }) {
   document.exitPointerLock?.();
   $('modal-type').textContent = type;
   $('modal-kicker').textContent = kicker;
@@ -4662,6 +4565,7 @@ $('modal-action').addEventListener('click', () => {
   const action = modalActionHandler;
   hideModal();
   if (action) action();
+  if (!playerDead && cityModal.classList.contains('hidden') && help.classList.contains('hidden') && $('metro-route-panel').classList.contains('hidden')) lockPointer();
 });
 $('modal-close').addEventListener('click', hideModal);
 
@@ -4673,7 +4577,12 @@ function updateCourierUI() {
   panel.classList.remove('hidden');
   const job = currentCourierJob();
   $('courier-title').textContent = job?.title || 'COURIER ROUTE';
-  $('courier-route').textContent = courierStatus === 'pickup' ? 'COLLECT PARCEL AT KITSUNE DISPATCH' : `DELIVER TO ${job.destinationName}`;
+  const distance = Math.round(Math.hypot((job.destination.frontX ?? job.destination.x) - (activeInterior ? currentEntry?.x ?? player.x : player.x), (job.destination.frontZ ?? job.destination.z) - (activeInterior ? currentEntry?.z ?? player.z : player.z)));
+  $('courier-route').textContent = courierStatus === 'pickup' ? 'E / COLLECT AT AMBER DISPATCH KIOSK OR KITSUNE MARKET' : `${job.destinationName} · ${distance}m · PARCEL ${Math.round(parcelIntegrity)}%`;
+  if (courierStatus === 'delivery') {
+    parcelRoute.add(metroRiding ? 'metro' : activeInterior === 'undercity' ? 'undercity' : drivenVehicle ? 'vehicle' : !activeInterior && player.y > 15 ? 'rooftop' : 'street');
+    parcelHeat = Math.max(parcelHeat, warrantSystem.heat);
+  }
   $('courier-step').textContent = courierStatus === 'pickup' ? '01 / 02  ·  PICKUP' : '02 / 02  ·  DELIVERY';
   if (courierStatus === 'delivery') {
     const remaining = Math.max(0, job.seconds - (gameElapsed - courierStartedAt));
@@ -4687,18 +4596,29 @@ function completeCourierDelivery() {
   const job = currentCourierJob();
   if (!job || courierStatus !== 'delivery') return;
   const elapsed = gameElapsed - courierStartedAt;
-  const onTime = elapsed <= job.seconds;
-  const payout = onTime ? job.payout : Math.round(job.payout * 0.58);
+  const { payout, onTime, routeBonus, discretion } = deliveryPayout(job, { elapsed, integrity: parcelIntegrity, route: [...parcelRoute], heat: parcelHeat });
   credits += payout; reputation += onTime ? 5 : 2; courierCompleted++;
+  const integrity = Math.round(parcelIntegrity);
   courierIndex = (courierIndex + 1) % courierContracts.length;
   courierStatus = 'idle'; courierLate = false;
-  try { localStorage.setItem('neon-courier-index', String(courierIndex)); localStorage.setItem('neon-courier-completed', String(courierCompleted)); } catch (_) {}
+  try { localStorage.setItem('neon-courier-index', String(Math.max(0,courierIndex-1))); localStorage.setItem('neon-courier-completed', String(courierCompleted)); } catch (_) {}
   updateStats(); updateCourierUI(); updateMinimap();
-  showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. ${onTime ? 'The recipient confirms the seal is intact. Your rider rating improves.' : 'The package arrived, but the deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS`, action: 'RETURN TO THE CITY' });
+  showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. Parcel condition: ${integrity}%. ${onTime ? 'The recipient confirms delivery. Your rider rating improves.' : 'The deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS\nROUTE DISCOVERY BONUS: ${routeBonus}\nDISCRETION BONUS: ${discretion}\n\nReturn to the amber dispatch kiosk or Kitsune Market for your next job.`, action: 'RETURN TO THE CITY' });
+}
+function acceptCourierJob() {
+  courierStatus = 'pickup'; parcelIntegrity = 100; parcelRoute.clear(); parcelHeat = 0;
+  updateCourierUI(); persistGame(); setToast(`COURIER JOB ACCEPTED  ·  ${currentCourierJob().title}`);
+}
+function collectCourierParcel() {
+  if (courierStatus !== 'pickup') { setToast('NO PARCEL ASSIGNED'); return; }
+  courierStatus = 'delivery'; courierStartedAt = gameElapsed; courierLate = false;
+  parcelRoute.add('street'); updateCourierUI(); persistGame();
+  setToast('PARCEL COLLECTED  ·  FOLLOW THE AMBER MARKER');
 }
 
 function getMissionDestination() {
-  if (courierStatus === 'pickup' && marketEntry) return { x: marketEntry.x, z: marketEntry.z };
+  if (courierStatus === 'pickup') return { ...DISPATCH };
+  if (courierStatus === 'idle' && missionStage === 0) return { ...DISPATCH };
   if (courierStatus === 'delivery') { const job = currentCourierJob(); return job?.destination ? { x: job.destination.frontX, z: job.destination.frontZ } : null; }
   if (missionStage === 1) return labEntry ? { x: labEntry.frontX, z: labEntry.frontZ } : null;
   if (missionStage === 2) return marketEntry ? { x: marketEntry.frontX, z: marketEntry.frontZ } : null;
@@ -4706,6 +4626,7 @@ function getMissionDestination() {
   return null;
 }
 function updateStats() {
+  persistGame();
   $('credits').textContent = String(credits);
   $('reputation').textContent = String(reputation).padStart(2, '0');
   try { localStorage.setItem('neon-district-credits', String(credits)); localStorage.setItem('neon-district-reputation', String(reputation)); } catch (_) { /* storage may be disabled */ }
@@ -4843,7 +4764,7 @@ function startMetroRide(destination) {
   camera.position.set(0, 0, 0);
   updateMetroRideCamera();
   streamUpdateClock = STREAM_UPDATE_INTERVAL;
-  dynamicVisibilityClock = 0.45;
+  updateActorVisibility();
   setToast(`CITY LOOP DEPARTING  ·  MOUSE TO LOOK AROUND`);
   if (!isLocked) lockPointer();
 }
@@ -4887,6 +4808,9 @@ function enterUndercity(entrance) {
 }
 
 function enterBuilding(entry) {
+  if (drivenVehicle) exitVehicle();
+  metroRiding = false;
+  for (const root of interiorRoots.values()) root.visible = false;
   if (grappleState.active) releaseGrapple(false);
   activeInterior = entry.type;
   currentEntry = entry;
@@ -5114,16 +5038,15 @@ function useTarget(target) {
   if (target.kind === 'courier-board') {
     const job = courierContracts[courierIndex % courierContracts.length];
     if (courierStatus !== 'idle') {
-      showModal({ type: 'COURIER GUILD / ACTIVE ROUTE', kicker: 'RIDER NETWORK', title: job.title, body: courierStatus === 'pickup' ? 'Your dispatch is waiting at the marked parcel rack. Collect it to start the delivery clock.' : `Package onboard. Deliver to ${job.destinationName}. ${job.brief}`, action: 'BACK TO DISPATCH' });
+      showModal({ type: 'COURIER GUILD / ACTIVE ROUTE', kicker: 'RIDER NETWORK', title: job.title, body: courierStatus === 'pickup' ? 'Collect at the amber Media Row dispatch kiosk or the Kitsune parcel rack to start the delivery clock.' : `Package onboard. Deliver to ${job.destinationName}. ${job.brief}`, action: 'BACK TO DISPATCH' });
       return;
     }
-    showModal({ type: 'COURIER GUILD / CONTRACT BOARD', kicker: `${courierCompleted} DELIVERIES LOGGED`, title: job.title, body: `${job.brief}\n\nROUTE: ${job.origin} → ${job.destinationName}\nDEADLINE: ${job.seconds} SECONDS\nBASE PAY: ${job.payout} CREDITS\n\nTake the parcel from the dispatch rack, then get it to the recipient. Rooftops and vehicle hooks are fair routes.`, action: 'ACCEPT DELIVERY', onAction: () => { courierStatus = 'pickup'; updateCourierUI(); setToast(`COURIER JOB ACCEPTED  ·  ${job.title}`); } });
+    showModal({ type: 'COURIER GUILD / CONTRACT BOARD', kicker: `${courierCompleted} DELIVERIES LOGGED`, title: job.title, body: `${job.brief}\n\nROUTE: ${job.origin} → ${job.destinationName}\nDEADLINE: ${job.seconds} SECONDS\nBASE PAY: ${job.payout} CREDITS\n\nCollect at the amber Media Row kiosk or Kitsune dispatch rack. Follow the amber marker and press E at the recipient. Combining street, metro, roof or undercity routes earns a discovery bonus.`, action: 'ACCEPT DELIVERY', onAction: acceptCourierJob });
     return;
   }
   if (target.kind === 'courier-pickup') {
     if (courierStatus !== 'pickup') { setToast('NO PARCEL ASSIGNED'); return; }
-    courierStatus = 'delivery'; courierStartedAt = gameElapsed; courierLate = false; updateCourierUI();
-    setToast('PARCEL LOADED  ·  DELIVERY CLOCK STARTED');
+    collectCourierParcel();
     return;
   }
   if (target.kind === 'courier-dropoff') {
@@ -5176,6 +5099,10 @@ function findNearestTarget() {
     const beacon = rooftopTargets.find(r => r.entry === currentEntry);
     if (beacon) consider({ kind: 'signal', label: 'SCAN ROOFTOP SIGNAL' }, beacon.position.x, beacon.position.z, 7);
     return best;
+  }
+  const dispatchDistance = Math.hypot(player.x - DISPATCH.x, player.z - DISPATCH.z);
+  if (dispatchDistance < 8 && player.y < 5 && courierStatus !== 'delivery') {
+    return { kind: courierStatus === 'pickup' ? 'courier-pickup' : 'courier-board', label: courierStatus === 'pickup' ? 'COLLECT YOUR DISPATCH PARCEL' : 'OPEN COURIER GUILD DISPATCH' };
   }
   for (const station of metroStations) {
     consider({ kind: 'metro-enter', station, label: `ENTER SUBWAY  ·  ${station.name}` }, station.frontX, station.frontZ, 11.5);
@@ -5517,15 +5444,17 @@ function refuelVehicleAtStation(car, station) {
   if (!car || !station) return false;
   const fuelMissing = Math.max(0, (car.fuelMax || 100) - (car.fuel ?? 100));
   const nitroMissing = car.isMotorcycle ? Math.max(0, (car.nitroMax || 100) - (car.nitro ?? 0)) : 0;
-  if (fuelMissing < 1 && nitroMissing < 1) { setToast('TANKS ALREADY FULL'); return false; }
-  const cost = Math.ceil(fuelMissing * .72 + nitroMissing * .38);
+  const damage = Math.max(0,(car.maxHealth || 100)-(car.health ?? 100));
+  if (fuelMissing < 1 && nitroMissing < 1 && damage < 1) { setToast('VEHICLE FULLY SERVICED'); return false; }
+  const cost = Math.ceil(fuelMissing * .72 + nitroMissing * .38 + damage * 1.8);
   if (credits < cost) { setToast(`INSUFFICIENT CREDITS  ·  SERVICE COST ${cost}₡`); return false; }
   credits -= cost;
   car.fuel = car.fuelMax || 100;
+  car.health = car.maxHealth || 100;
   car.fuelEmptyNotified = false;
   if (car.isMotorcycle) car.nitro = car.nitroMax || 100;
   updateStats();
-  setToast(`${station.districtName} SYNFUEL  ·  TANK FULL${car.isMotorcycle ? ' / NITRO RECHARGED' : ''}  ·  -${cost}₡`);
+  setToast(`${station.districtName} SERVICE  ·  REPAIRED / TANK FULL${car.isMotorcycle ? ' / NITRO RECHARGED' : ''}  ·  -${cost}₡`);
   return true;
 }
 
@@ -5563,7 +5492,18 @@ function exitVehicle() {
   const car = drivenVehicle;
   const exitOffset = new THREE.Vector3(0,0,car.isMotorcycle ? 2.0 : 3.2).applyAxisAngle(new THREE.Vector3(0,1,0),car.heading);
   let ex = car.group.position.x + exitOffset.x; let ez = car.group.position.z + exitOffset.z;
-  if (collides(ex,ez,0)) { ex = car.group.position.x - exitOffset.x; ez = car.group.position.z - exitOffset.z; }
+  if (collides(ex,ez,0)) {
+    let exitPoint = null;
+    for (const radius of [3.2,5,8]) {
+      for (let step=0;step<16;step++) {
+        const angle=step*Math.PI/8;
+        const x=car.group.position.x+Math.cos(angle)*radius,z=car.group.position.z+Math.sin(angle)*radius;
+        if (!collides(x,z,0)) { exitPoint={x,z}; break; }
+      }
+      if (exitPoint) break;
+    }
+    ex=exitPoint?.x ?? respawnCheckpoint.x; ez=exitPoint?.z ?? respawnCheckpoint.z;
+  }
   drivenVehicle = null; car.isDriven = false;
   if (!car.parked) {
     // Moving traffic rejoins its scripted lane at the current position.
@@ -5655,6 +5595,7 @@ function applyVehicleDamage(car, amount, reason = 'COLLISION') {
   if (!car || car.destroyed || amount <= 0) return;
   car.health = Math.max(0, (car.health ?? 100) - amount);
   if (car === drivenVehicle) {
+    if (courierStatus === 'delivery') parcelIntegrity = Math.max(0,parcelIntegrity-amount*0.7);
     const fill=$('vehicle-health-fill'), value=$('vehicle-health-value');
     if(fill) fill.style.width=`${car.health}%`; if(value) value.textContent=`${Math.ceil(car.health)}%`;
   }
@@ -5671,11 +5612,11 @@ function knockBackPedestrian(npc, dirX, dirZ, speed) {
   const damage = THREE.MathUtils.clamp((speed - 3.5) * (npc.isCrowdAgent ? 1.6 : 1.8), 8, 92);
   npc.health = Math.max(0, (npc.health ?? 80) - damage);
   npc.isHostile = false; npc.aggroUntil = 0; npc.fleeUntil = gameElapsed + 5;
-  const lateral = (Math.random() - 0.5) * 0.48;
+  const lateral = (random() - 0.5) * 0.48;
   npc.ragdollVx = dirX * (speed * 0.72) - dirZ * lateral;
   npc.ragdollVz = dirZ * (speed * 0.72) + dirX * lateral;
   npc.ragdollVy = THREE.MathUtils.clamp(2.8 + speed * 0.19, 4.0, 15.5);
-  npc.ragdollSpin = (Math.random() - 0.5) * 7.5;
+  npc.ragdollSpin = (random() - 0.5) * 7.5;
   npc.ragdollUntil = gameElapsed + 1.45;
   npc.ragdollDeathPending = npc.health <= 0;
   if (npc.isCrowdAgent) {
@@ -5992,6 +5933,9 @@ function updatePoliceAirPatrols(elapsed, dt = 0.016) {
 }
 
 
+const audioRandom = seededRandom(savedGame.worldSeed ^ 0xa0d10);
+let ambientMasterGain = null;
+let audioVolume = preferences.volume;
 let ambientAudioContext = null;
 let ambientAudioEnabled = preferences.audio;
 let ambientRainGain = null;
@@ -6015,15 +5959,7 @@ const citywireReporterState = {
 };
 const CITYWIRE_BROADCAST_CENTER = new THREE.Vector3(66, 49, 25);
 const CITYWIRE_AUDIBLE_RADIUS = 168;
-const citywireReporterScripts = [
-  'Good evening, Neon District. I am Mira Vex with CityWire. Three courier parcels have disappeared in Lower Grid sector zero three. Guild dispatchers are asking night runners to review their route logs and report missing deliveries.',
-  'A public safety update from Underdeck. Vendors near the night market are reporting water token extortion after dark. The municipal exchange says marked civic kiosks remain open through the night.',
-  'CityWire breaking. An executive convoy was diverted near Federal Gate Four. Federal agents have closed two approach lanes while the Civic Reserve reviews the security breach.',
-  'In sublevel zero eight, investigators say an unlicensed memory market was raided overnight. Residents are being warned to verify the provenance of any neural archive before purchase.',
-  'A consumer health notice tonight. An augmentation clinic in Eastern Stacks is under investigation for operating without a license. Patients are advised to check implant records with an accredited provider.',
-  'A courier rider has failed to check in after leaving Kitsune Market. Guild contacts are coordinating a search. Anyone with a verified sighting should use the public dispatch channel.',
-  'A data security alert from Old Signal. An identity cache containing two hundred and fourteen records has reportedly been exposed. Residents are advised to rotate access keys and monitor their account mirrors.'
-];
+
 
 function makeNoiseBuffer(context, seconds = 4) {
   // Low-passed noise works well for rainfall and distant wind.
@@ -6031,7 +5967,7 @@ function makeNoiseBuffer(context, seconds = 4) {
   const data = buffer.getChannelData(0);
   let last = 0;
   for (let i = 0; i < data.length; i++) {
-    last = last * 0.94 + (Math.random() * 2 - 1) * 0.06;
+    last = last * 0.94 + (audioRandom() * 2 - 1) * 0.06;
     data[i] = last * 2.6;
   }
   return buffer;
@@ -6043,7 +5979,7 @@ function makeWhiteNoiseBuffer(context, seconds = 7) {
   // This broadband source gives the crowd filters usable mid/high frequencies.
   const buffer = context.createBuffer(1, Math.floor(context.sampleRate * seconds), context.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.62;
+  for (let i = 0; i < data.length; i++) data[i] = (audioRandom() * 2 - 1) * 0.62;
   return buffer;
 }
 
@@ -6060,6 +5996,9 @@ function startAmbientAudio() {
   try {
     ambientAudioContext = new AudioCtx();
     const ctx = ambientAudioContext;
+    ambientMasterGain = ctx.createGain();
+    ambientMasterGain.gain.value = audioVolume;
+    ambientMasterGain.connect(ctx.destination);
 
     const rainSource = ctx.createBufferSource();
     rainSource.buffer = makeNoiseBuffer(ctx, 4);
@@ -6069,14 +6008,14 @@ function startAmbientAudio() {
     rainFilter.frequency.value = 1900;
     ambientRainGain = ctx.createGain();
     ambientRainGain.gain.value = 0.055;
-    rainSource.connect(rainFilter).connect(ambientRainGain).connect(ctx.destination);
+    rainSource.connect(rainFilter).connect(ambientRainGain).connect(ambientMasterGain);
     rainSource.start();
 
     // A stereo crowd bus combines low crowd murmur and higher conversational
     // chatter. Its level and left/right position are driven by nearby NPC density.
     ambientCrowdPanner = ctx.createStereoPanner();
     ambientCrowdPanner.pan.value = 0;
-    ambientCrowdPanner.connect(ctx.destination);
+    ambientCrowdPanner.connect(ambientMasterGain);
 
     const crowdBuffer = makeWhiteNoiseBuffer(ctx, 7);
     const crowdLowSource = ctx.createBufferSource();
@@ -6116,7 +6055,7 @@ function startAmbientAudio() {
     // pitch follows RPM and the active vehicle, so no external audio files are needed.
     vehicleEnginePanner = ctx.createStereoPanner();
     vehicleEnginePanner.pan.value = 0;
-    vehicleEnginePanner.connect(ctx.destination);
+    vehicleEnginePanner.connect(ambientMasterGain);
 
     const carFilter = ctx.createBiquadFilter();
     carFilter.type = 'lowpass'; carFilter.frequency.value = 360; carFilter.Q.value = 0.7;
@@ -6148,7 +6087,7 @@ function startAmbientAudio() {
     const sirenMixB = ctx.createGain(); sirenMixB.gain.value = 0.26;
     policeSirenOscA.connect(sirenMixA).connect(sirenFilter);
     policeSirenOscB.connect(sirenMixB).connect(sirenFilter);
-    sirenFilter.connect(policeSirenGain).connect(policeSirenPanner).connect(ctx.destination);
+    sirenFilter.connect(policeSirenGain).connect(policeSirenPanner).connect(ambientMasterGain);
     policeSirenOscA.start(); policeSirenOscB.start();
 
     // Soft low traffic wash gives passing aerial/ground traffic a city presence.
@@ -6156,7 +6095,7 @@ function startAmbientAudio() {
     trafficNoise.buffer = makeNoiseBuffer(ctx, 5); trafficNoise.loop = true;
     const trafficFilter = ctx.createBiquadFilter(); trafficFilter.type = 'lowpass'; trafficFilter.frequency.value = 260;
     passingTrafficGain = ctx.createGain(); passingTrafficGain.gain.value = 0;
-    trafficNoise.connect(trafficFilter).connect(passingTrafficGain).connect(ctx.destination);
+    trafficNoise.connect(trafficFilter).connect(passingTrafficGain).connect(ambientMasterGain);
     trafficNoise.start();
 
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -6310,13 +6249,13 @@ function updateCitywireReporterAudio(elapsed) {
   if (storyKey === citywireReporterState.lastStoryStarted || elapsed < citywireReporterState.nextSpeakAt) return;
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
 
-  const utterance = new SpeechSynthesisUtterance(story.script || citywireReporterScripts[story.baseIndex ?? ((newsDaySeed + Math.floor(elapsed / 22)) % crimeWireStories.length)] || `CityWire update. ${headline}.`);
+  const utterance = new SpeechSynthesisUtterance(story.script || `CityWire update. ${headline}.`);
   const voice = chooseCitywireVoice();
   if (voice) utterance.voice = voice;
   utterance.lang = voice?.lang || 'en-US';
   utterance.rate = 0.94;
   utterance.pitch = 0.88;
-  utterance.volume = volume;
+  utterance.volume = volume * audioVolume;
   utterance.onend = () => {
     if (citywireReporterState.currentUtterance === utterance) {
       citywireReporterState.currentUtterance = null;
@@ -6645,6 +6584,18 @@ function toggleHelp() {
 $('help-toggle').addEventListener('click', toggleHelp);
 $('help-close').addEventListener('click', () => help.classList.add('hidden'));
 audioToggle?.addEventListener('click', toggleAmbientAudio);
+const volumeControl = $('audio-volume');
+if (volumeControl) {
+  volumeControl.value = String(Math.round(audioVolume * 100));
+  if ($('audio-volume-value')) $('audio-volume-value').textContent = `${volumeControl.value}%`;
+  volumeControl.addEventListener('input', () => {
+    audioVolume = THREE.MathUtils.clamp(Number(volumeControl.value)/100,0,1);
+    if (ambientMasterGain && ambientAudioContext) ambientMasterGain.gain.setTargetAtTime(audioVolume,ambientAudioContext.currentTime,0.05);
+    if ($('audio-volume-value')) $('audio-volume-value').textContent = `${Math.round(audioVolume*100)}%`;
+    savePreferences({volume:audioVolume});
+    cancelCitywireSpeech(true);
+  });
+}
 $('equipment-hotbar')?.querySelectorAll('[data-equipment]').forEach((button) => {
   button.addEventListener('click', (event) => {
     event.preventDefault();
@@ -6654,7 +6605,8 @@ $('equipment-hotbar')?.querySelectorAll('[data-equipment]').forEach((button) => 
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.target instanceof Element && event.target.closest('select, input, textarea, button')) return;
+  if (event.target instanceof Element && event.target.closest('select, input, textarea')) return;
+  if (event.target instanceof Element && event.target.closest('button') && !['Escape','KeyH','KeyR'].includes(event.code)) return;
   if (!intro.classList.contains('hidden')) return;
   if (event.code === 'Escape' && isLocked) {
     event.preventDefault();
@@ -6700,7 +6652,7 @@ document.addEventListener('keydown', (event) => {
       const station = nearestFuelStation(drivenVehicle.group.position.x, drivenVehicle.group.position.z, 13);
       const fuelLow = (drivenVehicle.fuel ?? 100) < 99.5;
       const nitroLow = drivenVehicle.isMotorcycle && (drivenVehicle.nitro ?? 100) < 99.5;
-      if (station && (fuelLow || nitroLow)) refuelVehicleAtStation(drivenVehicle, station);
+      if (station && (fuelLow || nitroLow || (drivenVehicle.health ?? 100) < 99.5)) refuelVehicleAtStation(drivenVehicle, station);
       else exitVehicle();
     } else interact();
   }
@@ -6742,7 +6694,12 @@ function undercityCollides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collision
 }
 function collides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collisionRadius = player.radius) {
   if (activeInterior === 'undercity') return undercityCollides(x,z,feetY,collisionRadius);
-  if (activeInterior) return false;
+  if (activeInterior) {
+    if (activeInterior !== 'metro' && (Math.abs(x) + collisionRadius > 20.6 || Math.abs(z) + collisionRadius > 20.6)) return true;
+    if (activeInterior === 'metro' && (Math.abs(x) + collisionRadius > (interiorLevel ? 38.5 : 31.5) || Math.abs(z) + collisionRadius > (interiorLevel ? 22.5 : 27))) return true;
+    const head = feetY + PLAYER_BODY_HEIGHT;
+    return (interiorCollisionBoxes.get(activeInterior) || []).some(b => head > b.minY + 0.04 && feetY < b.maxY - 0.04 && overlapsRect(x,z,b.minX,b.maxX,b.minZ,b.maxZ,collisionRadius));
+  }
   const headY = feetY + PLAYER_BODY_HEIGHT;
   for (const b of collisionBoxes) {
     const bottom = b.minY ?? 0;
@@ -6797,17 +6754,8 @@ function syncRoofContext(surface) {
     currentEntry = null;
   }
 }
-function districtFor(x, z) {
-  if (x > 170 && z < -170) return 'FEDERAL DISTRICT';
-  if (x < -170 && z > 170) return 'LOWER GRID / SLUMS';
-  if (x < -170 && z < -170) return 'KABUKI WARD / JAPANESE DISTRICT';
-  if (Math.abs(x - 66) < 48 && Math.abs(z) < 238) return 'NEON MILE / MEDIA ROW';
-  if (Math.abs(x) < 125 && Math.abs(z) < 125) return 'CENTRAL GRID';
-  if (x > 0 && z < 0) return 'GLASS QUARTER';
-  if (x < 0 && z > 0) return 'KITSUNE MARKET';
-  if (x < 0 && z < 0) return 'OLD SIGNAL';
-  return 'EASTERN STACKS';
-}
+function districtFor(x,z) { return districtAt(x,z).name.toUpperCase(); }
+
 function updateDistrict() {
   if (activeInterior === 'undercity' && currentEntry) { $('district-name').textContent = undercityHidden ? 'UNDERCITY / HIDDEN SAFEHOUSE' : currentEntry.name; return; }
   if (activeInterior && currentEntry) { $('district-name').textContent = currentEntry.name; return; }
@@ -7099,8 +7047,8 @@ function updatePlayer(dt) {
           else { nx = THREE.MathUtils.clamp(nx, -35.0, 35.0); nz = THREE.MathUtils.clamp(nz, -18.5, 18.5); }
         } else if (interiorLevel === 0) { nx = THREE.MathUtils.clamp(nx, -18.4, 18.4); nz = THREE.MathUtils.clamp(nz, -18.4, 18.4); }
         else { nx = THREE.MathUtils.clamp(nx, 9.2, 16.8); nz = THREE.MathUtils.clamp(nz, -11.2, 0.4); }
-        player.x = nx;
-        player.z = nz;
+        if (!collides(nx, player.z)) player.x = nx; else player.vx = 0;
+        if (!collides(player.x, nz)) player.z = nz; else player.vz = 0;
       }
       continue;
     }
@@ -7257,6 +7205,7 @@ function applyQualityPreset(mode) {
   rainGeometry.setDrawRange(0, rainDrawCount * 2);
   updateChunkStreaming(true);
   refreshCrowdBudget(gameElapsed);
+  architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
   updateActorVisibility();
   refreshVisibleDisplays();
   if (renderStatus) renderStatus.textContent = `${rendererBackend}  /  ${qualityMode}`;
@@ -7298,6 +7247,7 @@ function updateChunkAndActorVisibility(dt) {
   streamUpdateClock += dt;
   if (streamUpdateClock >= STREAM_UPDATE_INTERVAL) {
     updateChunkStreaming();
+    architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
     refreshCrowdBudget(gameElapsed);
     updateActorVisibility();
     refreshVisibleDisplays();
@@ -7399,14 +7349,14 @@ function animate(timestamp) {
     }
     return;
   }
-  const dt = Math.min(frameDelta, 0.04);
+  const dt = Math.min(frameDelta, 0.1);
   const elapsed = gameElapsed + dt;
   grappleState.recoil = Math.max(0, grappleState.recoil - dt * 5.8);
   grappleRig.position.z = grappleState.recoil * 0.085;
   grappleRig.rotation.x = -grappleState.recoil * 0.055;
   grappleRig.rotation.z = grappleState.recoil * 0.018;
   gameElapsed = elapsed;
-  if (isLocked && !playerDead) updatePlayer(dt);
+  if (isLocked && !playerDead) physicsClock.advance(dt, updatePlayer);
   updateRain(dt);
   updateKatana(dt);
   updateVehicleExplosions(dt);
@@ -7443,7 +7393,7 @@ function animate(timestamp) {
     updateVehicleAndPoliceAudio(audioDt);
   }
   if (weatherGate.tick(dt)) updateTimeAndWeather(elapsed);
-  if (maintenanceGate.tick(dt)) updateVehicleWreckRespawns(elapsed);
+  if (maintenanceGate.tick(dt)) { updateVehicleWreckRespawns(elapsed); if (elapsed-lastAutosave>5) { persistGame(); lastAutosave=elapsed; } }
   if (hudGate.tick(dt)) {
     activityCounters.hud++;
     updateNpcHealthUI();
@@ -7479,10 +7429,12 @@ window.addEventListener('neon-fatal', () => {
   pauseGame();
 });
 window.addEventListener('pagehide', () => {
+  persistGame();
   cancelAnimationFrame(animationFrame);
   cancelCitywireSpeech(true);
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
+  architecture.dispose();
   renderer.dispose();
 }, { once: true });
 
@@ -7492,6 +7444,7 @@ updateHealthUI();
 updateStaminaUI();
 updateMinimap();
 updateMissionUI();
+updateCourierUI();
 updateStats();
 updateWeaponUI();
 applyQualityPreset(qualityMode);
@@ -7501,6 +7454,15 @@ if (audioToggle) audioToggle.textContent = ambientAudioEnabled ? 'AUDIO ON' : 'A
 if (runtimeOptions.has('diagnostics')) {
   window.neonDistrictDiagnostics = () => ({
     backend: rendererBackend,
+    title: 'VEILRUN: Night Dispatch',
+    architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
+    saveVersion: SAVE_VERSION,
+    worldSeed: savedGame.worldSeed,
+    courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
+    warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
+    events: simulationEvents.map(event=>({...event, witnesses:[...event.witnesses]})),
+    broadcasts: liveCitywireReports.map(report=>({id:report.id,eventId:report.eventId,state:report.state,headline:report.headline})),
+    worldAudit: { inaccessibleDoors:buildingEntries.filter(entry=>collisionBoxes.some(b=>b.minY<2 && b.maxY>0 && overlapsRect(entry.frontX,entry.frontZ,b.minX,b.maxX,b.minZ,b.maxZ,0.45))).length, roadBuildingOverlaps:buildingFootprints.filter(b=>roadAxes.some(axis=>Math.abs(axis-b.x)<b.w/2+6 || Math.abs(axis-b.z)<b.d/2+6)).length },
     elapsed: gameElapsed,
     paused: !isLocked,
     position: { x: player.x, y: player.y, z: player.z },
@@ -7510,6 +7472,7 @@ if (runtimeOptions.has('diagnostics')) {
     equipment: activeEquipmentMode,
     interior: activeInterior,
     inVehicle: !!drivenVehicle,
+    vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,speed:drivenVehicle.driveSpeed} : null,
     metroRiding,
     quality: qualityMode,
     frameMs: performanceAverageMs,
@@ -7521,6 +7484,46 @@ if (runtimeOptions.has('diagnostics')) {
     effectiveQuality: qualityMode === 'AUTO' ? autoQualityTier : qualityMode,
     visibleScreens: visibleScreenJobs.length,
     activity: { ...activityCounters },
+  });
+}
+// Explicitly opt-in local acceptance harness. Never created on normal game URLs.
+if (runtimeOptions.get('test') === '1') {
+  window.veilrunTest = Object.freeze({
+    teleport(position) {
+      for (const field of ['x','y','z']) if (Number.isFinite(position[field])) player[field] = position[field];
+      yaw = Number.isFinite(position.yaw) ? position.yaw : 0;
+      pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
+      player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
+      camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
+      updateChunkStreaming(true); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateInteraction(); pauseDrawNeeded=true;
+    },
+    enterInterior(type) { const entry=buildingEntries.find(entry=>entry.type===type); if (!entry) throw new Error('Unknown interior'); enterBuilding(entry); },
+    enterMetro(index=0) { const station=metroStations[index]; if (!station) throw new Error('Unknown station'); enterMetroStation(station); },
+    boardMetro(index=1) { if (activeInterior!=='metro') throw new Error('Enter a station first'); const station=metroStations[index]; if(!station) throw new Error('Unknown station'); startMetroRide(station); },
+    enterUndercity(index=0) { enterUndercity(undercityEntrances[index]); },
+    stageIncident() { return createAmbientMugging(gameElapsed); },
+    placeServiceVehicle(index=0) {
+      const car=streetCars.find(car=>car.parked&&!car.police&&!car.destroyed);
+      const station=fuelStations[index];
+      if(!car||!station) throw new Error('Missing service fixture');
+      let placement=null;
+      for (const radius of [6,8,10]) {
+        for(let i=0;i<16;i++) {
+          const x=station.x+Math.cos(i*Math.PI/8)*radius,z=station.z+Math.sin(i*Math.PI/8)*radius;
+          if (!collides(x,z,0,3.5)) { placement={x,z}; break; }
+        }
+        if(placement) break;
+      }
+      if(!placement) throw new Error('No clear service fixture location');
+      car.group.position.set(placement.x,car.group.position.y,placement.z);
+      car.health=40; car.fuel=25;
+      return {x:car.group.position.x,z:car.group.position.z};
+    },
+    collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
+    sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
+    respawn: respawnPlayer,
+    fixtures() { return { vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

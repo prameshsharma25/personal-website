@@ -1,3 +1,5 @@
+> Historical audit of the 0.11.4 integration. For changes and remaining release gates in VEILRUN 0.12, see [REBUILD.md](REBUILD.md). Findings below describe the earlier prototype.
+
 # Website integration audit
 
 Scope: the supplied 0.11.4 prototype, integrated into the existing Next.js

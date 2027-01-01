@@ -1,3 +1,5 @@
+> These measurements cover the earlier 0.11.4 CPU-budget work. Current VEILRUN 0.12 architecture and renderer measurements are in [REBUILD.md](REBUILD.md).
+
 # Performance follow-up
 
 The original prototype animated all 1,760 pedestrian agents and updated many

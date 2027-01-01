@@ -17,7 +17,50 @@ const controls = [
   ['ESC', 'Pause / release mouse'],
 ];
 
-export default function NeonDistrictPage() {
+const districts = [
+  [
+    'Lower Grid',
+    'Built by its residents',
+    'Stacked homes, exposed utilities, and improvised terraces.',
+  ],
+  [
+    'Neon Mile',
+    'The city on display',
+    'Media towers and luminous facades above the commercial avenue.',
+  ],
+  [
+    'Kabuki Ward',
+    'Tradition, extended upward',
+    'Layered eaves and lantern colors among the high-rises.',
+  ],
+  [
+    'Federal District',
+    'Power above the street',
+    'Monumental towers, precise setbacks, and restrained gold light.',
+  ],
+  [
+    'Glass Quarter',
+    'A polished corporate future',
+    'Faceted glass silhouettes and cool, illuminated edges.',
+  ],
+  [
+    'Central Grid',
+    'Where the routes meet',
+    'Civic towers and stepped structures at the city’s center.',
+  ],
+  [
+    'Old Signal',
+    'Industry never sleeps',
+    'Brick, service gantries, and the bones of old infrastructure.',
+  ],
+  [
+    'Eastern Stacks',
+    'A place to come home',
+    'Residential terraces and planted edges beyond the towers.',
+  ],
+];
+
+export default function VeilrunPage() {
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading'
@@ -97,24 +140,24 @@ export default function NeonDistrictPage() {
   return (
     <>
       <Seo
-        title="Neon District: Afterhours"
-        description="Explore an original cyberpunk city as an independent courier. Play the Neon District: Afterhours prototype in your browser."
-        path="/games/neon-district"
+        title="VEILRUN: Night Dispatch"
+        description="Explore an original cyberpunk city as an independent courier. Play the VEILRUN: Night Dispatch prototype in your browser."
+        path="/games/veilrun"
         breadcrumbs={[
           { name: 'Home', path: '/' },
-          { name: 'Neon District', path: '/games/neon-district' },
+          { name: 'VEILRUN', path: '/games/veilrun' },
         ]}
       />
       <main className={styles.page}>
         <div className={styles.breadcrumb}>
           <Link href="/">← Back to the website</Link>
-          <span>AFTER HOURS / A GAME BY PRAMESH</span>
+          <span>NIGHT DISPATCH / A GAME BY PRAMESH</span>
         </div>
 
         <section className={styles.hero} aria-labelledby="game-title">
           <Image
-            src="/images/games/neon-district.jpg"
-            alt="Neon signs, elevated roads, and towers in the Neon District prototype"
+            src="/images/games/veilrun.jpg"
+            alt="Blender-built media towers, planted residential terraces, and elevated roads in VEILRUN"
             fill
             sizes="100vw"
             priority
@@ -125,20 +168,18 @@ export default function NeonDistrictPage() {
             <span>
               <i /> ORIGINAL BROWSER GAME
             </span>
-            <span className={styles.build}>PLAYABLE PROTOTYPE / 0.11.4</span>
+            <span className={styles.build}>PLAYABLE ALPHA / 0.12</span>
           </div>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>WELCOME TO THE NIGHT SHIFT</p>
             <h1 id="game-title">
-              NEON
-              <br />
-              <span>DISTRICT</span>
+              VEIL<span>RUN</span>
             </h1>
-            <p className={styles.subtitle}>A F T E R H O U R S</p>
+            <p className={styles.subtitle}>N I G H T D I S P A T C H</p>
             <p className={styles.description}>
-              A city that never clocks out. A parcel with somewhere to be. Find
-              your own way through the streets, rooftops, and hidden spaces in
-              between.
+              The city belongs to the corporations. The routes belong to you.
+              Carry what matters through neon canyons, stacked neighborhoods,
+              and towers built above the clouds.
             </p>
             <div className={styles.actions}>
               <button
@@ -147,7 +188,7 @@ export default function NeonDistrictPage() {
                 onClick={start}
                 className={styles.play}
               >
-                Play Neon District <span aria-hidden="true">↗</span>
+                Play VEILRUN <span aria-hidden="true">↗</span>
               </button>
               <a href="#field-guide" className={styles.guideLink}>
                 Read the field guide ↓
@@ -163,8 +204,8 @@ export default function NeonDistrictPage() {
             )}
           </div>
           <div className={styles.heroBottom}>
-            <span>COURIER. CLIMBER. CITIZEN.</span>
-            <span>YOUR ROUTE. YOUR NIGHT.</span>
+            <span>ONE CITY. MANY WORLDS.</span>
+            <span>EVERY HANDOVER MATTERS.</span>
           </div>
         </section>
 
@@ -178,24 +219,24 @@ export default function NeonDistrictPage() {
             </h2>
             <p>
               You’re an independent courier in a city built on top of itself.
-              Start in Neon Mile, follow the map toward Kitsune Market, and look
-              for Courier Guild work.
+              Your first shift begins beside the amber Courier Guild kiosk in
+              Neon Mile. A clinic needs a medical parcel. You know the way.
             </p>
             <ol className={styles.steps}>
               <li>
-                <strong>Find a contract.</strong> Walk up to contacts and press
-                E to talk. Accept a courier job, then follow its pickup and
-                delivery markers.
+                <strong>Take the first job.</strong> Press E at the amber
+                dispatch kiosk, accept FIRST LIGHT, then press E again to
+                collect the parcel.
               </li>
               <li>
-                <strong>Choose your route.</strong> Walk the streets, try a
-                vehicle, find a metro station, or aim your grapple at the
-                skyline.
+                <strong>Make the handover.</strong> Follow the amber marker
+                north along the avenue to the Public Clinic. Press E at the
+                dropbox to deliver and collect your payment.
               </li>
               <li>
-                <strong>Learn the city.</strong> Explore interiors and alley
-                entrances. R returns you to a safe street checkpoint if you get
-                stuck.
+                <strong>Find your next route.</strong> Return to dispatch for
+                more work, or explore the rooftops, transit stops, and hidden
+                entrances. R returns you to a safe checkpoint if you get stuck.
               </li>
             </ol>
           </section>
@@ -219,27 +260,52 @@ export default function NeonDistrictPage() {
           </section>
         </div>
 
+        <section className={styles.districts} aria-labelledby="districts-title">
+          <div className={styles.districtHeading}>
+            <div>
+              <p className={styles.eyebrow}>03 / KNOW YOUR CITY</p>
+              <h2 id="districts-title">Read the skyline.</h2>
+            </div>
+            <p>
+              Every neighborhood tells you who built it, who owns it, and who
+              keeps it running.
+            </p>
+          </div>
+          <div className={styles.districtGrid}>
+            {districts.map(([name, identity, architecture], index) => (
+              <article key={name} className={styles.districtCard}>
+                <span className={styles.districtNumber}>
+                  {String(index + 1).padStart(2, '0')} / DISTRICT FILE
+                </span>
+                <h3>{name}</h3>
+                <strong>{identity}</strong>
+                <p>{architecture}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <aside className={styles.workshop} aria-label="About this prototype">
           <span className={styles.workshopMark} aria-hidden="true">
-            ND<span>_</span>
+            VR<span>_</span>
           </span>
           <div>
             <h2>A city under construction.</h2>
             <p>
-              This is an evolving prototype. Expect rough edges in movement,
-              traffic, and the world simulation. Graphics settings are available
-              in the game; performance depends on your computer.
+              This playable alpha is growing from a browser prototype. Some
+              routes and systems are still being refined. Press Esc for graphics
+              and audio settings; choose Low for a lighter city.
             </p>
             <p>
-              Credits, reputation, story progress, and equipment ownership save
-              in this browser. Your position and active courier run reset when
-              you leave. Touch controls aren’t available yet.
+              Progress is saved on this browser and device. Clearing site data
+              clears your save. A keyboard and mouse are required; touch
+              controls are planned for a later version.
             </p>
           </div>
           <span className={styles.buildTag}>
-            WEBSITE EDITION
+            NIGHT DISPATCH
             <br />
-            BUILD 0.11.4
+            BUILD 0.12
           </span>
         </aside>
       </main>
@@ -248,7 +314,7 @@ export default function NeonDistrictPage() {
         <dialog
           ref={stage}
           className={styles.stage}
-          aria-label="Neon District game"
+          aria-label="VEILRUN game"
           onCancel={(event) => event.preventDefault()}
         >
           <div ref={gameSurface} className={styles.gameSurface}>
@@ -257,12 +323,12 @@ export default function NeonDistrictPage() {
                 ← Exit city
               </button>
               <span className={styles.stageBrand}>
-                NEON DISTRICT <small>/ AFTERHOURS</small>
+                VEILRUN <small>/ NIGHT DISPATCH</small>
               </span>
               <span role="status" className={styles.stageStatus}>
                 {notice ||
                   (status === 'ready'
-                    ? 'ESC to pause · R to respawn'
+                    ? 'ESC settings · H guide · R unstuck'
                     : status === 'error'
                       ? 'Use the recovery options below'
                       : 'Constructing the city…')}
@@ -278,7 +344,7 @@ export default function NeonDistrictPage() {
             <iframe
               ref={frame}
               src="/games/neon-district/index.html"
-              title="Neon District: Afterhours game"
+              title="VEILRUN: Night Dispatch game"
               allow="fullscreen; autoplay"
               allowFullScreen
               className={styles.gameFrame}
