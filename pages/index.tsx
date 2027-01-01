@@ -3,8 +3,7 @@ import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
 import LifeJourney from '../components/LifeJourney';
 import ActionLink from '../components/ActionLink';
-import HomeResearchGuides from '../components/HomeResearchGuides';
-import VeilrunBanner from '../components/VeilrunBanner';
+import HomeExplore from '../components/HomeExplore';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -60,45 +59,8 @@ export default function Home() {
           </div>
           <ProteinStudy />
         </section>
-        <VeilrunBanner />
         <LifeJourney />
-        <HomeResearchGuides />
-        <section
-          data-reveal
-          className={styles.about}
-          aria-label="Background And Application Essays"
-        >
-          <div>
-            <h2>A different path into research</h2>
-            <p>
-              Community college, computer science at UC Davis, and a year in
-              software engineering. The route into biology wasn’t a straight
-              line. Here’s why I changed direction.
-            </p>
-            <Link
-              href="/posts/quitting-100k-software-job"
-              className={resource.textLink}
-            >
-              Why I Left Software Engineering →
-            </Link>
-          </div>
-          <div className={styles.note}>
-            <h2>My PhD Application Essays</h2>
-            <p>
-              Two essays about becoming a researcher: the questions I wanted to
-              pursue and the experiences that brought me to them. Available
-              together as a $5 PDF collection.
-            </p>
-            <Link
-              href="/resources/phd-essay-bundle"
-              className={resource.textLink}
-            >
-              Read An Excerpt →
-            </Link>
-          </div>
-        </section>
-
-        <p className={styles.personalNote}>Views are my own.</p>
+        <HomeExplore />
       </main>
     </>
   );

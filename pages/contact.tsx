@@ -109,14 +109,12 @@ export default function Contact() {
       />
       <main className={ui.page}>
         <PageIntro
-          className={styles.letterIntro}
           eyebrow="Get In Touch"
           title="Let’s Start"
           accent="A Conversation."
           description="Tell me about a research question, a project idea, or something you read here."
-        >
-          <PageIllustration topic="contact" className={styles.letterDrawing} />
-        </PageIntro>
+          illustration={<PageIllustration topic="contact" />}
+        />
         <div className={styles.layout}>
           <aside className={styles.sidebar}>
             <div data-reveal className={styles.conversation}>

@@ -62,6 +62,7 @@ function CapabilitySymbol({ name }: { name: CapabilityIcon }) {
 const tools = [
   {
     id: 'amyloid',
+    category: 'Structure & Geometry',
     Preview: AmyloidStructurePreview,
     title: 'Amyloid Structure Analysis',
     description:
@@ -86,12 +87,13 @@ const tools = [
           'Save progress and export reports or representative structures.',
       },
     ],
-    input: 'PDB, mmCIF, Or A Sequence With GPU',
+    input: 'PDB, mmCIF, or a sequence with GPU',
     href: '/tools/amyloid-inspector',
-    action: 'Open Analysis',
+    action: 'Open analysis',
   },
   {
     id: 'annotations',
+    category: 'Sequence & Function',
     Preview: ProteinAnnotationPreview,
     title: 'Protein Annotation Explorer',
     description:
@@ -116,12 +118,13 @@ const tools = [
           'Review annotations and their sources, then export your findings.',
       },
     ],
-    input: 'Structure, Sequence Or UniProt',
+    input: 'Structure, sequence, or UniProt',
     href: '/tools/protein-annotations',
-    action: 'Open Annotation Explorer',
+    action: 'Open annotation explorer',
   },
   {
     id: 'papers',
+    category: 'Papers & Models',
     Preview: PaperStructurePreview,
     title: 'Interactive Publication Viewer',
     description:
@@ -145,12 +148,13 @@ const tools = [
           'Return to a referenced passage or share a link to that view.',
       },
     ],
-    input: 'DOI, PubMed Or Paper Link',
+    input: 'DOI, PubMed, or a paper link',
     href: '/tools/paper-structures',
-    action: 'Read A Paper',
+    action: 'Read a paper',
   },
   {
     id: 'alignment',
+    category: 'Sequence Comparison',
     Preview: ProteinSequenceAlignmentPreview,
     title: 'Protein Sequence Alignment',
     description:
@@ -173,12 +177,13 @@ const tools = [
           'Create and copy a formatted alignment from two sequences.',
       },
     ],
-    input: 'Two Protein Sequences Or FASTA Records',
+    input: 'Two protein sequences or FASTA records',
     href: '/tools/protein-sequence-alignment',
-    action: 'Align Sequences',
+    action: 'Align sequences',
   },
   {
     id: 'cell-atlas',
+    category: 'Cell Biology',
     Preview: ProteinCellAtlasPreview,
     title: 'Interactive Cell Atlas',
     description:
@@ -203,12 +208,13 @@ const tools = [
           'Search structures, adjust labels, and change the model view.',
       },
     ],
-    input: 'A Generalized Animal Cell Schematic',
+    input: 'A generalized animal cell schematic',
     href: '/tools/cell-atlas',
-    action: 'Explore The Cell',
+    action: 'Explore the cell',
   },
 ] satisfies {
   id: string;
+  category: string;
   Preview: typeof AmyloidStructurePreview;
   title: string;
   description: string;
@@ -232,26 +238,28 @@ export default function Tools() {
       />
       <main className={`${ui.page} ${styles.toolsPage}`}>
         <PageIntro
-          className={styles.workbenchIntro}
           eyebrow="Tools / Structural Biology"
           title="A Closer Look At"
           accent="Your Structures."
           description="Tools from my ongoing research, built to make structural predictions easier to inspect and question."
-        >
-          <ToolsStructureStudy className={styles.structureStudy} />
-        </PageIntro>
+          illustration={<ToolsStructureStudy />}
+        />
         <div className={styles.toolDeck}>
           {tools.map(
-            ({
-              id,
-              Preview,
-              title,
-              description,
-              capabilities,
-              input,
-              href,
-              action,
-            }) => (
+            (
+              {
+                id,
+                category,
+                Preview,
+                title,
+                description,
+                capabilities,
+                input,
+                href,
+                action,
+              },
+              index
+            ) => (
               <article
                 key={id}
                 data-reveal
@@ -264,6 +272,12 @@ export default function Tools() {
                 </div>
                 <div className={styles.toolCopy}>
                   <header className={styles.toolIntroduction}>
+                    <p className={styles.toolEyebrow}>
+                      <span aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {category}
+                    </p>
                     <h2 id={`${id}-title`}>{title}</h2>
                     <p>{description}</p>
                   </header>
@@ -282,7 +296,7 @@ export default function Tools() {
                   </ul>
                   <footer className={styles.toolLaunch}>
                     <p>
-                      <span>Start With</span>
+                      <span>Start with</span>
                       <span>{input}</span>
                     </p>
                     <Link href={href} className={styles.primary}>

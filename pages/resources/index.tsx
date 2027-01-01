@@ -6,6 +6,7 @@ import ProteinFoldingPreview from '../../components/ProteinFoldingPreview';
 import ProteinHierarchyModel from '../../components/ProteinHierarchyModel';
 import ContinueLearning from '../../components/ContinueLearning';
 import PageIllustration from '../../components/PageIllustration';
+import PageIntro from '../../components/PageIntro';
 import ui from '../../styles/Interface.module.css';
 import styles from '../../styles/BiologyResources.module.css';
 import folding from '../../styles/ProteinFolding.module.css';
@@ -23,18 +24,13 @@ export default function Resources() {
         ]}
       />
       <main className={ui.page}>
-        <header className={`${styles.intro} ${styles.notebookIntro}`}>
-          <p className={styles.eyebrow}>Resources / Biology Behind The Work</p>
-          <h1>Biology, One Idea At A Time.</h1>
-          <p>
-            Start with a question. Explore a real shape. Try it for yourself.
-            These visual lessons connect simple ideas to the research I do.
-          </p>
-          <PageIllustration
-            topic="resources"
-            className={styles.lessonDrawing}
-          />
-        </header>
+        <PageIntro
+          eyebrow="Resources / Biology Behind The Work"
+          title="Biology, One"
+          accent="Idea At A Time."
+          description="Start with a question. Explore a real shape. Try it for yourself. These visual lessons connect simple ideas to the research I do."
+          illustration={<PageIllustration topic="resources" />}
+        />
         <ContinueLearning />
         <nav
           className={`${styles.lessonIndex} ${styles.fourLessons}`}

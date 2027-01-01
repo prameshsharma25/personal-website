@@ -5,7 +5,7 @@ import ProjectMolecule, { type ProjectStructure } from './ProjectMolecule';
 import AmmperDiagram from './AmmperDiagram';
 import styles from '../styles/ResearchProjects.module.css';
 
-const colors = ['#9af5c9', '#80d8ff', '#c6b2ff'];
+const colors = ['#287a68', '#276c9c', '#70558f'];
 const points = Array.from({ length: 27 }, (_, i) => {
   const cluster = Math.floor(i / 9);
   const angle = (i % 9) * 2.399;
@@ -193,7 +193,7 @@ function BriDiagram({ step, running, visible }: DiagramMotion) {
               rx="3"
               fill="currentColor"
               opacity={
-                row === col ? 0.06 : same ? 0.2 : 0.5 + ((row + col) % 4) * 0.12
+                row === col ? 0.94 : same ? 0.8 : 0.5 - ((row + col) % 4) * 0.12
               }
             />
           );
@@ -284,7 +284,7 @@ function CaatDiagram({ step, running, visible }: DiagramMotion) {
                 cx={64.5 + i * 23}
                 cy={215 - value * 165}
                 r="4"
-                fill="#fff"
+                fill="currentColor"
                 className={styles.pulse}
               />
             )}
@@ -331,14 +331,20 @@ function CaatDiagram({ step, running, visible }: DiagramMotion) {
               width="22"
               height="32"
               rx="4"
-              fill={positions.includes(i) ? 'currentColor' : '#172a2a'}
+              fill={
+                positions.includes(i) ? 'currentColor' : 'var(--surface-panel)'
+              }
             />
             <text
               x={53 + i * 25}
               y="225"
               textAnchor="middle"
               className={styles.sequenceLetter}
-              fill={positions.includes(i) ? '#07191c' : '#a9c0c4'}
+              fill={
+                positions.includes(i)
+                  ? 'var(--content-card-bg)'
+                  : 'var(--content-card-text)'
+              }
             >
               {variant[i]}
             </text>

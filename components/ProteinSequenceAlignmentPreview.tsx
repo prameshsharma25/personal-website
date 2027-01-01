@@ -1,28 +1,30 @@
 import featureStyles from '../styles/ToolFeatureCards.module.css';
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import styles from '../styles/ProteinSequenceAlignmentPreview.module.css';
 
+type AlignmentFeature = 'matches' | 'gaps' | 'score';
+
 export default function ProteinSequenceAlignmentPreview() {
-  const [focus, setFocus] = useState<'matches' | 'gaps' | 'score'>('matches');
+  const [selected, setSelected] = useState<AlignmentFeature>('matches');
+  const [preview, setPreview] = useState<AlignmentFeature | null>(null);
+  const focus = preview ?? selected;
+  const id = useId();
 
   const features = {
     matches: {
       color: '#eee68c',
       label: 'Sequence Identity',
       text: 'Marks identical amino acids at matching aligned positions, making conserved regions easy to spot across the two sequences.',
-      topics: ['Matching positions', 'Sequence identity', 'Alignment view'],
     },
     gaps: {
       color: '#f1c4a1',
       label: 'Insertions And Deletions',
       text: 'Shows positions where residues do not align directly. Gaps represent insertions or deletions between the compared sequences and affect how the alignment is interpreted.',
-      topics: ['Gap placement', 'Insertions and deletions', 'Aligned regions'],
     },
     score: {
       color: '#bdcfe1',
       label: 'How The Score Is Calculated',
-      text: 'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings. Review the breakdown to see which features contribute most.',
-      topics: ['Matches', 'Substitutions', 'Gaps'],
+      text: 'The alignment score weighs matches, substitutions, and gaps using the selected scoring settings.',
     },
   };
   const focusDetails = features[focus];
@@ -92,8 +94,22 @@ export default function ProteinSequenceAlignmentPreview() {
             type="button"
             className={featureStyles.card}
             style={{ '--tone': features[item].color } as CSSProperties}
-            aria-pressed={focus === item}
-            onClick={() => setFocus(item)}
+            aria-pressed={selected === item}
+            aria-controls={`${id}-detail`}
+            data-active={focus === item}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setPreview(item);
+            }}
+            onPointerLeave={() => setPreview(null)}
+            onFocus={() => setPreview(item)}
+            onBlur={() => setPreview(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setPreview(null);
+            }}
+            onClick={() => {
+              setSelected(item);
+              setPreview(null);
+            }}
           >
             <span aria-hidden="true">
               {index === 0 ? '│' : index === 1 ? '—' : 'Σ'}
@@ -108,31 +124,15 @@ export default function ProteinSequenceAlignmentPreview() {
           </button>
         ))}
       </div>
-      <div className={styles.detail} aria-live="polite" aria-atomic="true">
+      <div
+        id={`${id}-detail`}
+        className={styles.detail}
+        aria-live="polite"
+        aria-atomic="true"
+      >
         <div key={focus} className={styles.detailContent}>
           <h3>{focusDetails.label}</h3>
           <p>{focusDetails.text}</p>
-          <ul className={styles.detailTopics} aria-label="Alignment details">
-            {focusDetails.topics.map((topic) => (
-              <li key={topic}>{topic}</li>
-            ))}
-          </ul>
-          {focus === 'score' && (
-            <div className={styles.scoreBreakdown} aria-hidden="true">
-              <span style={{ '--bar-width': '76%' } as CSSProperties}>
-                <i />
-                Matches
-              </span>
-              <span style={{ '--bar-width': '42%' } as CSSProperties}>
-                <i />
-                Substitutions
-              </span>
-              <span style={{ '--bar-width': '24%' } as CSSProperties}>
-                <i />
-                Gaps
-              </span>
-            </div>
-          )}
         </div>
       </div>
     </figure>

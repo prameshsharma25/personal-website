@@ -76,7 +76,6 @@ const toolFeatures = [
     short: 'Find references',
     description:
       'Follow the scan across the paper. Protein mentions reveal matched structures and their PDB identifiers when found.',
-    topics: ['Protein mentions', 'Structure links', 'PDB IDs'],
     color: '#c4cafb',
   },
   {
@@ -86,7 +85,6 @@ const toolFeatures = [
     short: 'Open in 3D',
     description:
       'Open a matched protein in the 3D viewer. Rotate its model and follow the linked PDB record without leaving the paper.',
-    topics: ['3D model', 'Rotate & inspect', 'PDB record'],
     color: '#d8c4f7',
   },
   {
@@ -96,7 +94,6 @@ const toolFeatures = [
     short: 'Read in context',
     description:
       'Keep the source sentence and its structure together. Return from the model to the paper, with related figures and captions in view.',
-    topics: ['Source passage', 'Figures & captions', 'Return to text'],
     color: '#f7bdd1',
   },
 ] satisfies {
@@ -105,7 +102,6 @@ const toolFeatures = [
   title: string;
   short: string;
   description: string;
-  topics: string[];
   color: string;
 }[];
 
@@ -126,10 +122,35 @@ export default function PaperStructurePreview() {
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
   const [selectedFeature, setSelectedFeature] = useState(0);
+  const [preview, setPreview] = useState<number | null>(null);
+  const activeFeature = preview ?? selectedFeature;
   const [interacting, setInteracting] = useState(false);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced && !interacting;
   const modelRunning = enabled && visible && tabVisible && !reduced;
+
+  function showFeature(index: number) {
+    if (index === 0) {
+      const y = reduced ? conformations[0].y + MENTION_HEIGHT / 2 : SCAN_TOP;
+      elapsed.current = ((y - SCAN_TOP) / (SCAN_BOTTOM - SCAN_TOP)) * SCAN_MS;
+      beam.current?.setAttribute('transform', `translate(0 ${y})`);
+      setPhase(reduced ? 1 : 0);
+      setInteracting(false);
+    } else {
+      setPhase(2);
+      beam.current?.setAttribute(
+        'transform',
+        `translate(0 ${conformations[1].y})`
+      );
+      setInteracting(true);
+    }
+  }
+
+  function previewFeature(index: number | null) {
+    setPreview(index);
+    const next = index ?? selectedFeature;
+    if (next !== activeFeature) showFeature(next);
+  }
 
   function pauseForMolecule(event: { target: EventTarget }) {
     if (
@@ -254,10 +275,10 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
-      data-feature={toolFeatures[selectedFeature].key}
+      data-feature={toolFeatures[activeFeature].key}
       style={
         {
-          '--state-color': toolFeatures[selectedFeature].color,
+          '--state-color': toolFeatures[activeFeature].color,
         } as CSSProperties
       }
       onPointerDownCapture={pauseForMolecule}
@@ -288,8 +309,8 @@ export default function PaperStructurePreview() {
           >
             <defs>
               <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
-                <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
+                <stop offset="0" stopColor="#6c9fbe" stopOpacity="0" />
+                <stop offset="1" stopColor="#6c9fbe" stopOpacity="0.2" />
               </linearGradient>
               <clipPath id={`${id}-page`}>
                 <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
@@ -297,25 +318,25 @@ export default function PaperStructurePreview() {
             </defs>
             <path
               d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
-              fill="var(--navy-inset)"
-              stroke="#8bcfff"
+              fill="#fffbf5"
+              stroke="#8daabd"
               strokeWidth="2"
             />
             <path
               d="M138 8v37h37"
-              stroke="#8bcfff"
+              stroke="#8daabd"
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
               d="M30 43h73M30 56h53"
-              stroke="#c8e6ff"
+              stroke="#315d7d"
               strokeWidth="4"
               strokeLinecap="round"
             />
             <path
               d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M131 237h20M30 254h121M30 270h99M30 283h121"
-              stroke="#7198b8"
+              stroke="#8fa8bb"
               strokeWidth="3"
               strokeLinecap="round"
             />
@@ -357,9 +378,9 @@ export default function PaperStructurePreview() {
                   height="48"
                   fill={`url(#${id}-scan)`}
                 />
-                <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
-                <circle cx="14" r="3" fill="#e8fbff" />
-                <circle cx="171" r="3" fill="#e8fbff" />
+                <path d="M11 0h163" stroke="#508db3" strokeWidth="2" />
+                <circle cx="14" r="3" fill="#508db3" />
+                <circle cx="171" r="3" fill="#508db3" />
               </g>
             </g>
           </svg>
@@ -437,20 +458,21 @@ export default function PaperStructurePreview() {
             style={{ '--tone': feature.color } as CSSProperties}
             data-symbol={feature.icon}
             aria-pressed={selectedFeature === index}
+            aria-controls={`${id}-detail`}
+            data-active={activeFeature === index}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') previewFeature(index);
+            }}
+            onPointerLeave={() => previewFeature(null)}
+            onFocus={() => previewFeature(index)}
+            onBlur={() => previewFeature(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') previewFeature(null);
+            }}
             onClick={() => {
               setSelectedFeature(index);
-              if (index === 0) {
-                elapsed.current = 0;
-                setPhase(0);
-                setInteracting(false);
-              } else {
-                setPhase(2);
-                beam.current?.setAttribute(
-                  'transform',
-                  `translate(0 ${conformations[1].y})`
-                );
-                setInteracting(true);
-              }
+              setPreview(null);
+              showFeature(index);
             }}
           >
             <span className={styles.featureSymbol}>
@@ -460,15 +482,15 @@ export default function PaperStructurePreview() {
           </button>
         ))}
       </div>
-      <div className={styles.detail} aria-live="polite" aria-atomic="true">
-        <div key={selectedFeature} className={styles.detailContent}>
-          <h3>{toolFeatures[selectedFeature].title}</h3>
-          <p>{toolFeatures[selectedFeature].description}</p>
-          <ul className={styles.detailTopics}>
-            {toolFeatures[selectedFeature].topics.map((topic) => (
-              <li key={topic}>{topic}</li>
-            ))}
-          </ul>
+      <div
+        id={`${id}-detail`}
+        className={styles.detail}
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div key={activeFeature} className={styles.detailContent}>
+          <h3>{toolFeatures[activeFeature].title}</h3>
+          <p>{toolFeatures[activeFeature].description}</p>
         </div>
       </div>
     </figure>

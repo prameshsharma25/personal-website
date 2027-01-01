@@ -23,7 +23,7 @@ export default function VeilrunBanner() {
           src="/images/games/veilrun-banner.jpg"
           alt=""
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1100px) 75vw, 790px"
+          sizes="(max-width: 640px) 100vw, (max-width: 850px) 85vw, (max-width: 1760px) 75vw, 1272px"
           className={styles.cityImage}
         />
       </div>
@@ -51,7 +51,7 @@ export default function VeilrunBanner() {
           <ActionLink
             href="/veilrun"
             event="veilrun_open"
-            source="home_banner"
+            source="posts_banner"
             className={styles.play}
           >
             Play Veilrun

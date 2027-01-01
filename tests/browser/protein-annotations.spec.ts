@@ -509,7 +509,7 @@ test('example links sequence, real WebGL selection, annotations, notes and expor
       errors.push(message.text());
   });
   await page.goto('/tools');
-  await page.getByRole('link', { name: 'Open Annotation Explorer' }).click();
+  await page.getByRole('link', { name: 'Open annotation explorer' }).click();
   await page.getByRole('button', { name: 'Try Lysozyme' }).click();
   await expect(page.locator('[data-annotation-viewer="ready"]')).toBeVisible({
     timeout: 20000,

@@ -49,6 +49,26 @@
     "rotateY": -30,
     "zoom": 1.8
   },
+  "aboutRfahAlpha": {
+    "pdb": "2OUG",
+    "name": "RfaH Alpha-Helical Hairpin",
+    "file": "/structures/rfah/2OUG-CTD.pdb",
+    "poster": "/images/projects/about-rfah-alpha.webp",
+    "colors": ["#427dae"],
+    "rotateX": 25,
+    "rotateY": 45,
+    "zoom": 2.0
+  },
+  "aboutRfahBeta": {
+    "pdb": "2LCL",
+    "name": "RfaH Beta-Barrel",
+    "file": "/structures/rfah/2LCL-CTD.pdb",
+    "poster": "/images/projects/about-rfah-beta.webp",
+    "colors": ["#79a8bd"],
+    "rotateX": 25,
+    "rotateY": 45,
+    "zoom": 2.0
+  },
   "rfahAlpha": {
     "pdb": "2OUG",
     "name": "RfaH Alpha-Helical Hairpin",
@@ -154,12 +174,7 @@
     "name": "Human erythrocyte pyruvate kinase",
     "file": "/structures/showcase/2VGB-backbone.pdb",
     "poster": "/images/projects/pyruvate-kinase-2vgb.webp",
-    "colors": [
-      "#2d6f9e",
-      "#79a8bd",
-      "#3d86ab",
-      "#a2bfd0"
-    ],
+    "colors": ["#2d6f9e", "#79a8bd", "#3d86ab", "#a2bfd0"],
     "rotateX": 25,
     "rotateY": 25,
     "zoom": 1.65

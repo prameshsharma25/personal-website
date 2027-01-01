@@ -9,6 +9,7 @@ import PageIllustration from '../components/PageIllustration';
 import ChoiceGroup from '../components/ChoiceGroup';
 import GoalsNote from '../components/GoalsNote';
 import YouTubeSection from '../components/YouTubeSection';
+import VeilrunBanner from '../components/VeilrunBanner';
 import useCollectionFilters from '../components/useCollectionFilters';
 import ActionLink, { recordAction } from '../components/ActionLink';
 import { SUBSTACK_URL } from '../lib/site';
@@ -356,6 +357,7 @@ export default function Posts({ posts, youtube }: Props) {
             </div>
           )}
         </section>
+        <VeilrunBanner />
       </main>
     </>
   );

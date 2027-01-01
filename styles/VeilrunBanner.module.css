@@ -4,7 +4,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  margin: 0 0 3.5rem;
+  margin: 3rem 0 0;
   background: #060e18;
   color: #f0fcff;
   border: 1px solid #367b80;
@@ -281,7 +281,7 @@
 
 @media (max-width: 640px) {
   .banner {
-    margin-bottom: 2.5rem;
+    margin-top: 2.5rem;
   }
   .city {
     inset: 0 0 auto;

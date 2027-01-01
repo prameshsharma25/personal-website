@@ -108,15 +108,17 @@ function ProjectCard({
             ))}
           </ul>
           <div className={styles.projectLinks}>
-            <a
-              className={styles.sourceLink}
-              href={project.link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {project.link.label}
-              <span aria-hidden="true"> ↗</span>
-            </a>
+            {project.link && (
+              <a
+                className={styles.sourceLink}
+                href={project.link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {project.link.label}
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            )}
             {project.relatedLink && (
               <Link
                 href={project.relatedLink.url}

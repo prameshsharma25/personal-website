@@ -149,12 +149,38 @@
 }
 
 /* Keep the guide in document flow so larger text cannot be clipped. */
-.preview { position: relative; inset: auto; min-height: 100%; padding-top: 300px; }
-.cellStage, .calloutLayer { inset: 0 0 auto; height: 300px; }
-.guideOverlay { position: relative; inset: auto; overflow: visible; }
-.caption { top: 275px; }
+.preview {
+  position: relative;
+  inset: auto;
+  min-height: 100%;
+  padding-top: 300px;
+  display: flex;
+  flex-direction: column;
+}
+.cellStage,
+.calloutLayer {
+  inset: 0 0 auto;
+  height: 300px;
+}
+.guideOverlay {
+  position: relative;
+  inset: auto;
+  overflow: visible;
+  display: flex;
+  flex: 1;
+}
+.caption {
+  top: 275px;
+}
 @media (max-width: 700px) {
-  .preview { padding-top: 260px; }
-  .cellStage, .calloutLayer { height: 260px; }
-  .caption { top: 235px; }
+  .preview {
+    padding-top: 260px;
+  }
+  .cellStage,
+  .calloutLayer {
+    height: 260px;
+  }
+  .caption {
+    top: 235px;
+  }
 }

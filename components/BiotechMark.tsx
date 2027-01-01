@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-/** A blue ATP mark: adenosine rings connected to three phosphate groups. */
+/** Static ATP illustration in the same blue palette as the protein artwork. */
 export default function BiotechMark({ className }: { className?: string }) {
   return (
     <Image
