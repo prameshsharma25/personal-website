@@ -39,7 +39,7 @@ test('publication preview capability cards use concise labels and unique symbols
     await expect(cards.nth(index)).toHaveAttribute('aria-pressed', 'true');
     await expect(cards.nth(index)).toHaveCSS(
       'background-color',
-      'rgb(226, 237, 245)'
+      ['rgb(196, 202, 251)', 'rgb(216, 196, 247)', 'rgb(247, 189, 209)'][index]
     );
     await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
     await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');

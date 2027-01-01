@@ -31,8 +31,9 @@
   text-underline-offset: 4px;
 }
 .toolCard {
-  --card-accent: #477fa6;
-  --tool-wash: #e7eff5;
+  --card-accent: #a8d8ff;
+  --card-ink: #477fa6;
+  --tool-wash: var(--card-accent);
   --content-card-muted: #4b6470;
   --content-card-border: #b5c7d3;
   --content-card-accent: var(--path-blue-deep);
@@ -55,20 +56,20 @@
   box-shadow: 0 18px 48px #214f7b12;
 }
 .toolCard[data-tool='annotations'] {
-  --card-accent: #467e88;
-  --tool-wash: #e7f0ef;
+  --card-accent: #8fdfd0;
+  --card-ink: #467e88;
 }
 .toolCard[data-tool='papers'] {
-  --card-accent: #657ca2;
-  --tool-wash: #ecedf5;
+  --card-accent: #c7b6ff;
+  --card-ink: #657ca2;
 }
 .toolCard[data-tool='alignment'] {
-  --card-accent: #6c83a0;
-  --tool-wash: #eef1f5;
+  --card-accent: #f4b477;
+  --card-ink: #6c83a0;
 }
 .toolCard[data-tool='cell-atlas'] {
-  --card-accent: #527f78;
-  --tool-wash: #e5f0e9;
+  --card-accent: #75d0bc;
+  --card-ink: #527f78;
 }
 .toolCard[data-tool='cell-atlas'] .toolVisual {
   min-height: 700px;
@@ -114,7 +115,7 @@
   align-items: center;
   gap: 0.75rem;
   margin: 0 0 1.25rem;
-  color: var(--card-accent);
+  color: var(--card-ink);
   font-family: var(--font-body), Arial, sans-serif;
   font-size: 0.65rem;
   letter-spacing: 0.07em;
@@ -168,7 +169,7 @@
   place-items: center;
   flex: 0 0 2.3rem;
   height: 2.3rem;
-  color: var(--card-accent);
+  color: var(--card-ink);
   background: color-mix(in srgb, var(--tool-wash) 65%, var(--content-card-bg));
   border: 1px solid #42678614;
   border-radius: 50%;
@@ -227,9 +228,9 @@
   min-height: 52px;
   padding: 0.65rem 0.75rem 0.65rem 1.1rem;
   border-radius: 8px 16px 8px 16px;
-  background: #2b5878;
-  color: var(--content-card-bg);
-  border-color: #2b5878;
+  background: var(--card-accent);
+  color: #264858;
+  border-color: var(--path-blue);
   box-shadow: 0 4px 12px #214f7b0c;
   font-weight: 500;
   transition: background-color 220ms ease, box-shadow 220ms ease;
@@ -239,13 +240,13 @@
   place-items: center;
   flex: 0 0 1.9rem;
   height: 1.9rem;
-  border: 1px solid #fff7ed38;
+  border: 1px solid #245b8b40;
   border-radius: 50%;
   font-size: 1rem;
   transition: transform 220ms ease;
 }
 .toolLaunch .primary:hover {
-  background: #346b90;
+  background: color-mix(in srgb, var(--card-accent) 90%, #245b8b);
   box-shadow: 0 6px 18px #214f7b1a;
   transform: none;
 }
@@ -288,9 +289,9 @@
   min-height: 320px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 40% 25%, #fffbf5bb, transparent 70%),
-    repeating-linear-gradient(0deg, transparent 0 39px, #42678606 39px 40px),
-    repeating-linear-gradient(90deg, transparent 0 39px, #42678606 39px 40px);
+    radial-gradient(ellipse, #56a9e715, transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 39px, #63b4ee08 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #63b4ee08 39px 40px);
 }
 .inspector {
   min-width: 0;
@@ -1872,7 +1873,7 @@
   border-radius: 2px;
 }
 
-/* Pale scientific preview surfaces sit beside the site's warm beige copy. */
+/* Each tool has a distinct preview color beside the site's warm beige copy. */
 .toolVisual {
   --tool-preview-detail-height: 10.5rem;
   --tool-preview-detail-width: 27.75rem;

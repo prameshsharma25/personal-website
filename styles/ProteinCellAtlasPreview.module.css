@@ -8,9 +8,9 @@
   color: #264858;
   background:
     radial-gradient(ellipse at 50% 43%, #f6fff7c7 0, transparent 56%),
-    repeating-linear-gradient(0deg, transparent 0 39px, #228c8708 39px 40px),
-    repeating-linear-gradient(90deg, transparent 0 39px, #228c8708 39px 40px),
-    linear-gradient(145deg, #f0f7f2 0%, #e2f1e9 58%, #d3e9e0 100%);
+    repeating-linear-gradient(0deg, transparent 0 39px, #228c8710 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #228c8710 39px 40px),
+    linear-gradient(145deg, #e9f7ef 0%, #c7eee2 58%, #9cddd0 100%);
 }
 
 .cellStage {
