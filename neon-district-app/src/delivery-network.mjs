@@ -6,6 +6,7 @@ export function createDeliveryNetwork({
   railLength,
   canPayFare = true,
   fare = 25,
+  radius = 0.72,
 } = {}) {
   const nodes = [],
     links = [];
@@ -86,5 +87,5 @@ export function createDeliveryNetwork({
           fare,
         });
       }
-  return createRoutePlanner({ boxes, nodes, links });
+  return createRoutePlanner({ boxes, nodes, links, radius });
 }

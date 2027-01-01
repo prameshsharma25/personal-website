@@ -6967,7 +6967,7 @@ function updateRouteGuidance() {
   const networkKey=`${credits>=fare}:${fare}:${story.unlocks.join(',')}`;
   if(routeGuidance.networkKey!==networkKey) {
     routeGuidance.networkKey=networkKey;
-    routeGuidance.network=createDeliveryNetwork({boxes:collisionBoxes,stations:metroStations,railLength:metroRailLength,canPayFare:credits>=fare,fare});
+    routeGuidance.network=createDeliveryNetwork({boxes:collisionBoxes,stations:metroStations,railLength:metroRailLength,canPayFare:credits>=fare,fare,radius:PLAYER_RADIUS});
     routeGuidance.key='';
   }
   const key=routeObjectiveKey(goal);
@@ -7006,7 +7006,7 @@ function updateRouteGuidance() {
         routeGuidance.localKey=localKey;
         const boxes=(activeInterior==='undercity'?undercityCollisionBoxes:interiorCollisionBoxes.get(activeInterior)||[]).map(b=>({...b,minY:b.minY-floor,maxY:b.maxY-floor}));
         routeGuidance.localBounds=activeInterior==='undercity'?88:activeInterior==='metro'?40:23;
-        routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:routeGuidance.localBounds,cell:1,radius:.5,speed:9});
+        routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:routeGuidance.localBounds,cell:1,radius:PLAYER_RADIUS,speed:9});
         routeGuidance.localField=routeGuidance.localPlanner.begin({x:target.position.x,z:target.position.z,name:target.label});
       }
       routeGuidance.local=true;

@@ -44,7 +44,7 @@ export function createRoutePlanner({
   boxes = [],
   bounds = 528,
   cell = 4,
-  radius = 0.55,
+  radius = 0.72,
   speed = 16,
   nodes = [],
   links = [],

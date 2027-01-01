@@ -208,3 +208,13 @@ test('off-map structures do not mark unrelated routing cells as blocked', () => 
   const route = solve(planner, { x: 30, z: 0 }, { x: -30, z: 0 });
   assert.equal(route.distance, 60);
 });
+
+test('guidance refuses a gap narrower than the player capsule', () => {
+  const boxes = [
+    { minX: -1, maxX: 1, minZ: -30, maxZ: -0.65, minY: 0, maxY: 10 },
+    { minX: -1, maxX: 1, minZ: 0.65, maxZ: 30, minY: 0, maxY: 10 },
+  ];
+  const planner = createRoutePlanner({ bounds: 20, cell: 1, boxes });
+  assert.equal(planner.clear({ x: -10, z: 0 }, { x: 10, z: 0 }), false);
+  assert.equal(solve(planner, { x: 10, z: 0 }, { x: -10, z: 0 }), null);
+});
