@@ -227,11 +227,6 @@ export default function Experience() {
                 I’m interested in what models such as AlphaFold capture about
                 these proteins and what they miss.
               </p>
-              <ul className={styles.topics} aria-label="Research interests">
-                <li>Protein structure</li>
-                <li>Fold switching</li>
-                <li>Interpretable machine learning</li>
-              </ul>
               <ResearchInsightVisual kind="prediction" />
             </article>
             <article
@@ -249,9 +244,6 @@ export default function Experience() {
                 researchers inspect structures, compare predictions, and look
                 more closely at unexpected results.
               </p>
-              <Link href="/tools" className={styles.textLink}>
-                Open the research tools →
-              </Link>
               <ResearchInsightVisual kind="workflow" />
             </article>
           </div>

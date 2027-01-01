@@ -88,20 +88,6 @@
   line-height: 1.5;
   margin-bottom: 0.3rem;
 }
-.topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.5rem;
-}
-.topics li {
-  border: 1px solid #5398dc34;
-  border-radius: 6px;
-  padding: 0.4rem 0.7rem;
-  background: var(--surface-panel);
-  font-size: 0.75rem;
-  color: #17334f;
-}
 .publicationList {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -366,18 +352,8 @@
 .researchDetailCard:hover {
   box-shadow: 0 14px 36px #174d7d12;
 }
-.researchDetailCard > .topics,
-.researchDetailCard > .textLink {
-  margin-top: 1.2rem;
-  margin-bottom: 1.5rem;
-}
 .researchDetailCard > figure {
   margin-top: auto;
-}
-.researchDetailCard > .textLink {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
 }
 .originCard {
   background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
