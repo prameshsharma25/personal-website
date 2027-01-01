@@ -29,6 +29,7 @@ export default defineConfig({
     'veilrun-melee.spec.ts',
     'veilrun-skyline.spec.ts',
     'veilrun-vehicle.spec.ts',
+    'veilrun-street-cars.spec.ts',
     'veilrun-metro.spec.ts',
     'veilrun-characters.spec.ts',
     'veilrun-citywire.spec.ts',

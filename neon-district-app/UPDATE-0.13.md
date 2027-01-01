@@ -6,6 +6,26 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Civilian street cars and instruments
+
+Replace the repeated civilian body with six original models: Sable coupe,
+Mica hatchback, Regent sedan, Morrow taxi, Tender van and Forge pickup. Each has
+two finishes and distinct handling. Fit the driver inside each cabin, move the
+cockpit camera behind the windshield and hide the avatar when the chase camera
+is forced too close. Move vehicle instruments to a compact lower-left dial,
+calibrate MPH to actual motion, and add fuel, direction, trip miles and warnings.
+
+Four geometry/readout unit cases and four local browser cases pass on WebGPU
+and forced WebGL, covering all six cabins, actual acceleration/braking/reverse,
+recovery and responsive instrument placement. Shared geometry, two LODs and
+bounded wheel/HUD updates keep the added detail controlled. See
+[STREET-CARS.md](STREET-CARS.md) for actual captures, design and rendering bounds.
+
+The targeted suite totals 17 unit cases and 20 local browser cases, including
+the existing long-drive, police pursuit and flatline recovery checks. All pass.
+Production build, typecheck and the refreshed standalone-package smoke pass;
+lint retains its existing unrelated warning.
+
 ## The underground houses
 
 Replace the two sparse safe rooms with Low Signal's gang lounge and office,

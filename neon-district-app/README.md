@@ -111,6 +111,10 @@ occupied keys swap and Esc remains reserved for pause. Download a JSON backup
 or preview and load an imported save. Exit city unloads the game completely.
 
 Cars and motorcycles remain visible in chase view across district boundaries.
+The civilian street fleet has six distinct models: coupe, hatchback, sedan,
+taxi, cargo van and pickup, each with its own handling. Drivers fit inside their
+cabins. A compact lower-left instrument cluster shows calibrated MPH, fuel,
+direction, trip miles and vehicle condition. See [street cars](STREET-CARS.md).
 Their distance culling follows their current location, including after parking
 and returning, rather than the building block where they originally spawned.
 

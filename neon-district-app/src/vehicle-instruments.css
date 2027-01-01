@@ -1,0 +1,219 @@
+/* Edge-mounted instruments keep the road and chase-camera car unobstructed. */
+#vehicle-hud {
+  left: 18px;
+  right: auto;
+  bottom: 18px;
+  transform: none;
+  width: 222px;
+  padding: 11px 12px 9px;
+  gap: 0;
+  border: 1px solid #65757377;
+  border-top: 2px solid #9dada5;
+  border-radius: 14px 14px 5px 5px;
+  background: #10191bef;
+  color: #c6cbbd;
+  text-align: left;
+  font: 9px/1.4 var(--desk-mono);
+  letter-spacing: 0.02em;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.vehicle-instrument-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#vehicle-model {
+  color: #e6decb;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#vehicle-camera-mode {
+  color: #899994;
+  font: 8px var(--desk-mono);
+  letter-spacing: 0.06em;
+}
+.vehicle-dials {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+}
+.speedometer {
+  display: block;
+  width: 150px;
+  height: 150px;
+  overflow: visible;
+}
+.dial-bezel {
+  fill: #222e31;
+  stroke: #65716c;
+  stroke-width: 1;
+}
+.dial-face {
+  fill: #10181b;
+  stroke: #344346;
+  stroke-width: 1;
+}
+.dial-major {
+  stroke: #e0dbc9;
+  stroke-width: 1.7;
+}
+.dial-minor {
+  stroke: #6a7f7d;
+  stroke-width: 1;
+}
+#vehicle-dial-scale text {
+  fill: #d7d5c3;
+  font: 9px var(--desk-mono);
+  text-anchor: middle;
+}
+#vehicle-needle path,
+#fuel-needle path {
+  fill: #eea573;
+}
+.dial-hub {
+  fill: #b9c3b5;
+  stroke: #1e2b2d;
+  stroke-width: 2;
+}
+#vehicle-speed {
+  fill: #f3ebd8;
+  font: 700 23px var(--desk-mono);
+  text-anchor: middle;
+}
+.dial-unit {
+  fill: #95a8a2;
+  font: 8px var(--desk-mono);
+  text-anchor: middle;
+  letter-spacing: 0.12em;
+}
+.vehicle-small-dials {
+  text-align: center;
+  padding-top: 10px;
+}
+#vehicle-gear {
+  display: block;
+  color: #e0dbc8;
+  font: 700 23px var(--desk-mono);
+}
+.vehicle-small-dials > small {
+  font-size: 7px;
+  color: #829b94;
+}
+.fuel-dial {
+  width: 48px;
+  height: 57px;
+  display: block;
+}
+.fuel-arc {
+  fill: none;
+  stroke: #9aa997;
+  stroke-width: 3;
+}
+.fuel-dial text {
+  fill: #c6c8b4;
+  font: 9px var(--desk-mono);
+  text-anchor: middle;
+}
+#vehicle-hud .fuel-panel {
+  font-size: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #8ea19a;
+}
+#vehicle-hud .fuel-panel b {
+  color: #d6d7c4;
+  font-size: 9px;
+}
+#vehicle-hud .fuel-panel.empty,
+#vehicle-hud .fuel-panel.empty b {
+  color: #efa275;
+}
+#vehicle-hud .fuel-track {
+  display: none;
+}
+.vehicle-instrument-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding-bottom: 6px;
+  color: #8b9e96;
+  font-size: 8px;
+}
+#vehicle-trip {
+  font-weight: 400;
+  color: #d6d5c4;
+}
+#vehicle-warning {
+  color: #ecac80;
+  font-size: 7px;
+  text-align: right;
+}
+#vehicle-hud .vehicle-health-panel > div:first-child,
+#vehicle-hud .nitro-panel > div:first-child {
+  font: 7px var(--desk-mono);
+  letter-spacing: 0.05em;
+}
+#vehicle-hud .vehicle-health-track,
+#vehicle-hud .nitro-track {
+  height: 3px;
+  margin: 4px 0 6px;
+}
+#vehicle-hud .vehicle-health-track i {
+  background: #a3b3a5;
+}
+#vehicle-controls {
+  font: 8px var(--desk-mono);
+  color: #91a69e;
+  margin-top: 4px;
+}
+body.driving #health-panel,
+body.driving #weapon-status,
+body.driving #equipment-hotbar,
+body.driving #player-stats,
+body.driving .explore-hint,
+body.driving #crosshair,
+body.driving #dispatch-onboarding {
+  display: none !important;
+}
+body.driving #interaction-prompt {
+  left: 18px;
+  bottom: 284px;
+  transform: none;
+  max-width: 222px;
+  padding: 6px 9px;
+  font-size: 8px;
+}
+@media (max-height: 650px), (max-width: 850px) {
+  #vehicle-hud {
+    left: 12px;
+    bottom: 12px;
+    width: 194px;
+    padding: 8px 10px 6px;
+  }
+  .vehicle-dials {
+    grid-template-columns: 126px 1fr;
+  }
+  .speedometer {
+    width: 126px;
+    height: 126px;
+  }
+  #vehicle-camera-mode {
+    font-size: 7px;
+  }
+  .vehicle-small-dials {
+    padding-top: 0;
+  }
+  .fuel-dial {
+    width: 43px;
+    height: 48px;
+  }
+  body.driving #interaction-prompt {
+    left: 12px;
+    bottom: 252px;
+    max-width: 194px;
+  }
+}

@@ -16,6 +16,8 @@ import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
 import { createMeleePresentation } from './melee-presentation.js';
 import { createMeleeAudio } from './melee-audio.mjs';
 import { createFlatlineClock } from './flatline.mjs';
+import { createStreetCar as createStreetCarModel, streetCarInventory } from './street-cars.js';
+import { createVehicleInstruments } from './vehicle-instruments.js';
 import { createUnderworld } from './underworld-world.js';
 import { createUnderworldDialogue } from './underworld-dialogue.js';
 import { equippedBlade, tickUnderworld, absorbUnderworldDamage, UNDERWORLD_JOBS } from './underworld.mjs';
@@ -109,6 +111,7 @@ const hud = $('hud');
 const pauseHint = $('pause-hint');
 const help = $('help');
 const vehicleHud = $('vehicle-hud');
+const vehicleInstruments = createVehicleInstruments(vehicleHud);
 const audioToggle = $('audio-toggle');
 
 // Street-level CITYWIRE captions appear only when the courier is close enough
@@ -1383,35 +1386,38 @@ scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x8bb8d2, 
 
 const streetCars = [];
 function makeStreetCar(index, faction = 'civilian') {
-  const group = new THREE.Group();
+  const police = faction === 'police';
+  const model = police ? null : createStreetCarModel(index);
+  const group = model?.group || new THREE.Group();
   group.userData.hookableVehicle = true;
   group.userData.drivableVehicle = true;
-  const police = faction === 'police';
-  const body = police ? mat(0xd9e1e2, 0.24, 0.78) : mat([0x132637, 0x29172a, 0x1a2e2e, 0x242c42][index % 4], 0.24, 0.82);
-  addBox(group, 7.2, 1.35, 3.2, body, 0, 0, 0, true);
-  addBox(group, 3.8, 1.15, 2.7, darkGlassMat, -0.3, 0.88, 0, true);
-  addBox(group, 7.35, 0.13, 3.28, index % 2 ? pinkGlow : cyanGlow, 0, -0.69, 0, false, false);
   if (police) {
-    addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, 1.61, false);
-    addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, -1.61, false);
-    const lightbar = new THREE.Group(); lightbar.position.set(0, 1.52, 0); group.add(lightbar);
-    const redLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0xff243d, transparent: true })); redLamp.position.x = -0.42; lightbar.add(redLamp);
-    const blueLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0x248cff, transparent: true })); blueLamp.position.x = 0.42; lightbar.add(blueLamp);
-    group.userData.lightbar = { redLamp, blueLamp };
-  }
-  for (const side of [-1, 1]) {
-    addBox(group, 0.65, 0.27, 0.13, whiteGlow, 3.57, -0.18, side * 0.92, false, false);
-    addBox(group, 0.55, 0.25, 0.13, pinkGlow, -3.57, -0.18, side * 0.92, false, false);
-    for (const x of [-2.3, 2.3]) {
-      const wheel = new THREE.Mesh(sharedCylinderGeometry(0.48, 0.48, 0.28, 10), trimMat);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(x, -0.38, side * 1.52);
-      group.add(wheel);
+    const body = police ? mat(0xd9e1e2, 0.24, 0.78) : mat([0x132637, 0x29172a, 0x1a2e2e, 0x242c42][index % 4], 0.24, 0.82);
+    addBox(group, 7.2, 1.35, 3.2, body, 0, 0, 0, true);
+    addBox(group, 3.8, 1.15, 2.7, darkGlassMat, -0.3, 0.88, 0, true);
+    addBox(group, 7.35, 0.13, 3.28, index % 2 ? pinkGlow : cyanGlow, 0, -0.69, 0, false, false);
+    if (police) {
+      addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, 1.61, false);
+      addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, -1.61, false);
+      const lightbar = new THREE.Group(); lightbar.position.set(0, 1.52, 0); group.add(lightbar);
+      const redLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0xff243d, transparent: true })); redLamp.position.x = -0.42; lightbar.add(redLamp);
+      const blueLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0x248cff, transparent: true })); blueLamp.position.x = 0.42; lightbar.add(blueLamp);
+      group.userData.lightbar = { redLamp, blueLamp };
+    }
+    for (const side of [-1, 1]) {
+      addBox(group, 0.65, 0.27, 0.13, whiteGlow, 3.57, -0.18, side * 0.92, false, false);
+      addBox(group, 0.55, 0.25, 0.13, pinkGlow, -3.57, -0.18, side * 0.92, false, false);
+      for (const x of [-2.3, 2.3]) {
+        const wheel = new THREE.Mesh(sharedCylinderGeometry(0.48, 0.48, 0.28, 10), trimMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(x, -0.38, side * 1.52);
+        group.add(wheel);
+      }
     }
   }
   world.add(group);
   const initialSpeed = rand(11, 19) * (index % 3 === 0 ? -1 : 1);
-  streetCars.push({ group, axis: index % 2 ? 'z' : 'x', lane: [-7, 7, -11, 11][index % 4], laneOffset: ((Math.floor(index / 2) % 8) - 3.5) * spacing, speed: initialSpeed, cruiseSpeed: Math.abs(initialSpeed), aiSpeed: Math.abs(initialSpeed), aiDirection: Math.sign(initialSpeed), motionCoord: null, aiState: 'CRUISE', phase: rand(0, 1600), faction, police, isDriven: false, driveSpeed: 0, heading: 0, fuel: 100, fuelMax: 100, fuelEmptyNotified: false, health: 100, maxHealth: 100, destroyed: false, lastCollisionAt: -Infinity, lastPedestrianImpactAt: -Infinity, spawnPosition: group.position.clone(), respawnAt: 0 });
+  streetCars.push({ group, model, axis: index % 2 ? 'z' : 'x', lane: [-7, 7, -11, 11][index % 4], laneOffset: ((Math.floor(index / 2) % 8) - 3.5) * spacing, speed: initialSpeed, cruiseSpeed: Math.abs(initialSpeed), aiSpeed: Math.abs(initialSpeed), aiDirection: Math.sign(initialSpeed), motionCoord: null, aiState: 'CRUISE', phase: rand(0, 1600), faction, police, isDriven: false, driveSpeed: 0, heading: 0, fuel: 100, fuelMax: 100, fuelEmptyNotified: false, health: 100, maxHealth: 100, destroyed: false, lastCollisionAt: -Infinity, lastPedestrianImpactAt: -Infinity, spawnPosition: group.position.clone(), respawnAt: 0 });
 }
 for (let i = 0; i < 12; i++) makeStreetCar(i);
 for (let i = 0; i < 6; i++) makeStreetCar(20 + i, 'police');
@@ -1437,7 +1443,7 @@ function makeParkedStreetCar(x, z, heading, districtName) {
   car.group.rotation.y = heading;
   car.spawnPosition = car.group.position.clone();
   const alarm = new THREE.Mesh(sharedBoxGeometry(0.42, 0.18, 0.28), new THREE.MeshBasicMaterial({ color: 0xff354f, transparent: true, opacity: 0.82 }));
-  alarm.position.set(0, 1.66, 0);
+  alarm.position.set(.35, (car.model?.spec.roof ?? 1.5) + .13, 0);
   car.group.add(alarm);
   car.group.userData.alarmIndicator = alarm;
   parkedCarSerial++;
@@ -3955,6 +3961,7 @@ function updateHotbarUI() {
 
 function applyEquipmentVisibility() {
   const inVehicle = !!drivenVehicle;
+  document.body.classList.toggle('driving', inVehicle);
   const showGrapple = !playerDead && !inVehicle && !metroRiding && activeEquipmentMode === 'grapple';
   grappleRig.visible = showGrapple;
   if (!showGrapple) {
@@ -5102,6 +5109,13 @@ function createVehicleDriverAvatar(car) {
   }
   const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(.52,.08,.025), trim);
   chestStripe.position.set(bike ? -.42 : .34, bike ? 1.67 : 1.57, bike ? -.27 : .35); avatar.add(chestStripe);
+  if (!bike) {
+    const roof=car.model?.spec.roof??1.45;
+    const bounds=new THREE.Box3().setFromObject(avatar);
+    avatar.scale.setScalar(.7);
+    avatar.position.set(.15-.34*.7,roof-.18-bounds.max.y*.7,.55-.62*.7);
+    avatar.userData.cabinCeiling=roof;
+  }
   avatar.visible = false;
   car.group.add(avatar);
   return avatar;
@@ -5136,7 +5150,7 @@ function enterVehicle(car) {
     setToast(car.isMotorcycle ? `MOTORCYCLE HOTWIRED  ·  ${car.districtName}` : `PARKING LOCK FORCED  ·  OWNER TRACE SENT  ·  ${car.districtName}`);
   }
   resetMeleeCombat(false);
-  drivenVehicle = car; car.isDriven = true; car.driveSpeed = 0; car.heading = car.group.rotation.y;
+  drivenVehicle = car; car.isDriven = true; car.driveSpeed = 0; car.tripMeters=0; car.heading = car.group.rotation.y;
   car.impactYawVelocity=0;car.impactVx=0;car.impactVz=0;
   if (!car.spawnPosition || car.spawnPosition.lengthSq() < 1) car.spawnPosition = car.group.position.clone();
   car.health = car.health ?? 100; car.maxHealth = car.maxHealth ?? 100;
@@ -5153,6 +5167,7 @@ function enterVehicle(car) {
   $('fuel-panel')?.classList.remove('hidden');
   const nitroPanel = $('nitro-panel');
   if (nitroPanel) nitroPanel.classList.toggle('hidden', !car.isMotorcycle);
+  vehicleInstruments.update(car,gameElapsed,0,false,true);
   applyEquipmentVisibility(); updateWeaponUI();
   setToast(car.isMotorcycle ? 'MOTORCYCLE ACQUIRED  ·  W ACCELERATE / SHIFT NITRO / E EXIT' : 'VEHICLE ACQUIRED  ·  W ACCELERATE / S BRAKE / E EXIT');
 }
@@ -5383,12 +5398,12 @@ function updateDrivenVehicle(dt) {
     const pulse = 0.88 + 0.12 * Math.sin(gameElapsed * 36);
     car.nitroFlame.scale.setScalar(wantsNitro ? pulse : 0.001);
   }
-  const acceleration = isBike ? (wantsNitro ? 58 : 34) : 26;
+  const acceleration = isBike ? (wantsNitro ? 58 : 34) : (car.model?.spec.acceleration ?? 26);
   const braking=throttle && Math.sign(throttle)!==Math.sign(car.driveSpeed) && Math.abs(car.driveSpeed)>1;
   car.driveSpeed += throttle * acceleration * (braking?2.1:1) * dt;
   if (throttle === 0) car.driveSpeed *= Math.exp(-(isBike ? 0.74 : 0.9) * dt);
   if (keys.Space) car.driveSpeed *= Math.exp(isBike ? -4.0 * dt : -3.5 * dt);
-  const maxSpeed = isBike ? (wantsNitro ? 66 : 46) : 38;
+  const maxSpeed = isBike ? (wantsNitro ? 66 : 46) : (car.model?.spec.maxSpeed ?? 38);
   car.driveSpeed = THREE.MathUtils.clamp(car.driveSpeed, -12, maxSpeed);
   // Fuel is a distance-based finite resource. Bikes consume more per meter;
   // nitro adds load and therefore increases consumption while boosting.
@@ -5399,7 +5414,7 @@ function updateDrivenVehicle(dt) {
     car.fuelEmptyNotified = true;
     setToast('FUEL DEPLETED  ·  ENGINE CUT OUT  ·  FIND A SYNFUEL STATION');
   }
-  if (Math.abs(car.driveSpeed) > 0.35) car.heading -= steer * (isBike ? 1.92 : 1.45) * dt * Math.sign(car.driveSpeed) * (1-Math.min(.48,Math.abs(car.driveSpeed)/110));
+  if (Math.abs(car.driveSpeed) > 0.35) car.heading -= steer * (isBike ? 1.92 : car.model?.spec.steering ?? 1.45) * dt * Math.sign(car.driveSpeed) * (1-Math.min(.48,Math.abs(car.driveSpeed)/110));
   // Tire grip recovers gradually after side contact; steering stays available.
   car.heading += (car.impactYawVelocity || 0) * dt;
   car.impactYawVelocity = (car.impactYawVelocity || 0) * Math.exp(-2.2*dt);
@@ -5432,42 +5447,28 @@ function updateDrivenVehicle(dt) {
   car.group.position.y = isBike ? 0.0 : 0.95;
   player.x = car.group.position.x; player.z = car.group.position.z; player.y = PLAYER_EYE_HEIGHT;
 
-  if (car.driverAvatar) car.driverAvatar.visible = vehicleCameraMode === 'CHASE';
+  car.tripMeters=(car.tripMeters||0)+Math.hypot(car.group.position.x-oldX,car.group.position.z-oldZ);
+  car.model?.update(dt,{driven:true,speed:car.driveSpeed,steering:car.steering,braking:!!braking||!!keys.Space});
   const forwardX = Math.cos(car.heading), forwardZ = -Math.sin(car.heading);
   const desiredCameraPosition = vehicleCameraMode === 'COCKPIT'
-    ? new THREE.Vector3(car.group.position.x + forwardX * (isBike ? 0.48 : 1.15), car.group.position.y + (isBike ? 1.53 : 1.32), car.group.position.z + forwardZ * (isBike ? 0.48 : 1.15))
+    ? new THREE.Vector3(car.group.position.x + forwardX * (isBike ? .48 : .36) + (isBike?0:Math.sin(car.heading)*.55), car.group.position.y + (isBike ? 1.53 : (car.model?.spec.roof??1.62)-.3), car.group.position.z + forwardZ * (isBike ? .48 : .36) + (isBike?0:Math.cos(car.heading)*.55))
     : new THREE.Vector3(car.group.position.x - forwardX * (isBike ? 7.0 : 10.2), car.group.position.y + (isBike ? 3.35 : 4.35), car.group.position.z - forwardZ * (isBike ? 7.0 : 10.2));
   if(vehicleCameraMode==='CHASE') {
     const focus=new THREE.Vector3(car.group.position.x,car.group.position.y+1.9,car.group.position.z);
     for(let i=1;i<=12;i++){const p=focus.clone().lerp(desiredCameraPosition,i/12);if(collides(p.x,p.z,p.y-.35,.25)){desiredCameraPosition.copy(focus).lerp(p,Math.max(0,(i-1)/i));break;}}
   }
   camera.position.lerp(desiredCameraPosition, 1 - Math.exp(-(vehicleCameraMode === 'COCKPIT' ? 18 : 7.5) * dt));
+  if(car.driverAvatar)car.driverAvatar.visible=vehicleCameraMode==='CHASE'&&camera.position.distanceTo(car.group.position)>(isBike?2.3:4.1);
   const baseYaw = car.heading - Math.PI / 2;
   const basePitch = vehicleCameraMode === 'COCKPIT' ? (isBike ? -0.10 : -0.025) : (isBike ? -0.24 : -0.27);
   camera.rotation.set(basePitch + vehicleLookPitchOffset, baseYaw + vehicleLookYawOffset, 0, 'YXZ');
-  const kmh = Math.round(Math.abs(car.driveSpeed) * 4.2);
-  const speedNode = $('vehicle-speed'); if (speedNode) speedNode.textContent = String(kmh).padStart(3, '0');
-  const healthFill = $('vehicle-health-fill'), healthValue = $('vehicle-health-value');
-  if (healthFill) healthFill.style.width = `${Math.max(0, car.health ?? 100)}%`;
-  if (healthValue) healthValue.textContent = `${Math.ceil(car.health ?? 100)}%`;
-  const fuelFill = $('fuel-fill'), fuelValue = $('fuel-value');
-  if (fuelFill) fuelFill.style.width = `${Math.max(0, car.fuel)}%`;
-  if (fuelValue) fuelValue.textContent = `${Math.round(car.fuel)}%`;
-  const fuelPanel = $('fuel-panel'); if (fuelPanel) fuelPanel.classList.toggle('empty', car.fuel <= 0.01);
-  const nitroPanel = $('nitro-panel');
-  if (nitroPanel) nitroPanel.classList.toggle('hidden', !isBike);
-  if (isBike) {
-    const fill = $('nitro-fill'), value = $('nitro-value');
-    if (fill) fill.style.width = `${Math.max(0, car.nitro)}%`;
-    if (value) value.textContent = `${Math.round(car.nitro)}%`;
-  }
+  vehicleInstruments.update(car,gameElapsed,requestedThrottle,!!keys.Space);
   const stationNearby = !!nearestFuelStation(car.group.position.x, car.group.position.z, 13);
   const label = $('vehicle-controls');
   if (label) {
     const stationHint = stationNearby ? 'E REFUEL' : 'E EXIT';
-    label.textContent = isBike
-      ? `W ACCELERATE · S BRAKE · A/D STEER · SHIFT NITRO · C VIEW · ${stationHint}`
-      : `W ACCELERATE · S REVERSE / BRAKE · A/D STEER · SPACE HANDBRAKE · C VIEW · ${stationHint}`;
+    const hint=`C VIEW · ${stationHint}${isBike?' · SHIFT BOOST':''}`;
+    if(label.textContent!==hint)label.textContent=hint;
   }
 }
 const TRAFFIC_LOOP_LENGTH = 1120;
@@ -5562,6 +5563,7 @@ function updateStreetCars(dt, elapsed) {
   cityActivity.prepareTraffic(streetCars,elapsed,drivenVehicle);
   for (const car of streetCars) {
     if (car.destroyed) continue;
+    if(car.model&&car!==drivenVehicle)car.model.update(dt,{distance:Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z),quality:qualityMode==='AUTO'?autoQualityTier:qualityMode,speed:car.parked?0:(car.aiSpeed||0),braking:!car.parked&&car.aiState!=='CRUISE'&&car.aiState!=='CROSS_JUNCTION'});
     if (car === drivenVehicle) {
       car.group.position.y = car.isMotorcycle ? 0.0 : 0.95;
       continue;
@@ -6031,7 +6033,7 @@ function updateVehicleAndPoliceAudio(dt) {
   const car = drivenVehicle;
   const speed = car ? Math.abs(car.driveSpeed || 0) : 0;
   const isBike = !!car?.isMotorcycle;
-  const maxSpeed = isBike ? 66 : 38;
+  const maxSpeed = isBike ? 66 : (car?.model?.spec.maxSpeed??38);
   const rpm = THREE.MathUtils.clamp(0.16 + speed / maxSpeed * 0.72 + ((keys.KeyW || keys.KeyS) ? 0.22 : 0), 0.12, 1.12);
   const throttleLevel = (keys.KeyW || keys.KeyS) ? 1 : 0.48;
 
@@ -7422,8 +7424,10 @@ if (runtimeOptions.has('diagnostics')) {
     equipment: activeEquipmentMode,
     interior: activeInterior,
     inVehicle: !!drivenVehicle,
+    streetCarModels:{...streetCarInventory(),cars:streetCars.filter(car=>car.model).map(car=>car.model.diagnostics())},
+    vehicleInstruments:vehicleInstruments.diagnostics(),
     driverAvatars:streetCars.filter(car=>car.driverAvatar).length,
-    vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,speed:drivenVehicle.driveSpeed,heading:drivenVehicle.heading,impactYaw:drivenVehicle.impactYawVelocity||0} : null,
+    vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,design:drivenVehicle.model?.spec.id,speed:drivenVehicle.driveSpeed,heading:drivenVehicle.heading,impactYaw:drivenVehicle.impactYawVelocity||0} : null,
     metroRiding,
     quality: qualityMode,
     frameMs: performanceAverageMs,
@@ -7476,17 +7480,26 @@ if (runtimeOptions.get('test') === '1') {
     stageBroadcast(headline='CITY LOOP / NIGHT SERVICE RESTORED') {
       return recordLiveCitywireCrime({district:'NEON MILE',headline,category:'TRANSIT',state:'SERVICE UPDATE',script:`CityWire update. ${headline.replaceAll('/', '. ')}. The next train is now approaching Neon Mile. Please stand behind the platform line.`});
     },
-    stageVehicleDrive(motorcycle=false) {
+    stageVehicleDrive(motorcycle=false,design=null) {
       // Start on a quiet perimeter stretch; travel uses normal E/C/W controls.
-      const car=streetCars.find(car=>car.parked&&!car.police&&!car.destroyed&&!!car.isMotorcycle===motorcycle&&chunkKeyFromWorld(car.spawnPosition.x,car.spawnPosition.z)==='3,-3');
+      const car=streetCars.find(car=>car.parked&&!car.police&&!car.destroyed&&!!car.isMotorcycle===motorcycle&&(design?car.model?.spec.id===design:chunkKeyFromWorld(car.spawnPosition.x,car.spawnPosition.z)==='3,-3'));
       if(!car)throw new Error('Missing perimeter vehicle fixture');
       const lane=[462,466,458,474,478,482,486,490,494,498,502,506,510].find(x=>{for(let z=-310;z<=150;z+=.5)if(collides(x,z,0,3.5))return false;return true;});
       if(lane===undefined)throw new Error('No clear perimeter drive fixture');
+      // Reset previous test placements so E selects this vehicle, not the last
+      // model left in the same inspection bay. Ordinary parked cars are untouched.
+      for(const other of streetCars)if(other!==car&&other.group.userData.driveTestOrigin){
+        const origin=other.group.userData.driveTestOrigin;
+        other.group.position.set(origin.x,origin.y,origin.z);other.heading=origin.heading;other.group.rotation.set(0,origin.heading,0);
+        delete other.group.userData.driveTestOrigin;
+      }
+      car.group.userData.driveTestOrigin??={...car.group.position,heading:car.heading};
       car.group.position.set(lane,car.isMotorcycle?0:.95,-300);
       car.heading=-Math.PI/2;car.group.rotation.set(0,car.heading,0);
       car.stolen=true;car.health=100;car.fuel=100;
       const body=car.group.children.find(node=>node.isMesh);
-      body.onAfterRender=()=>{car.group.userData.lastBodyRenderTick=animationTicks;};
+      const rendered=()=>{car.group.userData.lastBodyRenderTick=animationTicks;};
+      if(car.model)car.model.onRender(rendered);else body.onAfterRender=rendered;
       window.veilrunTest.teleport({x:lane,y:1.8,z:-303});
       return streetCars.indexOf(car);
     },
@@ -7499,6 +7512,7 @@ if (runtimeOptions.get('test') === '1') {
         originBlockVisible:getChunkRoot(car.spawnPosition.x,car.spawnPosition.z).visible,
         position:{x:position.x,y:position.y,z:position.z},screen:{x:screen.x,y:screen.y,z:screen.z},
         renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1),
+        model:car.model?.diagnostics(),driverTop:car.driverAvatar?new THREE.Box3().setFromObject(car.driverAvatar).max.y-position.y:null,driverVisible:!!car.driverAvatar?.visible,
         parked:!!car.parked,driven:car===drivenVehicle,destroyed:car.destroyed};
     },
     lookAt(point) {

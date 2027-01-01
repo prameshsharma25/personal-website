@@ -9,6 +9,7 @@
   <meta name="robots" content="noindex" />
   <link rel="stylesheet" href="./src/style.css" />
   <link rel="stylesheet" href="./src/dispatch.css" />
+  <link rel="stylesheet" href="./src/vehicle-instruments.css" />
 </head>
 <body>
   <div id="app">
@@ -97,7 +98,26 @@
         <button id="respawn-button" type="button">↻ RESPAWN [R]</button>
       </div>
       <div id="damage-flash" aria-hidden="true"></div>
-      <div id="vehicle-hud" class="hidden"><span>GROUND VEHICLE / DRIVER LINK</span><span id="vehicle-camera-mode">COCKPIT VIEW</span><b><strong id="vehicle-speed">000</strong> KM/H</b><div id="vehicle-health-panel" class="vehicle-health-panel"><div><span>CHASSIS / INTEGRITY</span><b id="vehicle-health-value">100%</b></div><div class="vehicle-health-track"><i id="vehicle-health-fill"></i></div></div><div id="fuel-panel" class="fuel-panel"><div><span>FUEL / RANGE</span><b id="fuel-value">100%</b></div><div class="fuel-track"><i id="fuel-fill"></i></div></div><div id="nitro-panel" class="nitro-panel hidden"><div><span>NITRO / BOOST</span><b id="nitro-value">100%</b></div><div class="nitro-track"><i id="nitro-fill"></i></div></div><small id="vehicle-controls">W ACCELERATE · S REVERSE / BRAKE · A/D STEER · SPACE HANDBRAKE · C CHANGE VIEW · E EXIT</small></div>
+      <section id="vehicle-hud" class="hidden" aria-label="Vehicle instruments">
+        <div class="vehicle-instrument-header"><span id="vehicle-model">STREET VEHICLE</span><span id="vehicle-camera-mode">COCKPIT VIEW</span></div>
+        <div class="vehicle-dials">
+          <svg class="speedometer" viewBox="0 0 156 156" aria-hidden="true">
+            <circle class="dial-bezel" cx="78" cy="81" r="70"/><circle class="dial-face" cx="78" cy="81" r="65"/>
+            <g id="vehicle-dial-scale"></g>
+            <g id="vehicle-needle" transform="rotate(-130 78 81)"><path d="M76 91 L78 23 L80 91 Z"/></g>
+            <circle class="dial-hub" cx="78" cy="81" r="5"/>
+            <text id="vehicle-speed" x="78" y="119">0</text><text class="dial-unit" x="78" y="133">MPH</text>
+          </svg>
+          <div class="vehicle-small-dials"><b id="vehicle-gear">N</b><small>AUTO</small>
+            <svg class="fuel-dial" viewBox="0 0 54 64" aria-hidden="true"><path class="fuel-arc" d="M6 36 A24 24 0 0 1 48 36"/><g id="fuel-needle"><path d="M26 49 L27 23 L29 49 Z"/></g><text x="5" y="55">E</text><text x="45" y="55">F</text></svg>
+            <div id="fuel-panel" class="fuel-panel"><span>FUEL</span><b id="fuel-value">100%</b><div class="fuel-track"><i id="fuel-fill"></i></div></div>
+          </div>
+        </div>
+        <div class="vehicle-instrument-footer"><span>TRIP <b id="vehicle-trip">0.0 MI</b></span><span id="vehicle-warning"></span></div>
+        <div id="vehicle-health-panel" class="vehicle-health-panel"><div><span>BODY</span><b id="vehicle-health-value">100%</b></div><div class="vehicle-health-track"><i id="vehicle-health-fill"></i></div></div>
+        <div id="nitro-panel" class="nitro-panel hidden"><div><span>NITRO</span><b id="nitro-value">100%</b></div><div class="nitro-track"><i id="nitro-fill"></i></div></div>
+        <small id="vehicle-controls">C VIEW · E EXIT</small>
+      </section>
       <div id="npc-health-panel" class="hidden"><div class="npc-health-top"><b id="npc-health-name">NPC TARGET</b><span id="npc-health-value">100 / 100 HP</span></div><div class="npc-health-track"><i id="npc-health-fill"></i></div><small id="npc-health-state">TARGET</small></div>
       <div id="weapon-status">GRAPPLE / READY</div>
       <div id="equipment-hotbar" role="toolbar" aria-label="Equipment hotbar">

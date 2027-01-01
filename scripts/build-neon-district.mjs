@@ -64,6 +64,7 @@ const entryName = entry[0].split('/').pop();
 const html = (await readFile(resolve(source, 'index.html'), 'utf8'))
   .replace('./src/style.css', './style.css')
   .replace('./src/dispatch.css', './dispatch.css')
+  .replace('./src/vehicle-instruments.css', './vehicle-instruments.css')
   .replace('./src/bootstrap.js', `./runtime/${entryName}`);
 await writeFile(resolve(destination, 'index.html'), html);
 await copyFile(
@@ -73,6 +74,10 @@ await copyFile(
 await copyFile(
   resolve(source, 'src/dispatch.css'),
   resolve(destination, 'dispatch.css')
+);
+await copyFile(
+  resolve(source, 'src/vehicle-instruments.css'),
+  resolve(destination, 'vehicle-instruments.css')
 );
 const threeRoot = resolve(dirname(require.resolve('three-neon')), '..');
 await copyFile(
