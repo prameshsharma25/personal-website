@@ -2,53 +2,14 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { districtAt } from './districts.mjs';
 
-// Authored assets carry only surfaces. Collision remains explicit and independent.
-const COLLISION_PROFILES = {
-  lower: [
-    [0, 0.48, 1, 1],
-    [0.48, 0.76, 0.7, 0.9, 0.09, 0],
-    [0.76, 1, 0.5, 0.74, -0.05, 0.08],
-  ],
-  neon: [
-    [0, 0.16, 1, 1],
-    [0.16, 0.88, 0.88, 0.88],
-    [0.88, 1, 0.64, 0.72],
-  ],
-  kabuki: [
-    [0, 0.23, 0.92, 0.92],
-    [0.23, 0.52, 0.8, 0.8],
-    [0.52, 0.78, 0.65, 0.65],
-    [0.78, 1, 0.43, 0.43],
-  ],
-  federal: [
-    [0, 0.12, 1, 1],
-    [0.12, 0.72, 0.76, 0.76],
-    [0.72, 0.9, 0.57, 0.57],
-    [0.9, 1, 0.32, 0.32],
-  ],
-  glass: [
-    [0, 0.15, 1, 1],
-    [0.15, 0.77, 0.72, 0.72],
-    [0.77, 1, 0.48, 0.48],
-  ],
-  central: [
-    [0, 0.2, 1, 1],
-    [0.2, 0.84, 0.82, 0.82],
-    [0.84, 1, 0.66, 0.66],
-  ],
-  signal: [
-    [0, 0.48, 1, 1],
-    [0.48, 0.78, 0.74, 0.74],
-    [0.78, 1, 0.42, 0.42],
-  ],
-  residential: [
-    [0, 0.15, 1, 1],
-    [0.15, 0.75, 0.82, 0.82],
-    [0.75, 1, 0.64, 0.64],
-  ],
-};
-export function getCollisionProfile(id) {
-  return (COLLISION_PROFILES[id] || COLLISION_PROFILES.central).map(
+import { COLLISION_PROFILES } from './architecture-profiles.mjs';
+
+export function variantFor(x, z) {
+  return Math.abs((Math.round(x) * 73856093) ^ (Math.round(z) * 19349663)) % 3;
+}
+
+export function getCollisionProfile(id, variant = 0) {
+  return (COLLISION_PROFILES[id] || COLLISION_PROFILES.central)[variant].map(
     ([minY, maxY, w, d, x = 0, z = 0]) => {
       // Conservative body AABBs stop traversal through tapered surfaces.
       // Landing rectangles fit inside the actual chamfered top cap.
@@ -82,6 +43,11 @@ function raycastVisibleArchitecture(raycaster, intersections) {
   THREE.InstancedMesh.prototype.raycast.call(this, raycaster, intersections);
 }
 
+function raycastVisibleLandmark(raycaster, intersections) {
+  for (let node = this; node; node = node.parent) if (!node.visible) return;
+  THREE.Mesh.prototype.raycast.call(this, raycaster, intersections);
+}
+
 export async function loadArchitectureKit(baseURL = './assets/') {
   const base = new URL(baseURL, document.baseURI);
   const response = await fetch(new URL('manifest.json', base));
@@ -111,7 +77,12 @@ export async function loadArchitectureKit(baseURL = './assets/') {
         parts.push({ geometry, material: materials.get(key) });
         object.geometry.dispose();
       });
-      models.set(`${asset.district}:${asset.lod}`, parts);
+      models.set(
+        asset.kind === 'landmark'
+          ? `landmark:${asset.variant}:${asset.lod}`
+          : `${asset.district}:${asset.variant || 0}:${asset.lod}`,
+        parts
+      );
     })
   );
 
@@ -127,9 +98,23 @@ export async function loadArchitectureKit(baseURL = './assets/') {
     models: manifest.assets.length,
     bytes: manifest.assets.reduce((sum, a) => sum + a.bytes, 0),
     source: manifest.generator,
+    buildingModels: manifest.assets.filter((a) => a.kind !== 'landmark').length,
+    landmarkModels: manifest.assets.filter((a) => a.kind === 'landmark').length,
+    variantsPerDistrict: 3,
   };
   return {
     getCollisionProfile,
+    instantiateLandmark(id, lod = 0) {
+      const group = new THREE.Group();
+      group.name = 'kabuki-' + id;
+      for (const part of models.get(`landmark:${id}:${lod}`) || []) {
+        const mesh = new THREE.Mesh(part.geometry, part.material);
+        mesh.userData.hookableBuilding = true;
+        mesh.raycast = raycastVisibleLandmark;
+        group.add(mesh);
+      }
+      return group;
+    },
     queueBuilding({
       districtId,
       x,
@@ -143,8 +128,10 @@ export async function loadArchitectureKit(baseURL = './assets/') {
       const id = districtId || districtAt(x, z).id;
       const chunk =
         chunkId ?? chunkKey ?? `${Math.round(x / 132)},${Math.round(z / 132)}`;
-      const key = `${chunk}:${id}`;
-      if (!pending.has(key)) pending.set(key, { id, chunk, buildings: [] });
+      const variant = variantFor(x, z);
+      const key = `${chunk}:${id}:${variant}`;
+      if (!pending.has(key))
+        pending.set(key, { id, variant, chunk, buildings: [] });
       pending.get(key).buildings.push({ x, z, width, height, depth });
       buildingCount++;
     },
@@ -157,7 +144,9 @@ export async function loadArchitectureKit(baseURL = './assets/') {
           const group = new THREE.Group();
           group.name = `veilrun-${batch.id}-lod${lod}`;
           group.visible = lod === 1;
-          for (const part of models.get(`${batch.id}:${lod}`) || []) {
+          for (const part of models.get(
+            `${batch.id}:${batch.variant}:${lod}`
+          ) || []) {
             const mesh = new THREE.InstancedMesh(
               part.geometry,
               part.material,

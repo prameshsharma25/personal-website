@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { loadArchitectureKit, getCollisionProfile } from './architecture.js';
+import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
 import { budgetFor, createRateGate, selectNearbyCrowd } from './performance.mjs';
@@ -7,6 +7,11 @@ import { seededRandom, createSimulationClock } from './simulation.mjs';
 import { canObserve, segmentBlocked } from './navigation.mjs';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
+import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
+import { createFirstShiftWorld } from './first-shift-world.js';
+import { createKabukiQuarter } from './kabuki-quarter.js';
+import { installPlayerTools } from './player-tools.js';
+import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
 
 let saveStorage;
 try { saveStorage = window.localStorage; } catch (_) { saveStorage = null; }
@@ -15,6 +20,11 @@ const random = seededRandom(savedGame.worldSeed);
 const physicsClock = createSimulationClock();
 const simulationEvents = [];
 let saveReady = false;
+let importingSave = false;
+window.addEventListener('veilrun-import-save', () => { importingSave = true; });
+const story = createFirstShift(savedGame.story);
+const storyLift = { active:false, startY:0, endY:0, progress:0, duration:0 };
+let landingFeedback = 0;
 let lastAutosave = -Infinity;
 
 const preferences = readPreferences();
@@ -721,6 +731,7 @@ for (let bx = -3; bx <= 3; bx++) {
       [-25, -25], [25, -25], [-25, 25], [25, 25]
     ];
     offsets.forEach(([ox, oz], bi) => {
+      if (bx === -2 && bz === -2) return; // Authored Kabuki shrine and shop courtyard.
       const isNexus = bx === 2 && bz === -1 && bi === 0;
       const isMarket = bx === -2 && bz === 1 && bi === 2;
       const isSpindle = bx === -1 && bz === -2 && bi === 1;
@@ -775,7 +786,7 @@ for (let bx = -3; bx <= 3; bx++) {
         addBillboard(building, bw, bh, 0, Math.min(7.5, height * 0.12), -depth / 2 - 0.55, Math.PI, signData[0], signData[1], signData[2]);
       }
       if (isFederalTower || isSlumNews) addNewsBillboard(building, Math.min(27,width), 6.5, 0, 9, -depth/2-0.8, Math.PI, isFederalTower ? '#f0dca9' : '#ff9a70');
-      for (const proxy of getCollisionProfile(district.id)) {
+      for (const proxy of getCollisionProfile(district.id, variantFor(x,z))) {
         collisionBoxes.push({
           minX:x+proxy.minX*width,maxX:x+proxy.maxX*width,
           minZ:z+proxy.minZ*depth,maxZ:z+proxy.maxZ*depth,
@@ -797,6 +808,9 @@ for (let bx = -3; bx <= 3; bx++) {
 }
 
 architecture.finalize(getChunkRoot);
+const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot});
+const firstShiftWorld = createFirstShiftWorld({world,collisionBoxes,addBillboard});
+firstShiftWorld.setUnlocks(story.unlocks);
 world.traverse(object => { if (object.userData.architecture) object.userData.hookableBuilding = true; });
 
 // City road pass: build asphalt only where the street corridor is genuinely clear.
@@ -1142,6 +1156,7 @@ const treeLeafMats = [
 const planterMat = mat(0x858176, 0.9, 0.08);
 const trunkMat = mat(0x625448, 0.95, 0.02);
 for (const block of blockCenters) {
+  if(block.x===-264 && block.z===-264)continue; // Authored Lantern Court owns its furniture.
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const tx = block.x + sx * 46.5;
@@ -1214,6 +1229,7 @@ for (let road = -4; road <= 3; road++) {
 
 // Kiosks, vending terminals and utility housings add street-level scale.
 for (const block of blockCenters) {
+  if(block.x===-264 && block.z===-264)continue; // Authored Lantern Court owns its furniture.
   for (let k = 0; k < 2; k++) {
     const side = k === 0 ? -1 : 1;
     const x = block.x + side * 8;
@@ -1580,6 +1596,7 @@ function makeParkedStreetCar(x, z, heading, districtName) {
 }
 for (let bz = -3; bz <= 3; bz++) {
   for (let bx = -3; bx <= 3; bx++) {
+    if(bx===-2 && bz===-2)continue;
     const cx = bx * spacing;
     const cz = bz * spacing;
     const kabuki = bx <= -2 && bz <= -2;
@@ -1703,7 +1720,7 @@ function findNearbyFuelStation(x, z, radius = 13) {
 }
 
 // A few autonomous bikes use the same low-cost lane traffic model.
-for (let i = 0; i < 4; i++) makeMotorcycle(-440 + i * 190, 12 + (i % 2 ? 7 : -7), i % 2 ? Math.PI : 0, 'CENTRAL GRID', 30 + i, true);
+for (let i = 0; i < 4; i++) {const bike=makeMotorcycle(-440+i*190,59,0,'CENTRAL GRID',30+i,true);bike.laneOffset=66;bike.lane=-7;bike.aiDirection=1;}
 
 let drivenVehicle = null;
 let vehicleCameraYaw = 0;
@@ -1912,6 +1929,8 @@ policePatrolSpots.forEach(([x,z], i) => addSecurityPatrol(`OFFICER-${String(i+1)
 // keeps the market streets crowded without multiplying draw calls.
 const crowdAgents = [];
 let activeCrowdAgents = [];
+const cityActivity=createCityActivity({signals:trafficSignals,signalState:getTrafficSignalState,blocked:createPedestrianBlocker(collisionBoxes)});
+cityActivity.registerRoutes(kabukiQuarter.pedestrianRoutes);
 const battleIncident = { x: 0, z: 0, until: 0 };
 let lastNpcTarget = null;
 let combatToastClock = 0;
@@ -1954,6 +1973,8 @@ const crowdCoats = [0x342c28,0x4a3730,0x303b3d,0x493b37,0x555047,0x26363b,0x453b
 const crowdSkins = [0x966b59,0xb77f69,0x805a4c,0xc58d73,0x9d725e,0x6f5147,0xd1a084];
 const crowdAccents = [0xe39b62,0x65d4c7,0xb69af0,0xe56c8d,0x8db8d6,0xd4c18f];
 const crowdLanes = [
+  {axis:'z',fixed:-267,min:-260,max:-216,count:12,spread:.65,authoredMarket:true},
+  {axis:'z',fixed:-261,min:-260,max:-216,count:12,spread:.65,authoredMarket:true},
   // Lower Grid market corridors.
   { axis: 'x', fixed: 214, min: -444, max: -284, count: 150 },
   { axis: 'x', fixed: 344, min: -444, max: -284, count: 150 },
@@ -1975,19 +1996,21 @@ const crowdLanes = [
 let crowdIndex = 0;
 for (const lane of crowdLanes) {
   for (let i = 0; i < lane.count && crowdIndex < crowdCount; i++, crowdIndex++) {
-    const t = (i + rand(-0.24, 0.24)) / Math.max(1, lane.count - 1);
+    const jitter=lane.authoredMarket?.42:.24;
+    const t = (i + rand(-jitter, jitter)) / Math.max(1, lane.count - 1);
     const along = THREE.MathUtils.lerp(lane.min, lane.max, THREE.MathUtils.clamp(t, 0, 1));
     const direction = random() < 0.5 ? -1 : 1;
+    const fixed=lane.fixed+rand(-(lane.spread||.24),lane.spread||.24);
     const agent = {
       axis: lane.axis,
-      fixed: lane.fixed + rand(-(lane.spread || 0.24), lane.spread || 0.24),
+      fixed,
       min: lane.min + 0.5,
       max: lane.max - 0.5,
       along,
       direction,
       speed: rand(0.34, 0.95),
       phase: rand(0, Math.PI * 2),
-      bob: rand(0, Math.PI * 2),
+      bob: 0,
       coat: pick(crowdCoats),
       skin: pick(crowdSkins),
       accent: pick(crowdAccents),
@@ -2006,8 +2029,8 @@ for (const lane of crowdLanes) {
       nextAttackAt: 0,
       fleeUntil: 0,
       scale: rand(0.90, 1.08),
-      x: lane.axis === 'x' ? along : lane.fixed,
-      z: lane.axis === 'z' ? along : lane.fixed,
+      x: lane.axis === 'x' ? along : fixed,
+      z: lane.axis === 'z' ? along : fixed,
       yaw: lane.axis === 'x' ? (direction > 0 ? -Math.PI / 2 : Math.PI / 2) : (direction > 0 ? Math.PI : 0)
     };
     crowdAgents.push(agent);
@@ -2214,6 +2237,7 @@ function updateCityCrimeSystem(dt, elapsed) {
 function updateLowerGridCrowd(dt, elapsed) {
   if (!crowdRoot.visible) return;
   activityCounters.crowd++;
+  cityActivity.beginCrowd(activeCrowdAgents,elapsed,player,gameHour);
   for (let i = 0; i < activeCrowdAgents.length; i++) {
     const a = activeCrowdAgents[i];
     if (!a.alive) {
@@ -2310,15 +2334,7 @@ function updateLowerGridCrowd(dt, elapsed) {
         a.bob = Math.abs(Math.sin(elapsed * 9 + a.phase)) * 0.075;
       } else a.fleeUntil = 0;
     } else {
-      a.along += a.direction * a.speed * dt;
-      if (a.along < a.min) { a.along = a.min; a.direction = 1; }
-      if (a.along > a.max) { a.along = a.max; a.direction = -1; }
-      a.yaw = a.axis === 'x' ? (a.direction > 0 ? -Math.PI / 2 : Math.PI / 2) : (a.direction > 0 ? Math.PI : 0);
-      const sidestep = Math.sin(elapsed * 0.75 + a.phase) * 0.19;
-      a.x = a.axis === 'x' ? a.along : a.fixed + sidestep;
-      a.z = a.axis === 'z' ? a.along : a.fixed + sidestep;
-      walk = Math.sin(elapsed * (3.2 + a.speed * 1.4) + a.phase) * 0.42;
-      a.bob = Math.abs(Math.sin(elapsed * 3.0 + a.phase)) * 0.045;
+      walk=cityActivity.stepPedestrian(a,dt,elapsed,player);
       if (a.aggroUntil <= elapsed) a.isHostile = false;
     }
 
@@ -2978,7 +2994,7 @@ addBillboard(undercityRoot, 8.5, 2.1, 39, -11.8, -47.7, 0, 'MAINTENANCE CACHE', 
 // Four concealed surface access hatches, camouflaged by alley clutter and service signage.
 const undercityEntrances = [
   {id:'lower',name:'LOWER GRID / SERVICE HATCH',district:'LOWER GRID',x:-264,z:264,frontX:-264,frontZ:272.5,yaw:0,spawnX:0,spawnZ:68,exitX:0,exitZ:80,accent:0xff865e},
-  {id:'kabuki',name:'KABUKI WARD / DRAIN ACCESS',district:'KABUKI WARD',x:-264,z:-264,frontX:-264,frontZ:-272.5,yaw:Math.PI,spawnX:-68,spawnZ:0,exitX:-80,exitZ:0,accent:0xff6b78},
+  {id:'kabuki',name:'KABUKI WARD / DRAIN ACCESS',district:'KABUKI WARD',x:-300,z:-264,frontX:-300,frontZ:-272.5,yaw:Math.PI,spawnX:-68,spawnZ:0,exitX:-80,exitZ:0,accent:0xff6b78},
   {id:'neon',name:'NEON MILE / UTILITY ACCESS',district:'NEON MILE',x:132,z:132,frontX:132,frontZ:140.5,yaw:0,spawnX:68,spawnZ:0,exitX:80,exitZ:0,accent:0x7ceee6},
   {id:'federal',name:'FEDERAL DISTRICT / STORM DRAIN',district:'FEDERAL DISTRICT',x:264,z:-264,frontX:264,frontZ:-272.5,yaw:Math.PI,spawnX:0,spawnZ:-68,exitX:0,exitZ:-80,accent:0xd7c69d}
 ];
@@ -3167,6 +3183,13 @@ for (const def of metroStopDefinitions) {
     entry: { x: sx, z: sz, frontX, frontZ, type: 'metro', name: `${def.name} STATION`, w: 25, d: 19, h: 9 }
   };
   metroStations.push(station);
+}
+
+for (const access of firstShiftWorld.metroEntries) {
+  const parent = metroStations.find(station => station.id === access.id);
+  if (!parent) continue;
+  metroStations.push({...parent, id:`${access.id}-local`,name:access.name, x:access.x,z:access.z,frontX:access.frontX,frontZ:access.frontZ,
+    entry:{...parent.entry,x:access.x,z:access.z,frontX:access.frontX,frontZ:access.frontZ,name:access.name}});
 }
 
 // The elevated train is a three-car local loop service. It pauses briefly at each interchange.
@@ -3680,29 +3703,64 @@ function fireGrapple() {
   fireGrappleNow();
 }
 
+function findRelayLanding(object) {
+  for(let node=object;node;node=node.parent)if(node.userData?.grappleLanding)return node.userData.grappleLanding;
+  return null;
+}
+let grapplePreview=null;
+function visibleGrappleHit() {
+  camera.updateMatrixWorld(true);grappleRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  // Broad-phase uses streamed chunks; a reticle scan never traverses the city.
+  const candidates=[];
+  for(const [key,root] of chunkRoots) {
+    if(!root.visible)continue;
+    const [gx,gz]=key.split(',').map(Number);
+    if(Math.hypot(gx*spacing-player.x,gz*spacing-player.z)<grappleRaycaster.far+96)candidates.push(root);
+  }
+  candidates.push(firstShiftWorld.root);
+  for(const car of [...traffic,...streetCars,...policeAirPatrols,...skyHighwayCars]) {
+    if(car.group.visible && car.group.position.distanceTo(camera.position)<grappleRaycaster.far+12)candidates.push(car.group);
+  }
+  const hits=grappleRaycaster.intersectObjects(candidates,true);
+  const hit=hits.find(h=>{
+    if(!h.object?.isMesh || h.distance<1.8 || h.distance>grappleRaycaster.far || !h.face)return false;
+    for(let node=h.object;node;node=node.parent)if(!node.visible)return false;
+    const standingRelay=findRelayLanding(h.object);
+    if(standingRelay && h.distance<9 && Math.abs(player.y-PLAYER_EYE_HEIGHT-standingRelay.y)<1.5)return false;
+    return true;
+  });
+  if(hit) {
+    const vehicle=findHookableVehicle(hit.object),building=findHookableBuilding(hit.object);
+    if(vehicle?hit.point.y>.45:building?hit.point.y>1.35:hit.point.y>7)return hit;
+  }
+  // A small, honest cone assists only the four authored cyan relay bars. Solid
+  // geometry still occludes the target; it cannot lock through a wall.
+  for(const anchor of firstShiftWorld.anchors) {
+    const point=anchor.getWorldPosition(new THREE.Vector3()),direction=point.clone().sub(camera.position),distance=direction.length();
+    if(distance<2 || distance>grappleRaycaster.far || direction.normalize().dot(grappleRaycaster.ray.direction)<.9985)continue;
+    if(segmentBlocked(camera.position,point,collisionBoxes.filter(b=>b.enabled!==false),.06))continue;
+    return {object:anchor,point,distance,face:{normal:new THREE.Vector3(0,1,0)}};
+  }
+  return null;
+}
+function updateGrapplePreview() {
+  if(!isLocked || activeInterior || drivenVehicle || storyLift.active || activeEquipmentMode!=='grapple' || grappleState.active) {
+    grapplePreview=null;$('crosshair')?.removeAttribute('data-anchor');return;
+  }
+  const hit=visibleGrappleHit();
+  grapplePreview=hit?{distance:Math.round(hit.distance),name:findRelayLanding(hit.object)?.name || (findHookableVehicle(hit.object)?'MOVING VEHICLE':'SOLID ANCHOR')}:null;
+  const crosshair=$('crosshair');if(crosshair){crosshair.dataset.anchor=hit?'ready':'none';crosshair.style.color=hit?'#68ffe7':'';crosshair.title=hit?`${grapplePreview.name} / ${grapplePreview.distance}m / F`:'';}
+  const label=$('weapon-status');if(label)label.textContent=hit?`GRAPPLE / ${grapplePreview.name} · ${grapplePreview.distance}m · F`:'GRAPPLE / AIM AT A SOLID ANCHOR · 118m';
+}
+
 function fireGrappleNow() {
   if (drivenVehicle || activeEquipmentMode !== 'grapple') return;
   if (activeInterior) { setToast('GRAPPLE DISABLED INSIDE STRUCTURES'); return; }
   if (roofMode) { roofMode = false; currentEntry = null; setToast('ROOFTOP LEAP  ·  GRAPPLE SYSTEM ARMED'); }
   if (grappleState.active) { releaseGrapple(true); return; }
 
-  camera.updateMatrixWorld(true);
   grappleRig.updateMatrixWorld(true);
-  grappleRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const candidates = [world, ...traffic.map(v => v.group), ...streetCars.map(v => v.group), ...policeAirPatrols.map(v => v.group), ...skyHighwayCars.map(v => v.group)];
-  const hits = grappleRaycaster.intersectObjects(candidates, true);
-  const hit = hits.find(h => {
-    if (!h.object?.isMesh || h.distance < 1.8 || h.distance > grappleRaycaster.far || !h.face) return false;
-    for (let node=h.object;node;node=node.parent) if (!node.visible) return false;
-    const vehicle = findHookableVehicle(h.object);
-    const building = findHookableBuilding(h.object);
-    // Building meshes are explicitly tagged, so a crosshair hit on a wall at
-    // normal eye height is valid. Un-tagged props still need to be elevated;
-    // this prevents benches, people and pavement clutter becoming anchors.
-    if (vehicle) return h.point.y > 0.45;
-    if (building) return h.point.y > 1.35;
-    return h.point.y > 7.0;
-  });
+  const hit=visibleGrappleHit();
   if (!hit) { setToast('NO SOLID ANCHOR  ·  AIM AT A BUILDING OR VEHICLE'); return; }
 
   const vehicle = findHookableVehicle(hit.object);
@@ -3710,6 +3768,18 @@ function fireGrappleNow() {
   grappleState.active = true;
   grappleState.phase = 'firing';
   grappleState.anchor.copy(hit.point);
+  grappleState.landing=findRelayLanding(hit.object);
+  if(grappleState.landing)grappleState.anchor.set(grappleState.landing.x,grappleState.landing.y+4.6,grappleState.landing.z);
+  grappleState.approach=null;
+  if(grappleState.landing && player.y-PLAYER_EYE_HEIGHT<grappleState.landing.y+.5) {
+    const landing=grappleState.landing,dx=player.x-landing.x,dz=player.z-landing.z,d=Math.hypot(dx,dz)||1;
+    // First winch up beside the platform, then over its edge. A straight line
+    // to the center would trap the courier underneath a collision-correct roof.
+    for(let radius=5.2;radius<=24;radius+=1.2) {
+      const x=landing.x+dx/d*radius,z=landing.z+dz/d*radius;
+      if(!collides(x,z,landing.y-.7)) {grappleState.approach=new THREE.Vector3(x,landing.y+5.2,z);break;}
+    }
+  }
   grappleState.anchorNormal.copy(hit.face.normal);
   const surfaceMatrix = hit.object.matrixWorld.clone();
   if (hit.object.isInstancedMesh && hit.instanceId !== undefined) {
@@ -3733,7 +3803,8 @@ function fireGrappleNow() {
   const playerToAnchor = Math.hypot(hit.point.x - player.x, hit.point.y - player.y, hit.point.z - player.z);
   grappleState.ropeLength = Math.max(4.6, playerToAnchor * 1.025);
   grappleState.lastDistance = playerToAnchor;
-  grappleState.targetName = vehicle ? 'MOVING VEHICLE' : 'BUILDING ANCHOR';
+  grappleState.targetName = grappleState.landing?.name || (vehicle ? 'MOVING VEHICLE' : 'BUILDING ANCHOR');
+  if(story.stage===2 || story.stage===3)story.route='roof';
   grappleState.fireElapsed = 0;
   grappleState.fireDuration = THREE.MathUtils.clamp(grappleState.start.distanceTo(hit.point) / 165, 0.12, 0.34);
   grappleState.recoil = 1;
@@ -3771,6 +3842,10 @@ function releaseGrapple(launch = true) {
   setToast('GRAPPLE RELEASED');
 }
 
+function grapplePullPoint() {
+  if(grappleState.approach && player.y-PLAYER_EYE_HEIGHT>=grappleState.landing.y+.5)grappleState.approach=null;
+  return grappleState.approach || grappleState.anchor;
+}
 function updateGrapple(dt) {
   if (!grappleState.active) return;
 
@@ -3812,9 +3887,10 @@ function updateGrapple(dt) {
   // Automatic traversal winch: every successful latch starts pulling the
   // courier toward the anchor. The contracting rope plus directional
   // acceleration produces a fast, continuous zip instead of requiring R.
-  const dx = grappleState.anchor.x - player.x;
-  const dy = grappleState.anchor.y - player.y;
-  const dz = grappleState.anchor.z - player.z;
+  const pullPoint=grapplePullPoint();
+  const dx = pullPoint.x - player.x;
+  const dy = pullPoint.y - player.y;
+  const dz = pullPoint.z - player.z;
   const distance = Math.max(0.001, Math.hypot(dx, dy, dz));
   grappleState.lastDistance = distance;
   const pullX = dx / distance;
@@ -3828,13 +3904,17 @@ function updateGrapple(dt) {
   // Accelerate along the tether while preserving tangential velocity, so the
   // player is drawn rapidly toward rooftops and can still steer the approach.
   const radialSpeed = player.vx * pullX + verticalVelocity * pullY + player.vz * pullZ;
-  const targetPullSpeed = Math.min(68, 20 + distance * 0.68);
+  const targetPullSpeed = Math.min(58, Math.max(4, (distance-2.6)*1.8));
+  if (distance < 11) { const brake=Math.exp(-3.4*dt);player.vx*=brake;player.vz*=brake;verticalVelocity*=brake; }
   const pullAcceleration = THREE.MathUtils.clamp(62 + distance * 0.20, 62, 88);
   if (radialSpeed < targetPullSpeed) {
     const impulse = Math.min(targetPullSpeed - radialSpeed, pullAcceleration * dt);
     player.vx += pullX * impulse;
     verticalVelocity += pullY * impulse;
     player.vz += pullZ * impulse;
+  }
+  if(grappleState.landing && Math.hypot(player.x-grappleState.landing.x,player.z-grappleState.landing.z)<2.6 && player.y-PLAYER_EYE_HEIGHT>grappleState.landing.y+.05 && distance<5.0) {
+    releaseGrapple(false);player.vx*=.2;player.vz*=.2;verticalVelocity=Math.min(verticalVelocity,0);setToast('RELAY REACHED / RELEASED FOR A SOFT LANDING');
   }
   updateWeaponUI();
   updateGrappleLine();
@@ -3891,10 +3971,11 @@ function constrainGrapplePosition() {
 
   // Solve the maximum rope length after movement/gravity integration. Multiple
   // passes keep the rope stable at high swing speeds without a springy jitter.
+  const pullPoint=grapplePullPoint();
   for (let pass = 0; pass < 3; pass++) {
-    const dx = player.x - grappleState.anchor.x;
-    const dy = player.y - grappleState.anchor.y;
-    const dz = player.z - grappleState.anchor.z;
+    const dx = player.x - pullPoint.x;
+    const dy = player.y - pullPoint.y;
+    const dz = player.z - pullPoint.z;
     const distance = Math.max(0.001, Math.hypot(dx, dy, dz));
     if (distance <= grappleState.ropeLength + 0.001) break;
 
@@ -4158,6 +4239,7 @@ function applyFallDamage(impactSpeed) {
   const damage = Math.min(100, Math.round((impactSpeed - FALL_DAMAGE_THRESHOLD) * 3.35));
   if (damage <= 0) return;
   if (courierStatus === 'delivery') parcelIntegrity = Math.max(0, parcelIntegrity - damage);
+  damageStoryParcel(damage*.8);
   playerHealth = Math.max(0, playerHealth - damage);
   updateHealthUI();
   showDamageFlash();
@@ -4172,6 +4254,8 @@ function applyFallDamage(impactSpeed) {
   }
 }
 function respawnPlayer() {
+  storyLift.active=false;firstShiftWorld.setLiftHeight(0);landingFeedback=0;
+  if (story.stage===2 || story.stage===3) story.integrity=Math.max(0,story.integrity-12);
   // A respawn is an atomic return to walking; transit may not overwrite it next frame.
   metroRiding = false; metroRideDestination = null; metroRideTimer = 0;
   metroRideDuration = 0; metroLookYaw = 0; metroLookPitch = 0;
@@ -4485,14 +4569,17 @@ if (!collides(savedGame.checkpoint.x, savedGame.checkpoint.z, 0)) {
   camera.position.set(player.x, player.y, player.z);
 }
 saveReady = true;
-function persistGame() {
-  if (!saveReady) return false;
-  return writeSave(saveStorage, {
+function snapshotGame() {
+  return {
     worldSeed: savedGame.worldSeed, credits, reputation, missionStage, katanaOwned, rooftopSignalFound,
     completed: courierCompleted, contractIndex: courierIndex,
     job: { status: courierStatus, elapsed: courierStatus === 'delivery' ? gameElapsed - courierStartedAt : 0, integrity: parcelIntegrity, heat:parcelHeat, route: [...parcelRoute] },
-    checkpoint: respawnCheckpoint,
-  });
+    checkpoint: {...respawnCheckpoint}, story:{...story,unlocks:[...story.unlocks]},
+  };
+}
+function persistGame() {
+  if (!saveReady || importingSave) return false;
+  return writeSave(saveStorage, snapshotGame());
 }
 let lastInteractionScan = 0;
 let gameHour = 21.0;
@@ -4517,6 +4604,13 @@ function setToast(message) {
 function updateMissionUI() {
   const title = $('mission-title');
   const progress = $('mission-progress-fill');
+  if (story.stage > 0 && story.stage < 4) {
+    missionPanel.classList.remove('hidden'); title.textContent=FIRST_SHIFT.title;
+    const goal=shiftGoal(story);
+    objectiveText.textContent = story.stage===3 ? 'Federal Annex: street lift or the cyan rooftop relays. Deliver to Inez, 96m above the street.' : `${goal.name}. Follow the amber route on the map.`;
+    missionStepText.textContent=`${story.stage} / 3 · ${Math.round(story.integrity)}% FRAGILE · ${Math.ceil(Math.max(0,FIRST_SHIFT.deadline-story.elapsed))}s · ${story.route.toUpperCase()}`;
+    progress.style.width=`${story.stage/3*100}%`;return;
+  }
   if (missionStage === 0) {
     missionPanel.classList.add('hidden');
     return;
@@ -4569,6 +4663,73 @@ $('modal-action').addEventListener('click', () => {
 });
 $('modal-close').addEventListener('click', hideModal);
 
+function findStoryTarget() {
+  const feet=player.y-PLAYER_EYE_HEIGHT;
+  const near=(point,radius=5)=>Math.hypot(player.x-point.x,player.z-point.z)<radius && Math.abs(feet-(point.y||0))<2.2;
+  if(near(FIRST_SHIFT.dispatch,4.5))return {kind:'story-board',label:story.completed?'MARA / ACCEPT ANOTHER WATER RUN':'NIGHT DISPATCH / THE LAST CLEAN LITRE'};
+  if(story.stage===1 && near(FIRST_SHIFT.pickup,5.5))return {kind:'story-pickup',label:'MARA / COLLECT FRAGILE WATER METER'};
+  if(story.stage===2 && near(FIRST_SHIFT.handover,4.5))return {kind:'story-handover',label:'JUN / CHOOSE WHO GETS THE EVIDENCE'};
+  if(story.stage===3 && near(FIRST_SHIFT.roof,4.8))return {kind:'story-deliver',label:'INEZ / FILE THE WATER READINGS'};
+  if(near(FIRST_SHIFT.lift,5.5) || near({...FIRST_SHIFT.lift,y:96},5.5))return {kind:'story-lift',label:feet>48?'PUBLIC LIFT / RETURN TO STREET':'PUBLIC LIFT / FEDERAL ROOF REGISTRY'};
+  return null;
+}
+function addStoryChoice(label,action) {
+  const button=document.createElement('button');button.type='button';button.className='metro-route-option';button.textContent=label;
+  button.addEventListener('click',()=>{hideModal();action();if(cityModal.classList.contains('hidden'))lockPointer();});
+  $('modal-extra').appendChild(button);
+}
+function useStoryTarget(target) {
+  if(target.kind==='story-board') {
+    if(story.stage>0 && story.stage<4) {
+      const goal=shiftGoal(story);
+      showModal({type:'NIGHT DISPATCH / ACTIVE STORY',kicker:'MARA · JUN · INEZ',title:FIRST_SHIFT.title,body:`NEXT: ${goal.name}\n\nFree route: follow the amber street line. The cyan neighborhood metro entrances cost ${story.unlocks.includes('priority-transit')?10:25} credits per ride. At the Federal Annex, the public lift reaches the roof; cyan relay bars offer a faster grapple approach.\n\nFragile meter: ${Math.round(story.integrity)}%. Brake gently and avoid hard landings. Late deliveries still receive reduced payment.`,action:'RETURN TO THE ROUTE'});return;
+    }
+    showModal({type:'NIGHT DISPATCH / ORIGINAL FIRST SHIFT',kicker:story.completed?'MARA REMEMBERS YOUR LAST DELIVERY':'MARA / LOWER GRID WATER CO-OP',title:FIRST_SHIFT.title,body:`${story.completed?'Another night, another meter. Mara trusts you to get this one through.':'Mara has one working water meter and a block of neighbors whose taps have gone dry. The billing network says their tanks are full.'}\n\nCollect her fragile meter in Lower Grid. Jun can authenticate it in Neon Mile. Inez will accept the readings at the Federal Annex rooftop before the registry closes.\n\nChoose a public record for the neighborhood or a higher corporate payment. Walk the free street route, pay for metro, or risk the rooftop relays.\n\nCOMMUNITY ${story.communityRep} · CIVIC RESERVE ${story.corporateRep}`,action:'ACCEPT MARA’S ROUTE',onAction:()=>{Object.assign(story,{stage:1,completed:false,elapsed:0,integrity:100,route:'street',choice:'community'});persistGame();updateMissionUI();updateMinimap();setToast('MARA IS WAITING / LOWER GRID WATER CO-OP');}});return;
+  }
+  if(target.kind==='story-pickup') {
+    const collect=(packed)=>{
+      if(packed && credits<35){setToast('PACKING COSTS 35₡ · STANDARD COLLECTION IS FREE');return;}
+      if(packed)credits-=35;
+      story.stage=2;story.elapsed=0;story.integrity=100;
+      // Packing grants a visible temporary impact buffer; it is not a reward cheat.
+      story.padding=packed?24:0;
+      updateStats();updateMissionUI();setToast(packed?'METER PACKED / 24 POINT IMPACT BUFFER':'FRAGILE METER ONBOARD / MEET JUN IN NEON MILE');
+    };
+    showModal({type:'LOWER GRID / WATER CO-OP',kicker:'MARA / RECURRING CLIENT',title:'A METER THAT STILL TELLS THE TRUTH',body:'“The taps went quiet at 19:00. Every tenant got a bill at 19:01. Jun can authenticate this before the registry closes.”\n\nDeliver in five minutes for full payment. Hard landings and crashes damage the glass meter. A late or damaged parcel is still accepted, with reduced pay. Optional foam packing absorbs the first 24 damage points.\n\nSTREET: free, steady. METRO: 25₡ each ride. GRAPPLE: fast, exposed landings.',action:'COLLECT / STANDARD CASE',onAction:()=>collect(false)});
+    addStoryChoice('BUY PROTECTIVE PACKING / 35₡',()=>collect(true));return;
+  }
+  if(target.kind==='story-handover') {
+    const choose=(choice)=>{story.choice=choice;story.stage=3;updateMissionUI();persistGame();setToast(choice==='community'?'PUBLIC EVIDENCE SEALED / FIND INEZ ON THE FEDERAL ROOF':'PRIVATE AUDIT SEALED / CIVIC RESERVE WILL PAY MORE');};
+    showModal({type:'NEON MILE / EXCHANGE',kicker:'JUN / SIGNAL TECHNICIAN',title:'WHO GETS TO READ THE WATER?',body:'Jun checks the meter. “The tanks are full. Someone closed the neighborhood valve remotely.”\n\nPUBLIC RECORD: 720₡ base, stronger community reputation, and the service skybridge opens after delivery.\n\nPRIVATE AUDIT: 920₡ base, stronger Civic Reserve reputation, and future metro fares fall to 10₡. The readings stay in the company archive.\n\nInez waits on the Federal Annex roof. Follow the street line to the public lift or take the metro and cyan grapple relays. Your deadline keeps running after you leave this conversation.',action:'FILE A PUBLIC RECORD',onAction:()=>choose('community')});
+    addStoryChoice('ACCEPT THE PRIVATE AUDIT / HIGHER PAY',()=>choose('corporate'));return;
+  }
+  if(target.kind==='story-deliver') {
+    const payment=finishShift(story);if(!payment)return;
+    credits+=payment.credits;reputation+=payment.late?3:7;firstShiftWorld.setUnlocks(story.unlocks);updateStats();updateMissionUI();updateMinimap();
+    showModal({type:'FEDERAL ANNEX / ROOF REGISTRY',kicker:'INEZ / NIGHT REGISTRAR',title:story.choice==='community'?'THE VALVES OPEN AT DAWN':'THE AUDIT IS FILED',body:`${story.choice==='community'?'Inez posts the readings where every tenant can see them. Mara sends a short message: “I can hear the pipes again.” The neighborhood grants access to its rooftop service skybridge.':'Inez seals the audit. The Civic Reserve pays promptly; Mara gets a case number. Your corporate credential now reduces every metro fare to 10 credits.'}\n\n${payment.late?'LATE DELIVERY / REDUCED PAYMENT':'DELIVERY VERIFIED'} · ${Math.round(story.elapsed)}s\nMETER CONDITION: ${Math.round(story.integrity)}%\nPAYMENT: ${payment.credits}₡\nCOMMUNITY ${story.communityRep} · CIVIC RESERVE ${story.corporateRep}\n\nMara, Jun and Inez remain on the route. Return to Night Dispatch for another run and build trust with both factions. The public lift returns you to the street.`,action:'FINISH THE SHIFT'});return;
+  }
+  if(target.kind==='story-lift') {
+    if(grappleState.active)releaseGrapple(false);
+    const startY=player.y-PLAYER_EYE_HEIGHT>48?96:0,endY=startY?0:96;
+    Object.assign(storyLift,{active:true,startY,endY,progress:0,duration:9});
+    firstShiftWorld.setLiftHeight(startY);player.x=FIRST_SHIFT.lift.x;player.z=FIRST_SHIFT.lift.z;player.y=startY+PLAYER_EYE_HEIGHT;
+    player.vx=0;player.vz=0;verticalVelocity=0;onGround=true;roofMode=false;currentEntry=null;
+    setToast(endY?'PUBLIC LIFT / ASCENDING TO THE REGISTRY':'PUBLIC LIFT / RETURNING TO THE STREET');
+  }
+}
+function damageStoryParcel(amount) {
+  if(story.stage!==2 && story.stage!==3)return;
+  const absorbed=Math.min(story.padding||0,amount);story.padding=Math.max(0,(story.padding||0)-absorbed);
+  story.integrity=Math.max(0,story.integrity-(amount-absorbed));
+}
+function updateStoryLift(dt) {
+  storyLift.progress=Math.min(1,storyLift.progress+dt/storyLift.duration);
+  const t=storyLift.progress,ease=t*t*(3-2*t),y=THREE.MathUtils.lerp(storyLift.startY,storyLift.endY,ease);
+  firstShiftWorld.setLiftHeight(y);player.x=FIRST_SHIFT.lift.x;player.z=FIRST_SHIFT.lift.z;player.y=y+PLAYER_EYE_HEIGHT;
+  camera.position.set(player.x,player.y,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+  if(t>=1){storyLift.active=false;verticalVelocity=0;onGround=true;setToast(y?'FEDERAL ROOF / WALK NORTH TO INEZ':'STREET LEVEL / LIFT COMPLETE');}
+}
+
 function currentCourierJob() { return courierContracts[courierIndex % Math.max(1, courierContracts.length)]; }
 function updateCourierUI() {
   const panel = $('courier-panel');
@@ -4603,7 +4764,7 @@ function completeCourierDelivery() {
   courierStatus = 'idle'; courierLate = false;
   try { localStorage.setItem('neon-courier-index', String(Math.max(0,courierIndex-1))); localStorage.setItem('neon-courier-completed', String(courierCompleted)); } catch (_) {}
   updateStats(); updateCourierUI(); updateMinimap();
-  showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. Parcel condition: ${integrity}%. ${onTime ? 'The recipient confirms delivery. Your rider rating improves.' : 'The deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS\nROUTE DISCOVERY BONUS: ${routeBonus}\nDISCRETION BONUS: ${discretion}\n\nReturn to the amber dispatch kiosk or Kitsune Market for your next job.`, action: 'RETURN TO THE CITY' });
+  showModal({ type: 'COURIER GUILD / DELIVERY VERIFIED', kicker: onTime ? 'ON-TIME DELIVERY' : 'LATE / REDUCED PAY', title: 'PACKAGE RECEIVED', body: `${job.title} completed in ${Math.round(elapsed)} seconds. Parcel condition: ${integrity}%. ${onTime ? 'The recipient confirms delivery. Your rider rating improves.' : 'The deadline passed. The Guild reduces your payout.'}\n\nPAYMENT: ${payout} CREDITS\nROUTE DISCOVERY BONUS: ${routeBonus}\nDISCRETION BONUS: ${discretion}\n\n${job.title === 'FIRST LIGHT' ? 'Your next story starts at NIGHT DISPATCH, the kiosk just east at 80 / 66. Mara’s THE LAST CLEAN LITRE connects Lower Grid, Neon Mile and a Federal rooftop.' : 'Return to the amber dispatch kiosk or Kitsune Market for your next job.'}`, action: 'RETURN TO THE CITY' });
 }
 function acceptCourierJob() {
   courierStatus = 'pickup'; parcelIntegrity = 100; parcelRoute.clear(); parcelHeat = 0;
@@ -4617,6 +4778,7 @@ function collectCourierParcel() {
 }
 
 function getMissionDestination() {
+  const storyGoal=shiftGoal(story);if(storyGoal)return {...storyGoal};
   if (courierStatus === 'pickup') return { ...DISPATCH };
   if (courierStatus === 'idle' && missionStage === 0) return { ...DISPATCH };
   if (courierStatus === 'delivery') { const job = currentCourierJob(); return job?.destination ? { x: job.destination.frontX, z: job.destination.frontZ } : null; }
@@ -4723,17 +4885,23 @@ function openMetroRoutePanel() {
   $('metro-route-origin').textContent = `ORIGIN  /  ${metroCurrentStation.name}`;
   options.replaceChildren();
   for (const station of metroStations) {
-    if (station.id === metroCurrentStation.id) continue;
+    if (station.id === metroCurrentStation.id || station.u === metroCurrentStation.u) continue;
     const button = document.createElement('button');
     button.className = 'metro-route-option';
     button.type = 'button';
-    button.innerHTML = `<b>${station.name}</b><small>${station.district}  ·  SCENIC CITY LOOP / PANORAMIC WINDOWS</small>`;
+    button.innerHTML = `<b>${station.name}</b><small>${station.district}  ·  ${story.unlocks.includes('priority-transit') ? 10 : 25}₡ / SCENIC CITY LOOP</small>`;
     button.addEventListener('click', () => startMetroRide(station));
     options.appendChild(button);
   }
   panel.classList.remove('hidden');
 }
 function startMetroRide(destination) {
+  if (metroRiding || !destination || destination.id===metroCurrentStation?.id) return;
+  const fare=story.unlocks.includes('priority-transit')?10:25;
+  if(credits<fare){setToast(`METRO FARE ${fare}₡ · WALK THE FREE STREET ROUTE`);return;}
+  credits-=fare;
+  if(story.stage===2 || story.stage===3) story.route='transit';
+  updateStats();
   const panel = $('metro-route-panel');
   panel?.classList.add('hidden');
   metroRideDestination = destination;
@@ -4947,6 +5115,7 @@ function openFoodStall(stall) {
 
 function useTarget(target) {
   if (!target) return;
+  if (target.kind.startsWith('story-')) { useStoryTarget(target); return; }
   if (target.kind === 'metro-enter') { enterMetroStation(target.station); return; }
   if (target.kind === 'undercity-enter') { enterUndercity(target.entrance); return; }
   if (target.kind === 'undercity-exit') { undercityHidden = false; exitBuilding(); return; }
@@ -5093,6 +5262,9 @@ function findNearestTarget() {
       consider(target, target.position.x, target.position.z, target.kind === 'exit' ? 5.5 : 5.0);
     }
     return best;
+  }
+  if (!activeInterior && !storyLift.active) {
+    const target=findStoryTarget();if(target) return target;
   }
   if (roofMode && currentEntry) {
     consider({ kind: 'rooftop-elevator', label: 'RETURN TO STREET LEVEL' }, currentEntry.roofX ?? currentEntry.x, currentEntry.roofZ ?? currentEntry.z, 8);
@@ -5473,8 +5645,8 @@ function enterVehicle(car) {
   car.health = car.health ?? 100; car.maxHealth = car.maxHealth ?? 100;
   car.fuel = car.fuel ?? 100; car.fuelMax = car.fuelMax ?? 100; car.fuelEmptyNotified = false;
   if (car.isMotorcycle) car.nitro = car.nitro ?? 100;
-  if (car.driverAvatar) car.group.remove(car.driverAvatar);
-  car.driverAvatar = createVehicleDriverAvatar(car); car.driverAvatar.visible = vehicleCameraMode === 'CHASE';
+  if (!car.driverAvatar) car.driverAvatar=createVehicleDriverAvatar(car);
+  car.driverAvatar.visible=false;
   vehicleLookYawOffset = 0; vehicleLookPitchOffset = 0; vehicleCameraMode = 'COCKPIT'; updateVehicleCameraLabel(); yaw = car.heading - Math.PI / 2; pitch = -0.02;
   katanaView.visible = false; katanaSlashFx.visible = false; grappleRig.visible = false;
   grappleCable.visible = false; grappleHookModel.visible = false; grappleImpactRing.visible = false;
@@ -5505,28 +5677,15 @@ function exitVehicle() {
     ex=exitPoint?.x ?? respawnCheckpoint.x; ez=exitPoint?.z ?? respawnCheckpoint.z;
   }
   drivenVehicle = null; car.isDriven = false;
-  if (!car.parked) {
-    // Moving traffic rejoins its scripted lane at the current position.
-    const travelSign = Math.sign(car.driveSpeed) || Math.sign(car.speed) || 1;
-    car.aiDirection = travelSign;
-    car.aiSpeed = 14; car.cruiseSpeed = 14; car.speed = travelSign * 14;
-    const laneCoordinate = car.axis === 'x' ? car.group.position.x : car.group.position.z;
-    car.motionCoord = laneCoordinate;
-    car.phase = laneCoordinate + 560 - gameElapsed * car.speed;
-    car.group.rotation.y = car.axis === 'x'
-      ? (car.speed >= 0 ? 0 : Math.PI)
-      : (car.speed >= 0 ? -Math.PI / 2 : Math.PI / 2);
-    car.heading = car.group.rotation.y;
-  } else {
-    // A commandeered parked car stays where the player leaves it.
-    car.group.rotation.y = car.heading;
-    car.driveSpeed = 0;
-  }
+  // Player-driven traffic becomes a parked car at its actual location. A
+  // scripted lane rejoin would snap it across streets and reverse westbound cars.
+  car.parked=true;car.stolen=true;car.locked=false;car.speed=0;car.aiSpeed=0;
+  car.driveSpeed=0;car.aiState='PARKED';car.group.rotation.y=car.heading;
   player.x=ex; player.z=ez; player.y=PLAYER_EYE_HEIGHT; player.vx=0; player.vz=0; verticalVelocity=0; onGround=true;
   if (vehicleHud) vehicleHud.classList.add('hidden');
   $('fuel-panel')?.classList.add('hidden');
   $('nitro-panel')?.classList.add('hidden');
-  if (car.driverAvatar) { car.group.remove(car.driverAvatar); car.driverAvatar = null; }
+  if (car.driverAvatar) car.driverAvatar.visible=false;
   yaw = car.heading - Math.PI/2 + vehicleLookYawOffset; pitch=vehicleLookPitchOffset;
   if (vehicleHud) vehicleHud.classList.add('hidden');
   applyEquipmentVisibility(); updateWeaponUI();
@@ -5557,7 +5716,7 @@ function updateVehicleExplosions(dt) {
     fx.smoke.scale.setScalar((0.6+t*4.2)*fx.scale); fx.smoke.position.y=1.6+t*8; fx.smoke.material.opacity=0.6*(1-t);
     fx.ring.scale.setScalar((0.6+t*4.8)*fx.scale); fx.ring.material.opacity=0.8*(1-t);
     for (const p of fx.sparks) { p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt; p.vy-=17*dt; p.mesh.material.opacity=1-t; }
-    if (t>=1) { scene.remove(fx.group); vehicleExplosions.splice(i,1); }
+    if (t>=1) { scene.remove(fx.group);fx.group.traverse(node=>{if(node.isMesh){node.geometry.dispose();node.material.dispose();}}); vehicleExplosions.splice(i,1); }
   }
 }
 function destroyVehicle(car, reason = 'CRITICAL IMPACT') {
@@ -5581,7 +5740,7 @@ function destroyVehicle(car, reason = 'CRITICAL IMPACT') {
   setToast(`${car.isMotorcycle ? 'MOTORCYCLE' : 'VEHICLE'} DESTROYED  ·  ${reason}`);
   if (wasDriven) {
     drivenVehicle = null;
-    if (car.driverAvatar) { car.group.remove(car.driverAvatar); car.driverAvatar = null; }
+    if (car.driverAvatar) car.driverAvatar.visible=false;
     vehicleHud?.classList.add('hidden'); $('fuel-panel')?.classList.add('hidden'); $('nitro-panel')?.classList.add('hidden');
     const eject = new THREE.Vector3(0,0,car.isMotorcycle?2.6:4.2).applyAxisAngle(new THREE.Vector3(0,1,0),car.heading);
     player.x = wreckPosition.x + eject.x; player.z = wreckPosition.z + eject.z; player.y = PLAYER_EYE_HEIGHT;
@@ -5596,6 +5755,7 @@ function applyVehicleDamage(car, amount, reason = 'COLLISION') {
   car.health = Math.max(0, (car.health ?? 100) - amount);
   if (car === drivenVehicle) {
     if (courierStatus === 'delivery') parcelIntegrity = Math.max(0,parcelIntegrity-amount*0.7);
+    damageStoryParcel(amount*.7);
     const fill=$('vehicle-health-fill'), value=$('vehicle-health-value');
     if(fill) fill.style.width=`${car.health}%`; if(value) value.textContent=`${Math.ceil(car.health)}%`;
   }
@@ -5679,7 +5839,7 @@ function updateVehicleWreckRespawns(elapsed) {
   for (const car of streetCars) {
     if (!car.destroyed || !car.respawnAt || elapsed < car.respawnAt) continue;
     car.destroyed = false; car.health = car.maxHealth || 100; car.fuel = car.fuelMax || 100; car.nitro = car.nitroMax || 100; car.fuelEmptyNotified = false;
-    car.group.traverse(node => { if (node.isMesh && node.userData.preWreckMaterial) { node.material = node.userData.preWreckMaterial; delete node.userData.wreckMaterial; delete node.userData.preWreckMaterial; } });
+    car.group.traverse(node => { if (node.isMesh && node.userData.preWreckMaterial) { node.material = node.userData.preWreckMaterial; node.userData.wreckMaterial?.dispose(); delete node.userData.wreckMaterial; delete node.userData.preWreckMaterial; } });
     if (car.spawnPosition) car.group.position.copy(car.spawnPosition);
     car.group.visible = true; car.driveSpeed = 0; car.respawnAt = 0; car.motionCoord = null;
     setToast('SYNFUEL RECOVERY  ·  VEHICLE REPLACEMENT DELIVERED');
@@ -5695,7 +5855,9 @@ function updateDrivenVehicle(dt) {
   const requestedThrottle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const hasFuel = car.fuel > 0.05;
   const throttle = hasFuel ? requestedThrottle : 0;
-  const steer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const steerInput = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  car.steering=THREE.MathUtils.damp(car.steering||0,steerInput,8,dt);
+  const steer=car.steering;
   const wantsNitro = isBike && hasFuel && throttle > 0 && (keys.ShiftLeft || keys.ShiftRight) && car.nitro > 0.5;
   if (isBike && wantsNitro) car.nitro = Math.max(0, car.nitro - 30 * dt);
   if (isBike && car.nitroFlame) {
@@ -5704,7 +5866,8 @@ function updateDrivenVehicle(dt) {
     car.nitroFlame.scale.setScalar(wantsNitro ? pulse : 0.001);
   }
   const acceleration = isBike ? (wantsNitro ? 58 : 34) : 26;
-  car.driveSpeed += throttle * acceleration * dt;
+  const braking=throttle && Math.sign(throttle)!==Math.sign(car.driveSpeed) && Math.abs(car.driveSpeed)>1;
+  car.driveSpeed += throttle * acceleration * (braking?2.1:1) * dt;
   if (throttle === 0) car.driveSpeed *= Math.exp(-(isBike ? 0.74 : 0.9) * dt);
   if (keys.Space) car.driveSpeed *= Math.exp(isBike ? -4.0 * dt : -3.5 * dt);
   const maxSpeed = isBike ? (wantsNitro ? 66 : 46) : 38;
@@ -5718,21 +5881,26 @@ function updateDrivenVehicle(dt) {
     car.fuelEmptyNotified = true;
     setToast('FUEL DEPLETED  ·  ENGINE CUT OUT  ·  FIND A SYNFUEL STATION');
   }
-  if (Math.abs(car.driveSpeed) > 0.35) car.heading -= steer * (isBike ? 1.92 : 1.45) * dt * Math.sign(car.driveSpeed);
+  if (Math.abs(car.driveSpeed) > 0.35) car.heading -= steer * (isBike ? 1.92 : 1.45) * dt * Math.sign(car.driveSpeed) * (1-Math.min(.48,Math.abs(car.driveSpeed)/110));
   const dirX = Math.cos(car.heading), dirZ = -Math.sin(car.heading);
   const oldX = car.group.position.x, oldZ = car.group.position.z;
   const nx = THREE.MathUtils.clamp(oldX + dirX * car.driveSpeed * dt, -cityRadius + 6, cityRadius - 6);
   const nz = THREE.MathUtils.clamp(oldZ + dirZ * car.driveSpeed * dt, -cityRadius + 6, cityRadius - 6);
   const collisionRadius = isBike ? 1.28 : 3.5;
-  if (!collides(nx, nz, 0, collisionRadius)) {
-    car.group.position.x = nx; car.group.position.z = nz;
-    checkVehicleToVehicleImpact(car, nx, nz);
-    if (!car.destroyed) resolveVehiclePedestrianImpacts(car, oldX, oldZ, nx, nz);
+  const sweepCount=Math.max(1,Math.ceil(Math.hypot(nx-oldX,nz-oldZ)/.55));
+  let barrier=false;
+  for(let step=1;step<=sweepCount;step++) {
+    const sx=THREE.MathUtils.lerp(oldX,nx,step/sweepCount),sz=THREE.MathUtils.lerp(oldZ,nz,step/sweepCount);
+    if(collides(sx,sz,0,collisionRadius)){barrier=true;break;}
+    car.group.position.x=sx;car.group.position.z=sz;
+  }
+  if(barrier) {
+    const impactSpeed=Math.abs(car.driveSpeed);
+    if(gameElapsed-(car.barrierImpactAt??-Infinity)>.35){applyVehicleDamage(car,Math.max(2,impactSpeed*(isBike?1.65:2)),'BUILDING / BARRIER IMPACT');car.barrierImpactAt=gameElapsed;setToast('VEHICLE COLLISION / BRAKE BEFORE THE TURN');}
+    car.driveSpeed*=-.12;
   } else {
-    const impactSpeed = Math.abs(car.driveSpeed);
-    applyVehicleDamage(car, Math.max(4, impactSpeed * (isBike ? 1.65 : 2.0)), 'BUILDING / BARRIER IMPACT');
-    car.driveSpeed *= -0.18;
-    setToast('VEHICLE COLLISION  ·  CHASSIS DAMAGE');
+    checkVehicleToVehicleImpact(car,nx,nz);
+    if(!car.destroyed)resolveVehiclePedestrianImpacts(car,oldX,oldZ,nx,nz);
   }
   if (car.destroyed) return;
   car.group.rotation.y = car.heading;
@@ -5746,6 +5914,10 @@ function updateDrivenVehicle(dt) {
   const desiredCameraPosition = vehicleCameraMode === 'COCKPIT'
     ? new THREE.Vector3(car.group.position.x + forwardX * (isBike ? 0.48 : 1.15), car.group.position.y + (isBike ? 1.53 : 1.32), car.group.position.z + forwardZ * (isBike ? 0.48 : 1.15))
     : new THREE.Vector3(car.group.position.x - forwardX * (isBike ? 7.0 : 10.2), car.group.position.y + (isBike ? 3.35 : 4.35), car.group.position.z - forwardZ * (isBike ? 7.0 : 10.2));
+  if(vehicleCameraMode==='CHASE') {
+    const focus=new THREE.Vector3(car.group.position.x,car.group.position.y+1.9,car.group.position.z);
+    for(let i=1;i<=12;i++){const p=focus.clone().lerp(desiredCameraPosition,i/12);if(collides(p.x,p.z,p.y-.35,.25)){desiredCameraPosition.copy(focus).lerp(p,Math.max(0,(i-1)/i));break;}}
+  }
   camera.position.lerp(desiredCameraPosition, 1 - Math.exp(-(vehicleCameraMode === 'COCKPIT' ? 18 : 7.5) * dt));
   const baseYaw = car.heading - Math.PI / 2;
   const basePitch = vehicleCameraMode === 'COCKPIT' ? (isBike ? -0.10 : -0.025) : (isBike ? -0.24 : -0.27);
@@ -5790,12 +5962,14 @@ function nextTrafficSignalForCar(car, coord) {
   return best;
 }
 function updateStreetCars(dt, elapsed) {
+  cityActivity.prepareTraffic(streetCars,elapsed,drivenVehicle);
   for (const car of streetCars) {
     if (car.destroyed) continue;
     if (car === drivenVehicle) {
       car.group.position.y = car.isMotorcycle ? 0.0 : 0.95;
       continue;
     }
+    if(car.patrolStandby && warrantSystem.heat>0 && warrantSystem.detected && Math.hypot(player.x-car.group.position.x,player.z-car.group.position.z)<warrantSystem.radarRadius*1.28){car.parked=false;car.patrolStandby=false;}
     if (car.parked) {
       car.group.position.y = car.isMotorcycle ? 0.0 : 0.95;
       const indicator = car.group.userData.alarmIndicator;
@@ -5821,51 +5995,8 @@ function updateStreetCars(dt, elapsed) {
       }
     }
 
-    if (car.motionCoord == null) {
-      const t = ((elapsed * car.speed + car.phase) % TRAFFIC_LOOP_LENGTH + TRAFFIC_LOOP_LENGTH) % TRAFFIC_LOOP_LENGTH;
-      car.motionCoord = t - 560;
-      car.aiDirection = Math.sign(car.speed) || 1;
-      car.aiSpeed = Math.abs(car.speed);
-    }
-
-    const cruise = car.cruiseSpeed || 15;
-    let targetSpeed = cruise;
-    car.aiState = 'CRUISE';
-    const nextSignal = nextTrafficSignalForCar(car, car.motionCoord);
-    if (nextSignal && nextSignal.distance < 43) {
-      const state = nextSignal.state;
-      const stoppingDistance = 7.2;
-      if (state === 'RED' || (state === 'AMBER' && nextSignal.distance > 13)) {
-        targetSpeed = nextSignal.distance <= stoppingDistance ? 0 : Math.min(cruise, Math.sqrt(2 * 8.5 * (nextSignal.distance - stoppingDistance)));
-        car.aiState = targetSpeed < 0.7 ? 'WAIT_SIGNAL' : 'BRAKE_SIGNAL';
-      }
-    }
-
-    // Follow the nearest vehicle in the same lane and direction. This is a
-    // small local traffic model, not a global collision search.
-    const laneCoordinate = car.laneOffset + car.lane;
-    let nearestGap = Infinity;
-    for (const other of streetCars) {
-      if (other === car || other === drivenVehicle || other.parked || other.axis !== car.axis || other.motionCoord == null) continue;
-      const otherLane = other.laneOffset + other.lane;
-      if (Math.abs(otherLane - laneCoordinate) > 2.8 || (other.aiDirection || Math.sign(other.speed)) !== car.aiDirection) continue;
-      const rawGap = (other.motionCoord - car.motionCoord) * car.aiDirection;
-      const gap = ((rawGap % TRAFFIC_LOOP_LENGTH) + TRAFFIC_LOOP_LENGTH) % TRAFFIC_LOOP_LENGTH;
-      if (gap > 0.5 && gap < nearestGap) nearestGap = gap;
-    }
-    if (nearestGap < 17) {
-      const followSpeed = nearestGap <= 6.5 ? 0 : Math.sqrt(2 * 7.5 * (nearestGap - 6.5));
-      targetSpeed = Math.min(targetSpeed, followSpeed);
-      if (targetSpeed < 1) car.aiState = 'YIELD_TRAFFIC';
-      else if (targetSpeed < cruise - 0.5 && car.aiState === 'CRUISE') car.aiState = 'FOLLOW_TRAFFIC';
-    }
-
-    const accel = targetSpeed < car.aiSpeed ? 13.5 : 4.6;
-    car.aiSpeed += THREE.MathUtils.clamp(targetSpeed - car.aiSpeed, -accel * dt, accel * dt);
-    car.speed = car.aiDirection * car.aiSpeed;
-    car.motionCoord += car.speed * dt;
-    if (car.motionCoord > 560) car.motionCoord -= TRAFFIC_LOOP_LENGTH;
-    if (car.motionCoord < -560) car.motionCoord += TRAFFIC_LOOP_LENGTH;
+    if(car.aiState==='WARRANT_PURSUIT'){car.parked=true;car.patrolStandby=true;car.aiState='PARKED';car.driveSpeed=0;car.aiSpeed=0;car.speed=0;continue;}
+    cityActivity.stepVehicle(car,dt,elapsed);
     const vehicleBaseY = car.isMotorcycle ? 0.0 : 0.95;
     if (car.axis === 'x') car.group.position.set(car.motionCoord, vehicleBaseY, car.laneOffset + car.lane);
     else car.group.position.set(car.laneOffset + car.lane, vehicleBaseY, car.motionCoord);
@@ -6604,6 +6735,8 @@ $('equipment-hotbar')?.querySelectorAll('[data-equipment]').forEach((button) => 
   });
 });
 
+installPlayerTools({getSave:snapshotGame,pause:pauseGame});
+
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof Element && event.target.closest('select, input, textarea')) return;
   if (event.target instanceof Element && event.target.closest('button') && !['Escape','KeyH','KeyR'].includes(event.code)) return;
@@ -6702,13 +6835,26 @@ function collides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collisionRadius = 
   }
   const headY = feetY + PLAYER_BODY_HEIGHT;
   for (const b of collisionBoxes) {
+    if(b.enabled===false)continue;
     const bottom = b.minY ?? 0;
     const top = b.maxY ?? 4.5;
     // A building is a solid 3D volume, not merely a ground-plane rectangle.
     // The capsule cannot pass through its walls at any height below the roof.
     if (headY <= bottom + 0.02 || feetY >= top - 0.045) continue;
-    if (overlapsRect(x, z, b.minX, b.maxX, b.minZ, b.maxZ, collisionRadius)) return true;
+    if (overlapsRect(x, z, b.minX, b.maxX, b.minZ, b.maxZ, b.step ? Math.min(collisionRadius,.12) : collisionRadius)) return true;
   }
+  return false;
+}
+function tryStepUp(x,z,feet) {
+  if(!onGround || activeInterior || grappleState.active)return false;
+  let height=feet;
+  for(const b of collisionBoxes) {
+    if(!b.walkableTop || b.enabled===false)continue;
+    const top=b.roofY ?? b.maxY;
+    if(top<=feet+.025 || top>feet+.225)continue;
+    if(overlapsRect(x,z,b.minX,b.maxX,b.minZ,b.maxZ,.12))height=Math.max(height,top);
+  }
+  if(height>feet && !collides(x,z,height)) {player.y=height+PLAYER_EYE_HEIGHT;verticalVelocity=0;return true;}
   return false;
 }
 function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
@@ -6719,7 +6865,7 @@ function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
   let best = null;
   if (feetY <= tolerance) best = { y: 0, collider: null };
   for (const b of collisionBoxes) {
-    if (!b.walkableTop) continue;
+    if (!b.walkableTop || b.enabled===false) continue;
     const top = b.roofY ?? b.maxY;
     if (Math.abs(feetY - top) > tolerance) continue;
     if (overlapsRect(x, z, b.roofMinX ?? b.minX, b.roofMaxX ?? b.maxX, b.roofMinZ ?? b.minZ, b.roofMaxZ ?? b.maxZ, 0.12)) {
@@ -6733,7 +6879,7 @@ function findLandingSurface(x, z, oldFeet, newFeet) {
   let best = null;
   if (oldFeet >= -0.02 && newFeet <= 0.04) best = { y: 0, collider: null };
   for (const b of collisionBoxes) {
-    if (!b.walkableTop) continue;
+    if (!b.walkableTop || b.enabled===false) continue;
     const top = b.roofY ?? b.maxY;
     if (oldFeet >= top - 0.08 && newFeet <= top + 0.08 && overlapsRect(x, z, b.roofMinX ?? b.minX, b.roofMaxX ?? b.maxX, b.roofMinZ ?? b.minZ, b.roofMaxZ ?? b.maxZ, 0.12)) {
       if (!best || top > best.y) best = { y: top, collider: b };
@@ -6867,6 +7013,11 @@ function updateMinimap() {
     const rd = Math.max(1.5, b.d * scale);
     ctx.fillRect(x - rw / 2, z - rd / 2, rw, rd);
   }
+  if(story.stage>0 && story.stage<4) {
+    const points=FIRST_SHIFT.streetPaths[story.stage===1?'pickup':story.stage===2?'handover':'roof'];
+    ctx.strokeStyle='#ffc36d';ctx.lineWidth=2;ctx.setLineDash([3,2]);ctx.beginPath();
+    points.forEach((p,i)=>{const x=w/2+p.x*scale,z=h/2+p.z*scale;if(i)ctx.lineTo(x,z);else ctx.moveTo(x,z);});ctx.stroke();ctx.setLineDash([]);
+  }
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
     if (!citizen.alive) continue;
@@ -6955,7 +7106,7 @@ function updateMinimap() {
   ctx.strokeStyle = 'rgba(88,246,240,.22)';
   ctx.beginPath(); ctx.arc(px, pz, 13, 0, Math.PI * 2); ctx.stroke();
   const destination = getMissionDestination();
-  if (destination && (missionStage !== 3 || courierStatus !== 'idle')) {
+  if (destination && (story.stage>0 && story.stage<4 || missionStage !== 3 || courierStatus !== 'idle')) {
     const dx = w / 2 + destination.x * scale;
     const dz = h / 2 + destination.z * scale;
     ctx.fillStyle = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowColor = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowBlur = 7;
@@ -6986,6 +7137,7 @@ function updateMinimap() {
 
 function updatePlayer(dt) {
   if (playerDead) return;
+  if (storyLift.active) { updateStoryLift(dt); return; }
   if (metroRiding) {
     // updateMetroTransit positions the carriage on the live city loop and
     // updateMetroRideCamera preserves the rider's independent look direction.
@@ -7029,7 +7181,7 @@ function updatePlayer(dt) {
   // rigid building walls or narrow street-level structures.
   let moveX = player.vx * dt;
   let moveZ = player.vz * dt;
-  const steps = Math.min(16, Math.max(1, Math.ceil(Math.max(Math.abs(moveX), Math.abs(moveZ)) / 0.48)));
+  const steps = Math.min(16, Math.max(1, Math.ceil(Math.max(Math.abs(moveX), Math.abs(moveZ)) / 0.22)));
   const stepX = moveX / steps;
   const stepZ = moveZ / steps;
   for (let i = 0; i < steps; i++) {
@@ -7053,9 +7205,9 @@ function updatePlayer(dt) {
       continue;
     }
     const feet = player.y - PLAYER_EYE_HEIGHT;
-    if (!collides(nx, player.z, feet)) player.x = nx;
+    if (!collides(nx, player.z, feet) || tryStepUp(nx,player.z,feet)) player.x = nx;
     else player.vx = 0;
-    if (!collides(player.x, nz, feet)) player.z = nz;
+    if (!collides(player.x, nz, player.y-PLAYER_EYE_HEIGHT) || tryStepUp(player.x,nz,player.y-PLAYER_EYE_HEIGHT)) player.z = nz;
     else player.vz = 0;
   }
 
@@ -7069,7 +7221,14 @@ function updatePlayer(dt) {
     const oldFeet = feetBeforeGravity;
     verticalVelocity = Math.max(-105, verticalVelocity - WORLD_GRAVITY * dt);
     const impactSpeed = Math.max(0, -verticalVelocity);
-    player.y += verticalVelocity * dt;
+    if(verticalVelocity>0) {
+      const rise=verticalVelocity*dt,count=Math.max(1,Math.ceil(rise/.18));
+      for(let i=0;i<count;i++) {
+        const next=player.y+rise/count;
+        if(collides(player.x,player.z,next-PLAYER_EYE_HEIGHT)){verticalVelocity=0;break;}
+        player.y=next;
+      }
+    } else player.y += verticalVelocity * dt;
     if (grappleState.active) {
       const beforeTetherX = player.x;
       const beforeTetherZ = player.z;
@@ -7090,6 +7249,7 @@ function updatePlayer(dt) {
         player.y = landing.y + PLAYER_EYE_HEIGHT;
         verticalVelocity = 0;
         onGround = true;
+        landingFeedback=Math.min(.7,impactSpeed/32);
         applyFallDamage(impactSpeed);
         syncRoofContext(landing);
       }
@@ -7135,8 +7295,9 @@ function updatePlayer(dt) {
   }
   if (onGround && !activeInterior && player.y <= PLAYER_EYE_HEIGHT + 0.32) updateRespawnCheckpoint();
 
-  camera.position.set(player.x, player.y, player.z);
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  landingFeedback*=Math.exp(-9*dt);
+  camera.position.set(player.x, player.y-landingFeedback*.22, player.z);
+  camera.rotation.set(pitch+landingFeedback*.025, yaw, 0, 'YXZ');
   if (grappleState.active) updateGrappleLine();
   const displayX = activeInterior ? currentEntry?.x ?? 0 : player.x;
   const displayZ = activeInterior ? currentEntry?.z ?? 0 : player.z;
@@ -7244,6 +7405,7 @@ function updatePerformance(dt, elapsed) {
   performanceSampleTime = 0;
 }
 function updateChunkAndActorVisibility(dt) {
+  kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   streamUpdateClock += dt;
   if (streamUpdateClock >= STREAM_UPDATE_INTERVAL) {
     updateChunkStreaming();
@@ -7356,7 +7518,10 @@ function animate(timestamp) {
   grappleRig.rotation.x = -grappleState.recoil * 0.055;
   grappleRig.rotation.z = grappleState.recoil * 0.018;
   gameElapsed = elapsed;
-  if (isLocked && !playerDead) physicsClock.advance(dt, updatePlayer);
+  if (isLocked && !playerDead) {
+    physicsClock.advance(dt, updatePlayer);
+    if(story.stage===2 || story.stage===3) story.elapsed+=dt;
+  }
   updateRain(dt);
   updateKatana(dt);
   updateVehicleExplosions(dt);
@@ -7397,6 +7562,8 @@ function animate(timestamp) {
   if (hudGate.tick(dt)) {
     activityCounters.hud++;
     updateNpcHealthUI();
+    if(story.stage>0 && story.stage<4)updateMissionUI();
+    updateGrapplePreview();
     if (courierStatus !== 'idle') updateCourierUI();
     updateMinimap();
     updateInteraction();
@@ -7457,6 +7624,9 @@ if (runtimeOptions.has('diagnostics')) {
     title: 'VEILRUN: Night Dispatch',
     architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
     saveVersion: SAVE_VERSION,
+    story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
+    lift:{...storyLift,y:firstShiftWorld.liftY},
+    grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview},
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
@@ -7472,6 +7642,7 @@ if (runtimeOptions.has('diagnostics')) {
     equipment: activeEquipmentMode,
     interior: activeInterior,
     inVehicle: !!drivenVehicle,
+    driverAvatars:streetCars.filter(car=>car.driverAvatar).length,
     vehicle: drivenVehicle ? {health:drivenVehicle.health,fuel:drivenVehicle.fuel,camera:vehicleCameraMode,avatarVisible:!!drivenVehicle.driverAvatar?.visible,speed:drivenVehicle.driveSpeed} : null,
     metroRiding,
     quality: qualityMode,
@@ -7484,18 +7655,26 @@ if (runtimeOptions.has('diagnostics')) {
     effectiveQuality: qualityMode === 'AUTO' ? autoQualityTier : qualityMode,
     visibleScreens: visibleScreenJobs.length,
     activity: { ...activityCounters },
+    cityActivity:cityActivity.diagnostics(),
+    kabuki:kabukiQuarter.diagnostics(),
+    metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform},
   });
 }
 // Explicitly opt-in local acceptance harness. Never created on normal game URLs.
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
+    lookAt(point) {
+      const dx=point.x-player.x,dz=point.z-player.z,dy=(point.y??player.y)-player.y;
+      yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));
+      camera.rotation.set(pitch,yaw,0,'YXZ');pauseDrawNeeded=true;
+    },
     teleport(position) {
       for (const field of ['x','y','z']) if (Number.isFinite(position[field])) player[field] = position[field];
       yaw = Number.isFinite(position.yaw) ? position.yaw : 0;
       pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
       player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
-      updateChunkStreaming(true); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
     },
     enterInterior(type) { const entry=buildingEntries.find(entry=>entry.type===type); if (!entry) throw new Error('Unknown interior'); enterBuilding(entry); },
@@ -7523,7 +7702,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:18},{x:0,z:-7}],platform:[{x:0,z:4.2}],returnStairs:[{x:0,z:16}],exit:[{x:0,z:22}]},kabuki:kabukiQuarter.fixtures?.() || {spawn:kabukiQuarter.spawn,paths:kabukiQuarter.paths}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

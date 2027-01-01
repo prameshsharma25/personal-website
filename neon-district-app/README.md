@@ -1,4 +1,4 @@
-# VEILRUN: Night Dispatch — 0.12 playable alpha
+# VEILRUN: Night Dispatch — 0.13 playable alpha
 
 An original cyberpunk courier game rebuilt from the supplied Neon District
 0.11.4 prototype. Play at `/games/veilrun`; `/games` and the old launch URL
@@ -26,10 +26,26 @@ near spawn, press E to accept FIRST LIGHT, resume, then E to collect. Walk north
 along the avenue to the amber handover marker, and press E to deliver. Return
 to dispatch for the next contract. The minimap and parcel panel show your target.
 
+The separate **Night Dispatch** kiosk, a few steps east at (80,66), starts
+**The Last Clean Litre**. Collect Mara’s fragile meter in Lower Grid, choose with
+Jun whether to file a public record or private audit in Neon Mile, then reach
+Inez at the Federal Annex rooftop. Street signs and the map trace the free
+route to a working roof lift. Neighborhood metro portals cost 25 credits per
+ride; four cyan grapple relays offer an exposed roof approach. Optional impact
+packing costs 35 credits. Parcel damage and lateness reduce payment without
+ending the mission. Repeat clients remember faction trust; public evidence
+opens the service skybridge, while the private audit reduces later metro fares.
+
+**Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
+Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
+with shallow steps and an open porch. Residents visit the shops and courtyard.
+
 WASD moves, mouse looks, Shift sprints, Space jumps, F fires/releases the grapple,
 E interacts, 1/2/3 selects equipment, C changes vehicle camera, and R recovers to
 a street checkpoint. Esc pauses and exposes graphics/audio settings. H opens the
-guide. Exit city unloads the game completely.
+guide. Under **Controls & save files**, choose an action and press a new key;
+occupied keys swap and Esc remains reserved for pause. Download a JSON backup
+or preview and load an imported save. Exit city unloads the game completely.
 
 ## Architecture and assets
 
@@ -39,12 +55,19 @@ guide. Exit city unloads the game completely.
 - `src/architecture.js`, `src/districts.mjs`: district identities, GLB loading,
   shared materials, chunk instancing, LOD selection, and collision profiles.
 - `assets/source/veilrun-district-kit.blend`: editable Blender source.
-- `assets/models/`: eight original architectural kits × three detail levels.
+- `assets/models/`: eight districts × three structural variants × three detail levels,
+  plus three Japanese street landmarks × three detail levels (81 GLBs).
 - `scripts/generate-veilrun-assets.py`: reproducible Blender authoring/export.
 - `src/simulation.mjs`: seeded world randomness and bounded fixed physics steps.
 - `src/navigation.mjs`: solid-volume line-of-sight tests.
 - `src/missions.mjs`: six contracts, five job classes, payout rules.
-- `src/save.mjs`: validated versioned saves and legacy migration.
+- `src/first-shift.mjs`, `src/first-shift-world.js`: story choices, client rewards,
+  physical route, lift, metro access, and grapple relays.
+- `src/kabuki-quarter.js`: Lantern Court placement, paths, steps, shops and lights.
+- `src/city-activity.mjs`: destinations, crossings, spatial avoidance, traffic
+  queues, junction reservations and bounded local simulation.
+- `src/save.mjs`: validated versioned saves, portable backups and legacy migration.
+- `src/controls.mjs`, `src/player-tools.js`: remapping and export/import UI.
 - `src/performance.mjs`: crowd selection and scheduled background updates.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.
@@ -57,7 +80,8 @@ characters/locations were added. The existing supplied procedural audio remains.
 ## Saves and compatibility
 
 `veilrun-save-v2` stores progression, credits, equipment ownership, world seed,
-active parcel status/time/condition/routes, and a safe street checkpoint.
+active parcel status/time/condition/routes, story and faction progress, impact
+packing, route unlocks, and a safe street checkpoint.
 Legacy `neon-district-*` and courier saves migrate on the same origin. Settings
 retain their existing key. Invalid values are clamped or replaced; inaccessible
 storage does not stop the game. Saves are local to this browser and domain.
@@ -70,17 +94,18 @@ historical builds, not current acceptance results.
 
 ## Validation and release scope
 
-[REBUILD.md](REBUILD.md) records implemented changes, runtime checks, the district
+[UPDATE-0.13.md](UPDATE-0.13.md) records this update’s acceptance scope.
+[REBUILD.md](REBUILD.md) preserves the 0.12 implementation ledger and district
 map, and outstanding parts of the full design brief. [PERFORMANCE.md](PERFORMANCE.md)
 contains the earlier CPU-budget comparison; current measurements are in the
 rebuild ledger. The game is a playable desktop alpha, not a claim of universal
 hardware support or a completed production open world.
 
 ```sh
-sh scripts/local.sh exec -- node --import tsx --test tests/neon-performance.test.ts tests/veilrun-assets.test.ts tests/veilrun-systems.test.ts
+sh scripts/local.sh exec -- node --import tsx --test tests/neon-performance.test.ts tests/veilrun-*.test.ts
 TEST_BASE_URL=http://127.0.0.1:3817 \
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
-  sh scripts/local.sh run test:browser -- tests/browser/neon-district.spec.ts tests/browser/veilrun-world.spec.ts --workers=1
+  sh scripts/local.sh run test:browser -- tests/browser/neon-district.spec.ts tests/browser/veilrun-world.spec.ts tests/browser/veilrun-route.spec.ts tests/browser/veilrun-activity.spec.ts --workers=1
 ```
 
 The executable override is optional when Playwright Chromium is installed.
@@ -89,3 +114,10 @@ The executable override is optional when Playwright Chromium is installed.
 An explicit `&test=1` adds fixture setup helpers used by acceptance tests; those
 helpers are absent from normal game URLs. No helper awards a delivery reward:
 browser acceptance uses the actual interaction and payment handlers.
+
+The `VEILRUN desktop compatibility` workflow runs public-player, physical route,
+and activity checks on macOS and Windows, including sustained default-renderer
+and forced-WebGL sessions. Run locally with
+`sh scripts/local.sh exec -- playwright test --config=playwright.veilrun.config.ts`.
+The config serves the built runtime on port 3838 without launching the website.
+CI compatibility results do not qualify a specific consumer GPU or thermal budget.

@@ -1,4 +1,7 @@
-# VEILRUN 0.12 — rebuild and release ledger
+# VEILRUN 0.12 — historical rebuild and release ledger
+
+This document records the previous build. See [UPDATE-0.13.md](UPDATE-0.13.md)
+for the subsequent Kabuki, story-route, activity, controls and compatibility work.
 
 The central fantasy is route mastery: an independent courier carries other
 people's urgent needs through a city divided by wealth, infrastructure, and

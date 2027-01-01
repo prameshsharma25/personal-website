@@ -1,5 +1,13 @@
 import { build } from 'esbuild';
-import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readFile,
+  writeFile,
+  readdir,
+  rm,
+} from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
@@ -10,6 +18,16 @@ const destination = resolve(root, 'public/games/neon-district');
 await mkdir(destination, { recursive: true });
 // Serve optimized exports only; editable Blender sources stay in the repository.
 await mkdir(resolve(destination, 'assets'), { recursive: true });
+// Keep only exported models present in the source kit after a version upgrade.
+// Retain content-hashed runtime bundles so an already-open page can finish loading.
+const currentModels = new Set(await readdir(resolve(source, 'assets/models')));
+for (const name of await readdir(resolve(destination, 'assets/models')).catch(
+  () => []
+)) {
+  if (name.endsWith('.glb') && !currentModels.has(name)) {
+    await rm(resolve(destination, 'assets/models', name));
+  }
+}
 await cp(
   resolve(source, 'assets/models'),
   resolve(destination, 'assets/models'),

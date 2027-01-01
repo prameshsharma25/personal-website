@@ -31,7 +31,7 @@ const districts = [
   [
     'Kabuki Ward',
     'Tradition, extended upward',
-    'Layered eaves and lantern colors among the high-rises.',
+    'Timber shops, tiled eaves, lantern alleys, and a stepped neighborhood pavilion beneath the towers.',
   ],
   [
     'Federal District',
@@ -157,7 +157,7 @@ export default function VeilrunPage() {
         <section className={styles.hero} aria-labelledby="game-title">
           <Image
             src="/images/games/veilrun.jpg"
-            alt="Blender-built media towers, planted residential terraces, and elevated roads in VEILRUN"
+            alt="Lantern-lit Japanese timber buildings and layered tiled roofs in VEILRUN’s Kabuki Ward"
             fill
             sizes="100vw"
             priority
@@ -168,7 +168,7 @@ export default function VeilrunPage() {
             <span>
               <i /> ORIGINAL BROWSER GAME
             </span>
-            <span className={styles.build}>PLAYABLE ALPHA / 0.12</span>
+            <span className={styles.build}>PLAYABLE ALPHA / 0.13</span>
           </div>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>WELCOME TO THE NIGHT SHIFT</p>
@@ -219,8 +219,10 @@ export default function VeilrunPage() {
             </h2>
             <p>
               You’re an independent courier in a city built on top of itself.
-              Your first shift begins beside the amber Courier Guild kiosk in
-              Neon Mile. A clinic needs a medical parcel. You know the way.
+              Learn the streets with FIRST LIGHT, a short clinic delivery from
+              the amber Courier Guild kiosk. Then visit Night Dispatch nearby
+              for The Last Clean Litre: three clients, a fragile water sample,
+              and a choice about who gets the evidence.
             </p>
             <ol className={styles.steps}>
               <li>
@@ -234,9 +236,11 @@ export default function VeilrunPage() {
                 dropbox to deliver and collect your payment.
               </li>
               <li>
-                <strong>Find your next route.</strong> Return to dispatch for
-                more work, or explore the rooftops, transit stops, and hidden
-                entrances. R returns you to a safe checkpoint if you get stuck.
+                <strong>Take the night shift.</strong> At Night Dispatch, carry
+                Mara’s sample from Lower Grid through Jun’s Neon Mile exchange
+                to Inez on the Federal rooftop. Walk to the public roof lift,
+                pay for metro travel, or risk the grapple relays. Your decision
+                changes faction trust and opens a new route benefit.
               </li>
             </ol>
           </section>
@@ -255,7 +259,8 @@ export default function VeilrunPage() {
             </dl>
             <p>
               Press H in the city for the full guide. Press Esc to pause before
-              changing graphics or audio settings.
+              changing graphics or audio settings. Controls &amp; save files
+              lets you remap keys and download or load your progress.
             </p>
           </section>
         </div>
@@ -297,15 +302,16 @@ export default function VeilrunPage() {
               and audio settings; choose Low for a lighter city.
             </p>
             <p>
-              Progress is saved on this browser and device. Clearing site data
-              clears your save. A keyboard and mouse are required; touch
-              controls are planned for a later version.
+              Progress is saved on this browser and device. Download a save from
+              the pause menu to back it up or move it to another browser. A
+              keyboard and mouse are required; touch controls are planned for a
+              later version.
             </p>
           </div>
           <span className={styles.buildTag}>
             NIGHT DISPATCH
             <br />
-            BUILD 0.12
+            BUILD 0.13
           </span>
         </aside>
       </main>

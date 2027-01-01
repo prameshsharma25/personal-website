@@ -339,3 +339,15 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); out
   .intro-subtitle { letter-spacing: .25em; }
   .district-readout { display: none; }
 }
+/* Public player tools stay in the pause menu, outside active gameplay. */
+#pause-settings { max-height: min(74vh, 720px); overflow-y: auto; overscroll-behavior: contain; }
+#player-tools { margin-top: 14px; border-top: 1px solid #34485b; padding-top: 12px; }
+#player-tools summary { cursor:pointer; color:#efc790; font:600 14px Rajdhani,sans-serif; padding:7px 0; }
+#binding-grid { display:grid;grid-template-columns:1fr 1fr;gap:7px 16px; margin:12px 0; }
+#binding-grid label { display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px; }
+#player-tools button,.import-save-label { border:1px solid #465467; background:#132331;color:#e9f5f6; padding:7px 10px;cursor:pointer;font:600 12px Rajdhani,sans-serif; }
+#binding-grid button { min-width:55px; }
+#player-tools button:focus-visible,#player-tools summary:focus-visible { outline:2px solid #ffd28a;outline-offset:3px; }
+.save-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#import-save { display:block;max-width:230px;font-size:11px;margin-top:6px; }
+#player-tools-status { color:#bcece4; font-size:12px;line-height:1.5; }

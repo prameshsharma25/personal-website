@@ -1,81 +1,97 @@
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
-
 const root = resolve('neon-district-app/assets');
 const manifest = JSON.parse(
   readFileSync(resolve(root, 'manifest.json'), 'utf8')
 );
-
 function glb(file: string) {
   const data = readFileSync(resolve(root, file));
   assert.equal(data.toString('ascii', 0, 4), 'glTF');
   assert.equal(data.readUInt32LE(4), 2);
   assert.equal(data.readUInt32LE(8), data.length);
+  const length = data.readUInt32LE(12);
   assert.equal(data.toString('ascii', 16, 20), 'JSON');
-  const json = JSON.parse(
-    data.toString('utf8', 20, 20 + data.readUInt32LE(12))
-  );
-  return { data, json };
+  return {
+    data,
+    json: JSON.parse(data.toString('utf8', 20, 20 + length)),
+    binary: 28 + length,
+  };
 }
-
-test('eight distinct district kits include decreasing geometry at three detail levels', () => {
-  const districts = new Map<string, any[]>();
-  for (const asset of manifest.assets) {
-    const list = districts.get(asset.district) || [];
-    list.push(asset);
-    districts.set(asset.district, list);
+function meshStats(asset: any) {
+  const { data, json, binary } = glb(asset.file);
+  let triangles = 0;
+  const hash = createHash('sha256');
+  for (const mesh of json.meshes)
+    for (const primitive of mesh.primitives) {
+      assert.ok(primitive.mode === undefined || primitive.mode === 4);
+      const pos = json.accessors[primitive.attributes.POSITION];
+      triangles +=
+        json.accessors[primitive.indices ?? primitive.attributes.POSITION]
+          .count / 3;
+      assert.ok(
+        pos.min.every(Number.isFinite) && pos.max.every(Number.isFinite)
+      );
+      const view = json.bufferViews[pos.bufferView],
+        offset = binary + (view.byteOffset || 0) + (pos.byteOffset || 0),
+        stride = view.byteStride || 12;
+      assert.equal(pos.componentType, 5126);
+      for (let i = 0; i < pos.count; i++)
+        hash.update(
+          data.subarray(offset + i * stride, offset + i * stride + 12)
+        );
+    }
+  assert.ok(
+    triangles > 0 && triangles <= (asset.kind === 'landmark' ? 20000 : 6000),
+    `Mesh budget ${asset.file}: ${triangles}`
+  );
+  return { triangles, shape: hash.digest('hex') };
+}
+test('eight districts each have three geometric variants with decreasing LODs', () => {
+  const groups = new Map<string, any[]>();
+  const buildings = manifest.assets.filter((a: any) => a.kind !== 'landmark');
+  assert.equal(buildings.length, 72);
+  const districts = new Map<string, Set<string>>();
+  for (const asset of buildings) {
+    const key = `${asset.district}:${asset.variant}`;
+    groups.set(key, [...(groups.get(key) || []), asset]);
+  }
+  assert.equal(groups.size, 24);
+  for (const assets of groups.values()) {
+    const stats = assets
+      .map((a) => ({ ...meshStats(a), asset: a }))
+      .sort((a, b) => b.triangles - a.triangles);
+    assert.equal(stats.length, 3);
+    assert.ok(
+      stats[0].triangles > stats[1].triangles &&
+        stats[1].triangles > stats[2].triangles
+    );
+    const district = assets[0].district;
+    const shapes = districts.get(district) || new Set();
+    shapes.add(stats[0].shape);
+    districts.set(district, shapes);
   }
   assert.equal(districts.size, 8);
-  assert.equal(manifest.assets.length, 24);
-  const silhouettes = new Set<string>();
-  for (const assets of districts.values()) {
-    const counts = assets
-      .map((asset) => {
-        const { json } = glb(asset.file);
-        let triangles = 0;
-        for (const mesh of json.meshes) {
-          for (const primitive of mesh.primitives) {
-            assert.ok(primitive.mode === undefined || primitive.mode === 4);
-            triangles +=
-              json.accessors[primitive.indices ?? primitive.attributes.POSITION]
-                .count / 3;
-            const positions = json.accessors[primitive.attributes.POSITION];
-            assert.ok(positions.min.every(Number.isFinite));
-            assert.ok(positions.max.every(Number.isFinite));
-          }
-        }
-        assert.ok(
-          triangles > 0 && triangles <= 6000,
-          `Mesh budget: ${asset.file}`
-        );
-        return { asset, triangles, json };
-      })
-      .sort((a, b) => b.triangles - a.triangles);
-    assert.ok(counts[0].triangles > counts[1].triangles);
-    assert.ok(counts[1].triangles > counts[2].triangles);
-    silhouettes.add(JSON.stringify(counts[0].json.accessors));
-  }
-  assert.equal(silhouettes.size, 8);
+  for (const shapes of districts.values()) assert.equal(shapes.size, 3);
+  const landmarks = manifest.assets.filter((a: any) => a.kind === 'landmark');
+  assert.ok(landmarks.length >= 3);
+  landmarks.forEach(meshStats);
 });
-
-test('browser architecture assets are self contained and fit the download budget', () => {
+test('architecture assets are self-contained, checksum-valid and within the download budget', () => {
   let total = 0;
   for (const asset of manifest.assets) {
     assert.ok(asset.file.startsWith('models/') && !asset.file.includes('..'));
     const { data, json } = glb(asset.file);
     total += data.length;
     assert.equal(asset.bytes, data.length);
+    assert.equal(createHash('sha256').update(data).digest('hex'), asset.sha256);
     assert.equal(json.asset.version, '2.0');
-    assert.ok(
-      (json.buffers || []).every((buffer: { uri?: string }) => !buffer.uri)
-    );
-    assert.ok(
-      (json.images || []).every((image: { uri?: string }) => !image.uri)
-    );
+    assert.ok((json.buffers || []).every((b: any) => !b.uri));
+    assert.ok((json.images || []).every((b: any) => !b.uri));
   }
-  assert.ok(total < 8 * 1024 * 1024, `Architecture download is ${total} bytes`);
+  assert.ok(total < 8 * 1024 * 1024, `Architecture download ${total}bytes`);
   assert.ok(
     statSync(resolve(root, 'source/veilrun-district-kit.blend')).size > 1000
   );

@@ -105,17 +105,28 @@ PROFILES={
  'residential': [[0,.15,1,1],[.15,.75,.82,.82],[.75,1,.64,.64]],
 }
 
-def make(district,lod):
+def variant_profile(district,variant):
+    result=[]
+    for index,tier in enumerate(PROFILES[district]):
+        bottom,top,w,d=tier[:4]; x,y=tier[4:] if len(tier)>4 else (0,0)
+        if index and variant:
+            w*=.84 if variant==1 else .94
+            d*=.96 if variant==1 else .80
+            x+=(.035 if variant==1 else -.025)*(1 if index%2 else -1)
+        result.append([bottom,top,w,d,x,y])
+    return result
+
+def make(district,lod,variant=0):
     body,trim,glow,shadow=PALETTES[district]; s=MeshBuilder(); e=MeshBuilder()
-    tiers=PROFILES[district]
+    tiers=variant_profile(district,variant)
     for j,tier in enumerate(tiers):
         bottom,top,w,d=tier[:4]; ox,oy=tier[4:] if len(tier)>4 else (0,0)
         if district=='glass':
-            s.chamfered(0,0,bottom,top-.006,w,d,.84,body if j%2==0 else shadow)
-            s.chamfered(0,0,top-.006,top,w*.84,d*.84,1,trim)
+            s.chamfered(ox,oy,bottom,top-.006,w,d,.84,body if j%2==0 else shadow)
+            s.chamfered(ox,oy,top-.006,top,w*.84,d*.84,1,trim)
         elif district=='federal' and j>0:
-            s.chamfered(0,0,bottom,top-.006,w,d,.88,body)
-            s.chamfered(0,0,top-.006,top,w*.88,d*.88,1,trim)
+            s.chamfered(ox,oy,bottom,top-.006,w,d,.88,body)
+            s.chamfered(ox,oy,top-.006,top,w*.88,d*.88,1,trim)
         else:
             # End the structural shell at the cap underside: its upper face must
             # not share a depth plane with the visible landing surface.
@@ -213,6 +224,22 @@ def make(district,lod):
                         for x in [-.22,0,.22]:
                             s.box(x,side*(w/2-.016),z+.032,.095,.04,.02,'#4d996f')
         e.box(0,-.326,.90,.40,.008,.014,glow)
+    if variant and lod<2:
+        if variant==1:
+            # Service-wing variant: inhabited corner galleries and vertical bracing.
+            for side in [-1,1]:
+                s.box(side*.455,.32,.25,.06,.19,.44,trim)
+                for floor in range(3 if lod==0 else 1):
+                    e.box(side*.455,.219,.12+floor*.12,.04,.008,.03,glow)
+            s.prism(.30,.30,.17,.42,.075,.075,6,shadow)
+        else:
+            # Arcade variant: broad low podium and two stepped roof service fins.
+            for x in [-.32,.32]:
+                s.box(x,-.45,.115,.06,.06,.20,trim)
+            s.box(0,-.45,.218,.74,.075,.028,shadow)
+            for x in [-.12,.12]:
+                s.box(x,.10,.94,.045,.23,.09,trim)
+                e.box(x,-.018,.955,.018,.006,.025,glow)
     # Lit ribbon windows are geometric, not hundreds of downloaded textures.
     if lod<2:
         for tier in tiers:
@@ -236,38 +263,148 @@ def make(district,lod):
     else:
         # At distance retain only the main massing and one identity stripe.
         e.box(0,-tiers[0][3]/2+.002,.13,.65,.004,.017,glow)
-    return [o for o in [s.object(f'{district}_lod{lod}_surface','surface'),e.object(f'{district}_lod{lod}_light','light')] if o]
+    return [o for o in [s.object(f'{district}_v{variant}_lod{lod}_surface','surface'),e.object(f'{district}_v{variant}_lod{lod}_light','light')] if o]
 
-manifest={'schemaVersion':1,'generator':'Blender '+bpy.app.version_string,'license':'Original project assets; no third-party models','coordinates':'glTF Y-up; normalized X/Z footprint ±0.505, Y 0..1; scale to building dimensions','assets':[],'collisionProfiles':PROFILES}
-gallery=[]
+
+def beam3(s,a,b,r,color,sides=6):
+    from mathutils import Vector
+    start,end=Vector(a),Vector(b); direction=(end-start).normalized()
+    side=direction.cross(Vector((0,0,1)))
+    if side.length<.01: side=direction.cross(Vector((0,1,0)))
+    side.normalize(); up=direction.cross(side).normalized()
+    vertices=[tuple(center+(side*math.cos(i*math.tau/sides)+up*math.sin(i*math.tau/sides))*r) for center in (start,end) for i in range(sides)]
+    faces=[tuple(reversed(range(sides))),tuple(range(sides,sides*2))]+[(i,(i+1)%sides,(i+1)%sides+sides,i+sides) for i in range(sides)]
+    s.mesh(vertices,faces,color)
+
+def japanese_roof(s,x,y,z,w,d,rise,lod):
+    # Hipped tiled roof with deep overhang, lifted corners and a raised ridge.
+    rings=[(.26,.10,z+rise),(0.87,.87,z),(1,1,z+.22)]
+    verts=[(x+sx*w*wx/2,y+sy*d*wy/2,zz) for wx,wy,zz in rings for sx,sy in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+    faces=[(0,1,2,3)]
+    for r in range(2):faces.extend([(r*4+i,(r+1)*4+i,(r+1)*4+(i+1)%4,r*4+(i+1)%4) for i in range(4)])
+    faces.append((11,10,9,8));s.mesh(verts,faces,'#202e3c')
+    # Ridge caps and rafters are geometry, not a copied image texture.
+    s.box(x,y,z+rise+.08,w*.29,.22,.18,'#465566')
+    for sy in [-1,1]:
+        s.box(x,y+sy*d*.5,z+.17,w,.14,.16,'#513b35')
+        if lod<2:
+            for i in range(12 if lod==0 else 5):
+                xx=x+(i/(11 if lod==0 else 4)-.5)*w*.85
+                crest=x+(xx-x)*.28
+                beam3(s,(xx,y+sy*d*.5,z+.25),(crest,y+sy*d*.05,z+rise+.025),.042,'#35485a',4)
+    if lod==0:
+        for sx in [-1,1]:
+            for sy in [-1,1]:beam3(s,(x+sx*w*.13,y+sy*d*.05,z+rise+.03),(x+sx*w*.5,y+sy*d*.5,z+.26),.07,'#4c5965')
+
+def lantern(s,e,x,y,z,lod,scale=1):
+    # A ribbed paper lantern rather than a glowing cube.
+    r=.32*scale;h=.76*scale
+    e.prism(x,y,z-h*.35,z+h*.35,r*.92,r*.92,10,'#ff764d')
+    e.prism(x,y,z-h*.48,z-h*.35,r*.65,r*.92,10,'#d94d35')
+    e.prism(x,y,z+h*.35,z+h*.48,r*.92,r*.65,10,'#ed6d43')
+    for dz in [-.5,.5]:s.prism(x,y,z+dz*h-.025,z+dz*h+.025,r*.72,r*.72,10,'#291b24')
+    if lod==0:
+        for i in range(8):
+            a=math.tau*i/8;beam3(s,(x+math.cos(a)*r*.94,y+math.sin(a)*r*.94,z-h*.34),(x+math.cos(a)*r*.94,y+math.sin(a)*r*.94,z+h*.34),.014,'#8a3e32',4)
+    beam3(s,(x,y,z+h*.5),(x,y,z+h*.5+.26*scale),.018,'#211f28',4)
+
+def make_landmark(kind,lod):
+    s=MeshBuilder();e=MeshBuilder()
+    if kind=='pavilion':
+        # Real dimensions: 12×11m roof over an 8×7m open timber hall.
+        # World-facing steps are Blender negative Y => glTF positive Z.
+        s.box(0,0,.85,8.8,7.8,1.7,'#4b5259')
+        s.box(0,0,1.74,9.1,8.1,.08,'#8c8171')
+        for i in range(10):
+            top=(i+1)*.17
+            s.box(0,-6.95+i*.31,top/2,4.2,.32,top,'#68717a')
+        for x in [-3.6,3.6]:
+            for y in [-3.2,0,3.2]:
+                s.box(x,y,3.55,.30,.30,3.6,'#752d2b')
+                s.box(x,y,1.9,.48,.48,.24,'#a59b83')
+        for y in [-3.2,3.2]:
+            s.box(0,y,5.2,7.8,.38,.32,'#a64537')
+            s.box(0,y,4.78,7.8,.22,.12,'#dbb77e')
+        # Back wall and shoji screens leave the front porch genuinely open.
+        s.box(0,3.35,3.3,7.2,.18,3.0,'#382c30')
+        e.box(0,3.22,3.2,3.7,.055,2.4,'#e9b986')
+        for x in [-1.8,-.9,0,.9,1.8]:s.box(x,3.175,3.2,.055,.055,2.45,'#4b2b26')
+        for z in [2.4,3.2,4]:s.box(0,3.175,z,3.7,.055,.05,'#4b2b26')
+        japanese_roof(s,0,0,5.3,12,11,2.6,lod)
+        if lod<2:
+            japanese_roof(s,0,0,7.25,4.5,3.6,.7,lod)
+            for x in [-3,3]:lantern(s,e,x,-3.5,4.55,lod,1.2)
+            # Carved brackets, railings and prayer-rope-like decorative cord.
+            for x in [-3.6,3.6]:
+                s.box(x,-1.5,2.45,.11,3.0,.11,'#a54837')
+                for y in [-2.8,-1.5,-.2]:s.box(x,y,2.1,.1,.1,.8,'#9e4938')
+            beam3(s,(-2.8,-3.36,4.5),(2.8,-3.36,4.5),.035,'#c7aa7c')
+            if lod==0:
+                for x in [-1.8,-.6,.6,1.8]:s.box(x,-3.36,4.23,.10,.025,.30,'#eee2bd')
+    elif kind=='machiya':
+        # A timber shop-house, tall enough for a walkable door, with a lit recessed counter.
+        s.box(0,0,2.6,7.7,6.8,5.2,'#383444')
+        for x in [-3.65,0,3.65]:s.box(x,-3.5,2.5,.22,.22,5.0,'#723e32')
+        for z in [.25,2.9,5.1]:s.box(0,-3.5,z,7.7,.24,.20,'#9b674c')
+        e.box(0,-3.43,1.8,5.9,.08,1.65,'#f4bd7c')
+        for x in [-2.7,-1.8,-.9,0,.9,1.8,2.7]:s.box(x,-3.5,1.8,.065,.1,1.8,'#3a2e2e')
+        s.box(0,-3.65,1.0,6.0,.65,.18,'#76614e')
+        for x in [-2.2,2.2]:
+            e.box(x,-3.46,4.0,1.8,.07,1.3,'#799cc7')
+            if lod<2:
+                for xx in [-.6,0,.6]:s.box(x+xx,-3.55,4,.04,.06,1.4,'#2b2e35')
+        japanese_roof(s,0,0,5.25,9.5,8.0,1.8,lod)
+        japanese_roof(s,0,-3.0,3.0,9.0,2.6,.55,lod)
+        if lod<2:
+            for x in [-3.7,3.7]:lantern(s,e,x,-4.0,2.4,lod,.8)
+            s.box(3.5,-3.8,4.35,.45,.15,1.3,'#2d2634')
+            e.box(3.5,-3.9,4.35,.30,.04,1.1,'#6fd9ff')
+            if lod==0:
+                for x in [-2,0,2]:s.box(x,-4.0,.35,.7,.65,.7,'#8a6c4a')
+    else:
+        # Lantern gate: two beams and free passage under a deep Japanese roof.
+        for x in [-4.1,4.1]:
+            s.box(x,0,2.4,.40,.44,4.8,'#9b3e32')
+            s.box(x,0,.25,.72,.72,.5,'#545b62')
+        s.box(0,0,4.5,9,.44,.32,'#b94e3a')
+        s.box(0,0,3.8,8.8,.24,.20,'#a44236')
+        japanese_roof(s,0,0,4.7,10.4,3.2,1.0,lod)
+        for x in [-3,0,3]:lantern(s,e,x,-.35,3.7,lod,.9)
+    return [o for o in [s.object(f'kabuki_{kind}_lod{lod}_surface','surface'),e.object(f'kabuki_{kind}_lod{lod}_light','light')] if o]
+
+allprofiles={district:[variant_profile(district,v) for v in range(3)] for district in PALETTES}
+manifest={'schemaVersion':2,'generator':'Blender '+bpy.app.version_string,'license':'Original project assets; no third-party models','coordinates':'Buildings: glTF Y-up, normalized footprint and Y0..1. Landmark kits: glTF Y-up in metres.','assets':[],'collisionProfiles':allprofiles}
+for old in (OUT/'models').glob('*.glb'):old.unlink()
+
+def export(objects,filename,metadata,gallery_position=None):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:obj.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.export_scene.gltf(filepath=str(OUT/filename),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_texcoords=False,export_normals=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
+    triangles=0
+    for obj in objects:obj.data.calc_loop_triangles();triangles+=len(obj.data.loop_triangles)
+    points=[v.co for o in objects for v in o.data.vertices]
+    bounds={'min':[round(min(p.x for p in points),6),round(min(p.z for p in points),6),round(-max(p.y for p in points),6)],'max':[round(max(p.x for p in points),6),round(max(p.z for p in points),6),round(-min(p.y for p in points),6)]}
+    data=(OUT/filename).read_bytes();manifest['assets'].append({**metadata,'file':filename,'triangles':triangles,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'bounds':bounds})
+    if gallery_position:
+        for obj in objects:obj.location=gallery_position;obj.scale=(20,20,75) if metadata['kind']=='building' else (1,1,1)
+    else:
+        for obj in objects:bpy.data.objects.remove(obj,do_unlink=True)
+
 for index,district in enumerate(PALETTES):
+    for variant in range(3):
+        for lod in range(3):
+            identifier=f'{district}-v{variant}-lod{lod}'
+            export(make(district,lod,variant),f'models/{identifier}.glb',{'id':identifier,'district':district,'variant':variant,'lod':lod,'kind':'building'},(index%4*80+variant*24,index//4*50,0) if lod==0 else None)
+for index,kind in enumerate(['pavilion','machiya','gate']):
     for lod in range(3):
-        objects=make(district,lod)
-        bpy.ops.object.select_all(action='DESELECT')
-        for obj in objects: obj.select_set(True)
-        bpy.context.view_layer.objects.active=objects[0]
-        filename=f'models/{district}-lod{lod}.glb'
-        bpy.ops.export_scene.gltf(filepath=str(OUT/filename),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_texcoords=False,export_normals=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
-        triangles=0
-        for obj in objects:
-            obj.data.calc_loop_triangles(); triangles+=len(obj.data.loop_triangles)
-        points=[v.co for o in objects for v in o.data.vertices]
-        bounds={'min':[round(min(p.x for p in points),6),round(min(p.z for p in points),6),round(-max(p.y for p in points),6)],'max':[round(max(p.x for p in points),6),round(max(p.z for p in points),6),round(-min(p.y for p in points),6)]}
-        data=(OUT/filename).read_bytes()
-        manifest['assets'].append({'id':f'{district}-lod{lod}','district':district,'lod':lod,'file':filename,'triangles':triangles,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'bounds':bounds})
-        if lod==0:
-            for obj in objects:
-                obj.location=(index%4*35,index//4*45,0); obj.scale=(24,24,95)
-                gallery.append(obj)
-        else:
-            for obj in objects: bpy.data.objects.remove(obj,do_unlink=True)
-# A source gallery makes all eight authored models easy to inspect and edit.
+        identifier=f'kabuki-{kind}-lod{lod}'
+        export(make_landmark(kind,lod),f'models/{identifier}.glb',{'id':identifier,'district':'kabuki','variant':kind,'lod':lod,'kind':'landmark'},(index*25,-40,0) if lod==0 else None)
 for i,district in enumerate(PALETTES):
-    font=bpy.data.curves.new('District label','FONT'); font.body=NAMES[district]; font.size=1.6
-    label=bpy.data.objects.new('Label '+district,font); bpy.context.collection.objects.link(label)
-    label.location=(i%4*35-10,i//4*45-17,.05)
-bpy.context.scene.world=bpy.data.worlds.new('VEILRUN studio')
-bpy.context.scene.world.color=(.1,.12,.15)
+    font=bpy.data.curves.new('District label','FONT');font.body=NAMES[district]+' / three families';font.size=1.5
+    label=bpy.data.objects.new('Label '+district,font);bpy.context.collection.objects.link(label);label.location=(i%4*80-10,i//4*50-17,.05)
+bpy.context.scene.world=bpy.data.worlds.new('VEILRUN studio');bpy.context.scene.world.color=(.1,.12,.15)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'source/veilrun-district-kit.blend'),compress=True)
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+(ROOT/'neon-district-app/src/architecture-profiles.mjs').write_text('// Generated with the Blender architecture source; do not hand-edit.\nexport const COLLISION_PROFILES = '+json.dumps(allprofiles,indent=2)+';\n')
 print(json.dumps({'blender':bpy.app.version_string,'assets':len(manifest['assets']),'totalGLBBytes':sum(a['bytes'] for a in manifest['assets']),'maxTriangles':max(a['triangles'] for a in manifest['assets'])}))

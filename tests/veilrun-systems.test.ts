@@ -76,6 +76,9 @@ test('police visibility respects walls, height and range rather than distance al
     true
   );
   assert.equal(canObserve({ x: 4, z: 0 }, { x: 4, z: 100 }, walls, 40), false);
+  // Locked route geometry is absent from gameplay and must not block sight.
+  assert.equal(canObserve({x:0,y:1.7,z:0},{x:0,y:1.7,z:10},[{...walls[0],enabled:false}]),true);
+  assert.equal(canObserve({x:0,y:1.7,z:0},{x:0,y:1.7,z:10},[{...walls[0],enabled:true}]),false);
 });
 
 test('legacy progression migrates and an active parcel survives a validated save roundtrip', () => {

@@ -23,9 +23,10 @@ export const DISTRICTS = Object.freeze({
   kabuki: {
     id: 'kabuki',
     name: 'Kabuki Ward',
-    architecture: 'Layered eaves / lantern galleries',
+    architecture:
+      'Timber shop-houses / tiled hipped roofs / lantern courtyards',
     economy: 'Specialist fabrication, dining, craft',
-    landmark: 'The lantern gate',
+    landmark: 'Lantern Court pavilion',
     accent: '#ff765a',
     security: 'Private guards',
     busyHours: [16, 3],

@@ -1,0 +1,274 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const state = (page: Page) =>
+  page.evaluate(() => (window as any).neonDistrictDiagnostics());
+const fixtures = (page: Page) =>
+  page.evaluate(() => (window as any).veilrunTest.fixtures());
+async function enter(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'neon-district-settings-v1',
+      JSON.stringify({ quality: 'PERFORMANCE', audio: false })
+    )
+  );
+  await page.goto('/games/neon-district/index.html?diagnostics=1&test=1');
+  await expect(page.locator('#enter-button')).toBeVisible({ timeout: 90000 });
+  await page.locator('#enter-button').click();
+  await expect.poll(async () => (await state(page)).paused).toBe(false);
+}
+async function resume(page: Page) {
+  await page
+    .waitForFunction(
+      () => !(window as any).neonDistrictDiagnostics().paused,
+      undefined,
+      { timeout: 1200 }
+    )
+    .catch(() => {});
+  if ((await state(page)).paused) await page.locator('#pause-hint').click();
+  await expect.poll(async () => (await state(page)).paused).toBe(false);
+}
+async function rideMetro(
+  page: Page,
+  origin: any,
+  destination: any,
+  waypoints: any
+) {
+  await walk(page, origin);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).interior).toBe('metro');
+  for (const point of waypoints.concourse.slice(1)) await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).metro.level).toBe(1);
+  await expect
+    .poll(async () => (await state(page)).metro.trainDocked, { timeout: 30000 })
+    .toBe(true);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#metro-route-panel')).toBeVisible();
+  const before = (await state(page)).credits;
+  await page
+    .locator('#metro-route-options button')
+    .filter({ hasText: destination.name })
+    .click();
+  await resume(page);
+  await expect.poll(async () => (await state(page)).metroRiding).toBe(true);
+  expect((await state(page)).credits).toBe(before - 25);
+  await expect
+    .poll(async () => (await state(page)).metroRiding, { timeout: 50000 })
+    .toBe(false);
+  for (const point of waypoints.returnStairs) await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).metro.level).toBe(0);
+  for (const point of waypoints.exit) await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).interior).toBe(null);
+  const p = (await state(page)).position;
+  expect(Math.hypot(p.x - destination.x, p.z - destination.z)).toBeLessThan(7);
+}
+// Every leg uses real keyboard movement. The sole fixture operation here turns
+// the camera; it never changes position, velocity, collision or quest state.
+async function walk(
+  page: Page,
+  target: { x: number; z: number },
+  radius = 1.6
+) {
+  const start = Date.now();
+  let last = (await state(page)).position;
+  let progressAt = Date.now();
+  await page.keyboard.down('KeyW');
+  try {
+    while (Date.now() - start < 60000) {
+      const d = await state(page),
+        p = d.position;
+      if (Math.hypot(p.x - target.x, p.z - target.z) < radius) return;
+      if (Math.hypot(p.x - last.x, p.z - last.z) > 0.35) {
+        progressAt = Date.now();
+        last = p;
+      }
+      if (Date.now() - progressAt > 3500)
+        throw new Error(
+          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}`
+        );
+      await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
+        ...target,
+        y: p.y,
+      });
+      await page.waitForTimeout(60);
+    }
+    throw new Error(
+      `Walk timed out toward ${JSON.stringify(target)} at ${JSON.stringify((await state(page)).position)}`
+    );
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
+  await page.waitForTimeout(80);
+}
+
+test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+test.setTimeout(240000);
+
+test('the complete first shift is walkable from dispatch through Lower Grid and Neon Mile to the Federal roof lift', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await enter(page);
+  const route = (await fixtures(page)).firstShift;
+  await walk(page, route.dispatch);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-title')).toContainText('LAST CLEAN LITRE');
+  await page.locator('#modal-action').click();
+  await resume(page);
+  expect((await state(page)).story.stage).toBe(1);
+  for (const point of route.streetPaths.pickup.slice(1))
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-title')).toContainText('METER');
+  const before = (await state(page)).credits;
+  await page
+    .getByRole('button', { name: 'BUY PROTECTIVE PACKING / 35₡', exact: true })
+    .click();
+  await resume(page);
+  expect((await state(page)).credits).toBe(before - 35);
+  expect((await state(page)).story.padding).toBe(24);
+  for (const point of route.streetPaths.handover.slice(1))
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-title')).toContainText('WATER');
+  await page.locator('#modal-action').click();
+  await resume(page);
+  expect((await state(page)).story.stage).toBe(3);
+  for (const point of route.streetPaths.roof.slice(1)) await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).lift.active).toBe(true);
+  await expect
+    .poll(async () => (await state(page)).lift.active, { timeout: 25000 })
+    .toBe(false);
+  expect((await state(page)).position.y).toBeCloseTo(route.lift.top + 1.8, 1);
+  for (const point of route.streetPaths.landing.slice(1))
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-title')).toContainText('VALVES OPEN');
+  const completed = await state(page);
+  expect(completed.story.completed).toBe(true);
+  expect(completed.story.unlocks).toContain('skybridge');
+  expect(completed.story.communityRep).toBeGreaterThan(0);
+  expect(completed.story.route).toBe('street');
+  expect(completed.credits).toBeGreaterThan(before);
+  await testInfo.attach('continuous-street-route', {
+    body: JSON.stringify({ route, completed }, null, 2),
+    contentType: 'application/json',
+  });
+  await page.reload();
+  await expect(page.locator('#enter-button')).toBeVisible({ timeout: 90000 });
+  expect((await state(page)).story.unlocks).toContain('skybridge');
+  expect(errors).toEqual([]);
+});
+
+test('Kabuki alley, pavilion steps and both service lanes can be traversed on foot', async ({
+  page,
+}, testInfo) => {
+  await enter(page);
+  const court = (await fixtures(page)).kabuki;
+  // Initial setup at the district gate; every subsequent position is walked.
+  await page.evaluate(
+    (p) => (window as any).veilrunTest.teleport(p),
+    court.spawn
+  );
+  await walk(page, court.approach);
+  await walk(page, court.porch, 0.7);
+  expect((await state(page)).position.y).toBeCloseTo(court.porchFloor + 1.8, 1);
+  await testInfo.attach('kabuki-porch', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  await walk(page, court.approach);
+  await walk(page, court.serviceJunction);
+  for (const lane of court.serviceLanes) {
+    await walk(page, { x: lane.x, z: lane.toZ });
+    await walk(page, { x: lane.x, z: lane.fromZ });
+    await walk(page, { x: court.spawn.x, z: lane.fromZ });
+    await walk(page, { x: court.spawn.x, z: lane.toZ });
+  }
+  await page.keyboard.press('KeyR');
+  await expect.poll(async () => (await state(page)).interior).toBe(null);
+  expect((await state(page)).position.y).toBeCloseTo(1.8, 1);
+});
+
+test('the alternate first shift uses paid metro platforms and every grapple relay to reach the Federal roof', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(300000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await enter(page);
+  const world = await fixtures(page),
+    route = world.firstShift;
+  await walk(page, route.dispatch);
+  await page.keyboard.press('KeyE');
+  await page.locator('#modal-action').click();
+  await resume(page);
+  for (const point of route.streetPaths.pickup.slice(1))
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await page.locator('#modal-action').click();
+  await resume(page);
+  const [lower, neon, federal] = route.metroAccess;
+  await walk(page, { x: lower.x, z: 198 });
+  await rideMetro(page, lower, neon, world.metroWaypoints);
+  for (const point of [{ x: 66, z: neon.z }, { x: 66, z: 58 }, route.handover])
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await page
+    .getByRole('button', {
+      name: 'ACCEPT THE PRIVATE AUDIT / HIGHER PAY',
+      exact: true,
+    })
+    .click();
+  await resume(page);
+  for (const point of [
+    { x: 66, z: 58 },
+    { x: 66, z: neon.z },
+  ])
+    await walk(page, point);
+  await rideMetro(page, neon, federal, world.metroWaypoints);
+  await walk(page, route.grappleStart);
+  const landings = [];
+  for (const landing of route.grappleLandings) {
+    await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), {
+      x: landing.x,
+      y: landing.y + 4.6,
+      z: landing.z,
+    });
+    await expect
+      .poll(async () => (await state(page)).grapple.preview?.name, {
+        timeout: 5000,
+      })
+      .toBe(landing.name);
+    await page.keyboard.press('KeyF');
+    await expect
+      .poll(async () => (await state(page)).grapple.active)
+      .toBe(true);
+    await expect
+      .poll(async () => (await state(page)).grapple.active, { timeout: 18000 })
+      .toBe(false);
+    const d = await state(page);
+    expect(
+      Math.hypot(d.position.x - landing.x, d.position.z - landing.z)
+    ).toBeLessThan(3.8);
+    expect(d.position.y).toBeCloseTo(landing.y + 1.8, 0);
+    landings.push(d.position);
+  }
+  for (const point of route.streetPaths.grappleExit.slice(1))
+    await walk(page, point);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#modal-title')).toContainText('AUDIT IS FILED');
+  const finished = await state(page);
+  expect(finished.story.completed).toBe(true);
+  expect(finished.story.unlocks).toContain('priority-transit');
+  expect(finished.story.route).toBe('roof');
+  expect(errors).toEqual([]);
+  await testInfo.attach('continuous-metro-grapple-route', {
+    body: JSON.stringify({ landings, finished }, null, 2),
+    contentType: 'application/json',
+  });
+});

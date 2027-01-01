@@ -1,6 +1,7 @@
 // Slab intersection in world coordinates, used for police sight and street paths.
 export function segmentBlocked(from, to, boxes, padding = 0) {
   return boxes.some(box => {
+    if (box.enabled === false) return false;
     let enter = 0.001, leave = 0.999;
     for (const axis of ['X', 'Y', 'Z']) {
       const key = axis.toLowerCase();

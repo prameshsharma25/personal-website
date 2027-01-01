@@ -1,0 +1,82 @@
+# VEILRUN 0.13 — Lantern Court and the first shift
+
+This update implements the six priorities selected after the 0.12 prototype.
+The game remains a desktop playable alpha. Its current public URL is
+`/games/veilrun`; source changes must be bundled with `build:neon-district`.
+
+![Kabuki’s pavilion, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
+
+## What changed
+
+1. **A connected story route.** Night Dispatch → Mara’s Lower Grid water co-op
+   → Jun’s Neon Mile exchange → Inez’s Federal roof registry. A marked street
+   route reaches a nine-second exterior lift. Three neighborhood metro portals
+   connect to the existing scenic loop, and four cyan grapple relays reach the
+   roof. The lift has an open shaft and explicit floor collision.
+2. **Movement and recovery.** Bounded movement sweeps, small stair risers,
+   overhead collision, grapple target preview and forgiving authored anchors,
+   landing feedback, smoothed vehicle steering/camera and swept vehicle motion.
+   The existing R recovery path clears transit, interior, grapple and lift state.
+3. **Purposeful city activity.** Residents have destinations and dwell periods,
+   wait at crossings, visit shops and avoid nearby people and walls. Cars maintain
+   headway, reserve junctions, respect crossing pedestrians and wait for a clear
+   exit. Spatial buckets and coarser distant decisions bound detailed work.
+4. **Consequences.** The original story, _The Last Clean Litre_, follows a
+   neighborhood water dispute. Packing, transit fares, fragile cargo and reduced
+   late payment create route choices. Public evidence builds community trust and
+   opens a service skybridge; a private audit pays more and unlocks discounted
+   transit. Mara, Jun and Inez remain recurring clients. Progress survives reload.
+5. **Architecture.** Each of eight districts has three structural variants and
+   three LODs. Kabuki adds an authored lantern alley, six timber shops, overhead
+   cables, wet paving, service lanes, and an open pavilion with ten shallow steps.
+   The original Blender kit contains 81 GLBs totaling 7,519,012 bytes; the largest
+   model has 3,488 triangles. Editable `.blend` source and exporter are included.
+6. **Public-player tools.** Beginner onboarding and the field guide explain the
+   story route. Pause settings support remappable controls and validated JSON
+   save export/import with a preview before replacement. An imported save cannot
+   be overwritten by the old session’s pagehide autosave.
+
+## Acceptance and reproducibility
+
+`tests/browser/veilrun-route.spec.ts` walks routes with keyboard input and uses
+an orientation-only camera helper. It never teleports between delivery goals.
+The Kabuki test sets up once at its gate, then walks the lane, pavilion steps,
+porch and both service passages. The metro route uses actual entrance, stair,
+boarding, fare and exit handlers before firing at every grapple relay.
+
+`veilrun-activity.spec.ts` observes real residents moving and dwelling at shops.
+`veilrun-public.spec.ts` exercises remapping, export, invalid imports and restore,
+then repeats district traversal/pause cycles for 180 seconds per renderer.
+It captures diagnostics and browser errors, with a post-warmup geometry check.
+The default renderer may fall back to WebGL on machines without WebGPU; the
+second run explicitly forces WebGL2. A passing default run alone does not prove
+hardware WebGPU availability.
+
+The GitHub workflow runs this acceptance suite on macOS and Windows and uploads
+the JSON and failure artifacts. Inspect the new PR’s checks for results. Local
+and CI compatibility tests are separate from consumer-hardware qualification.
+Existing starter-contract, vehicle, interior, undercity, event, storage failure
+and loader recovery tests remain part of the local regression suite.
+
+Unit checks cover traffic conflicts and stopped queues, crossing changes, shop
+dwell, wall/neighbor avoidance, saved choices, payment, one-time completion,
+key swaps and invalid saves. Asset tests inspect the real GLB bytes, distinct
+geometry, LOD ordering, checksums, bounds and download budget.
+
+## Performance boundaries and remaining release work
+
+WebGPU and WebGL use the same assets. Instancing, shared materials, LODs,
+scheduled display updates and capped nearby activity remain in place. Kabuki
+uses three local lights at most, disabled on Low; lanterns share emission
+materials. Geometry is still allocated at startup rather than streamed out of
+memory. Three variants increase visual variety but do not make every tower
+unique. Interiors use separate coordinate spaces, and shopfronts are service
+counters rather than complete explorable homes.
+
+Before a general release, qualify sustained play on identified Mac and Windows
+consumer hardware, including memory/thermal behavior and browser-specific GPU
+support; extend route coverage across every procedural entrance and seed;
+balance the economy and faction progression; and review audio/accessibility.
+Touch, controller support, accounts and cloud saves are outside this desktop
+iteration. The broader design brief remains a product roadmap, not a list of
+features silently claimed complete by this update.

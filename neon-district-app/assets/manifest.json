@@ -1,17 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generator": "Blender 5.3.1",
   "license": "Original project assets; no third-party models",
-  "coordinates": "glTF Y-up; normalized X/Z footprint \u00b10.505, Y 0..1; scale to building dimensions",
+  "coordinates": "Buildings: glTF Y-up, normalized footprint and Y0..1. Landmark kits: glTF Y-up in metres.",
   "assets": [
     {
-      "id": "lower-lod0",
+      "id": "lower-v0-lod0",
       "district": "lower",
+      "variant": 0,
       "lod": 0,
-      "file": "models/lower-lod0.glb",
+      "kind": "building",
+      "file": "models/lower-v0-lod0.glb",
       "triangles": 2848,
-      "bytes": 223136,
-      "sha256": "54cc531b3e97024132c87a4690f4a1722b5a0fcbc653e1ad28f2b98614b93753",
+      "bytes": 223148,
+      "sha256": "413153f45fb29ec5994f9aedddfd93c4a3b564710143477ca0211f7b3bd517d7",
       "bounds": {
         "min": [
           -0.503,
@@ -26,13 +28,15 @@
       }
     },
     {
-      "id": "lower-lod1",
+      "id": "lower-v0-lod1",
       "district": "lower",
+      "variant": 0,
       "lod": 1,
-      "file": "models/lower-lod1.glb",
+      "kind": "building",
+      "file": "models/lower-v0-lod1.glb",
       "triangles": 448,
-      "bytes": 35916,
-      "sha256": "6f393afc97665e21b0ab8b2c56f0a7eb1c070541ebb795334833627e09b02ec7",
+      "bytes": 35928,
+      "sha256": "0929414cfa9d5f0028154444a0906f2614259010efb3b3527d78553a029a68e8",
       "bounds": {
         "min": [
           -0.5,
@@ -47,13 +51,15 @@
       }
     },
     {
-      "id": "lower-lod2",
+      "id": "lower-v0-lod2",
       "district": "lower",
+      "variant": 0,
       "lod": 2,
-      "file": "models/lower-lod2.glb",
+      "kind": "building",
+      "file": "models/lower-v0-lod2.glb",
       "triangles": 84,
-      "bytes": 8648,
-      "sha256": "fb60012c84cd86c9575dde7b3fb1d0bf5ac7113fb3dd7c73b0e4088ddb8405c8",
+      "bytes": 8660,
+      "sha256": "6ac23c66275b99c41cefad59f6d8fb8f05b01d7e4d6be05ca9c066e3fb7799cd",
       "bounds": {
         "min": [
           -0.5,
@@ -68,76 +74,61 @@
       }
     },
     {
-      "id": "neon-lod0",
-      "district": "neon",
+      "id": "lower-v1-lod0",
+      "district": "lower",
+      "variant": 1,
       "lod": 0,
-      "file": "models/neon-lod0.glb",
-      "triangles": 2328,
-      "bytes": 183724,
-      "sha256": "f8feb9d36a84eecbc1e3ea17a9af30dbc98813e4223339cf6235e41cb984bef7",
-      "bounds": {
-        "min": [
-          -0.503,
-          0.0,
-          -0.503
-        ],
-        "max": [
-          0.503,
-          1.0,
-          0.503
-        ]
-      }
-    },
-    {
-      "id": "neon-lod1",
-      "district": "neon",
-      "lod": 1,
-      "file": "models/neon-lod1.glb",
-      "triangles": 288,
-      "bytes": 24592,
-      "sha256": "be29cc4c3476285d75aa7b89e48955ec4fab8e9642bae5a8245fa634b46cc65c",
-      "bounds": {
-        "min": [
-          -0.5,
-          0.0,
-          -0.5
-        ],
-        "max": [
-          0.5,
-          1.0,
-          0.5
-        ]
-      }
-    },
-    {
-      "id": "neon-lod2",
-      "district": "neon",
-      "lod": 2,
-      "file": "models/neon-lod2.glb",
-      "triangles": 204,
-      "bytes": 18020,
-      "sha256": "b73ad23239fdcb96e64ca451ddaa082f37f5ca82b004b9a3a2bdc10a0cffc297",
-      "bounds": {
-        "min": [
-          -0.5,
-          0.0,
-          -0.5
-        ],
-        "max": [
-          0.5,
-          1.0,
-          0.5
-        ]
-      }
-    },
-    {
-      "id": "kabuki-lod0",
-      "district": "kabuki",
-      "lod": 0,
-      "file": "models/kabuki-lod0.glb",
+      "kind": "building",
+      "file": "models/lower-v1-lod0.glb",
       "triangles": 2964,
-      "bytes": 233348,
-      "sha256": "688d1d1f9420a53cb5300201b8aa7fb198ba526e47fbd9e4e8d182130ffd0490",
+      "bytes": 232052,
+      "sha256": "55ca89e9fa5e072103359d2215fc41ba08af8d5c6951bad2740d275d5602e56f",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "lower-v1-lod1",
+      "district": "lower",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/lower-v1-lod1.glb",
+      "triangles": 516,
+      "bytes": 41092,
+      "sha256": "f11dab6f7c31b193ee51ae39ebb56b2ccb8df03a71c5cfd3db1c0d339ce1c7fd",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "lower-v1-lod2",
+      "district": "lower",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/lower-v1-lod2.glb",
+      "triangles": 84,
+      "bytes": 8660,
+      "sha256": "2446ec03b89d9ea0f4cb50e19e9934164aec0d96a17bc9b951bac52d14872480",
       "bounds": {
         "min": [
           -0.5,
@@ -152,13 +143,314 @@
       }
     },
     {
-      "id": "kabuki-lod1",
-      "district": "kabuki",
+      "id": "lower-v2-lod0",
+      "district": "lower",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/lower-v2-lod0.glb",
+      "triangles": 2932,
+      "bytes": 229700,
+      "sha256": "c96c460b3900f8b9bc57f602d997cc20ce3d9a3fdec9a47d4b04e82a9556fa49",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "lower-v2-lod1",
+      "district": "lower",
+      "variant": 2,
       "lod": 1,
-      "file": "models/kabuki-lod1.glb",
+      "kind": "building",
+      "file": "models/lower-v2-lod1.glb",
+      "triangles": 532,
+      "bytes": 42484,
+      "sha256": "aa4daeb27e8a261e34c2aa3df3a841b100e6cdd10251de42a171dcc6d7e54229",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "lower-v2-lod2",
+      "district": "lower",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/lower-v2-lod2.glb",
+      "triangles": 84,
+      "bytes": 8660,
+      "sha256": "3e229374425b9c27b796fbe049d278bcd166255ea96d5b87f483ece25aeeb93b",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v0-lod0",
+      "district": "neon",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/neon-v0-lod0.glb",
+      "triangles": 2328,
+      "bytes": 183736,
+      "sha256": "475164dd8b570d31e2580089481eb34a41d8b8c324cc6b440ed4855e654ba51c",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "neon-v0-lod1",
+      "district": "neon",
+      "variant": 0,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/neon-v0-lod1.glb",
+      "triangles": 288,
+      "bytes": 24604,
+      "sha256": "9ee263a1b4338822572ff5b0ff9a3a84a23a4fc6f49eb8b11049499abaf61216",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v0-lod2",
+      "district": "neon",
+      "variant": 0,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/neon-v0-lod2.glb",
+      "triangles": 204,
+      "bytes": 18032,
+      "sha256": "e58712507f77df3ecba1edc46614b1607c74dbf25e1e1f3a78fb08c2c4ed40e2",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v1-lod0",
+      "district": "neon",
+      "variant": 1,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/neon-v1-lod0.glb",
+      "triangles": 2444,
+      "bytes": 192640,
+      "sha256": "c7c71f4aa4ec8cfaeb6ec762b840838c06af792767b1a16ff325b9daab480226",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "neon-v1-lod1",
+      "district": "neon",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/neon-v1-lod1.glb",
+      "triangles": 356,
+      "bytes": 29764,
+      "sha256": "0649c48173258abb6290212cea38400460df876b6ba43f55abd7005316e6f9ef",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v1-lod2",
+      "district": "neon",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/neon-v1-lod2.glb",
+      "triangles": 204,
+      "bytes": 18032,
+      "sha256": "11b8a16fd74a5ec3a02f739bb0e6440696b19157cdd045ecd18482238413044a",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v2-lod0",
+      "district": "neon",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/neon-v2-lod0.glb",
+      "triangles": 2412,
+      "bytes": 190288,
+      "sha256": "263f622756badc6cb98949b11c27fcad63767fd7bb8f2680b63dbb1819b307f7",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "neon-v2-lod1",
+      "district": "neon",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/neon-v2-lod1.glb",
+      "triangles": 372,
+      "bytes": 31156,
+      "sha256": "d635205bf941f175d82f231d8f1393776c79beedecc32dd878e87738e274900c",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "neon-v2-lod2",
+      "district": "neon",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/neon-v2-lod2.glb",
+      "triangles": 204,
+      "bytes": 18032,
+      "sha256": "ba94701e3ae11508ed4176e891ff1f303d8145394a892b750a9ea1c4cf08af23",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v0-lod0",
+      "district": "kabuki",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/kabuki-v0-lod0.glb",
+      "triangles": 2964,
+      "bytes": 233360,
+      "sha256": "7df618ff2305ded9350b3d2ad067d8206ebc7d440a9ba422fb6afc3d4722874e",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v0-lod1",
+      "district": "kabuki",
+      "variant": 0,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/kabuki-v0-lod1.glb",
       "triangles": 564,
-      "bytes": 46132,
-      "sha256": "2fa1f9cb5cc4e727054fa1c6ae9be63eaaf63ba13b94c086ea5a6e5ec5f17e32",
+      "bytes": 46144,
+      "sha256": "0d385cafa8bae44c9461a7860b356bb835b9fce8b1d5f6417fa3006b6476b284",
       "bounds": {
         "min": [
           -0.5,
@@ -173,13 +465,15 @@
       }
     },
     {
-      "id": "kabuki-lod2",
+      "id": "kabuki-v0-lod2",
       "district": "kabuki",
+      "variant": 0,
       "lod": 2,
-      "file": "models/kabuki-lod2.glb",
+      "kind": "building",
+      "file": "models/kabuki-v0-lod2.glb",
       "triangles": 228,
-      "bytes": 19908,
-      "sha256": "f9d6f0c77e872a5eaa4fe1be70c4188d9e7904a483041ba6f8241acf72dbc87a",
+      "bytes": 19920,
+      "sha256": "07c0d8752d011c952cfab62dd63776a6b263affafae3dc62a02c20879e278d74",
       "bounds": {
         "min": [
           -0.5,
@@ -194,13 +488,153 @@
       }
     },
     {
-      "id": "federal-lod0",
-      "district": "federal",
+      "id": "kabuki-v1-lod0",
+      "district": "kabuki",
+      "variant": 1,
       "lod": 0,
-      "file": "models/federal-lod0.glb",
+      "kind": "building",
+      "file": "models/kabuki-v1-lod0.glb",
+      "triangles": 3080,
+      "bytes": 242268,
+      "sha256": "1b4b781fc23dd3518ae804abc2e0c0302fde05d33d40c7bedb26cd6be779c8ca",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v1-lod1",
+      "district": "kabuki",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/kabuki-v1-lod1.glb",
+      "triangles": 632,
+      "bytes": 51304,
+      "sha256": "3133883c9b13c780f6416075f6dbb2f145fa26ae401b6b63cc870ea7e539dfc1",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v1-lod2",
+      "district": "kabuki",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/kabuki-v1-lod2.glb",
+      "triangles": 228,
+      "bytes": 19920,
+      "sha256": "2e2c5d0e0300a8207954b1f2eff6fe5a8ccfd15444dab87c52df2ec7283d0750",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v2-lod0",
+      "district": "kabuki",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/kabuki-v2-lod0.glb",
+      "triangles": 3048,
+      "bytes": 239916,
+      "sha256": "4dc07e47c9a7c626ab46c41926d0183c66029a2b397e5a03667f0e16e698cc1f",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v2-lod1",
+      "district": "kabuki",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/kabuki-v2-lod1.glb",
+      "triangles": 648,
+      "bytes": 52696,
+      "sha256": "cbec7c47cc0cdce71f8aea6d424a7d76d1e52557aba09d4f67a4d6b71eb5b92e",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-v2-lod2",
+      "district": "kabuki",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/kabuki-v2-lod2.glb",
+      "triangles": 228,
+      "bytes": 19920,
+      "sha256": "0c93d76c0a89dcb985381bf66ca2bae20dd61799c354e7589920389a0e446137",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "federal-v0-lod0",
+      "district": "federal",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/federal-v0-lod0.glb",
       "triangles": 2956,
-      "bytes": 230704,
-      "sha256": "2fc1883dc0cde0e3f3a342179386b0ef08cd6741c1e89e4fd832a21538ad3752",
+      "bytes": 230716,
+      "sha256": "6e82463dc97dbc9a3363376f2720046269b35bd8e8a9abad754cbfc12197f0e1",
       "bounds": {
         "min": [
           -0.503,
@@ -215,13 +649,15 @@
       }
     },
     {
-      "id": "federal-lod1",
+      "id": "federal-v0-lod1",
       "district": "federal",
+      "variant": 0,
       "lod": 1,
-      "file": "models/federal-lod1.glb",
+      "kind": "building",
+      "file": "models/federal-v0-lod1.glb",
       "triangles": 580,
-      "bytes": 45368,
-      "sha256": "10c85610921776a3cf2219191bb4099cfe3067810bc9bc380a202972c6ee9321",
+      "bytes": 45380,
+      "sha256": "7d19c7e55070ca4e9b1ff7fb6966214edeeec2a8cf72f2ab2da33b25012c5003",
       "bounds": {
         "min": [
           -0.5,
@@ -236,13 +672,15 @@
       }
     },
     {
-      "id": "federal-lod2",
+      "id": "federal-v0-lod2",
       "district": "federal",
+      "variant": 0,
       "lod": 2,
-      "file": "models/federal-lod2.glb",
+      "kind": "building",
+      "file": "models/federal-v0-lod2.glb",
       "triangles": 252,
-      "bytes": 20044,
-      "sha256": "1bb1846d914a2a1fa77ba05713708991ad54e9f7fbbefed7e3bab9831cd31df8",
+      "bytes": 20056,
+      "sha256": "b4416ea6d368f8e94293a9c4180ac840deeeee71e50142211d87bc92f6ea5cec",
       "bounds": {
         "min": [
           -0.5,
@@ -257,13 +695,153 @@
       }
     },
     {
-      "id": "glass-lod0",
-      "district": "glass",
+      "id": "federal-v1-lod0",
+      "district": "federal",
+      "variant": 1,
       "lod": 0,
-      "file": "models/glass-lod0.glb",
+      "kind": "building",
+      "file": "models/federal-v1-lod0.glb",
+      "triangles": 3072,
+      "bytes": 239620,
+      "sha256": "f3b0a103cbb725fd41a357de7f87a6110686ca3ae85a56ee68596c251dc40004",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "federal-v1-lod1",
+      "district": "federal",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/federal-v1-lod1.glb",
+      "triangles": 648,
+      "bytes": 50540,
+      "sha256": "ac4d9925a69d6ceb4f6345abc77a03be4692e33fe4e91de3d4d56b785ec7768f",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "federal-v1-lod2",
+      "district": "federal",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/federal-v1-lod2.glb",
+      "triangles": 252,
+      "bytes": 20056,
+      "sha256": "e8b196414e99497640e3b6873406c3b202afabff1153c8f34597647a003932bf",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "federal-v2-lod0",
+      "district": "federal",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/federal-v2-lod0.glb",
+      "triangles": 3040,
+      "bytes": 237268,
+      "sha256": "d07016cf057cd1109cce03b5f9513731aa9f265c5dd9c892ef61b92bc248763b",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "federal-v2-lod1",
+      "district": "federal",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/federal-v2-lod1.glb",
+      "triangles": 664,
+      "bytes": 51932,
+      "sha256": "fd49f4ef3bf81ef846908a2455d7e0798345bfa0126844582a631a5b18751d30",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "federal-v2-lod2",
+      "district": "federal",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/federal-v2-lod2.glb",
+      "triangles": 252,
+      "bytes": 20056,
+      "sha256": "491f68337849d936adb90a14299368472576452cae2a7f847efada0c61664ca2",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v0-lod0",
+      "district": "glass",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/glass-v0-lod0.glb",
       "triangles": 2832,
-      "bytes": 220452,
-      "sha256": "ed2b0f76d2a847a3c4527d9442feb7d5322674e6b6df7d24032f4dc3c4ac2ee3",
+      "bytes": 220464,
+      "sha256": "c625d0b6b449936ad28b88d8e2a771490837f6a9f7174bc1351f910d2dfecbcc",
       "bounds": {
         "min": [
           -0.5,
@@ -278,13 +856,15 @@
       }
     },
     {
-      "id": "glass-lod1",
+      "id": "glass-v0-lod1",
       "district": "glass",
+      "variant": 0,
       "lod": 1,
-      "file": "models/glass-lod1.glb",
+      "kind": "building",
+      "file": "models/glass-v0-lod1.glb",
       "triangles": 432,
-      "bytes": 33232,
-      "sha256": "7345f6f8132e9e797f54149cf1a123e10efa6f412c020a55aba3d56abbb77f15",
+      "bytes": 33244,
+      "sha256": "b65bcbc883e17e6f2e4a577cff8e96f84c8e849fd4d75dc45f35eb9a2866aa80",
       "bounds": {
         "min": [
           -0.5,
@@ -299,13 +879,15 @@
       }
     },
     {
-      "id": "glass-lod2",
+      "id": "glass-v0-lod2",
       "district": "glass",
+      "variant": 0,
       "lod": 2,
-      "file": "models/glass-lod2.glb",
+      "kind": "building",
+      "file": "models/glass-v0-lod2.glb",
       "triangles": 192,
-      "bytes": 15352,
-      "sha256": "5bcfb7694597273b70cc23870c64854740bc5897d65b7db4304a3f681c677067",
+      "bytes": 15364,
+      "sha256": "fe1ac7393e9823ab97c0c884f7e506d2656f66a73b5d1ab97ac5dd254b465b84",
       "bounds": {
         "min": [
           -0.5,
@@ -320,13 +902,153 @@
       }
     },
     {
-      "id": "central-lod0",
-      "district": "central",
+      "id": "glass-v1-lod0",
+      "district": "glass",
+      "variant": 1,
       "lod": 0,
-      "file": "models/central-lod0.glb",
+      "kind": "building",
+      "file": "models/glass-v1-lod0.glb",
+      "triangles": 2948,
+      "bytes": 229368,
+      "sha256": "e65f4d2c88b350cd7c3d44566d8ad258cdcae7362d8ad6a5f6ad1cbccd5351fe",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v1-lod1",
+      "district": "glass",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/glass-v1-lod1.glb",
+      "triangles": 500,
+      "bytes": 38404,
+      "sha256": "499e9425b2cc836132e7f7943ce91a10dc173654e5cb8eab2254939eb159619b",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v1-lod2",
+      "district": "glass",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/glass-v1-lod2.glb",
+      "triangles": 192,
+      "bytes": 15364,
+      "sha256": "a7a49a7d06be04e79b4635160f82489f20f0dbc81aae021226950d0699a1f546",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v2-lod0",
+      "district": "glass",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/glass-v2-lod0.glb",
+      "triangles": 2916,
+      "bytes": 227016,
+      "sha256": "077986845071868deda4dac5220eaab7aee85744fee3c56c7d964efdf4073c9f",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v2-lod1",
+      "district": "glass",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/glass-v2-lod1.glb",
+      "triangles": 516,
+      "bytes": 39800,
+      "sha256": "b6fff42350df282d16bb017302e2b5eeb52cc6a32133495a63e79a1f75a193fe",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "glass-v2-lod2",
+      "district": "glass",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/glass-v2-lod2.glb",
+      "triangles": 192,
+      "bytes": 15364,
+      "sha256": "0a1531ba6bb121185334f1debcfee673ed26d5b4950900a223f841b348798eb7",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "central-v0-lod0",
+      "district": "central",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/central-v0-lod0.glb",
       "triangles": 2712,
-      "bytes": 213688,
-      "sha256": "da9540034d86094c588482a08f9de28f893026310e41e09c2c40cc7390e9e24b",
+      "bytes": 213700,
+      "sha256": "20ece19ff00706eef4090922bb513e908e9410819589ea7c93e7785c533a9672",
       "bounds": {
         "min": [
           -0.503,
@@ -341,13 +1063,15 @@
       }
     },
     {
-      "id": "central-lod1",
+      "id": "central-v0-lod1",
       "district": "central",
+      "variant": 0,
       "lod": 1,
-      "file": "models/central-lod1.glb",
+      "kind": "building",
+      "file": "models/central-v0-lod1.glb",
       "triangles": 336,
-      "bytes": 28344,
-      "sha256": "307e332c06ceb1d0d0d16e4bd2c323cd48e17566c8cf2a7eebd3dafd22538ccc",
+      "bytes": 28356,
+      "sha256": "92f08c60b6831c693c71b284c113668ddf1f97263524549a7eb69bee29373fd4",
       "bounds": {
         "min": [
           -0.5,
@@ -362,13 +1086,15 @@
       }
     },
     {
-      "id": "central-lod2",
+      "id": "central-v0-lod2",
       "district": "central",
+      "variant": 0,
       "lod": 2,
-      "file": "models/central-lod2.glb",
+      "kind": "building",
+      "file": "models/central-v0-lod2.glb",
       "triangles": 156,
-      "bytes": 14280,
-      "sha256": "5eb8d3be77eb769f26a56ca1d74741fe72bb12a1adab0fad562bc94e8421f9e6",
+      "bytes": 14292,
+      "sha256": "8331f0536b128bc4af5184fc040d321e58dded730f34e82a6cb5e7b4aa8d5eae",
       "bounds": {
         "min": [
           -0.5,
@@ -383,13 +1109,153 @@
       }
     },
     {
-      "id": "signal-lod0",
-      "district": "signal",
+      "id": "central-v1-lod0",
+      "district": "central",
+      "variant": 1,
       "lod": 0,
-      "file": "models/signal-lod0.glb",
+      "kind": "building",
+      "file": "models/central-v1-lod0.glb",
+      "triangles": 2828,
+      "bytes": 222604,
+      "sha256": "8d6a58f371ed37c7b6e7424518a81fdbe0e3f92d9143ad5e3f52b6d345781fc4",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "central-v1-lod1",
+      "district": "central",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/central-v1-lod1.glb",
+      "triangles": 404,
+      "bytes": 33516,
+      "sha256": "2eefa4f7a10dcffc7078c6fd550a9930131833e368b238a14600124b3b403383",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "central-v1-lod2",
+      "district": "central",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/central-v1-lod2.glb",
+      "triangles": 156,
+      "bytes": 14292,
+      "sha256": "e4c7c6360f2969e11564723bfea504b9cc4b0c07ea401c1d741ba484cb155b3b",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "central-v2-lod0",
+      "district": "central",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/central-v2-lod0.glb",
+      "triangles": 2796,
+      "bytes": 220252,
+      "sha256": "38d909f20754c0c971e0640955c8dcda9af0e4293d313a9f8d910b9112168d54",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "central-v2-lod1",
+      "district": "central",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/central-v2-lod1.glb",
+      "triangles": 420,
+      "bytes": 34908,
+      "sha256": "fd4bb7945fe966b184d0bd8a144cd32e49b384a5d2be05b8e694f04fb1edcdf3",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "central-v2-lod2",
+      "district": "central",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/central-v2-lod2.glb",
+      "triangles": 156,
+      "bytes": 14292,
+      "sha256": "3a97f1eef352434eef20f0de1fdb2a6d4ff3db70e72bf949b11d3a9428ece5c7",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "signal-v0-lod0",
+      "district": "signal",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/signal-v0-lod0.glb",
       "triangles": 2692,
-      "bytes": 211836,
-      "sha256": "7e7fd2eaaad8f2b11a084e8b396d725675cec8bb7871aa8e489d8b429a405c80",
+      "bytes": 211848,
+      "sha256": "858193f259d3d705812c25c4bd037761ab34f18934692879a2ada05aee87c68a",
       "bounds": {
         "min": [
           -0.503,
@@ -404,13 +1270,15 @@
       }
     },
     {
-      "id": "signal-lod1",
+      "id": "signal-v0-lod1",
       "district": "signal",
+      "variant": 0,
       "lod": 1,
-      "file": "models/signal-lod1.glb",
+      "kind": "building",
+      "file": "models/signal-v0-lod1.glb",
       "triangles": 316,
-      "bytes": 26492,
-      "sha256": "627692a73f4906cdb989e63c3bcdbe70cbbadb01e58e5981fcefc0b04e89400b",
+      "bytes": 26504,
+      "sha256": "6afffcf5586f19873b0f6b25afc5982c94c544cb7cd0aac12d7850dc06ef9f21",
       "bounds": {
         "min": [
           -0.5,
@@ -425,13 +1293,15 @@
       }
     },
     {
-      "id": "signal-lod2",
+      "id": "signal-v0-lod2",
       "district": "signal",
+      "variant": 0,
       "lod": 2,
-      "file": "models/signal-lod2.glb",
+      "kind": "building",
+      "file": "models/signal-v0-lod2.glb",
       "triangles": 108,
-      "bytes": 10524,
-      "sha256": "1877ece4ae91dc83020702c8866ee6eb06d2d6970762c4a903b7cb6159aa8ad6",
+      "bytes": 10536,
+      "sha256": "135cabe523b142b02549c3be1bd1ec777d30ced0318d509c4b2b6c95b9b9d3dd",
       "bounds": {
         "min": [
           -0.5,
@@ -446,13 +1316,15 @@
       }
     },
     {
-      "id": "residential-lod0",
-      "district": "residential",
+      "id": "signal-v1-lod0",
+      "district": "signal",
+      "variant": 1,
       "lod": 0,
-      "file": "models/residential-lod0.glb",
-      "triangles": 3372,
-      "bytes": 265196,
-      "sha256": "4dc5063b53d9dc668853a3c33914422c92d1ea791b7272b12b720d4117a659d8",
+      "kind": "building",
+      "file": "models/signal-v1-lod0.glb",
+      "triangles": 2808,
+      "bytes": 220752,
+      "sha256": "5134b7d215613321935760c786b16df476237e8d16b6ac966c45cbe0b81d6a6d",
       "bounds": {
         "min": [
           -0.503,
@@ -467,13 +1339,38 @@
       }
     },
     {
-      "id": "residential-lod1",
-      "district": "residential",
+      "id": "signal-v1-lod1",
+      "district": "signal",
+      "variant": 1,
       "lod": 1,
-      "file": "models/residential-lod1.glb",
-      "triangles": 540,
-      "bytes": 44280,
-      "sha256": "673a252c56cbb4739d6ea3721509375386da9efedeaf727e6aefdfdba24187dc",
+      "kind": "building",
+      "file": "models/signal-v1-lod1.glb",
+      "triangles": 384,
+      "bytes": 31664,
+      "sha256": "adff5f5158915b3288c4d81c273228db33f88255c825a6dc9630ada8b7d7fa8e",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "signal-v1-lod2",
+      "district": "signal",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/signal-v1-lod2.glb",
+      "triangles": 108,
+      "bytes": 10536,
+      "sha256": "87853e6e6f9df8d87b08ba323cf22835fceb23dbbc109ab597d197ab683b87ac",
       "bounds": {
         "min": [
           -0.5,
@@ -488,13 +1385,61 @@
       }
     },
     {
-      "id": "residential-lod2",
-      "district": "residential",
+      "id": "signal-v2-lod0",
+      "district": "signal",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/signal-v2-lod0.glb",
+      "triangles": 2776,
+      "bytes": 218400,
+      "sha256": "b63a30cd0f0bbf9480a67c7f5003401345cfc0134aa7741209f858fed4d60845",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "signal-v2-lod1",
+      "district": "signal",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/signal-v2-lod1.glb",
+      "triangles": 400,
+      "bytes": 33056,
+      "sha256": "33a27c257d3e4a503561504413379e246ca667c87ca0b860e7e98de92aec4a22",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "signal-v2-lod2",
+      "district": "signal",
+      "variant": 2,
       "lod": 2,
-      "file": "models/residential-lod2.glb",
-      "triangles": 96,
-      "bytes": 9620,
-      "sha256": "70561904a99d72b565904c4b5582024b52e85033d8b74c0d0fd65a8af8a4951f",
+      "kind": "building",
+      "file": "models/signal-v2-lod2.glb",
+      "triangles": 108,
+      "bytes": 10536,
+      "sha256": "ef59c8480e8e1863c72e1dcea6a1ac9b004b9cf17ae6415efc8bd67f571adfee",
       "bounds": {
         "min": [
           -0.5,
@@ -505,6 +1450,420 @@
           0.5,
           1.0,
           0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v0-lod0",
+      "district": "residential",
+      "variant": 0,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/residential-v0-lod0.glb",
+      "triangles": 3372,
+      "bytes": 265208,
+      "sha256": "83b9b37220cfcdc6a84ff6c93fab3918506b1860b7d55810c4fb8f81cb0d6f31",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "residential-v0-lod1",
+      "district": "residential",
+      "variant": 0,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/residential-v0-lod1.glb",
+      "triangles": 540,
+      "bytes": 44292,
+      "sha256": "495849499f0c69f4a6b76078d5f23da99fa8181602f50d190d708fec92191676",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v0-lod2",
+      "district": "residential",
+      "variant": 0,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/residential-v0-lod2.glb",
+      "triangles": 96,
+      "bytes": 9632,
+      "sha256": "4e2bb0614857a885d3b85f134c9b40f3d4c854b27992351ec164afb226b08a38",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v1-lod0",
+      "district": "residential",
+      "variant": 1,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/residential-v1-lod0.glb",
+      "triangles": 3488,
+      "bytes": 274112,
+      "sha256": "ab1bca3322479fd4e8d5b739f36580230116ce57222c7a9330dce8e493dd1206",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "residential-v1-lod1",
+      "district": "residential",
+      "variant": 1,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/residential-v1-lod1.glb",
+      "triangles": 608,
+      "bytes": 49456,
+      "sha256": "f26906085c99e2f55e41746251b98dadab07fc8d67e2fbd0e7f54b834b053bc0",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v1-lod2",
+      "district": "residential",
+      "variant": 1,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/residential-v1-lod2.glb",
+      "triangles": 96,
+      "bytes": 9632,
+      "sha256": "5ac1667c31d52a76233e6329f4c5d9f21ea1e0d2701a414e1335356ecd36a487",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v2-lod0",
+      "district": "residential",
+      "variant": 2,
+      "lod": 0,
+      "kind": "building",
+      "file": "models/residential-v2-lod0.glb",
+      "triangles": 3456,
+      "bytes": 271760,
+      "sha256": "3f64f98db0013f61486ca4cb7536e138933f036283c9a687809e76b01a9924ba",
+      "bounds": {
+        "min": [
+          -0.503,
+          0.0,
+          -0.503
+        ],
+        "max": [
+          0.503,
+          1.0,
+          0.503
+        ]
+      }
+    },
+    {
+      "id": "residential-v2-lod1",
+      "district": "residential",
+      "variant": 2,
+      "lod": 1,
+      "kind": "building",
+      "file": "models/residential-v2-lod1.glb",
+      "triangles": 624,
+      "bytes": 50848,
+      "sha256": "bf6fff2cb9bc6d3d1a75f6f9e5236ec57d5dbde69eb40b16d6bf7502a21dc719",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "residential-v2-lod2",
+      "district": "residential",
+      "variant": 2,
+      "lod": 2,
+      "kind": "building",
+      "file": "models/residential-v2-lod2.glb",
+      "triangles": 96,
+      "bytes": 9632,
+      "sha256": "a58e13c657f8851b1e72e3fa1e294dd0992b4b9621a4d76ef3ce7f292554e67b",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.5
+        ],
+        "max": [
+          0.5,
+          1.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pavilion-lod0",
+      "district": "kabuki",
+      "variant": "pavilion",
+      "lod": 0,
+      "kind": "landmark",
+      "file": "models/kabuki-pavilion-lod0.glb",
+      "triangles": 2044,
+      "bytes": 156048,
+      "sha256": "9fd0f185f02bb60454678bc39deeebfedb43626f993aee060cc602898f9d5b0d",
+      "bounds": {
+        "min": [
+          -6.052109,
+          0.0,
+          -5.57
+        ],
+        "max": [
+          6.052109,
+          8.12,
+          7.11
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pavilion-lod1",
+      "district": "kabuki",
+      "variant": "pavilion",
+      "lod": 1,
+      "kind": "landmark",
+      "file": "models/kabuki-pavilion-lod1.glb",
+      "triangles": 1308,
+      "bytes": 99756,
+      "sha256": "a17c6bd592957701aa4a151682876e50189d6611802c99fb4c98afe321c165e7",
+      "bounds": {
+        "min": [
+          -6.0,
+          0.0,
+          -5.57
+        ],
+        "max": [
+          6.0,
+          8.12,
+          7.11
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pavilion-lod2",
+      "district": "kabuki",
+      "variant": "pavilion",
+      "lod": 2,
+      "kind": "landmark",
+      "file": "models/kabuki-pavilion-lod2.glb",
+      "triangles": 512,
+      "bytes": 42116,
+      "sha256": "9055822d73cda6912f0aeae1dd082f5bc7f211b21df4ba490c87b5cf88d9ed11",
+      "bounds": {
+        "min": [
+          -6.0,
+          0.0,
+          -5.57
+        ],
+        "max": [
+          6.0,
+          8.07,
+          7.11
+        ]
+      }
+    },
+    {
+      "id": "kabuki-machiya-lod0",
+      "district": "kabuki",
+      "variant": "machiya",
+      "lod": 0,
+      "kind": "landmark",
+      "file": "models/kabuki-machiya-lod0.glb",
+      "triangles": 1772,
+      "bytes": 134988,
+      "sha256": "6e11211236cd15d491c759f96c34bcc2e0846cf3899749f49f2e20f14120a50d",
+      "bounds": {
+        "min": [
+          -4.800085,
+          0.0,
+          -4.07
+        ],
+        "max": [
+          4.800085,
+          7.22,
+          4.37
+        ]
+      }
+    },
+    {
+      "id": "kabuki-machiya-lod1",
+      "district": "kabuki",
+      "variant": "machiya",
+      "lod": 1,
+      "kind": "landmark",
+      "file": "models/kabuki-machiya-lod1.glb",
+      "triangles": 1048,
+      "bytes": 79640,
+      "sha256": "f6a0dda4ec5bda316cda23ee7c3a47342af16a32962b24b1e488136d2cd5664c",
+      "bounds": {
+        "min": [
+          -4.75,
+          0.0,
+          -4.07
+        ],
+        "max": [
+          4.75,
+          7.22,
+          4.37
+        ]
+      }
+    },
+    {
+      "id": "kabuki-machiya-lod2",
+      "district": "kabuki",
+      "variant": "machiya",
+      "lod": 2,
+      "kind": "landmark",
+      "file": "models/kabuki-machiya-lod2.glb",
+      "triangles": 328,
+      "bytes": 27780,
+      "sha256": "068b35693d4308e15b12a8604acc7705d2a8acb4047fa48fcfeba457f7432879",
+      "bounds": {
+        "min": [
+          -4.75,
+          0.0,
+          -4.07
+        ],
+        "max": [
+          4.75,
+          7.22,
+          4.37
+        ]
+      }
+    },
+    {
+      "id": "kabuki-gate-lod0",
+      "district": "kabuki",
+      "variant": "gate",
+      "lod": 0,
+      "kind": "landmark",
+      "file": "models/kabuki-gate-lod0.glb",
+      "triangles": 1360,
+      "bytes": 101256,
+      "sha256": "84a8935232c27bd7d3472517dad6e7c8fa96b0bc223500e6b3f257392f08496e",
+      "bounds": {
+        "min": [
+          -5.224534,
+          0.0,
+          -1.67
+        ],
+        "max": [
+          5.224534,
+          5.87,
+          1.67
+        ]
+      }
+    },
+    {
+      "id": "kabuki-gate-lod1",
+      "district": "kabuki",
+      "variant": "gate",
+      "lod": 1,
+      "kind": "landmark",
+      "file": "models/kabuki-gate-lod1.glb",
+      "triangles": 824,
+      "bytes": 60024,
+      "sha256": "52ed3b3504c82157995574b97bee8a8b4c94421bfdc7fd46732f06242f79703a",
+      "bounds": {
+        "min": [
+          -5.2,
+          0.0,
+          -1.67
+        ],
+        "max": [
+          5.2,
+          5.87,
+          1.67
+        ]
+      }
+    },
+    {
+      "id": "kabuki-gate-lod2",
+      "district": "kabuki",
+      "variant": "gate",
+      "lod": 2,
+      "kind": "landmark",
+      "file": "models/kabuki-gate-lod2.glb",
+      "triangles": 704,
+      "bytes": 50660,
+      "sha256": "5f7942b24e3fee5d47954db7e567c5d4ba864557842c4bf8df8706c09f5e1048",
+      "bounds": {
+        "min": [
+          -5.2,
+          0.0,
+          -1.67
+        ],
+        "max": [
+          5.2,
+          5.87,
+          1.67
         ]
       }
     }
@@ -512,178 +1871,690 @@
   "collisionProfiles": {
     "lower": [
       [
-        0,
-        0.48,
-        1,
-        1
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.76,
+          0.7,
+          0.9,
+          0.09,
+          0
+        ],
+        [
+          0.76,
+          1,
+          0.5,
+          0.74,
+          -0.05,
+          0.08
+        ]
       ],
       [
-        0.48,
-        0.76,
-        0.7,
-        0.9,
-        0.09,
-        0
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.76,
+          0.588,
+          0.864,
+          0.125,
+          0
+        ],
+        [
+          0.76,
+          1,
+          0.42,
+          0.7103999999999999,
+          -0.085,
+          0.08
+        ]
       ],
       [
-        0.76,
-        1,
-        0.5,
-        0.74,
-        -0.05,
-        0.08
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.76,
+          0.6579999999999999,
+          0.7200000000000001,
+          0.065,
+          0
+        ],
+        [
+          0.76,
+          1,
+          0.47,
+          0.592,
+          -0.025,
+          0.08
+        ]
       ]
     ],
     "neon": [
       [
-        0,
-        0.16,
-        1,
-        1
+        [
+          0,
+          0.16,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.16,
+          0.88,
+          0.88,
+          0.88,
+          0,
+          0
+        ],
+        [
+          0.88,
+          1,
+          0.64,
+          0.72,
+          0,
+          0
+        ]
       ],
       [
-        0.16,
-        0.88,
-        0.88,
-        0.88
+        [
+          0,
+          0.16,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.16,
+          0.88,
+          0.7392,
+          0.8448,
+          0.035,
+          0
+        ],
+        [
+          0.88,
+          1,
+          0.5376,
+          0.6911999999999999,
+          -0.035,
+          0
+        ]
       ],
       [
-        0.88,
-        1,
-        0.64,
-        0.72
+        [
+          0,
+          0.16,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.16,
+          0.88,
+          0.8271999999999999,
+          0.7040000000000001,
+          -0.025,
+          0
+        ],
+        [
+          0.88,
+          1,
+          0.6016,
+          0.576,
+          0.025,
+          0
+        ]
       ]
     ],
     "kabuki": [
       [
-        0,
-        0.23,
-        0.92,
-        0.92
+        [
+          0,
+          0.23,
+          0.92,
+          0.92,
+          0,
+          0
+        ],
+        [
+          0.23,
+          0.52,
+          0.8,
+          0.8,
+          0,
+          0
+        ],
+        [
+          0.52,
+          0.78,
+          0.65,
+          0.65,
+          0,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.43,
+          0.43,
+          0,
+          0
+        ]
       ],
       [
-        0.23,
-        0.52,
-        0.8,
-        0.8
+        [
+          0,
+          0.23,
+          0.92,
+          0.92,
+          0,
+          0
+        ],
+        [
+          0.23,
+          0.52,
+          0.672,
+          0.768,
+          0.035,
+          0
+        ],
+        [
+          0.52,
+          0.78,
+          0.546,
+          0.624,
+          -0.035,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.36119999999999997,
+          0.4128,
+          0.035,
+          0
+        ]
       ],
       [
-        0.52,
-        0.78,
-        0.65,
-        0.65
-      ],
-      [
-        0.78,
-        1,
-        0.43,
-        0.43
+        [
+          0,
+          0.23,
+          0.92,
+          0.92,
+          0,
+          0
+        ],
+        [
+          0.23,
+          0.52,
+          0.752,
+          0.6400000000000001,
+          -0.025,
+          0
+        ],
+        [
+          0.52,
+          0.78,
+          0.611,
+          0.52,
+          0.025,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.40419999999999995,
+          0.34400000000000003,
+          -0.025,
+          0
+        ]
       ]
     ],
     "federal": [
       [
-        0,
-        0.12,
-        1,
-        1
+        [
+          0,
+          0.12,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.12,
+          0.72,
+          0.76,
+          0.76,
+          0,
+          0
+        ],
+        [
+          0.72,
+          0.9,
+          0.57,
+          0.57,
+          0,
+          0
+        ],
+        [
+          0.9,
+          1,
+          0.32,
+          0.32,
+          0,
+          0
+        ]
       ],
       [
-        0.12,
-        0.72,
-        0.76,
-        0.76
+        [
+          0,
+          0.12,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.12,
+          0.72,
+          0.6384,
+          0.7296,
+          0.035,
+          0
+        ],
+        [
+          0.72,
+          0.9,
+          0.47879999999999995,
+          0.5471999999999999,
+          -0.035,
+          0
+        ],
+        [
+          0.9,
+          1,
+          0.2688,
+          0.3072,
+          0.035,
+          0
+        ]
       ],
       [
-        0.72,
-        0.9,
-        0.57,
-        0.57
-      ],
-      [
-        0.9,
-        1,
-        0.32,
-        0.32
+        [
+          0,
+          0.12,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.12,
+          0.72,
+          0.7143999999999999,
+          0.6080000000000001,
+          -0.025,
+          0
+        ],
+        [
+          0.72,
+          0.9,
+          0.5357999999999999,
+          0.45599999999999996,
+          0.025,
+          0
+        ],
+        [
+          0.9,
+          1,
+          0.3008,
+          0.256,
+          -0.025,
+          0
+        ]
       ]
     ],
     "glass": [
       [
-        0,
-        0.15,
-        1,
-        1
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.77,
+          0.72,
+          0.72,
+          0,
+          0
+        ],
+        [
+          0.77,
+          1,
+          0.48,
+          0.48,
+          0,
+          0
+        ]
       ],
       [
-        0.15,
-        0.77,
-        0.72,
-        0.72
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.77,
+          0.6048,
+          0.6911999999999999,
+          0.035,
+          0
+        ],
+        [
+          0.77,
+          1,
+          0.40319999999999995,
+          0.4608,
+          -0.035,
+          0
+        ]
       ],
       [
-        0.77,
-        1,
-        0.48,
-        0.48
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.77,
+          0.6768,
+          0.576,
+          -0.025,
+          0
+        ],
+        [
+          0.77,
+          1,
+          0.45119999999999993,
+          0.384,
+          0.025,
+          0
+        ]
       ]
     ],
     "central": [
       [
-        0,
-        0.2,
-        1,
-        1
+        [
+          0,
+          0.2,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.84,
+          0.82,
+          0.82,
+          0,
+          0
+        ],
+        [
+          0.84,
+          1,
+          0.66,
+          0.66,
+          0,
+          0
+        ]
       ],
       [
-        0.2,
-        0.84,
-        0.82,
-        0.82
+        [
+          0,
+          0.2,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.84,
+          0.6888,
+          0.7871999999999999,
+          0.035,
+          0
+        ],
+        [
+          0.84,
+          1,
+          0.5544,
+          0.6336,
+          -0.035,
+          0
+        ]
       ],
       [
-        0.84,
-        1,
-        0.66,
-        0.66
+        [
+          0,
+          0.2,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.84,
+          0.7707999999999999,
+          0.656,
+          -0.025,
+          0
+        ],
+        [
+          0.84,
+          1,
+          0.6204,
+          0.528,
+          0.025,
+          0
+        ]
       ]
     ],
     "signal": [
       [
-        0,
-        0.48,
-        1,
-        1
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.78,
+          0.74,
+          0.74,
+          0,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.42,
+          0.42,
+          0,
+          0
+        ]
       ],
       [
-        0.48,
-        0.78,
-        0.74,
-        0.74
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.78,
+          0.6215999999999999,
+          0.7103999999999999,
+          0.035,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.35279999999999995,
+          0.40319999999999995,
+          -0.035,
+          0
+        ]
       ],
       [
-        0.78,
-        1,
-        0.42,
-        0.42
+        [
+          0,
+          0.48,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.78,
+          0.6956,
+          0.592,
+          -0.025,
+          0
+        ],
+        [
+          0.78,
+          1,
+          0.3948,
+          0.336,
+          0.025,
+          0
+        ]
       ]
     ],
     "residential": [
       [
-        0,
-        0.15,
-        1,
-        1
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.75,
+          0.82,
+          0.82,
+          0,
+          0
+        ],
+        [
+          0.75,
+          1,
+          0.64,
+          0.64,
+          0,
+          0
+        ]
       ],
       [
-        0.15,
-        0.75,
-        0.82,
-        0.82
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.75,
+          0.6888,
+          0.7871999999999999,
+          0.035,
+          0
+        ],
+        [
+          0.75,
+          1,
+          0.5376,
+          0.6144,
+          -0.035,
+          0
+        ]
       ],
       [
-        0.75,
-        1,
-        0.64,
-        0.64
+        [
+          0,
+          0.15,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.75,
+          0.7707999999999999,
+          0.656,
+          -0.025,
+          0
+        ],
+        [
+          0.75,
+          1,
+          0.6016,
+          0.512,
+          0.025,
+          0
+        ]
       ]
     ]
   }

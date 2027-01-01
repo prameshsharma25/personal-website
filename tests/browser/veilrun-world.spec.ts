@@ -72,7 +72,7 @@ test('Blender architecture loads on WebGPU and a fresh session retains the same 
   const first = await state(page);
   expect(first.architecture.buildings).toBeGreaterThan(150);
   expect(new Set(first.architecture.districts).size).toBe(8);
-  expect(first.architecture.loadedModels).toBe(24);
+  expect(first.architecture.loadedModels).toBeGreaterThanOrEqual(72);
   expect(first.architecture.fallback).toBe(false);
   const world = await fixtures(page);
   await page.reload();
