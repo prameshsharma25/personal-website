@@ -14,6 +14,8 @@ import { createSkyVehicle, skyVehicleInventory, PATROL_LAMP_EMITTER } from './sk
 import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
 import { createMeleePresentation } from './melee-presentation.js';
 import { createMeleeAudio } from './melee-audio.mjs';
+import { createFlatlineClock } from './flatline.mjs';
+import { createFlatlinePresentation } from './flatline-presentation.js';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
 import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
@@ -3018,6 +3020,10 @@ let playerHealth = 100;
 let playerStamina = 100;
 let staminaUiClock = 0;
 let playerDead = false;
+const flatlineClock = createFlatlineClock();
+const flatlinePresentation = createFlatlinePresentation(scene);
+let flatlinePaused = false;
+let flatlineCause = '';
 let damageFlashTimer = 0;
 const respawnCheckpoint = { x: 66, z: 66, y: PLAYER_EYE_HEIGHT, yaw: 0, pitch: 0 };
 
@@ -3688,14 +3694,7 @@ function applyCombatPlayerDamage(amount, source = 'HOSTILE NPC') {
     combatToastClock = gameElapsed;
     setToast(`${source}  ·  -${Math.round(amount)} HP`);
   }
-  if (playerHealth <= 0) {
-    playerDead = true;
-    clearWarrantOnDeath();
-    releaseGrapple(false);
-    document.exitPointerLock?.();
-    $('death-overlay')?.classList.remove('hidden');
-    $('pause-hint')?.classList.add('hidden');
-  }
+  if (playerHealth <= 0) beginPlayerFlatline('COMBAT TRAUMA');
 }
 function triggerBattleAt(x, z, victim = null) {
   battleIncident.x = x; battleIncident.z = z; battleIncident.until = gameElapsed + 13;
@@ -3771,16 +3770,56 @@ function applyFallDamage(impactSpeed) {
   updateHealthUI();
   showDamageFlash();
   setToast(`HARD LANDING  ·  -${damage} HP`);
-  if (playerHealth <= 0) {
-    playerDead = true;
-    clearWarrantOnDeath();
-    releaseGrapple(false);
-    document.exitPointerLock?.();
-    $('death-overlay')?.classList.remove('hidden');
-    $('pause-hint')?.classList.add('hidden');
+  if (playerHealth <= 0) beginPlayerFlatline('FATAL IMPACT');
+}
+function beginPlayerFlatline(cause) {
+  if (playerDead) return;
+  const feet = player.y - PLAYER_EYE_HEIGHT;
+  const floor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : activeInterior === 'metro' ? metroFloorAt(player.x,player.z) : activeInterior ? (interiorLevel === 1 ? 6.2 : 0) : (findLandingSurface(player.x,player.z,feet+.1,-65)?.y ?? 0);
+  const boxes = activeInterior === 'undercity' ? undercityCollisionBoxes : activeInterior ? (interiorCollisionBoxes.get(activeInterior) || []) : collisionBoxes;
+  const cameraBoxes = [...boxes];
+  // A crowd is also an obstruction to the shot. Sample nearby bodies once,
+  // then prefer a clear angle or an overhead view without hiding residents.
+  if (!activeInterior) {
+    const people=[...activeCrowdAgents.filter(a=>a.alive).map(a=>({x:a.x,z:a.z,y:a.bob||0})),...citizens.filter(c=>c.alive&&c.mesh.visible).map(c=>c.mesh.position)];
+    for (const p of people) {
+      const distance=Math.hypot(p.x-player.x,p.z-player.z);
+      if (distance>1.05 && distance<7) cameraBoxes.push({minX:p.x-.38,maxX:p.x+.38,minZ:p.z-.38,maxZ:p.z+.38,minY:p.y,maxY:p.y+2.15});
+    }
   }
+  playerDead = true; flatlinePaused = false; flatlineCause = cause;
+  clearWarrantOnDeath(); releaseGrapple(false); releaseMeleeInput(); meleePresentation.clear();
+  storyLift.active = false; landingFeedback = 0;
+  for (const key of Object.keys(keys)) keys[key] = false;
+  for (const id of ['help','game-modal','metro-route-panel','pause-hint']) $(id)?.classList.add('hidden');
+  applyEquipmentVisibility();
+  const frame = flatlineClock.start(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  flatlinePresentation.start({
+    x:player.x, z:player.z, floor, startFeet:Math.max(floor,feet), heading:yaw+Math.PI,
+    speed:Math.hypot(player.vx,player.vz), boxes, cameraBoxes, compact:!!activeInterior,
+    blocked:(x,z,y) => collides(x,z,y,1.05) || (!activeInterior && Math.abs((findLandingSurface(x,z,y+.1,-65)?.y ?? 0)-y)>.25),
+  },camera);
+  appRoot.classList.add('flatline-active');
+  $('flatline-cause').textContent = cause;
+  $('death-overlay').classList.remove('hidden');
+  setLocked(false); document.exitPointerLock?.();
+  flatlinePresentation.update(frame,camera); updateFlatlineUI(frame);
+  pauseDrawNeeded = true;
+  $('flatline-respawn').focus({preventScroll:true});
+}
+function updateFlatlineUI(frame) {
+  appRoot.style.setProperty('--flatline-gray',frame.desaturate.toFixed(3));
+  appRoot.style.setProperty('--flatline-reveal',frame.reveal.toFixed(3));
+  $('death-overlay').dataset.phase = flatlinePaused ? 'paused' : frame.phase;
+  $('flatline-resume').classList.toggle('hidden',!flatlinePaused || frame.done);
+}
+function resumeFlatline() {
+  flatlinePaused = false; clock.reset(); pauseDrawNeeded = true;
+  updateFlatlineUI(flatlineClock.snapshot());
 }
 function respawnPlayer() {
+  flatlineClock.reset(); flatlinePresentation.reset(); flatlinePaused = false; flatlineCause = '';
+  appRoot.classList.remove('flatline-active');
   resetMeleeCombat(true);
   storyLift.active=false;firstShiftWorld.setLiftHeight(0);landingFeedback=0;
   if (story.stage===2 || story.stage===3) story.integrity=Math.max(0,story.integrity-12);
@@ -3842,6 +3881,8 @@ function respawnPlayer() {
   setToast('RESPAWNED  ·  COURIER BACK ONLINE');
 }
 $('respawn-button')?.addEventListener('click', () => { respawnPlayer(); if (!isLocked) lockPointer(); });
+$('flatline-respawn').addEventListener('click', () => { respawnPlayer(); lockPointer(); });
+$('flatline-resume').addEventListener('click', resumeFlatline);
 function updateRespawnCheckpoint() {
   // Keep the last safe street-level spot; rooftops and mid-air positions are
   // intentionally not checkpoints so a respawn never places the player over a void.
@@ -4013,7 +4054,7 @@ function updateHotbarUI() {
 
 function applyEquipmentVisibility() {
   const inVehicle = !!drivenVehicle;
-  const showGrapple = !inVehicle && !metroRiding && activeEquipmentMode === 'grapple';
+  const showGrapple = !playerDead && !inVehicle && !metroRiding && activeEquipmentMode === 'grapple';
   grappleRig.visible = showGrapple;
   if (!showGrapple) {
     grappleCable.visible = false;
@@ -4061,6 +4102,7 @@ function setKatanaDrawn(draw) {
 }
 
 function selectEquipment(mode) {
+  if (playerDead) return;
   if (!['hands', 'grapple', 'katana'].includes(mode)) return;
   if (drivenVehicle) { setToast('EQUIPMENT STOWED  ·  EXIT VEHICLE FIRST'); return; }
 
@@ -4821,7 +4863,7 @@ function findNearestTarget() {
     consider({ kind:'undercity-enter', entrance, label:`ENTER DARK ALLEY HATCH  ·  ${entrance.district}` }, entrance.frontX, entrance.frontZ, 10.5);
   }
   for (const car of streetCars) {
-    if (car.police || car.isDriven) continue;
+    if (car.police || car.isDriven || car.destroyed) continue;
     const label = car.isMotorcycle ? (car.parked ? 'UNLOCK / RIDE MOTORCYCLE  ·  SHIFT NITRO' : 'RIDE MOTORCYCLE  ·  SHIFT NITRO') : (car.parked ? 'FORCE ENTRY  ·  DRIVE VEHICLE' : 'ENTER DRIVER SEAT');
     consider({ kind: 'vehicle-enter', car, label }, car.group.position.x, car.group.position.z, car.parked ? 9 : 8);
   }
@@ -5292,10 +5334,24 @@ function destroyVehicle(car, reason = 'CRITICAL IMPACT') {
     vehicleHud?.classList.add('hidden'); $('fuel-panel')?.classList.add('hidden'); $('nitro-panel')?.classList.add('hidden');
     const eject = new THREE.Vector3(0,0,car.isMotorcycle?2.6:4.2).applyAxisAngle(new THREE.Vector3(0,1,0),car.heading);
     player.x = wreckPosition.x + eject.x; player.z = wreckPosition.z + eject.z; player.y = PLAYER_EYE_HEIGHT;
+    // Crash ejection needs the same wall clearance as a normal vehicle exit.
+    // Otherwise a fatal collision can put the body and camera inside a building.
+    if (collides(player.x,player.z,0,1.1)) {
+      let clear = null;
+      for (const radius of [3.2,5,8]) {
+        for (let step=0;step<16;step++) {
+          const angle=step*Math.PI/8,x=wreckPosition.x+Math.cos(angle)*radius,z=wreckPosition.z+Math.sin(angle)*radius;
+          if (!collides(x,z,0,1.1)) { clear={x,z}; break; }
+        }
+        if (clear) break;
+      }
+      player.x=clear?.x ?? respawnCheckpoint.x; player.z=clear?.z ?? respawnCheckpoint.z;
+    }
     player.vx = Math.cos(car.heading) * 4.5; player.vz = -Math.sin(car.heading) * 4.5; verticalVelocity = 2.0; onGround = false;
-    playerHealth = Math.max(1, playerHealth - 22); updateHealthUI(); showDamageFlash();
+    playerHealth = Math.max(0, playerHealth - 22); updateHealthUI(); showDamageFlash();
     camera.position.set(player.x, player.y, player.z);
     applyEquipmentVisibility(); updateWeaponUI();
+    if (playerHealth <= 0) beginPlayerFlatline('VEHICLE TRAUMA');
   }
 }
 function applyVehicleDamage(car, amount, reason = 'COLLISION') {
@@ -6110,7 +6166,7 @@ function updateKatana(dt) {
 }
 
 function lockPointer() {
-  if (document.hidden) return;
+  if (document.hidden || playerDead) return;
   if (!renderer.domElement.requestPointerLock) {
     setToast('MOUSE CAPTURE UNAVAILABLE · USE A DESKTOP BROWSER');
     setLocked(false);
@@ -6168,7 +6224,7 @@ document.addEventListener('pointerlockerror', () => {
 });
 pauseHint.addEventListener('click', lockPointer);
 document.addEventListener('mousemove', (event) => {
-  if (!isLocked) return;
+  if (!isLocked || playerDead) return;
   if (metroRiding) {
     metroLookYaw -= event.movementX * 0.00215;
     // Keep the value numerically bounded while allowing a full 360-degree pan.
@@ -6202,6 +6258,7 @@ $('enter-button').addEventListener('click', () => {
   lockPointer();
 });
 function toggleHelp() {
+  if (playerDead) return;
   help.classList.toggle('hidden');
   if (!help.classList.contains('hidden')) {
     setLocked(false);
@@ -6237,6 +6294,15 @@ document.addEventListener('keydown', (event) => {
   if (event.target instanceof Element && event.target.closest('select, input, textarea')) return;
   if (event.target instanceof Element && event.target.closest('button') && !['Escape','KeyH','KeyR'].includes(event.code)) return;
   if (!intro.classList.contains('hidden')) return;
+  if (playerDead) {
+    if (event.code === 'KeyR' && !event.repeat) {
+      event.preventDefault(); respawnPlayer(); lockPointer();
+    } else if (event.code === 'Escape' && !event.repeat) {
+      event.preventDefault();
+      if (flatlinePaused) resumeFlatline(); else pauseGame();
+    }
+    return;
+  }
   if (event.code === 'Escape' && isLocked) {
     event.preventDefault();
     pauseGame();
@@ -6308,6 +6374,7 @@ document.addEventListener('mousedown', event => {
 document.addEventListener('mouseup',event=>{if(event.button===2)mouseGuardHeld=false;});
 document.addEventListener('contextmenu',event=>{if(isLocked&&activeEquipmentMode==='katana')event.preventDefault();});
 function pauseGame() {
+  if (playerDead) { flatlinePaused = true; updateFlatlineUI(flatlineClock.snapshot()); }
   for (const key of Object.keys(keys)) keys[key] = false;
   setLocked(false);
   document.exitPointerLock?.();
@@ -6924,6 +6991,7 @@ function updatePlayer(dt) {
     }
   }
 
+  if (playerDead) return;
   // Keep an attached rope authoritative even while the player has briefly
   // settled on a roof or street. Re-check support after the rope correction.
   if (onGround && grappleState.active && grappleState.phase === 'attached') {
@@ -7162,6 +7230,33 @@ function renderFrame() {
     gpuBytes: renderer.info.memory.total,
   };
 }
+function renderFlatline(delta) {
+  const before = flatlineClock.snapshot();
+  if (document.hidden) return;
+  if ((flatlinePaused || before.done) && !pauseDrawNeeded) return;
+  const frame = flatlineClock.advance(delta,flatlinePaused);
+  const dt = frame.worldDelta;
+  gameElapsed += dt;
+  if (dt > 0) {
+    updateRain(dt); updateVehicleExplosions(dt);
+    if (!activeInterior && !metroRiding) {
+      const trafficDt = trafficGate.tick(dt);
+      if (trafficDt) {
+        updateTraffic(trafficDt,gameElapsed); updateAirHighwayTraffic(trafficDt);
+        updateStreetCars(trafficDt,gameElapsed); updatePoliceAirPatrols(gameElapsed,trafficDt);
+        updateMetroLoopTrain(trafficDt); updateTrafficSignals(gameElapsed);
+      }
+      const citizenDt = citizenGate.tick(dt);
+      if (citizenDt) updateCitizens(citizenDt,gameElapsed);
+      const crowdDt = crowdGate.tick(dt,activityBudget.crowdHz);
+      if (crowdDt) updateLowerGridCrowd(crowdDt,gameElapsed);
+    }
+    kabukiInteriors.get(activeInterior)?.update(gameElapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,camera.quaternion);
+  }
+  flatlinePresentation.update(frame,camera);
+  meleePresentation.clear(); applyEquipmentVisibility(); updateFlatlineUI(frame);
+  renderFrame(); pauseDrawNeeded = false;
+}
 function animate(timestamp) {
   animationFrame = requestAnimationFrame(animate);
   animationTicks++;
@@ -7171,6 +7266,9 @@ function animate(timestamp) {
   clock.update();
   const frameDelta = Math.max(0, clock.getDelta());
   lastAnimationDelta = frameDelta;
+  // Pointer release must not freeze the collapse. Presentation runs on real
+  // time; only the nearby city advances on the separate slow-motion clock.
+  if (playerDead) { renderFlatline(frameDelta); return; }
   if (!isLocked || document.hidden || !help.classList.contains('hidden')) {
     if (pauseDrawNeeded && !document.hidden) {
       renderFrame();
@@ -7189,6 +7287,7 @@ function animate(timestamp) {
     physicsElapsed += physicsClock.advance(dt, updatePlayer);
     if(story.stage===2 || story.stage===3) story.elapsed+=dt;
   }
+  if (playerDead) { renderFlatline(0); return; }
   if(routeGuidance.field && !routeGuidance.field.ready)routeGuidance.field.advance(2);
   if(routeGuidance.localField && !routeGuidance.localField.ready)routeGuidance.localField.advance(2);
   updateRain(dt);
@@ -7221,6 +7320,7 @@ function animate(timestamp) {
   const crowdDt = crowdGate.tick(dt, activityBudget.crowdHz);
   if (crowdDt && exterior) updateLowerGridCrowd(crowdDt, elapsed);
   updateMeleeCombat(dt);
+  if (playerDead) { renderFlatline(0); return; }
   const audioDt = audioGate.tick(dt);
   if (audioDt && ambientAudioEnabled) {
     updateAmbientAudio(audioDt);
@@ -7278,6 +7378,7 @@ window.addEventListener('pagehide', () => {
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
   architecture.dispose();
+  flatlinePresentation.dispose();
   renderer.dispose();
 }, { once: true });
 
@@ -7336,6 +7437,7 @@ if (runtimeOptions.has('diagnostics')) {
     position: { x: player.x, y: player.y, z: player.z },
     motion:{onGround,vx:player.vx,vz:player.vz,verticalVelocity,keys:Object.keys(keys).filter(key=>keys[key])},
     health: playerHealth,
+    flatline:{...flatlineClock.snapshot(),paused:flatlinePaused,cause:flatlineCause,...flatlinePresentation.diagnostics(),camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z}},
     credits,
     missionStage,
     equipment: activeEquipmentMode,
@@ -7365,6 +7467,8 @@ if (runtimeOptions.has('diagnostics')) {
 // Explicitly opt-in local acceptance harness. Never created on normal game URLs.
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
+    damagePlayer(amount) { playerCombatInvulnerableUntil=0; applyCombatPlayerDamage(amount,'TEST OPPONENT'); },
+    wreckDrivenVehicle() { if(!drivenVehicle)throw new Error('Enter a vehicle first'); applyVehicleDamage(drivenVehicle,1000,'TEST COLLISION'); },
     resourceInventory() {return sceneResourceInventory(true);},
     broadcastPreview() { return cityNewsBridge.screen.preview(); },
     stageBroadcast(headline='CITY LOOP / NIGHT SERVICE RESTORED') {

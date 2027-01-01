@@ -34,6 +34,7 @@ export default defineConfig({
     'veilrun-citywire.spec.ts',
     'veilrun-sky-vehicles.spec.ts',
     'veilrun-nightlife.spec.ts',
+    'veilrun-flatline.spec.ts',
   ],
   timeout: 180000,
   workers: 1,

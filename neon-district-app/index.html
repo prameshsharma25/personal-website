@@ -113,8 +113,14 @@
       </div>
       <div id="player-stats"><span>₡ <b id="credits">250</b></span><span>REP <b id="reputation">00</b></span></div>
     </div>
-    <div id="death-overlay" class="hidden" aria-live="assertive">
-      <div class="death-card"><span>COURIER VITALS / CRITICAL FAILURE</span><h2>FLATLINED</h2><p>Impact exceeded trauma thresholds. Respawn at your last safe street checkpoint.</p><small>PRESS R TO RESPAWN</small></div>
+    <div id="death-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="flatline-title" aria-describedby="flatline-caption">
+      <div class="flatline-signal"><span>VEIL / VITAL LINK LOST</span><span id="flatline-cause">FATAL IMPACT</span></div>
+      <div class="flatline-title">
+        <svg class="flatline-trace" viewBox="0 0 360 24" aria-hidden="true"><path d="M0 12H50L58 8L64 17L70 2L77 22L84 12H360" /></svg>
+        <h2 id="flatline-title">FLATLINED</h2>
+        <p id="flatline-caption">Your shift isn’t over.</p>
+      </div>
+      <div class="flatline-controls"><button id="flatline-resume" class="hidden" type="button">Continue sequence <kbd>Esc</kbd></button><button id="flatline-respawn" type="button">Return to checkpoint <kbd>R</kbd></button></div>
     </div>
 
     <div id="metro-route-panel" class="hidden" aria-live="polite">

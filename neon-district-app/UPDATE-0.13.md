@@ -6,6 +6,19 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## FLATLINED death sequence
+
+The static death card is replaced by a 4.2-second third-person courier collapse,
+slow city motion, a desaturated scene and a delayed title. Fatal falls, combat and
+vehicle trauma use the same transition. R/button recovery works throughout;
+reduced motion shows a still pose immediately. Pause, focus loss, remapped
+controls and respawn cleanup are covered. Shared geometry is retained across
+deaths, and settled frames stop drawing. Wreck ejection checks wall clearance,
+and destroyed cars no longer block entry prompts for usable vehicles.
+
+See [FLATLINE.md](FLATLINE.md) for actual captures, implementation limits and
+targeted acceptance coverage.
+
 ## What changed
 
 Kabuki now also has an enterable AMEYU bathhouse, Cinder izakaya and Blue Hour

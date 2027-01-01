@@ -96,7 +96,8 @@ export function installPlayerTools({ getSave, pause }) {
       }
       if (
         event.target instanceof Element &&
-        event.target.closest('input,select,textarea,button')
+        event.target.closest('input,select,textarea,button') &&
+        !event.target.closest('#death-overlay')
       )
         return;
       const code = canonicalKey(bindings, event.code);

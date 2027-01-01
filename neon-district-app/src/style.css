@@ -148,12 +148,19 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 #player-stats b { color: var(--amber); }
 
 #damage-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse, transparent 38%, rgba(255,24,70,.58)); pointer-events: none; }
-#death-overlay { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4,5,12,.82); backdrop-filter: blur(8px); }
-.death-card { width: min(430px, calc(100vw - 36px)); padding: 30px; text-align: center; border: 1px solid rgba(255,75,103,.56); background: rgba(18,8,17,.95); box-shadow: 0 0 70px rgba(255,32,80,.15); }
-.death-card span { color: #ff8398; font: 700 9px var(--display); letter-spacing: .18em; }
-.death-card h2 { margin: 13px 0 8px; color: #fff; font: 800 42px var(--display); }
-.death-card p { color: #a8b5bc; }
-.death-card small { display: block; margin-top: 22px; color: var(--cyan); font: 700 10px var(--display); letter-spacing: .16em; }
+#death-overlay { position: absolute; inset: 0; z-index: 60; pointer-events: auto; color: #e5e6e0; background: linear-gradient(0deg,rgba(4,9,12,.85),transparent 40%,transparent 82%,rgba(4,9,12,.55)),radial-gradient(ellipse at 50% 43%,transparent 30%,rgba(10,3,8,.5)); }
+.flatline-active .webgl { filter: grayscale(var(--flatline-gray,0)) contrast(1.08); }
+.flatline-active :is(#hud,#help-toggle,#onboarding,.onboarding-card,#citywire-voice-panel) { visibility: hidden; }
+.flatline-signal { position:absolute; top:5%; left:5%; right:5%; display:flex; justify-content:space-between; gap:16px; color:#d3b7be; font:11px var(--display); letter-spacing:.13em; }
+.flatline-title { position:absolute; top:65%; left:4%; right:4%; text-align:center; opacity:var(--flatline-reveal,0); }
+.flatline-trace { display:block; width:min(280px,50vw); height:20px; margin:0 auto 10px; fill:none; stroke:#d79aab; stroke-width:1.5; }
+.flatline-title h2 { margin:0; color:#eed9df; font:800 clamp(38px,7vw,82px)/1 var(--display); letter-spacing:.08em; text-shadow:0 2px 20px #000; }
+.flatline-title p { margin:12px 0 0; font:14px var(--display); color:#aab6b8; }
+.flatline-controls { position:absolute; bottom:4%; left:4%; right:4%; display:flex; justify-content:center; gap:20px; }
+.flatline-controls button { cursor:pointer; border:0; border-bottom:1px solid #718486; background:rgba(7,15,19,.8); padding:10px 14px; font:12px var(--display); color:#dce6e3; }
+.flatline-controls button:hover,.flatline-controls button:focus-visible { outline:1px solid #cee5de; outline-offset:4px; }
+.flatline-controls kbd { margin-left:12px; color:#99bdb9; }
+@media(max-height:520px) { .flatline-title { top:60%; } .flatline-title h2 { font-size:36px; } .flatline-trace,.flatline-title p { display:none; } }
 
 #game-modal, #metro-route-panel { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 22px; background: rgba(2,6,13,.76); backdrop-filter: blur(8px); pointer-events: auto; }
 .modal-frame, .metro-route-card { width: min(550px, 100%); padding: 21px 24px 23px; border: 1px solid rgba(103,238,234,.38); background: linear-gradient(145deg, rgba(10,25,36,.98), rgba(5,10,19,.98)); box-shadow: 0 18px 80px rgba(0,0,0,.5), 0 0 34px rgba(84,235,233,.08); }

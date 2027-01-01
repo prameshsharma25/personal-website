@@ -26,6 +26,11 @@ near spawn, press E to accept FIRST LIGHT, resume, then E to collect. Walk north
 along the avenue to the amber handover marker, and press E to deliver. Return
 to dispatch for the next contract. The minimap and parcel panel show your target.
 
+**FLATLINED:** fatal damage shows the courier collapse in third person while
+the city slows down and loses color. R or Return to checkpoint skips the sequence
+and respawns; Esc pauses it. Remapped Recover and reduced-motion preferences
+are respected. See [the death sequence and validation](FLATLINE.md).
+
 The game page is a night courier's dispatch desk: real Kabuki street/skyline
 photographs, a first-delivery docket, client notes and a collapsible field guide.
 The engine loads only after Play. Its window fills the viewport; Exit city and
@@ -159,6 +164,8 @@ body kit. Shared geometry and distance LODs keep the fleet bounded. See
 - `src/melee.mjs`: swept blade contacts, timed guard, posture, counters and NPC AI.
 - `src/melee-presentation.js`, `src/melee-audio.mjs`: shared two-handed weapon
   poses, pooled contact sparks and original positional procedural sound effects.
+- `src/flatline.mjs`, `src/flatline-presentation.js`: separate cinematic/world
+  clocks, camera clearance and a reusable articulated courier collapse.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
 - `src/dispatch.css`: loading, dispatch introduction and scrollable pause sheet.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.
