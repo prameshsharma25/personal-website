@@ -6,7 +6,7 @@ import styles from '../styles/Experience.module.css';
 import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
-import ComputationStudy from '../components/ComputationStudy';
+import DrugDiscoveryStudy from '../components/DrugDiscoveryStudy';
 
 const publications = [
   {
@@ -144,7 +144,7 @@ export default function Experience() {
                 NIH, I use computation to explore how proteins fold and change
                 shape.
               </p>
-              <ComputationStudy />
+              <DrugDiscoveryStudy />
               <div className={styles.engineeringNote}>
                 <span className={styles.cardNumber}>
                   From learning to building
