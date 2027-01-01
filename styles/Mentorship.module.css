@@ -805,7 +805,6 @@
 .signal { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 .signalGrid {
   inset: 8% 0 0;
-  border: 1px solid #1d5c9a26;
   border-radius: 50%;
   background: radial-gradient(ellipse, #bad8e538, transparent 72%);
   mask-image: none;

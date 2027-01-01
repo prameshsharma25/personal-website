@@ -181,7 +181,12 @@ export default function ProteinAnnotationPreview() {
             key={feature.id}
             type="button"
             className={featureStyles.card}
-            style={{ '--feature-color': feature.color, '--tone': feature.color } as CSSProperties}
+            style={
+              {
+                '--feature-color': feature.color,
+                '--tone': feature.color,
+              } as CSSProperties
+            }
             data-active={detail.id === feature.id}
             aria-pressed={selected === feature.id}
             aria-controls={`${id}-annotation`}
@@ -211,23 +216,8 @@ export default function ProteinAnnotationPreview() {
         aria-atomic="true"
       >
         <div key={detail.id} className={styles.detailContent}>
-          <div className={styles.detailHeader}>
-            <h3>{detail.title}</h3>
-            <span>UniProt</span>
-          </div>
+          <h3>{detail.title}</h3>
           <p>{detail.description}</p>
-          <p className={styles.mapping}>
-            PDB {detail.residues.join(', ')} <span aria-hidden="true">↔</span>
-            <span className={styles.srOnly}> maps to </span> UniProt{' '}
-            {detail.referencePositions.join(', ')}
-          </p>
-          <a
-            href={annotation.annotationSource}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View P00698 Annotations ↗
-          </a>
         </div>
       </div>
       <p className={styles.fallback}>

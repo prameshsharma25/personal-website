@@ -356,8 +356,12 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const calloutLine = callout.getByTestId('cell-atlas-callout-line');
   const visual = previewCard.locator('[class*="toolVisual__"]');
   const stage = previewCard.getByTestId('cell-atlas-3d-stage');
-  const expectDetailTitleColor = async (color: string) => {
-    await expect(detail.locator('h3')).toHaveCSS('color', color);
+  const expectDetailPalette = async () => {
+    await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
+    await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
+    await expect(detail.locator('h3')).toHaveCount(1);
+    await expect(detail.locator('p')).toHaveCount(1);
+    await expect(detail.locator('a, ul, small, span')).toHaveCount(0);
   };
   const expectBottomSpacing = async () => {
     const visualBounds = await visual.boundingBox();
@@ -409,7 +413,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
     atlasSymbols.some((symbol) => publicationSymbols.includes(symbol))
   ).toBe(false);
   await expect(anatomyCard).toHaveAttribute('aria-pressed', 'true');
-  await expectDetailTitleColor('rgb(165, 219, 178)');
+  await expectDetailPalette();
   await expect(guide).toHaveCSS('background-image', /rgba\(233, 247, 239/);
   await expect(
     guide.getByRole('group', { name: 'Cell Atlas guide' }).getByRole('button')
@@ -427,7 +431,7 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expectBottomSpacing();
   await navigationCard.click();
   await expect(navigationCard).toHaveAttribute('aria-pressed', 'true');
-  await expectDetailTitleColor('rgb(124, 221, 214)');
+  await expectDetailPalette();
   await expect(detail).toContainText(
     'Rotate and select the model to inspect structures'
   );
@@ -436,16 +440,11 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expectBottomSpacing();
   await functionCard.click();
   await expect(functionCard).toHaveAttribute('aria-pressed', 'true');
-  await expectDetailTitleColor('rgb(216, 205, 187)');
+  await expectDetailPalette();
   await expect(detail.locator('h3')).toHaveText('Common Cell Functions');
   await expect(detail.locator('p')).toContainText(
     'convert nutrients into usable energy, produce proteins, and transport materials'
   );
-  await expect(detail.locator('ul li')).toHaveText([
-    'Energy production',
-    'Protein production',
-    'Material transport',
-  ]);
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');
   await expectBottomSpacing();

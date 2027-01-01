@@ -106,10 +106,10 @@ test('real annotations highlight their mapped residues and label actual coordina
     await preview.getByRole('button', { name: /Active Site/ }).click();
     expect(await modelState(page)).toEqual(initial);
   }
-  await expect(preview).toContainText('UniProt 53, 70');
-  await expect(
-    preview.getByRole('link', { name: 'View P00698 Annotations' })
-  ).toHaveAttribute('href', 'https://www.uniprot.org/uniprotkb/P00698/entry');
+  const detail = preview.locator('[aria-live="polite"]');
+  await expect(detail.locator('h3')).toHaveCount(1);
+  await expect(detail.locator('p')).toHaveCount(1);
+  await expect(detail.locator('a, ul, small, span')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

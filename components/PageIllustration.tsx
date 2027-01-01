@@ -1,4 +1,6 @@
-type Topic = 'posts' | 'resources' | 'contact';
+import ProteinRibbonIllustration from './ProteinRibbonIllustration';
+
+type Topic = 'posts' | 'resources' | 'contact' | 'about';
 
 /** Decorative marks for each section; all navigation remains in regular links. */
 export default function PageIllustration({
@@ -20,6 +22,7 @@ export default function PageIllustration({
       aria-hidden="true"
       focusable="false"
     >
+      {topic === 'about' && <ProteinRibbonIllustration />}
       {topic === 'posts' && (
         <>
           <g transform="rotate(-8 140 140)">

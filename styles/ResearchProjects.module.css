@@ -1,4 +1,8 @@
-.projectLinks { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.projectLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
 .section {
   margin-top: 1.5rem;
   padding: clamp(1rem, 3vw, 2rem);
@@ -44,38 +48,28 @@
   gap: 2rem;
 }
 .card {
-  --project-accent: #9af5c9;
-  --project-glow: #6bebae0f;
+  --project-accent: var(--content-card-accent);
+  --project-glow: color-mix(in srgb, var(--project-accent) 7%, transparent);
   --play-state: paused;
   position: relative;
   min-width: 0;
-  border: 1px solid #4281c345;
+  border: 1px solid var(--content-card-border);
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--navy), var(--navy-inset) 75%);
-  box-shadow: 0 18px 55px #00000033;
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
+  color-scheme: light;
+  box-shadow: 0 10px 30px #214f7b0a;
   scroll-margin-top: 2rem;
   transition:
     border-color 0.35s,
     box-shadow 0.35s;
 }
-.card[data-project='caat'] {
-  --project-accent: #80d8ff;
-  --project-glow: #52bdf515;
-}
-.card[data-project='amyloid'] {
-  --project-accent: #c6b2ff;
-  --project-glow: #b3a0ff13;
-}
-.card[data-project='ammper'] {
-  --project-accent: #f3ca8e;
-  --project-glow: #efbd6a0e;
-}
 .card[data-running='true'] {
   --play-state: running;
 }
 .card:hover {
-  border-color: #5aa3e678;
-  box-shadow: 0 18px 55px #00000055;
+  border-color: var(--content-card-border);
+  box-shadow: 0 14px 36px #214f7b14;
 }
 .cardBody {
   display: grid;
@@ -96,10 +90,10 @@
 }
 .status {
   padding: 0.2rem 0.5rem;
-  border: 1px solid #59a0e42b;
+  border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 0.6rem;
-  color: var(--text-dim);
+  color: var(--content-card-muted);
 }
 .copy h3 {
   font-size: clamp(1.55rem, 2.5vw, 1.95rem);
@@ -107,16 +101,16 @@
   line-height: 1.2;
   letter-spacing: -0.04em;
   text-wrap: balance;
-  color: var(--on-navy);
+  color: var(--content-card-text);
 }
 .question {
-  color: var(--on-navy);
+  color: var(--content-card-text);
   font-size: 0.97rem;
   line-height: 1.6;
   margin: 1.15rem 0 0.8rem;
 }
 .description {
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.86rem;
   line-height: 1.85;
 }
@@ -128,10 +122,10 @@
 }
 .methods li {
   font-size: 0.65rem;
-  border: 1px solid #549add2d;
+  border: 1px solid var(--border);
   padding: 0.25rem 0.5rem;
   border-radius: 5px;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
 }
 .sourceLink {
   display: inline-flex;
@@ -160,8 +154,8 @@
   justify-content: space-between;
   background:
     radial-gradient(ellipse at 50% 50%, var(--project-glow), transparent 75%),
-    linear-gradient(#4d9edd06 1px, transparent 1px),
-    linear-gradient(90deg, #4d9edd06 1px, transparent 1px), var(--surface-inset);
+    linear-gradient(#1d5c9a08 1px, transparent 1px),
+    linear-gradient(90deg, #1d5c9a08 1px, transparent 1px), var(--surface-inset);
   background-size:
     auto,
     24px 24px,
@@ -176,7 +170,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.62rem;
 }
 .visualHeader > span:first-child {
@@ -189,7 +183,6 @@
   height: 5px;
   border-radius: 50%;
   background: var(--project-accent);
-  box-shadow: 0 0 12px var(--project-accent);
 }
 .diagram {
   fill: currentColor;
@@ -225,8 +218,13 @@
   touch-action: none;
   cursor: grab;
 }
-.molecule[data-viewer='ready'] .moleculeCanvas:active { cursor: grabbing; }
-.moleculeCanvas:focus-visible { outline: 3px solid var(--path-blue); outline-offset: -4px; }
+.molecule[data-viewer='ready'] .moleculeCanvas:active {
+  cursor: grabbing;
+}
+.moleculeCanvas:focus-visible {
+  outline: 3px solid var(--path-blue);
+  outline-offset: -4px;
+}
 .molecule[data-viewer='ready'] .moleculePoster {
   opacity: 0;
 }
@@ -244,7 +242,7 @@
 }
 .radiationTrack {
   fill: none;
-  stroke: #ffe0a4;
+  stroke: #a66a24;
   stroke-width: 2;
   stroke-dasharray: 4 11;
   animation: radiationFlow 1.4s linear infinite;
@@ -252,7 +250,7 @@
 }
 .growthCurve {
   fill: none;
-  stroke: #98dfc2;
+  stroke: #287a68;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 450;
@@ -300,7 +298,7 @@
     sans-serif;
 }
 .diagram .svgMuted {
-  fill: #4d90d3;
+  fill: var(--content-card-muted);
   font-size: 12px;
 }
 .diagram .sequenceLetter {
@@ -321,9 +319,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: #4d9edc0a;
-  color: var(--on-navy-muted);
-  border: 1px solid #59a1e538;
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
+  border: 1px solid var(--content-card-border);
   border-radius: 6px;
   font-size: 0.68rem;
   min-height: 44px;
@@ -334,7 +332,7 @@
     border-color 0.2s;
 }
 .playButton:hover {
-  background: #4d9edc1a;
+  background: var(--project-glow);
   border-color: var(--project-accent);
 }
 .walkthrough {
@@ -366,7 +364,7 @@
   background: transparent;
   border: 0;
   box-shadow: inset 0 2px transparent;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   cursor: pointer;
   transition:
     color 0.25s,
@@ -374,8 +372,8 @@
     box-shadow 0.25s;
 }
 .steps button:hover {
-  color: var(--on-navy);
-  background: #56a9e70a;
+  color: var(--content-card-text);
+  background: var(--project-glow);
 }
 .steps button[aria-pressed='true'] {
   background: var(--project-glow);
@@ -417,10 +415,10 @@
 }
 .stepCounter span {
   font-size: 0.7rem;
-  color: #8fa4c0;
+  color: var(--content-card-muted);
 }
 .stepDetail p {
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.85rem;
   line-height: 1.8;
 }
@@ -444,14 +442,14 @@
 }
 .staticSteps {
   padding: 0 2rem 2rem 3rem;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.85rem;
 }
 .staticSteps li {
   margin-top: 0.75rem;
 }
 .figureNote {
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.72rem;
   line-height: 1.8;
   max-width: 760px;
@@ -459,7 +457,7 @@
   text-align: center;
 }
 .figureNote a {
-  color: var(--on-navy-muted);
+  color: var(--content-card-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -682,22 +680,16 @@
   }
 }
 
-.card {
-  --bg: var(--navy);
-  --bg-secondary: var(--navy-raised);
-  --surface-inset: var(--navy-inset);
-  --surface-panel: var(--navy);
-  --surface-raised: var(--navy-raised);
-  --text: var(--on-navy);
-  --text-dim: var(--on-navy-muted);
-  --border: var(--navy-border);
-  --accent: var(--on-navy-accent);
-  --electric: #a4e5ed;
-  color: var(--text);
-  color-scheme: dark;
+.intro p:not(.eyebrow) {
+  color: var(--text-dim);
 }
-.intro p:not(.eyebrow) { color: var(--text-dim); }
-.intro .lead { color: var(--text) !important; }
+.intro .lead {
+  color: var(--text) !important;
+}
 
-.figureNote { color: var(--text-dim); }
-.figureNote a { color: var(--accent); }
+.figureNote {
+  color: var(--text-dim);
+}
+.figureNote a {
+  color: var(--accent);
+}

@@ -4,8 +4,6 @@ import Seo from '../components/Seo';
 import ChoiceGroup from '../components/ChoiceGroup';
 import BookCard from '../components/BookCard';
 import useCollectionFilters from '../components/useCollectionFilters';
-import RelatedContent from '../components/RelatedContent';
-import { pageRelatedLinks } from '../lib/content-links';
 import { books } from '../lib/books';
 import ui from '../styles/Interface.module.css';
 import styles from '../styles/Books.module.css';
@@ -151,11 +149,6 @@ export default function Books() {
             </div>
           )}
         </section>
-        <RelatedContent
-          links={pageRelatedLinks['/books']}
-          source="/books"
-          title="Essays On Books And Ideas"
-        />
       </main>
     </>
   );

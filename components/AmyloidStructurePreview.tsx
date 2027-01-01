@@ -25,8 +25,6 @@ const callouts: Record<
     color: string;
     heading: string;
     description: string;
-    legend: string;
-    measures: string[];
     layers: MolecularStyleLayer[];
   }
 > = {
@@ -36,8 +34,6 @@ const callouts: Record<
     heading: 'How The Layers Stack',
     description:
       'Review the overall shape and arrangement of the modeled structure.',
-    legend: 'Layer arrangement · structural geometry',
-    measures: ['Repeat Spacing', 'Twist', 'Hydrogen Bonds'],
     layers: [
       chainbow,
       { selection: { chain: 'C' }, style: { cartoon: cartoon(0.8) } },
@@ -50,8 +46,6 @@ const callouts: Record<
     heading: 'Where Side Chains Meet',
     description:
       'Explore how regions of the structure fit together and review potential interaction patterns.',
-    legend: 'Residue packing · interface measurements',
-    measures: ['Buried Area', 'Solvent Exposure', 'Clashes'],
     layers: [
       chainbow,
       {
@@ -72,9 +66,7 @@ const callouts: Record<
     label: 'Energetics',
     heading: 'The Chemistry Of Burial',
     description:
-      'Review estimated energy contributions associated with residue interactions and solvent exposure.',
-    legend: 'Color indicates sequence position, not energy values',
-    measures: ['Solvation Energy', 'Residue Contributions'],
+      'Review estimated energy contributions associated with residue interactions and solvent exposure. Colors show sequence position, not energy values.',
     layers: [
       chainbow,
       {
@@ -229,15 +221,6 @@ export default function AmyloidStructurePreview() {
         <div key={active} className={styles.detailContent}>
           <h3>{detail.heading}</h3>
           <p>{detail.description}</p>
-          <ul aria-label="Related Analysis Metrics">
-            {detail.measures.map((measure) => (
-              <li key={measure}>{measure}</li>
-            ))}
-          </ul>
-          <p className={styles.legend}>
-            <span aria-hidden="true" />
-            {detail.legend}
-          </p>
         </div>
       </div>
       <p className={styles.fallback}>

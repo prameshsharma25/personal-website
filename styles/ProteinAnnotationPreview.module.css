@@ -108,59 +108,27 @@
   max-width: var(--tool-preview-detail-width, 27.75rem);
   min-height: var(--tool-preview-detail-height, 12.25rem);
   margin-inline: auto;
-  border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
+  border: 1px solid var(--content-card-border);
   border-radius: 0.85rem;
   padding: 1rem 1.125rem;
-  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  background: var(--content-card-bg);
   margin-top: 0.75rem;
 }
 .detailContent {
   animation: appear 180ms ease-out;
 }
-.detailHeader {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.7rem;
-}
 .detail h3 {
-  margin: 0;
-  color: var(--feature-color);
+  margin: 0 0 0.55rem;
+  color: var(--content-card-text);
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   font-weight: 500;
 }
-.detailHeader > span {
-  color: var(--on-navy-muted);
-  background: var(--navy-raised);
-  border-radius: 4px;
-  padding: 0.2rem 0.45rem;
-  font-size: 0.58rem;
-}
 .detail p {
   margin: 0;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.75rem;
   line-height: 1.7;
-}
-.detail .mapping {
-  margin: 0.7rem 0 0.5rem;
-  font-size: 0.6rem;
-  color: var(--on-navy-muted);
-}
-.mapping > span:not(.srOnly) {
-  color: var(--feature-color);
-  margin: 0 0.2rem;
-}
-.detail a {
-  display: inline-block;
-  color: var(--on-navy-muted);
-  font-size: 0.63rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-  padding-block: 0.35rem;
 }
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
@@ -178,17 +146,6 @@
 }
 .preview:has([data-viewer='poster']) .fallback {
   display: block;
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 @keyframes appear {
   from {

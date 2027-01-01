@@ -1,0 +1,395 @@
+.section {
+  padding: 3.5rem 0 1rem;
+  border-top: 1px solid var(--border);
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.eyebrow {
+  color: var(--path-blue);
+  font-size: 0.65rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-bottom: 0.85rem;
+}
+.header h2 {
+  font:
+    500 clamp(2.5rem, 5vw, 4rem)/1.1 var(--font-display),
+    sans-serif;
+  color: var(--path-blue-deep);
+  letter-spacing: -0.05em;
+  margin-bottom: 1rem;
+}
+.intro {
+  max-width: 620px;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+.motionControl {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.motionControl:hover {
+  color: var(--path-blue);
+}
+.motionControl svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #426d8c;
+  border-radius: 6px 22px 6px 22px;
+  background: var(--content-card-bg);
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    transform 350ms ease;
+}
+.visual {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1.3;
+  border-radius: 5px 21px 0 0;
+  background: radial-gradient(ellipse at 60% 35%, #3d78aa, #245883 75%);
+  color: #edf5fc;
+}
+.card[data-scene='tools'] .visual {
+  background: radial-gradient(ellipse at 50% 45%, #668aa8, #436783 75%);
+}
+.card[data-scene='mentorship'] .visual {
+  background: radial-gradient(ellipse at 60% 30%, #334d79, #1c365b 75%);
+}
+.visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    #bcecff14,
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+.sceneLabel {
+  position: absolute;
+  z-index: 1;
+  top: 1.1rem;
+  left: 1.25rem;
+  right: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sceneLabel > :first-child {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+.sceneCaption {
+  position: absolute;
+  bottom: 0.9rem;
+  inset-inline: 0.8rem;
+  text-align: center;
+  font-size: 0.6rem;
+  letter-spacing: 0.035em;
+  color: #edf5fc;
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding-block: 1.3rem 0.6rem;
+  transition: transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sceneGuides {
+  opacity: 0.16;
+}
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+.card h3 {
+  font:
+    500 1.35rem/1.3 var(--font-display),
+    sans-serif;
+  color: var(--path-blue-deep);
+  margin: 0 0 0.8rem;
+  letter-spacing: -0.03em;
+}
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 6px 22px 6px 22px;
+}
+.cardLink:focus-visible {
+  outline: none;
+}
+.cardLink:focus-visible::after {
+  outline: 2px solid var(--path-blue);
+  outline-offset: 5px;
+}
+.description {
+  color: var(--text-dim);
+  font-size: 0.84rem;
+  line-height: 1.75;
+  margin: 0 0 1.5rem;
+}
+.cardFooter {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #1d5c9a24;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--path-blue);
+  font-size: 0.75rem;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 1px solid #1d5c9a35;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  line-height: 1;
+  transition:
+    color 250ms ease,
+    background 250ms ease,
+    transform 250ms ease;
+}
+.card:focus-within .arrow {
+  background: var(--path-blue);
+  color: var(--content-card-bg);
+}
+.orbit,
+.ribbonFloat,
+.moleculeFloat,
+.scan,
+.journeyTrace,
+.beacon,
+.conversation,
+.readout {
+  animation-play-state: paused;
+  transform-box: view-box;
+  transform-origin: 180px 125px;
+}
+.orbit {
+  animation: orbitTurn 36s linear infinite paused;
+}
+.referenceMolecule {
+  filter: brightness(1.35);
+}
+.ribbonFloat {
+  animation: ribbonDrift 9s ease-in-out infinite paused;
+}
+.moleculeFloat {
+  animation: moleculeDrift 12s ease-in-out infinite paused;
+}
+.scan {
+  animation: scanAcross 6s ease-in-out infinite alternate paused;
+}
+.journeyTrace {
+  animation: traceJourney 7s linear infinite paused;
+}
+.beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beaconPulse 4s ease-out infinite paused;
+}
+.conversation {
+  animation: conversationDrift 8s ease-in-out infinite paused;
+}
+.readout {
+  animation: readoutPulse 3s ease-in-out infinite alternate paused;
+}
+.section[data-running='true']
+  .card[data-visible='true']
+  :is(
+    .orbit,
+    .ribbonFloat,
+    .moleculeFloat,
+    .scan,
+    .journeyTrace,
+    .beacon,
+    .conversation,
+    .readout
+  ) {
+  animation-play-state: running;
+}
+@keyframes orbitTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ribbonDrift {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(4deg);
+  }
+}
+@keyframes moleculeDrift {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes scanAcross {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(120px);
+  }
+}
+@keyframes traceJourney {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: -84;
+  }
+}
+@keyframes beaconPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.8;
+  }
+  85%,
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes conversationDrift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes readoutPulse {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover .scene,
+  .card:focus-within .scene {
+    transform: scale(1.045);
+  }
+  .card:hover .visual::after {
+    opacity: 1;
+  }
+  .card:hover .arrow {
+    background: var(--path-blue);
+    color: var(--content-card-bg);
+    transform: rotate(45deg);
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .card {
+    flex-direction: row;
+  }
+  .visual {
+    width: 42%;
+    flex-shrink: 0;
+    aspect-ratio: auto;
+    border-radius: 5px 0 0 21px;
+  }
+  .scene {
+    min-height: 240px;
+  }
+  .cardBody {
+    padding: 1.5rem;
+  }
+}
+@media (max-width: 600px) {
+  .section {
+    padding-top: 2.5rem;
+  }
+  .header {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-bottom: 1.5rem;
+  }
+  .header h2 {
+    font-size: 2.6rem;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .visual {
+    aspect-ratio: 1.6;
+  }
+  .scene {
+    padding-bottom: 1.75rem;
+  }
+  .cardBody {
+    padding: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section *,
+  .section *::after {
+    animation: none !important;
+    transition: none;
+  }
+  .card,
+  .scene {
+    transform: none !important;
+  }
+}

@@ -35,31 +35,28 @@ test('publication preview capability cards use concise labels and unique symbols
   );
   await expect(cards.locator('small')).toHaveCount(0);
   const detail = frame.locator('[aria-live="polite"]');
-  const expectSelectedColor = async (index: number, color: string) => {
+  const expectSelectedColor = async (index: number) => {
     await expect(cards.nth(index)).toHaveAttribute('aria-pressed', 'true');
-    await expect(cards.nth(index)).toHaveCSS('background-color', color);
-    await expect(detail.locator('h3')).toHaveCSS('color', color);
+    await expect(cards.nth(index)).toHaveCSS(
+      'background-color',
+      ['rgb(196, 202, 251)', 'rgb(216, 196, 247)', 'rgb(247, 189, 209)'][index]
+    );
+    await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
+    await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
+    await expect(detail.locator('h3')).toHaveCount(1);
+    await expect(detail.locator('p')).toHaveCount(1);
+    await expect(detail.locator('a, ul, small, span')).toHaveCount(0);
   };
   await expect(detail).toContainText('matched structures');
   await expect(detail.locator('h3')).toHaveText('Find Structure References');
-  await expect(detail.locator('ul li')).toHaveText([
-    'Protein mentions',
-    'Structure links',
-    'PDB IDs',
-  ]);
   const symbol = await cards.nth(0).locator('svg').boundingBox();
   const title = await cards.nth(0).locator('strong').boundingBox();
   expect(symbol && title && symbol.y + symbol.height < title.y).toBe(true);
-  await expectSelectedColor(0, 'rgb(196, 202, 251)');
+  await expectSelectedColor(0);
   await cards.nth(1).click();
   await expect(detail.locator('h3')).toHaveText('Open Structures In 3D');
   await expect(detail).toContainText('Rotate its model');
-  await expectSelectedColor(1, 'rgb(216, 196, 247)');
-  await expect(detail.locator('ul li')).toHaveText([
-    '3D model',
-    'Rotate & inspect',
-    'PDB record',
-  ]);
+  await expectSelectedColor(1);
   await cards.nth(2).click();
   await expect(detail.locator('h3')).toHaveText(
     'Keep Paper And Structure Together'
@@ -67,12 +64,7 @@ test('publication preview capability cards use concise labels and unique symbols
   await expect(detail).toContainText(
     'Keep the source sentence and its structure together'
   );
-  await expectSelectedColor(2, 'rgb(247, 189, 209)');
-  await expect(detail.locator('ul li')).toHaveText([
-    'Source passage',
-    'Figures & captions',
-    'Return to text',
-  ]);
+  await expectSelectedColor(2);
 });
 
 test('the publication launch button sits at the bottom of its information card', async ({
@@ -101,7 +93,7 @@ test('the publication launch button sits at the bottom of its information card',
       `Publication launch button is not bottom-aligned at ${width}px`
     ).toBeLessThanOrEqual(metrics.paddingBottom + 1);
     await expect(
-      launch.getByRole('link', { name: /Read A Paper/ })
+      launch.getByRole('link', { name: /Read a paper/ })
     ).toBeVisible();
   }
 });

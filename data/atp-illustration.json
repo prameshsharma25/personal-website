@@ -1,0 +1,330 @@
+{
+  "name": "Adenosine triphosphate",
+  "source": "https://files.rcsb.org/ligands/view/ATP.cif",
+  "reference": "https://www.rcsb.org/ligand/ATP",
+  "coordinates": "CCD model coordinates, originating from PDB 1B0U; hydrogens omitted for illustration.",
+  "atoms": [
+    {
+      "id": "PG",
+      "element": "P",
+      "position": [46.107, 45.182, 56.95]
+    },
+    {
+      "id": "O1G",
+      "element": "O",
+      "position": [45.779, 46.33, 56.052]
+    },
+    {
+      "id": "O2G",
+      "element": "O",
+      "position": [47.382, 44.497, 56.626]
+    },
+    {
+      "id": "O3G",
+      "element": "O",
+      "position": [45.972, 45.53, 58.375]
+    },
+    {
+      "id": "PB",
+      "element": "P",
+      "position": [43.911, 43.74, 55.655]
+    },
+    {
+      "id": "O1B",
+      "element": "O",
+      "position": [42.975, 42.722, 55.986]
+    },
+    {
+      "id": "O2B",
+      "element": "O",
+      "position": [43.603, 44.767, 54.678]
+    },
+    {
+      "id": "O3B",
+      "element": "O",
+      "position": [45.041, 44.015, 56.738]
+    },
+    {
+      "id": "PA",
+      "element": "P",
+      "position": [45.228, 42.669, 53.257]
+    },
+    {
+      "id": "O1A",
+      "element": "O",
+      "position": [46.38, 43.396, 52.788]
+    },
+    {
+      "id": "O2A",
+      "element": "O",
+      "position": [44.183, 42.19, 52.351]
+    },
+    {
+      "id": "O3A",
+      "element": "O",
+      "position": [44.917, 42.716, 54.789]
+    },
+    {
+      "id": "O5'",
+      "element": "O",
+      "position": [46.172, 41.568, 53.302]
+    },
+    {
+      "id": "C5'",
+      "element": "C",
+      "position": [46.609, 40.422, 53.542]
+    },
+    {
+      "id": "C4'",
+      "element": "C",
+      "position": [46.52, 38.989, 53.364]
+    },
+    {
+      "id": "O4'",
+      "element": "O",
+      "position": [46.785, 38.908, 51.948]
+    },
+    {
+      "id": "C3'",
+      "element": "C",
+      "position": [47.808, 38.874, 54.112]
+    },
+    {
+      "id": "O3'",
+      "element": "O",
+      "position": [47.713, 38.357, 55.423]
+    },
+    {
+      "id": "C2'",
+      "element": "C",
+      "position": [48.719, 38.116, 53.139]
+    },
+    {
+      "id": "O2'",
+      "element": "O",
+      "position": [48.632, 36.737, 53.425]
+    },
+    {
+      "id": "C1'",
+      "element": "C",
+      "position": [48.133, 38.409, 51.721]
+    },
+    {
+      "id": "N9",
+      "element": "N",
+      "position": [48.846, 39.464, 50.986]
+    },
+    {
+      "id": "C8",
+      "element": "C",
+      "position": [48.616, 40.842, 50.945]
+    },
+    {
+      "id": "N7",
+      "element": "N",
+      "position": [49.425, 41.489, 50.165]
+    },
+    {
+      "id": "C5",
+      "element": "C",
+      "position": [50.232, 40.47, 49.664]
+    },
+    {
+      "id": "C6",
+      "element": "C",
+      "position": [51.308, 40.466, 48.731]
+    },
+    {
+      "id": "N6",
+      "element": "N",
+      "position": [51.721, 41.568, 48.129]
+    },
+    {
+      "id": "N1",
+      "element": "N",
+      "position": [51.912, 39.274, 48.447]
+    },
+    {
+      "id": "C2",
+      "element": "C",
+      "position": [51.493, 38.151, 49.029]
+    },
+    {
+      "id": "N3",
+      "element": "N",
+      "position": [50.491, 38.016, 49.9]
+    },
+    {
+      "id": "C4",
+      "element": "C",
+      "position": [49.892, 39.253, 50.171]
+    }
+  ],
+  "bonds": [
+    {
+      "from": "PG",
+      "to": "O1G",
+      "order": "DOUB"
+    },
+    {
+      "from": "PG",
+      "to": "O2G",
+      "order": "SING"
+    },
+    {
+      "from": "PG",
+      "to": "O3G",
+      "order": "SING"
+    },
+    {
+      "from": "PG",
+      "to": "O3B",
+      "order": "SING"
+    },
+    {
+      "from": "PB",
+      "to": "O1B",
+      "order": "DOUB"
+    },
+    {
+      "from": "PB",
+      "to": "O2B",
+      "order": "SING"
+    },
+    {
+      "from": "PB",
+      "to": "O3B",
+      "order": "SING"
+    },
+    {
+      "from": "PB",
+      "to": "O3A",
+      "order": "SING"
+    },
+    {
+      "from": "PA",
+      "to": "O1A",
+      "order": "DOUB"
+    },
+    {
+      "from": "PA",
+      "to": "O2A",
+      "order": "SING"
+    },
+    {
+      "from": "PA",
+      "to": "O3A",
+      "order": "SING"
+    },
+    {
+      "from": "PA",
+      "to": "O5'",
+      "order": "SING"
+    },
+    {
+      "from": "O5'",
+      "to": "C5'",
+      "order": "SING"
+    },
+    {
+      "from": "C5'",
+      "to": "C4'",
+      "order": "SING"
+    },
+    {
+      "from": "C4'",
+      "to": "O4'",
+      "order": "SING"
+    },
+    {
+      "from": "C4'",
+      "to": "C3'",
+      "order": "SING"
+    },
+    {
+      "from": "O4'",
+      "to": "C1'",
+      "order": "SING"
+    },
+    {
+      "from": "C3'",
+      "to": "O3'",
+      "order": "SING"
+    },
+    {
+      "from": "C3'",
+      "to": "C2'",
+      "order": "SING"
+    },
+    {
+      "from": "C2'",
+      "to": "O2'",
+      "order": "SING"
+    },
+    {
+      "from": "C2'",
+      "to": "C1'",
+      "order": "SING"
+    },
+    {
+      "from": "C1'",
+      "to": "N9",
+      "order": "SING"
+    },
+    {
+      "from": "N9",
+      "to": "C8",
+      "order": "SING"
+    },
+    {
+      "from": "N9",
+      "to": "C4",
+      "order": "SING"
+    },
+    {
+      "from": "C8",
+      "to": "N7",
+      "order": "DOUB"
+    },
+    {
+      "from": "N7",
+      "to": "C5",
+      "order": "SING"
+    },
+    {
+      "from": "C5",
+      "to": "C6",
+      "order": "SING"
+    },
+    {
+      "from": "C5",
+      "to": "C4",
+      "order": "DOUB"
+    },
+    {
+      "from": "C6",
+      "to": "N6",
+      "order": "SING"
+    },
+    {
+      "from": "C6",
+      "to": "N1",
+      "order": "DOUB"
+    },
+    {
+      "from": "N1",
+      "to": "C2",
+      "order": "SING"
+    },
+    {
+      "from": "C2",
+      "to": "N3",
+      "order": "DOUB"
+    },
+    {
+      "from": "N3",
+      "to": "C4",
+      "order": "SING"
+    }
+  ]
+}

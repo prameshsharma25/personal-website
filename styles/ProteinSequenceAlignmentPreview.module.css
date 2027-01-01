@@ -172,71 +172,26 @@
   margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
-  border: 1px solid color-mix(in srgb, var(--focus-color) 55%, transparent);
+  border: 1px solid var(--content-card-border);
   border-radius: 0.85rem;
-  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
-  color: var(--on-navy-muted);
+  background: var(--content-card-bg);
+  color: var(--content-card-muted);
 }
 .detailContent {
   animation: alignmentDetailAppear 180ms ease-out;
 }
 .detail h3 {
   margin: 0 0 0.55rem;
-  color: var(--focus-color);
+  color: var(--content-card-text);
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 1rem;
   font-weight: 500;
 }
 .detail p {
   margin: 0;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.72rem;
   line-height: 1.65;
-}
-.detailTopics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding: 0;
-  margin: 0.85rem 0 0;
-  list-style: none;
-}
-.detailTopics li {
-  border: 1px solid #43617c;
-  border-radius: 2rem;
-  background: var(--navy-inset);
-  color: var(--on-navy-muted);
-  padding: 0.3rem 0.55rem;
-  font-size: 0.58rem;
-  line-height: 1.4;
-}
-.scoreBreakdown {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-}
-.scoreBreakdown span {
-  display: grid;
-  gap: 0.35rem;
-  color: var(--on-navy-muted);
-  font-size: 0.56rem;
-}
-.scoreBreakdown span i {
-  display: block;
-  width: var(--bar-width);
-  height: 4px;
-  border-radius: 4px;
-  background: var(--focus-color);
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: scoreFill 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-.scoreBreakdown span:nth-child(2) i {
-  animation-delay: 90ms;
-}
-.scoreBreakdown span:nth-child(3) i {
-  animation-delay: 180ms;
 }
 @keyframes alignmentDetailAppear {
   from {
@@ -298,11 +253,6 @@
     letter-spacing: normal;
   }
 }
-@keyframes scoreFill {
-  to {
-    transform: scaleX(1);
-  }
-}
 @media (max-width: 900px) {
   .sequenceRow {
     grid-template-columns: 4.8rem minmax(0, 1fr);
@@ -318,8 +268,7 @@
   .matureRow,
   .marksRow code,
   .matureRow i,
-  .marks > span,
-  .scoreBreakdown span i {
+  .marks > span {
     transition: none;
     animation: none;
     transform: none;
