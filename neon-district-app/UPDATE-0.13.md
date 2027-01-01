@@ -91,6 +91,35 @@ errors. Production build and typecheck pass; lint has its existing unrelated
 warning. Hosted Mac/Windows checks remain separate from these local results.
 See [artwork and implementation notes](CITYWIRE.md).
 
+## Skyline vehicle artwork
+
+Sky traffic now uses four original manufactured silhouettes: Kestrel coupe,
+Morrow taxi, Haul cargo carrier and Aegis police interceptor. Tapered bodywork,
+framed glass, mirrors, door seams, wipers, grilles and recessed lights replace
+the old stacked cuboids. Four ducted lift fans have rotating blades, intake lips,
+outlet grilles and attached pylons. The underside has battery cases, rails,
+cooling ribs, power conduits and folded landing skids. Police have AIR SUPPORT
+markings, stabilizing fins, a lightbar and a physical searchlight housing; the
+search cone now remains attached to the lamp during idle sweeps as well as pursuit.
+
+Civilian aircraft face their direction of motion, fixing the sideways model
+orientation, and cruise movement is reduced to a subtle 12 cm displacement.
+The nine civilian sky cars, four aerial police and 64 elevated-road vehicles
+retain their existing simulation and population budgets. Elevated-road traffic
+uses wheeled versions of the body kit with its working brake lamps.
+
+Shared near/far geometry uses six draws for nearby civilian aircraft, eight for
+police, and four/six at distance. Near aircraft have 3,348–3,608 triangles and far
+aircraft 528–552. There are no added dynamic lights, shadow maps or animated
+textures. Existing actor culling, pause and quality tiers remain active.
+
+Twenty-seven related unit checks and 17 distinct local browser cases pass,
+including both graphics backends, underside render checks, repeated LOD changes,
+stable city geometry, heading, pause, searchlight/grapple and highway regressions,
+delivery guidance and automatic WebGL fallback. Production build and typecheck
+pass; lint retains its existing unrelated warning. Hosted desktop CI is separate.
+See [the model gallery and rendering notes](SKY-VEHICLES.md).
+
 ## Vehicle visibility during long drives
 
 Parked cars and motorcycles previously remained children of their original

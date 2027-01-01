@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { createHighwayTraffic, sampleHighway } from './highway-network.mjs';
+import { createSkyVehicle } from './sky-vehicles.js';
 
 // Static geometry is batched by material and 144 m sector. The network adds
 // no dynamic light, shadow map, animated texture or per-frame road allocation.
@@ -177,32 +178,17 @@ export function createHighwayWorld({ network, world, collisionBoxes, roadAxes, b
     const mesh = new THREE.Mesh(geometry, materials[data.material]); mesh.matrixAutoUpdate = false; chunks.get(data.sector).add(mesh);
   }
   const simulation = createHighwayTraffic(network, 64), cars = [];
-  const bodyGeometry = new THREE.BoxGeometry(4.7, .85, 1.95), cabinGeometry = new THREE.BoxGeometry(2.5, .75, 1.7);
-  const lampGeometry = new THREE.BoxGeometry(.08, .18, 1.45), wheelGeometry = new THREE.CylinderGeometry(.36, .36, .24, 8);
-  const paint = [0x28404b, 0x5a394c, 0x394d43, 0x65594b].map(color => new THREE.MeshStandardMaterial({ color, roughness: .47, metalness: .5 }));
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0c202b, roughness: .28, metalness: .7 });
-  const tire = new THREE.MeshStandardMaterial({ color: 0x13191e, roughness: .95 });
-  const dimBrake = new THREE.MeshBasicMaterial({ color: 0x641c20 }), brightBrake = new THREE.MeshBasicMaterial({ color: 0xff5143, toneMapped: false });
-  const lamp = new THREE.MeshBasicMaterial({ color: 0xc3e3de, toneMapped: false });
   for (const motion of simulation.cars) {
     const group = new THREE.Group(); group.name = `expressway-vehicle-${motion.id}`;
     group.userData.hookableVehicle = true; group.userData.airHighwayVehicle = true; group.userData.vehicleLabel = 'EXPRESSWAY TRAFFIC';
     group.rotation.order = 'YZX';
-    const body = new THREE.Mesh(bodyGeometry, paint[motion.id % paint.length]); body.position.y = .83; body.scale.x = motion.length / 4.7; group.add(body);
-    const cabin = new THREE.Mesh(cabinGeometry, glass); cabin.position.set(-.3, 1.55, 0); cabin.scale.x = motion.length > 5 ? 1.6 : 1; group.add(cabin);
-    const headlights = new THREE.Mesh(lampGeometry, lamp); headlights.position.set(motion.length / 2 + .01, .85, 0); group.add(headlights);
-    const brakes = new THREE.Mesh(lampGeometry, dimBrake); brakes.position.set(-motion.length / 2 - .01, .85, 0); group.add(brakes);
-    const wheels = new THREE.InstancedMesh(wheelGeometry, tire, 4), dummy = new THREE.Object3D();
-    let i = 0;
-    for (const x of [-motion.length * .31, motion.length * .31]) for (const z of [-.96, .96]) {
-      dummy.position.set(x, .36, z); dummy.rotation.x = Math.PI / 2; dummy.updateMatrix(); wheels.setMatrixAt(i++, dummy.matrix);
-    }
-    group.add(wheels); world.add(group);
+    const model = createSkyVehicle({index:motion.length>5?2:motion.id%2,aerial:false,length:motion.length});
+    group.add(model.group); world.add(group);
     const p = motion.position;
     group.position.set(p.x, p.y + .025, p.z); group.rotation.set(0, Math.atan2(-p.tz, p.tx), Math.atan(p.grade), 'YZX');
-    cars.push({ group, motion, brakes, health: 100, maxHealth: 100, destroyed: false, speed: motion.speed });
+    cars.push({ group, model, motion, health: 100, maxHealth: 100, destroyed: false, speed: motion.speed });
   }
-  function update(dt, player, radius, visible = true) {
+  function update(dt, player, radius, visible = true, quality = 'BALANCED') {
     for (const car of cars) car.motion.destroyed = car.destroyed;
     simulation.step(dt);
     for (const car of cars) {
@@ -210,7 +196,7 @@ export function createHighwayWorld({ network, world, collisionBoxes, roadAxes, b
       car.group.position.set(p.x, p.y + .025, p.z);
       car.group.rotation.set(0, Math.atan2(-p.tz, p.tx), Math.atan(p.grade), 'YZX');
       car.group.visible = visible && !car.destroyed && Math.hypot(p.x - player.x, p.z - player.z) < radius;
-      car.brakes.material = car.motion.braking || car.motion.yielding ? brightBrake : dimBrake;
+      car.model.update(Math.hypot(p.x-player.x,p.z-player.z),dt,quality,car.motion.braking||car.motion.yielding);
     }
   }
   const mapPaths = network.roads.map(road => {
@@ -220,6 +206,6 @@ export function createHighwayWorld({ network, world, collisionBoxes, roadAxes, b
   return {
     root, cars, update, mapPaths, supports, signs,
     grappleCandidates(player, range) { return [...chunks].filter(([key]) => { const [x, z] = key.split(',').map(Number); return Math.hypot((x + .5) * 144 - player.x, (z + .5) * 144 - player.z) < range + 103; }).map(([, group]) => group); },
-    diagnostics() { return { roads: network.roads.length, ramps: network.roads.filter(r => r.kind === 'ramp').length, lanes: network.lanes.length, edges: network.edges.length, supports: supports.length, signs: signs.length, staticBatches: batches.size, traffic: cars.length, ...simulation.stats, cars: cars.map(c => ({ id: c.motion.id, edge: c.motion.edge, s: c.motion.s, speed: c.motion.speed, braking: c.motion.braking, yielding: c.motion.yielding, transitions: c.motion.transitions, ...c.motion.position })) }; },
+    diagnostics() { return { roads: network.roads.length, ramps: network.roads.filter(r => r.kind === 'ramp').length, lanes: network.lanes.length, edges: network.edges.length, supports: supports.length, signs: signs.length, staticBatches: batches.size, traffic: cars.length, ...simulation.stats, cars: cars.map(c => ({ id: c.motion.id, model:c.model.diagnostics(), edge: c.motion.edge, s: c.motion.s, speed: c.motion.speed, braking: c.motion.braking, yielding: c.motion.yielding, transitions: c.motion.transitions, ...c.motion.position })) }; },
   };
 }

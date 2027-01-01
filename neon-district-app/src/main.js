@@ -10,6 +10,7 @@ import { createDeliveryNetwork } from './delivery-network.mjs';
 import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
 import { createHighwayNetwork, highwayBuildingHeight, sampleHighway } from './highway-network.mjs';
 import { createHighwayWorld } from './highway-world.js';
+import { createSkyVehicle, skyVehicleInventory, PATROL_LAMP_EMITTER } from './sky-vehicles.js';
 import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
 import { createMeleePresentation } from './melee-presentation.js';
 import { createMeleeAudio } from './melee-audio.mjs';
@@ -1283,20 +1284,12 @@ for (const block of blockCenters) {
 
 // Elevated autonomous traffic. Vehicles loop around the city on perpendicular sky lanes.
 const traffic = [];
-const vehicleBodyMats = [mat(0x162438, 0.26, 0.78), mat(0x24162b, 0.28, 0.7), mat(0x12292d, 0.28, 0.7)];
 function makeVehicle(index) {
-  const group = new THREE.Group();
+  const model = createSkyVehicle({index});
+  const group = model.group;
   group.userData.hookableVehicle = true;
-  const bodyMat = vehicleBodyMats[index % vehicleBodyMats.length];
-  addBox(group, 10.5, 1.7, 4.5, bodyMat, 0, 0, 0, true);
-  addBox(group, 5.4, 1.45, 3.5, darkGlassMat, -0.3, 1.0, 0, true);
-  addBox(group, 10.8, 0.16, 4.8, index % 2 ? pinkGlow : cyanGlow, 0, -0.9, 0, false, false);
-  for (const side of [-1, 1]) {
-    addBox(group, 1.15, 0.42, 0.22, whiteGlow, 5.25, -0.2, side * 1.35, false, false);
-    addBox(group, 0.8, 0.38, 0.18, pinkGlow, -5.25, -0.2, side * 1.35, false, false);
-  }
   scene.add(group);
-  traffic.push({ group, axis: index % 2 === 0 ? 'x' : 'z', lane: rand(-250, 250), y: rand(32, 88), speed: rand(18, 35) * (random() < .5 ? 1 : -1), phase: rand(0, 1000), fuel: 100, fuelMax: 100 });
+  traffic.push({ group, model, axis: index % 2 === 0 ? 'x' : 'z', lane: rand(-250, 250), y: rand(32, 88), speed: rand(18, 35) * (random() < .5 ? 1 : -1), phase: rand(0, 1000), fuel: 100, fuelMax: 100 });
 }
 for (let i = 0; i < 9; i++) makeVehicle(i);
 
@@ -1304,26 +1297,19 @@ for (let i = 0; i < 9; i++) makeVehicle(i);
 const policeAirPatrols = [];
 const policeBeamMaterial = new THREE.MeshBasicMaterial({ color: 0x79caff, transparent: true, opacity: 0.115, depthWrite: false, side: THREE.DoubleSide });
 function makeAerialPolice(index) {
-  const group = new THREE.Group();
+  const model = createSkyVehicle({index,police:true});
+  const {group,sirenRed,sirenBlue} = model;
   group.userData.hookableVehicle = true;
-  addBox(group, 9.4, 1.5, 4.1, mat(0xdce4e5, 0.3, 0.72), 0, 0, 0, true);
-  addBox(group, 4.6, 1.25, 3.15, darkGlassMat, -0.2, 0.9, 0, true);
-  addBox(group, 9.8, 0.16, 4.4, mat(0x284765, 0.24, 0.75), 0, -0.82, 0, false);
-  const siren = new THREE.Group(); siren.position.set(0, 1.15, 0); group.add(siren);
-  const sirenRed = new THREE.Mesh(sharedBoxGeometry(0.72,0.23,0.52), new THREE.MeshBasicMaterial({color:0xff2d4f})); sirenRed.position.x=-0.46; siren.add(sirenRed);
-  const sirenBlue = new THREE.Mesh(sharedBoxGeometry(0.72,0.23,0.52), new THREE.MeshBasicMaterial({color:0x2d8cff})); sirenBlue.position.x=0.46; siren.add(sirenBlue);
   // Unit-height cone: its narrow end is the lamp emitter and its wide end
   // tracks the actual courier position in world space (never the grapple anchor).
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 28, 1, 20, 1, true), policeBeamMaterial.clone());
-  beam.position.set(0, -48, 0); beam.scale.set(1, 96, 1); beam.material.opacity = 0.075;
+  beam.position.set(...PATROL_LAMP_EMITTER).add(new THREE.Vector3(0,-48,0)); beam.scale.set(1, 96, 1); beam.material.opacity = 0.075;
   beam.userData.grappleIgnore = true; beam.raycast = () => {}; group.add(beam);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), new THREE.MeshBasicMaterial({color:0xa7dfff}));
-  lamp.position.set(0,-0.9,0); group.add(lamp);
   scene.add(group);
   const flight = createPatrolFlight(index);
   group.position.set(flight.x,flight.y,flight.z);
   group.rotation.order='YXZ'; group.rotation.y=-flight.heading;
-  policeAirPatrols.push({ group, beam, sirenRed, sirenBlue, flight, phase: index * 2.2, fuel: 100, fuelMax: 100, searchlightTarget:new THREE.Vector3(flight.x,0,flight.z) });
+  policeAirPatrols.push({ group, model, beam, sirenRed, sirenBlue, flight, phase: index * 2.2, fuel: 100, fuelMax: 100, searchlightTarget:new THREE.Vector3(flight.x,0,flight.z) });
 }
 for (let i=0;i<4;i++) makeAerialPolice(i);
 
@@ -1331,7 +1317,7 @@ for (let i=0;i<4;i++) makeAerialPolice(i);
 const highwayWorld = createHighwayWorld({network:highwayNetwork,world,collisionBoxes,roadAxes,buildingEntries});
 const skyHighwayCars = highwayWorld.cars;
 function updateAirHighwayTraffic(dt) {
-  highwayWorld.update(dt,player,activityBudget.actorRadius*1.8,!activeInterior||metroRiding);
+  highwayWorld.update(dt,player,activityBudget.actorRadius*1.8,!activeInterior||metroRiding,qualityMode==='AUTO'?autoQualityTier:qualityMode);
 }
 
 // Rooftop hologram beacons on the central tower and several district corners.
@@ -5544,7 +5530,7 @@ function aimPoliceSearchlightAtCourier(patrol, dt) {
   // broad illuminated footprint. Convert the courier's current world position
   // into interceptor-local space every frame so a moving grapple anchor cannot
   // capture the spotlight direction.
-  const emitter = new THREE.Vector3(0, -0.9, 0);
+  const emitter = new THREE.Vector3(...PATROL_LAMP_EMITTER);
   const contact=patrol.flight.lastSeen;
   const desired=new THREE.Vector3(contact?.x ?? patrol.group.position.x,Math.max(.45,(contact?.y ?? 1)-.45),contact?.z ?? patrol.group.position.z);
   patrol.searchlightTarget.lerp(desired,1-Math.exp(-2.6*dt));
@@ -5580,14 +5566,16 @@ function updatePoliceAirPatrols(elapsed, dt = 0.016) {
     patrol.isPursuing=f.mode!=='PATROL';
     if(patrol.isPursuing)aimPoliceSearchlightAtCourier(patrol,dt);
     else {
-      patrol.beam.position.set(0,-48,0);patrol.beam.quaternion.identity();patrol.beam.scale.set(1,96,1);
-      patrol.beam.rotation.x=Math.sin(elapsed*.62+patrol.phase)*.22;
-      patrol.beam.rotation.z=Math.cos(elapsed*.54+patrol.phase)*.2;
+      const direction=new THREE.Vector3(Math.sin(elapsed*.54+patrol.phase)*.2,-1,Math.sin(elapsed*.62+patrol.phase)*.22).normalize();
+      patrol.beam.position.set(...PATROL_LAMP_EMITTER).addScaledVector(direction,48);
+      patrol.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),direction);
+      patrol.beam.scale.set(1,96,1);
       patrol.beam.material.opacity=.075;
     }
     const flash=Math.sin(elapsed*9+patrol.phase)>0;
     patrol.sirenRed.material.color.setHex(flash?0xff2d4f:0x35101c);
     patrol.sirenBlue.material.color.setHex(flash?0x101f35:0x2d8cff);
+    patrol.model.update(distance,dt,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   }
 }
 
@@ -6950,12 +6938,13 @@ function updateTraffic(dt, elapsed) {
     const t = ((elapsed * car.speed + car.phase) % loopLength + loopLength) % loopLength;
     const position = t - cityRadius - 110;
     if (car.axis === 'x') {
-      car.group.position.set(position, car.y + Math.sin(elapsed * 1.7 + car.phase) * 1.2, car.lane);
-      car.group.rotation.y = car.speed >= 0 ? -Math.PI / 2 : Math.PI / 2;
+      car.group.position.set(position, car.y + Math.sin(elapsed * .7 + car.phase) * .12, car.lane);
+      car.group.rotation.y = car.speed >= 0 ? 0 : Math.PI;
     } else {
-      car.group.position.set(car.lane, car.y + Math.sin(elapsed * 1.4 + car.phase) * 1.1, position);
-      car.group.rotation.y = car.speed >= 0 ? Math.PI : 0;
+      car.group.position.set(car.lane, car.y + Math.sin(elapsed * .7 + car.phase) * .12, position);
+      car.group.rotation.y = car.speed >= 0 ? -Math.PI / 2 : Math.PI / 2;
     }
+    car.model.update(Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z),dt,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   }
 }
 
@@ -7284,7 +7273,8 @@ if (runtimeOptions.has('diagnostics')) {
     lift:{...storyLift,y:firstShiftWorld.liftY},
     grapple:{active:grappleState.active,phase:grappleState.phase,target:grappleState.targetName,distance:grappleState.lastDistance,preview:grapplePreview,anchor:{x:grappleState.anchor.x,y:grappleState.anchor.y,z:grappleState.anchor.z},moving:!!grappleState.movingObject},
     navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
-    airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
+    skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
+    airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },

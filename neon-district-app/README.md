@@ -106,6 +106,13 @@ cones are visual effects, and vehicles cannot become grapple targets. Aerial
 patrols accelerate, bank, climb ahead of roofs, orbit a visible courier and search
 the last reported position before continuing their patrol without snapping.
 
+**Skyline vehicles:** civilian coupes, taxis, cargo carriers and police
+interceptors have shaped hulls, framed windows, detailed trim and ducted lift
+fans. Police carry readable AIR SUPPORT markings, beacons and a physical
+searchlight housing. Elevated-road traffic uses wheeled versions of the same
+body kit. Shared geometry and distance LODs keep the fleet bounded. See
+[vehicle design and rendering notes](SKY-VEHICLES.md).
+
 ## Architecture and assets
 
 - `src/main.js`: existing gameplay orchestration, repaired transitions, interiors,
