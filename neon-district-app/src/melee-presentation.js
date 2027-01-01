@@ -114,14 +114,16 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     mesh.scale.y = direction.length();
     mesh.quaternion.setFromUnitVectors(up, direction.normalize());
   }
-  function arm(rig, shoulder, hand, side, yaw) {
+  function arm(rig, shoulder, hand, side, yaw, scale) {
     const delta = {
       x: hand.x - shoulder.x,
       y: hand.y - shoulder.y,
       z: hand.z - shoulder.z,
     };
+    const upperLength = 0.45 * scale,
+      lowerLength = 0.44 * scale;
     const distance = Math.max(0.01, Math.hypot(delta.x, delta.y, delta.z)),
-      d = Math.min(0.88, distance);
+      d = Math.min(upperLength + lowerLength - 0.01, distance);
     const dir = {
       x: delta.x / distance,
       y: delta.y / distance,
@@ -139,8 +141,8 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
       z: raw.z - dir.z * projection,
     };
     const normal = Math.max(0.001, Math.hypot(bend.x, bend.y, bend.z));
-    const along = (0.45 ** 2 - 0.44 ** 2 + d * d) / (2 * d),
-      height = Math.sqrt(Math.max(0, 0.45 ** 2 - along * along));
+    const along = (upperLength ** 2 - lowerLength ** 2 + d * d) / (2 * d),
+      height = Math.sqrt(Math.max(0, upperLength ** 2 - along * along));
     const elbow = {
       x: shoulder.x + dir.x * along + (bend.x / normal) * height,
       y: shoulder.y + dir.y * along + (bend.y / normal) * height,
@@ -211,12 +213,30 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
           y: base.y - axis.y * offset,
           z: base.z - axis.z * offset,
         };
+        if (f.id === 'player' && index === 1 && playerDraw < 1) {
+          const t = Math.max(0, Math.min(1, (playerDraw - 0.35) / 0.65)),
+            grasp = t * t * (3 - 2 * t);
+          const rest = {
+            x: f.x - Math.cos(f.yaw) * 0.28 - Math.sin(f.yaw) * 0.2,
+            y: f.y + 0.95,
+            z: f.z + Math.sin(f.yaw) * 0.28 - Math.cos(f.yaw) * 0.2,
+          };
+          for (const axis of ['x', 'y', 'z'])
+            hand[axis] = rest[axis] + (hand[axis] - rest[axis]) * grasp;
+        }
         const shoulder = {
           x: f.x + Math.cos(f.yaw) * side * 0.29 - Math.sin(f.yaw) * 0.06,
           y: f.y + (f.id === 'player' ? 1.43 : 1.68),
           z: f.z - Math.sin(f.yaw) * side * 0.29 - Math.cos(f.yaw) * 0.06,
         };
-        arm(slot.arms[index], shoulder, hand, side, f.yaw);
+        arm(
+          slot.arms[index],
+          shoulder,
+          hand,
+          side,
+          f.yaw,
+          f.id === 'player' ? 1 : 1.18
+        );
       }
     }
     if (!sparks.visible && !particles.some((p) => p.life > 0)) return;

@@ -4,6 +4,7 @@ import {
   createFighter,
   createMeleeWorld,
   attackPhase,
+  bladePose,
   CUTS,
   MELEE_LIMITS,
 } from '../neon-district-app/src/melee.mjs';
@@ -26,6 +27,50 @@ function advance(world: any, duration: number, dt = 1 / 120) {
   for (let t = 0; t < duration - 1e-8; t += dt)
     world.step(Math.min(dt, duration - t));
 }
+
+test('looking up or down preserves blade length through cuts and impact recoil', () => {
+  for (const pitch of [-0.48, 0, 0.48])
+    for (const cut of [0, 1, 2]) {
+      const { world, player, enemy } = duel();
+      player.pitch = pitch;
+      world.slash(player, cut);
+      world.slash(enemy, cut === 0 ? 1 : 0);
+      for (let i = 0; i < 140; i++) {
+        world.step(1 / 120);
+        const { base, tip } = bladePose(player, world.time);
+        assert.ok(
+          Math.abs(
+            Math.hypot(tip.x - base.x, tip.y - base.y, tip.z - base.z) - 1.27
+          ) < 1e-6
+        );
+      }
+    }
+});
+test('ready, guard and cut grips stay within the two-handed rig reach', () => {
+  for (const pitch of [-0.48, 0, 0.48])
+    for (const mode of ['ready', 'guard', 0, 1, 2]) {
+      const { world, player } = duel();
+      player.pitch = pitch;
+      if (mode === 'guard') world.guard(player, true);
+      if (typeof mode === 'number') world.slash(player, mode);
+      for (let i = 0; i < 130; i++) {
+        world.step(1 / 120);
+        const { base, tip } = bladePose(player, world.time);
+        for (const side of [-1, 1]) {
+          const gripOffset = side === 1 ? 0.085 : 0.245;
+          const reach = Math.hypot(
+            base.x - ((tip.x - base.x) / 1.27) * gripOffset - side * 0.29,
+            base.y - ((tip.y - base.y) / 1.27) * gripOffset - 1.43,
+            base.z - ((tip.z - base.z) / 1.27) * gripOffset + 0.06
+          );
+          assert.ok(
+            reach < 0.95,
+            `hand reach ${reach} at ${mode}, pitch ${pitch}`
+          );
+        }
+      }
+    }
+});
 
 test('every cut has a readable wind-up, real reach and only one damaging contact', () => {
   for (let cut = 0; cut < CUTS.length; cut++) {

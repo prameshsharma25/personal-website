@@ -89,7 +89,14 @@ export function createMeleeAudio() {
    * @param {{ctx?: any, destination?: any, listener?: {x: number, y?: number, z: number, yaw: number}, point?: {x: number, y: number, z: number}, volume?: number}} options
    */
   function play(kind, { ctx, destination, listener, point, volume = 1 } = {}) {
-    if (!ctx || ctx.state !== 'running' || !destination || !listener || !point || volume <= 0)
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      !destination ||
+      !listener ||
+      !point ||
+      volume <= 0
+    )
       return false;
     if (context !== ctx) {
       stop();

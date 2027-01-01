@@ -192,9 +192,9 @@ export function bladePose(fighter, time) {
   } else if (fighter.guard) {
     const raised = ease((time - fighter.guardAt) / 0.085);
     grip = [
-      mix(0.32, 0.5, raised),
-      mix(1.23, 1.18, raised),
-      mix(0.48, 0.72, raised),
+      mix(0.32, 0.18, raised),
+      mix(1.23, 1.38, raised),
+      mix(0.48, 0.5, raised),
     ];
     grip[1] += fighter.guardElevation * raised;
     direction = [
@@ -208,13 +208,17 @@ export function bladePose(fighter, time) {
   const recoil = Math.max(0, (fighter.recoilUntil - time) / 0.24);
   grip[2] -= 0.17 * Math.sin(Math.min(1, recoil) * Math.PI * 0.8);
   const pitch = clamp(fighter.pitch || 0, -0.48, 0.48);
+  grip[1] += Math.sin(pitch) * 0.35;
   const base = localPoint(fighter, ...grip, yaw);
-  base.y += Math.sin(pitch) * 0.35;
+  const pitchedY =
+    direction[1] * Math.cos(pitch) + direction[2] * Math.sin(pitch);
+  const pitchedForward =
+    direction[2] * Math.cos(pitch) - direction[1] * Math.sin(pitch);
   const tip = localPoint(
     fighter,
     grip[0] + (direction[0] / norm) * reach,
-    grip[1] + (direction[1] / norm) * reach + Math.sin(pitch) * 0.9,
-    grip[2] + (direction[2] / norm) * reach,
+    grip[1] + (pitchedY / norm) * reach,
+    grip[2] + (pitchedForward / norm) * reach,
     yaw
   );
   if (fighter.contactPose && time < fighter.recoilUntil) {
@@ -224,7 +228,14 @@ export function bladePose(fighter, time) {
       reboundingTip = lerp(fighter.contactPose.tip, tip, t);
     reboundingTip.x += Math.cos(yaw) * bounce;
     reboundingTip.y += bounce;
-    return { base: reboundingBase, tip: reboundingTip };
+    const axis = sub(reboundingTip, reboundingBase);
+    return {
+      base: reboundingBase,
+      tip: add(
+        reboundingBase,
+        mul(axis, reach / Math.max(0.001, length(axis)))
+      ),
+    };
   }
   return { base, tip };
 }
