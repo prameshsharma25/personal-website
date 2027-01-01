@@ -289,7 +289,7 @@ the passenger free to walk back out. The estimated route cost includes the new
 stairs and typical wait.
 
 Station geometry and passenger body parts are instanced. Low uses up to 34
-waiting/concourse commuters and 36 train passengers; High uses up to 64 and 48.
+waiting/concourse commuters and 48 train passengers; High uses up to 64 and 72.
 The ride cabin has 16–24 passengers. Some passengers sit; others wait beside the
 doors, alight, or board after the exit lane clears. Pose updates run at 10 Hz,
 boards upload only when their displayed text changes, and station activity stops
@@ -313,7 +313,40 @@ isolation. The production build, typecheck and lint passed (one existing
 unrelated lint warning). The refreshed standalone package passed its asset,
 movement, combat and metro smoke checks. Hosted compatibility remains separate.
 
+## Character wardrobes and identity
+
+Named residents, street crowds, shopkeepers, patrol officers and metro passengers
+now share sixteen fictional portrait designs and twelve clothing silhouettes.
+The kit varies skin tones, facial proportions, hair texture/style, stature,
+glasses, facial hair and bags. Kabuki mixes kimono and haori/hakama with modern
+clothes. Police have navy uniforms, caps, readable insignia, radios and duty belts;
+federal officers, private security, medics, couriers and shopkeepers have their
+own outfits. Occupation selects uniforms; heritage does not drive gameplay.
+
+Appearance is keyed to identity and the saved world seed. Culling, graphics
+changes and boarding a particular train car preserve the person's design. Walking,
+sitting and falls use shared articulated meshes; katana sleeves and hands match
+the opponent. Twelve garment and nine hair geometries are cached and instanced,
+with at most 21 body/hair batches per crowd pool. Existing street simulation and
+population limits remain in place. Details, art references, limits and the model
+preview are in [CHARACTERS.md](CHARACTERS.md).
+
+Local validation passed 85 unit/asset checks and 19 distinct browser cases for
+characters, activity, katana combat, metro trips, fallback, recovery and normal-URL
+isolation. Both 180-second district traversals
+finished without browser errors and retained 2,407 scene geometries after warmup.
+At 1280×800 on this Mac, Low detail recorded a 16.67 ms median of 37 rolling
+frame-time samples on each backend. These are local smoke measurements, not a
+promise of 60 fps on other hardware or a substitute for per-frame latency
+percentiles. [Recorded sample summary](benchmarks/0.13-characters-smoke.json).
+Production build, typecheck and lint passed, with the existing unrelated lint
+warning. The refreshed standalone package passed movement, combat, character and
+metro smoke checks. Hosted Mac/Windows checks remain separate.
+
 ## Measured rendering sample
+
+The measurements below predate the character wardrobe update. See
+[CHARACTERS.md](CHARACTERS.md) for its additional geometry and batching limits.
 
 Apple M2, 16 GiB RAM, macOS 27.3, Chrome 159.0.8154.59, WebGPU, 1440×900,
 seed 42, Auto detail, audio off. Each sequential run used a 2.4-second warmup

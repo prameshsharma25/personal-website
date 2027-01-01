@@ -58,15 +58,17 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     pommel.scale.set(0.63, 0.3, 0.63);
     pommel.position.y = -0.31;
     sword.add(pommel);
+    const armCloth = cloth.clone(),
+      handSurface = glove.clone();
     const arms = [];
     for (let side = 0; side < 2; side++) {
-      const upper = new THREE.Mesh(armGeometry, cloth),
-        lower = new THREE.Mesh(armGeometry, cloth),
-        hand = new THREE.Mesh(handGeometry, glove);
+      const upper = new THREE.Mesh(armGeometry, armCloth),
+        lower = new THREE.Mesh(armGeometry, armCloth),
+        hand = new THREE.Mesh(handGeometry, handSurface);
       group.add(upper, lower, hand);
       arms.push({ upper, lower, hand });
     }
-    return { group, sword, arms, id: null };
+    return { group, sword, arms, armCloth, handSurface, id: null };
   });
   const sparkGeometry = new THREE.BoxGeometry(0.018, 0.018, 0.09),
     sparkMaterial = new THREE.MeshBasicMaterial({
@@ -167,6 +169,22 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
       const slot = slots[used++];
       if (!slot) break;
       slot.id = f.id;
+      slot.armCloth.color.setHex(f.appearance?.coat ?? 0x25323c);
+      slot.handSurface.color.setHex(
+        f.appearance && !f.appearance.gloves ? f.appearance.skin : 0x171d25
+      );
+      const bodyScale = f.visualScale || 1,
+        bodyWidth = f.appearance?.build || 1;
+      for (const a of slot.arms) {
+        a.upper.scale.x =
+          a.upper.scale.z =
+          a.lower.scale.x =
+          a.lower.scale.z =
+            bodyWidth *
+            (f.appearance && ['kimono', 'haori'].includes(f.appearance.outfit)
+              ? 1.5
+              : 1);
+      }
       slot.group.visible = true;
       const pose = bladePose(f, time);
       let base = pose.base,
@@ -225,9 +243,15 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
             hand[axis] = rest[axis] + (hand[axis] - rest[axis]) * grasp;
         }
         const shoulder = {
-          x: f.x + Math.cos(f.yaw) * side * 0.29 - Math.sin(f.yaw) * 0.06,
-          y: f.y + (f.id === 'player' ? 1.43 : 1.68),
-          z: f.z - Math.sin(f.yaw) * side * 0.29 - Math.cos(f.yaw) * 0.06,
+          x:
+            f.x +
+            Math.cos(f.yaw) * side * 0.29 * bodyScale * bodyWidth -
+            Math.sin(f.yaw) * 0.06,
+          y: f.y + (f.id === 'player' ? 1.43 : 1.65 * bodyScale),
+          z:
+            f.z -
+            Math.sin(f.yaw) * side * 0.29 * bodyScale * bodyWidth -
+            Math.cos(f.yaw) * 0.06,
         };
         arm(
           slot.arms[index],
@@ -235,7 +259,7 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
           hand,
           side,
           f.yaw,
-          f.id === 'player' ? 1 : 1.18
+          f.id === 'player' ? 1 : 1.18 * bodyScale
         );
       }
     }

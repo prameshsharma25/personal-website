@@ -1,10 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRO, metroTime } from './metro-service.mjs';
+import { characterDesign } from './npc-design.mjs';
+import { createCharacterBatch } from './npc-characters.js';
 
 // A single reusable station. Static furniture and commuters are instanced; only
 // the current station's clock, doors and bounded passenger pool are animated.
-export function createMetroStation() {
+export function createMetroStation({ seed = 0 } = {}) {
+  let boardedCar = 1;
   const root = new THREE.Group();
   root.name = 'walkable-city-loop-station';
   root.visible = false;
@@ -317,8 +320,8 @@ export function createMetroStation() {
           t.box(7.1, 1.45, 0.06, cx + end * 4.95, 1.98, side * 2.72, glass);
           for (const ox of [1.45, 4.6, 8.3])
             t.box(0.13, 2.2, 0.18, cx + end * ox, 1.95, side * 2.72, steel);
-          t.box(5.9, 0.2, 0.65, cx + end * 4.8, 0.5, side * 2.05, seat);
-          t.box(5.9, 0.85, 0.15, cx + end * 4.8, 0.95, side * 2.4, seat);
+          t.box(5.9, 0.2, 0.65, cx + end * 4.8, 0.35, side * 2.05, seat);
+          t.box(5.9, 0.85, 0.15, cx + end * 4.8, 0.85, side * 2.4, seat);
         }
         t.box(16, 0.06, 0.1, cx, 3.2, side * 2.2, white);
         for (const end of [-1, 1])
@@ -363,137 +366,50 @@ export function createMetroStation() {
         d.cx + d.leaf * (0.625 + 1.28 * (d.side === 1 ? amount : 0));
   }
 
-  function crowd(parent, capacity) {
-    const cloth = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.87,
-    });
-    const skin = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.9,
-    });
-    const pieces = [
-      {
-        geo: cube,
-        mat: cloth,
-        offset: [0, 1.13, 0],
-        scale: [0.43, 0.63, 0.29],
-      },
-      {
-        geo: new THREE.SphereGeometry(0.18, 8, 6),
-        mat: skin,
-        offset: [0, 1.69, 0],
-        scale: [1, 1.12, 1],
-      },
-      {
-        geo: cube,
-        mat: dark,
-        offset: [-0.12, 0.45, 0],
-        scale: [0.16, 0.74, 0.18],
-        limb: 1,
-      },
-      {
-        geo: cube,
-        mat: dark,
-        offset: [0.12, 0.45, 0],
-        scale: [0.16, 0.74, 0.18],
-        limb: -1,
-      },
-      {
-        geo: cube,
-        mat: cloth,
-        offset: [-0.28, 1.12, 0],
-        scale: [0.12, 0.62, 0.15],
-        limb: -1,
-      },
-      {
-        geo: cube,
-        mat: cloth,
-        offset: [0.28, 1.12, 0],
-        scale: [0.12, 0.62, 0.15],
-        limb: 1,
-      },
-      {
-        geo: cube,
-        mat: seat,
-        offset: [0, 1.13, 0.22],
-        scale: [0.35, 0.42, 0.16],
-      },
-      {
-        geo: new THREE.SphereGeometry(0.19, 8, 5, 0, Math.PI * 2, 0, 1.7),
-        mat: dark,
-        offset: [0, 1.76, 0],
-        scale: [1, 1, 1],
-      },
-      {
-        geo: cube,
-        mat: cyan,
-        offset: [-0.11, 1.19, -0.151],
-        scale: [0.12, 0.035, 0.025],
-      },
-    ];
-    const palette = [
-      0x537c87, 0xb36682, 0xc49a5e, 0x5b626d, 0x657d54, 0x9a9ea0,
-    ];
-    const skinPalette = [0x996b54, 0xc69a7b, 0x654c42, 0xdbb397];
-    for (const [p, piece] of pieces.entries()) {
-      piece.mesh = new THREE.InstancedMesh(piece.geo, piece.mat, capacity);
-      piece.mesh.frustumCulled = false;
-      parent.add(piece.mesh);
-      for (let i = 0; i < capacity; i++)
-        piece.mesh.setColorAt(
-          i,
-          new THREE.Color(
-            p === 1
-              ? skinPalette[(i + Math.floor(i / 4)) % 4]
-              : palette[(i * 17 + Math.floor(i / 5)) % 6]
-          )
-        );
-    }
+  function crowd(parent, capacity, tag) {
+    const batch = createCharacterBatch(parent, {
+        capacity,
+        name: `metro-${tag}`,
+      }),
+      designs = new Map();
     return {
       count: 0,
       update(poses, time) {
         this.count = poses.length;
-        for (const piece of pieces) {
-          piece.mesh.count = poses.length;
-          poses.forEach((p, i) => {
-            const swing =
-              Math.sin(time * 6 + i) *
-              (p.walking ? 0.32 : 0.018) *
-              (piece.limb || 0);
-            const [ox, oy, oz] = piece.offset,
-              c = Math.cos(p.yaw || 0),
-              s = Math.sin(p.yaw || 0);
-            const seated = p.seated
-              ? oy > 1
-                ? 0.38
-                : oy > 0.7
-                  ? 0.2
-                  : 0.12
-              : 0;
-            dummy.position.set(
-              p.x + ox * c + oz * s,
-              p.y + oy - seated,
-              p.z - ox * s + oz * c
+        batch.begin();
+        for (const [i, p] of poses.entries()) {
+          // Through passengers retain their wardrobe across station changes and the cabin transition.
+          const district =
+            tag === 'passenger'
+              ? ['central', 'kabuki', 'lower', 'federal'][(p.id ?? i) % 4]
+              : currentStation?.id?.startsWith('kabuki')
+                ? 'kabuki'
+                : currentStation?.id?.startsWith('federal')
+                  ? 'federal'
+                  : 'central';
+          const identity = `${tag === 'waiting' ? 'waiting' : 'passenger'}:${p.id ?? i}`,
+            key = `${district}/${identity}`;
+          if (!designs.has(key))
+            designs.set(
+              key,
+              characterDesign({ id: `metro/${identity}`, district, seed })
             );
-            dummy.rotation.set(
-              p.seated && oy < 0.7 ? -0.8 : swing,
-              p.yaw || 0,
-              0
-            );
-            dummy.scale.set(...piece.scale);
-            if (p.seated && oy < 0.7) dummy.scale.y *= 0.6;
-            dummy.updateMatrix();
-            piece.mesh.setMatrixAt(i, dummy.matrix);
+          batch.write(designs.get(key), {
+            ...p,
+            scale: 0.82,
+            stride: p.walking
+              ? Math.sin(time * 7 + i) * 0.42
+              : Math.sin(time * 0.8 + i) * 0.015,
           });
-          piece.mesh.instanceMatrix.needsUpdate = true;
         }
+        batch.end();
       },
+      diagnostics: () => batch.diagnostics(),
     };
   }
-  const stationPeople = crowd(station, 64),
-    trainPeople = crowd(train, 48),
-    cabinPeople = crowd(cabin, 24);
+  const stationPeople = crowd(station, 64, 'waiting'),
+    trainPeople = crowd(train, 72, 'passenger'),
+    cabinPeople = crowd(cabin, 24, 'passenger');
   const boardCanvas = document.createElement('canvas');
   boardCanvas.width = 1024;
   boardCanvas.height = 512;
@@ -598,6 +514,7 @@ export function createMetroStation() {
           ? seats[Math.floor(slot / 2)]
           : standing[Math.floor((slot - 8) / 2)];
       return {
+        id: centres.length === 1 ? i * 3 + boardedCar : i,
         x: cx + x,
         y: 0,
         z: side * (slot < 8 ? 1.95 : 0.75),
@@ -612,6 +529,9 @@ export function createMetroStation() {
     train,
     cabin,
     tunnel,
+    setCar(index) {
+      boardedCar = Math.max(0, Math.min(2, index));
+    },
     setStation(value) {
       currentStation = value;
       boardKey = '';
@@ -660,7 +580,7 @@ export function createMetroStation() {
           continue;
         if (player && Math.hypot(x - player.x, z - player.z) < 0.9)
           x += side * 0.9;
-        poses.push({ x, y: METRO.floor, z, yaw: 0, walking });
+        poses.push({ id: i, x, y: METRO.floor, z, yaw: 0, walking });
       }
       for (let i = 0; i < 4; i++) {
         const progress = Math.max(
@@ -669,6 +589,7 @@ export function createMetroStation() {
         );
         if (service.boarding && progress < 1)
           poses.push({
+            id: 60 + i,
             x: METRO.doors[i % 3] + (i % 2 ? -0.65 : 0.65),
             y: -12,
             z: -30 + progress * 7,
@@ -677,6 +598,7 @@ export function createMetroStation() {
           });
         else
           poses.push({
+            id: 60 + i,
             x: (i % 2 ? 1 : -1) * (7 + i),
             y: 0,
             z: 19 + i * 1.2,
@@ -685,7 +607,7 @@ export function createMetroStation() {
       }
       stationPeople.update(poses, time);
       trainPeople.update(
-        passengerPoses(quality === 'PERFORMANCE' ? 36 : 48, METRO.doors, time),
+        passengerPoses(quality === 'PERFORMANCE' ? 48 : 72, METRO.doors, time),
         time
       );
       cabinPeople.update(
@@ -699,6 +621,11 @@ export function createMetroStation() {
     diagnostics() {
       return {
         waiting: stationPeople.count,
+        characters: {
+          platform: stationPeople.diagnostics(),
+          train: trainPeople.diagnostics(),
+          cabin: cabinPeople.diagnostics(),
+        },
         trainPassengers: trainPeople.count,
         cabinPassengers: cabinPeople.count,
         board: lastBoard,

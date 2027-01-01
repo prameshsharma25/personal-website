@@ -24,6 +24,8 @@ import { installPlayerTools } from './player-tools.js';
 import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
 import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, metroCanWalk, metroCanWalkCar, metroLocalRoute, metroTime } from './metro-service.mjs';
 import { createMetroStation } from './metro-station.js';
+import { characterDesign, characterDistrict } from './npc-design.mjs';
+import { createCharacter, createCharacterBatch, animateCharacter, characterGeometryInventory } from './npc-characters.js';
 
 let saveStorage;
 try { saveStorage = window.localStorage; } catch (_) { saveStorage = null; }
@@ -1573,38 +1575,9 @@ const VEHICLE_LOOK_PITCH_MIN = -0.42;
 const VEHICLE_LOOK_PITCH_MAX = 0.30;
 function updateVehicleCameraLabel() { const node = $('vehicle-camera-mode'); if (node) node.textContent = vehicleCameraMode === 'COCKPIT' ? 'COCKPIT VIEW' : 'CHASE VIEW'; }
 
-function makeHuman(name, coatColor, accentColor, scale = 1) {
-  const group = new THREE.Group();
-  group.userData.meleeArms=[];
-  const coat = mat(coatColor, 0.62, 0.18);
-  const skin = mat(0xb77f69, 0.88, 0.02);
-  const pants = mat(0x111a25, 0.8, 0.12);
-  const accent = mat(accentColor,.35,0,{emissive:accentColor,emissiveIntensity:1.1});
-  addBox(group, 0.8, 1.2, 0.45, coat, 0, 1.55, 0, true);
-  addBox(group, 0.82, 0.19, 0.48, accent, 0, 1.9, -0.245, false, false);
-  const head = new THREE.Mesh(sharedSphereGeometry(0.28, 12, 10), skin);
-  head.position.set(0, 2.38, 0.02);
-  group.add(head);
-  const hair = new THREE.Mesh(sharedSphereGeometry(0.29, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), mat(0x10131d, 0.92, 0));
-  hair.position.copy(head.position);
-  hair.rotation.x = -0.05;
-  group.add(hair);
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(sharedCylinderGeometry(0.105, 0.12, 0.9, 7), coat);
-    arm.position.set(side * 0.52, 1.58, 0);
-    arm.rotation.z = side * -0.12;
-    group.add(arm); group.userData.meleeArms.push(arm);
-    const leg = new THREE.Mesh(sharedCylinderGeometry(0.14, 0.13, 0.9, 7), pants);
-    leg.position.set(side * 0.2, 0.48, 0);
-    group.add(leg);
-  }
-  const collar = new THREE.Mesh(sharedTorusGeometry(0.28, 0.035, 5, 14), accent);
-  collar.position.set(0, 2.12, 0);
-  collar.rotation.x = Math.PI / 2;
-  group.add(collar);
-  group.scale.setScalar(scale);
-  group.userData.personName = name;
-  return group;
+function makeHuman(name, coatColor, accentColor, scale = 1, options = {}) {
+  const design=characterDesign({id:name,seed:savedGame.worldSeed,...options});
+  return createCharacter(design,scale);
 }
 
 function attachNpcKatana(mesh) {
@@ -1643,7 +1616,7 @@ function setNpcKatanaDrawn(citizen, drawn) {
 }
 const citizens = [];
 function addCitizen(name, role, entry, dx, dz, coat, accent, options = {}) {
-  const mesh = makeHuman(name, coat, accent, options.scale || 1);
+  const mesh = makeHuman(name, coat, accent, options.scale || 1, {role,district:characterDistrict(entry.x+dx,entry.z+dz),uniform:options.uniform});
   mesh.position.set(entry.x + dx, 0, entry.z + dz);
   world.add(mesh);
   const isKabukiResident = mesh.position.x < -170 && mesh.position.z < -170;
@@ -1739,16 +1712,7 @@ function addSecurityPatrol(name, role, x, z, faction, route = 12) {
   actor.attackDamage = faction === 'federal' ? 9 : faction === 'corporate' ? 13 : 8;
   actor.hasKatana = faction === 'corporate' || actor.faction === 'kabuki';
   if (actor.hasKatana) attachNpcKatana(actor.mesh);
-  // Distinct equipment silhouettes make security readable at street distance.
-  const armorColor = faction === 'federal' ? 0x59606a : faction === 'corporate' ? 0x26242b : 0x34495b;
-  const armor = mat(armorColor, 0.48, 0.62);
-  addBox(actor.mesh, 0.52, 0.72, 0.10, armor, 0, 1.53, -0.275, false, false);
-  addBox(actor.mesh, 0.18, 0.20, 0.035, new THREE.MeshBasicMaterial({ color: colors.accent }), 0.13, 1.78, -0.34, false, false);
-  addBox(actor.mesh, 0.84, 0.13, 0.52, mat(faction === 'federal' ? 0x9a8758 : faction === 'corporate' ? 0x6e282b : 0x24384a, 0.52, 0.38), 0, 1.03, 0, false, false);
-  if (faction === 'corporate') {
-    addBox(actor.mesh, 0.11, 0.66, 0.12, mat(0x17151b, 0.8, 0.14), -0.43, 1.08, 0.24, false, false);
-    addBox(actor.mesh, 0.10, 0.35, 0.14, mat(0xa34036, 0.5, 0.52), -0.43, 1.08, 0.24, false, false);
-  }
+  // Uniform construction, insignia and duty equipment are part of the shared character mesh.
   actor.patrolPath = [
     { x: x - route, z: z - route * 0.42 },
     { x: x + route, z: z - route * 0.42 },
@@ -1783,36 +1747,17 @@ crowdRoot.name = 'lower-grid-pedestrian-crowd';
 crowdRoot.visible = false;
 world.add(crowdRoot);
 const crowdCount = 1760;
-const crowdTorsoMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.04 });
-const crowdSkinMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.0 });
-const crowdLimbMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02 });
-const crowdBagMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.08 });
-const crowdTorsoGeo = new THREE.BoxGeometry(0.66, 1.12, 0.39);
-const crowdHeadGeo = new THREE.SphereGeometry(0.225, 8, 7);
-const crowdLimbGeo = new THREE.CylinderGeometry(0.105, 0.085, 0.88, 6);
-const crowdBagGeo = new THREE.BoxGeometry(0.38, 0.62, 0.20);
+const characterCrowd=createCharacterBatch(crowdRoot,{capacity:400,name:'street-character-crowd'});
 function makeCrowdBatch(name, geometry, material, count) {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
-  mesh.name = name;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.frustumCulled = false;
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  crowdRoot.add(mesh);
-  return mesh;
+  mesh.name = name;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;
+  crowdRoot.add(mesh);return mesh;
 }
-const crowdTorso = makeCrowdBatch('crowd-torsos', crowdTorsoGeo, crowdTorsoMaterial, crowdCount);
-const crowdHeads = makeCrowdBatch('crowd-heads', crowdHeadGeo, crowdSkinMaterial, crowdCount);
-const crowdLegs = makeCrowdBatch('crowd-legs', crowdLimbGeo, crowdLimbMaterial, crowdCount * 2);
-const crowdArms = makeCrowdBatch('crowd-arms', crowdLimbGeo, crowdLimbMaterial, crowdCount * 2);
-const crowdBags = makeCrowdBatch('crowd-courier-bags', crowdBagGeo, crowdBagMaterial, crowdCount);
 const crowdKatanaSheath = makeCrowdBatch('kabuki-crowd-katana-sheaths', new THREE.BoxGeometry(0.065, 0.78, 0.065), mat(0x191b22, 0.5, 0.38), crowdCount);
 const crowdKatanaGrip = makeCrowdBatch('kabuki-crowd-katana-grips', new THREE.BoxGeometry(0.075, 0.22, 0.075), mat(0x27202a, 0.82, 0.14), crowdCount);
 const crowdKatanaBlade = makeCrowdBatch('kabuki-crowd-drawn-katanas', new THREE.BoxGeometry(0.038, 0.78, 0.018), new THREE.MeshStandardMaterial({ color: 0xdce8eb, metalness: 0.94, roughness: 0.19 }), crowdCount);
-const crowdMeshes = [crowdTorso, crowdHeads, crowdLegs, crowdArms, crowdBags, crowdKatanaSheath, crowdKatanaGrip, crowdKatanaBlade];
-const crowdDummy = new THREE.Object3D();
-const crowdUp = new THREE.Vector3(0, 1, 0);
-const crowdOffset = new THREE.Vector3();
+const crowdMeshes = [crowdKatanaSheath, crowdKatanaGrip, crowdKatanaBlade];
+const crowdDummy = new THREE.Object3D(),crowdUp = new THREE.Vector3(0, 1, 0),crowdOffset = new THREE.Vector3();
 const crowdCoats = [0x342c28,0x4a3730,0x303b3d,0x493b37,0x555047,0x26363b,0x453b4e,0x5b4a3a,0x38434a,0x564c52,0x26332d,0x66584b];
 const crowdSkins = [0x966b59,0xb77f69,0x805a4c,0xc58d73,0x9d725e,0x6f5147,0xd1a084];
 const crowdAccents = [0xe39b62,0x65d4c7,0xb69af0,0xe56c8d,0x8db8d6,0xd4c18f];
@@ -1879,18 +1824,10 @@ for (const lane of crowdLanes) {
       z: lane.axis === 'z' ? along : fixed,
       yaw: lane.axis === 'x' ? (direction > 0 ? -Math.PI / 2 : Math.PI / 2) : (direction > 0 ? Math.PI : 0)
     };
+    agent.design=characterDesign({id:`resident-${crowdIndex}`,seed:savedGame.worldSeed,district:characterDistrict(agent.x,agent.z)});
+    agent.coat=agent.design.coat;agent.skin=agent.design.skin;agent.hasBag=agent.design.bag;
     crowdAgents.push(agent);
-    crowdTorso.setColorAt(crowdIndex, new THREE.Color(agent.coat));
-    crowdHeads.setColorAt(crowdIndex, new THREE.Color(agent.skin));
-    crowdBags.setColorAt(crowdIndex, new THREE.Color(agent.accent).multiplyScalar(0.65));
-    for (let side = 0; side < 2; side++) {
-      crowdLegs.setColorAt(crowdIndex * 2 + side, new THREE.Color(agent.coat).multiplyScalar(0.48));
-      crowdArms.setColorAt(crowdIndex * 2 + side, new THREE.Color(agent.coat).multiplyScalar(0.76));
-    }
   }
-}
-for (const mesh of [crowdTorso, crowdHeads, crowdLegs, crowdArms, crowdBags]) {
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 function writeCrowdPart(mesh, index, agent, localX, localY, localZ, swing = 0, scaleX = 1, scaleY = 1, scaleZ = 1) {
   const tilt = agent.ragdollTilt || 0;
@@ -1911,26 +1848,8 @@ function refreshCrowdBudget(elapsed) {
   const changed = selected.length !== activeCrowdAgents.length || selected.some((agent, index) => agent !== activeCrowdAgents[index]);
   for (const agent of activeCrowdAgents) agent.renderSlot = -1;
   activeCrowdAgents = selected;
-  const color = new THREE.Color();
-  selected.forEach((agent, slot) => {
-    agent.renderSlot = slot;
-    if (!changed) return;
-    crowdTorso.setColorAt(slot, color.set(agent.coat));
-    crowdHeads.setColorAt(slot, color.set(agent.skin));
-    crowdBags.setColorAt(slot, color.set(agent.accent).multiplyScalar(0.65));
-    for (let side = 0; side < 2; side++) {
-      crowdLegs.setColorAt(slot * 2 + side, color.set(agent.coat).multiplyScalar(0.48));
-      crowdArms.setColorAt(slot * 2 + side, color.set(agent.coat).multiplyScalar(0.76));
-    }
-  });
-  for (const mesh of crowdMeshes) {
-    mesh.count = selected.length * (mesh === crowdLegs || mesh === crowdArms ? 2 : 1);
-    if (changed && mesh.instanceColor) {
-      mesh.instanceColor.clearUpdateRanges();
-      if (mesh.count) mesh.instanceColor.addUpdateRange(0, mesh.count * 3);
-      mesh.instanceColor.needsUpdate = true;
-    }
-  }
+  selected.forEach((agent,slot)=>{agent.renderSlot=slot;});
+  for(const mesh of crowdMeshes)mesh.count=selected.length;
   crowdRoot.visible = selected.length > 0;
   // Seed the compact slots immediately; never show the previous slot's person.
   if (changed && selected.length) updateLowerGridCrowd(0, elapsed);
@@ -2082,6 +2001,7 @@ function updateCityCrimeSystem(dt, elapsed) {
 
 function updateLowerGridCrowd(dt, elapsed) {
   if (!crowdRoot.visible) return;
+  characterCrowd.begin();
   activityCounters.crowd++;
   cityActivity.beginCrowd(activeCrowdAgents,elapsed,player,gameHour);
   for (let i = 0; i < activeCrowdAgents.length; i++) {
@@ -2091,9 +2011,7 @@ function updateLowerGridCrowd(dt, elapsed) {
         a.alive = true; a.health = a.maxHealth; a.isHostile = false; a.aggroUntil = 0; a.fleeUntil = 0;
       } else {
         const hidden = (mesh, index) => writeCrowdPart(mesh, index, a, 0, 0, 0, 0, 0, 0, 0);
-        hidden(crowdTorso, i); hidden(crowdHeads, i);
-        hidden(crowdLegs, i * 2); hidden(crowdLegs, i * 2 + 1);
-        hidden(crowdArms, i * 2); hidden(crowdArms, i * 2 + 1); hidden(crowdBags, i);
+        a.characterHandle=characterCrowd.write(a.design,{x:a.x,z:a.z,visible:false});
         hidden(crowdKatanaSheath, i); hidden(crowdKatanaGrip, i); hidden(crowdKatanaBlade, i);
         continue;
       }
@@ -2111,14 +2029,7 @@ function updateLowerGridCrowd(dt, elapsed) {
       a.yaw += a.ragdollSpin * dt; a.ragdollSpin *= Math.exp(-1.8 * dt);
       a.ragdollTilt = THREE.MathUtils.damp(a.ragdollTilt, Math.min(1.35, 0.55 + Math.abs(a.ragdollVx + a.ragdollVz) * 0.035), 5.5, dt);
       a.bob = a.ragdollHeight;
-      const fallWalk = 0;
-      writeCrowdPart(crowdTorso, i, a, 0, 1.27, 0, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdHeads, i, a, 0, 2.08, -0.015, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdLegs, i * 2, a, -0.17, 0.50, 0, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdLegs, i * 2 + 1, a, 0.17, 0.50, 0, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdArms, i * 2, a, -0.42, 1.37, 0, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdArms, i * 2 + 1, a, 0.42, 1.37, 0, fallWalk, 1, 1, 1);
-      writeCrowdPart(crowdBags, i, a, 0, a.hasBag ? 1.34 : 0, 0.27, 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0);
+      a.characterHandle=characterCrowd.write(a.design,{x:a.x,y:a.bob,z:a.z,yaw:a.yaw,tilt:a.ragdollTilt,scale:a.scale,hideArms:a.meleeVisible});
       const swordVisible = a.hasKatana && a.alive && !a.meleeVisible;
       const bladeDrawn = swordVisible && a.isHostile && elapsed < a.aggroUntil;
       writeCrowdPart(crowdKatanaSheath, i, a, 0.43, 1.02, 0.20, 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0);
@@ -2127,7 +2038,12 @@ function updateLowerGridCrowd(dt, elapsed) {
       continue;
     } else if (a.ragdollUntil > 0) {
       a.ragdollUntil = 0; a.ragdollTilt = 0; a.ragdollHeight = 0; a.bob = 0;
-      if (a.ragdollDeathPending) { a.alive = false; a.respawnAt = elapsed + 24; a.isHostile = false; a.ragdollDeathPending = false; continue; }
+      if (a.ragdollDeathPending) {
+        a.alive = false; a.respawnAt = elapsed + 24; a.isHostile = false; a.ragdollDeathPending = false;
+        a.characterHandle=characterCrowd.write(a.design,{x:a.x,z:a.z,visible:false});
+        for(const mesh of crowdMeshes)writeCrowdPart(mesh,i,a,0,0,0,0,0,0,0);
+        continue;
+      }
     }
     if (a.crimeRole && a.crimeIncident && elapsed < a.crimeIncident.resolvedAt) {
       const incident=a.crimeIncident;
@@ -2184,19 +2100,14 @@ function updateLowerGridCrowd(dt, elapsed) {
       if (a.aggroUntil <= elapsed) a.isHostile = false;
     }
 
-    writeCrowdPart(crowdTorso, i, a, 0, 1.27, 0, 0, 1, 1, 1);
-    writeCrowdPart(crowdHeads, i, a, 0, 2.08, -0.015, 0, 1, 1, 1);
-    writeCrowdPart(crowdLegs, i * 2, a, -0.17, 0.50, 0, walk, 1, 1, 1);
-    writeCrowdPart(crowdLegs, i * 2 + 1, a, 0.17, 0.50, 0, -walk, 1, 1, 1);
-    writeCrowdPart(crowdArms, i * 2, a, -0.42, 1.37, 0, crimeArmLeft ?? (-walk * 0.72), a.meleeVisible ? 0 : 1, 1, 1);
-    writeCrowdPart(crowdArms, i * 2 + 1, a, 0.42, 1.37, 0, crimeArmRight ?? (walk * 0.72), a.meleeVisible ? 0 : 1, 1, 1);
-    writeCrowdPart(crowdBags, i, a, 0, a.hasBag ? 1.34 : 0, 0.27, 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0);
+    a.characterHandle=characterCrowd.write(a.design,{x:a.x,y:a.bob,z:a.z,yaw:a.yaw,scale:a.scale,stride:walk,armLeft:crimeArmLeft??-walk*.72,armRight:crimeArmRight??walk*.72,hideArms:a.meleeVisible});
     const swordVisible = a.hasKatana && a.alive && !a.meleeVisible;
     const bladeDrawn = swordVisible && a.isHostile && elapsed < a.aggroUntil;
     writeCrowdPart(crowdKatanaSheath, i, a, 0.43, 1.02, 0.20, 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0);
     writeCrowdPart(crowdKatanaGrip, i, a, 0.43, 1.50, 0.20, 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0);
     writeCrowdPart(crowdKatanaBlade, i, a, bladeDrawn ? 0.48 : 0.43, bladeDrawn ? 1.46 : 1.02, bladeDrawn ? 0.26 : 0.20, bladeDrawn ? -0.22 : 0, bladeDrawn ? 1 : 0, bladeDrawn ? 1 : 0, bladeDrawn ? 1 : 0);
   }
+  characterCrowd.end();
   for (const mesh of crowdMeshes) {
     mesh.instanceMatrix.clearUpdateRanges();
     if (mesh.count) mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
@@ -2260,7 +2171,7 @@ function makeInterior(type) {
     }
     addBox(root, 15, 1.2, 3.6, mat(0x271d2c, 0.36, 0.52), 0, 0.65, 4, true);
     makeInteriorConsole(root, 0, 2, 0xff5fa6, 3.2);
-    const vendor = makeHuman('Aya', 0x422139, 0xff70bb, 0.96);
+    const vendor = makeHuman('Aya', 0x422139, 0xff70bb, 0.96, {role:'SHOPKEEPER',district:'kabuki'});
     vendor.position.set(-5, 0, 1);
     root.add(vendor);
     targets.push({ kind: 'vendor', label: 'TALK TO AYA', position: new THREE.Vector3(-5, 1, 3) });
@@ -3083,7 +2994,7 @@ function updateMetroLoopTrain(dt) {
 }
 
 // Connected station, real stair flights and a single clock for doors and boards.
-const metroStation = createMetroStation();
+const metroStation = createMetroStation({seed:savedGame.worldSeed});
 const metroRoot = metroStation.root;
 const metroPlatformTrain = metroStation.train;
 const metroCabinRoot = metroStation.cabin;
@@ -4130,12 +4041,10 @@ function setNpcCombatRig(npc,visible) {
   npc.meleeVisible=visible;
   if(!npc.isCrowdAgent) {
     const sword=npc.mesh.userData.npcKatana;if(sword)sword.rig.visible=!visible;
-    for(const arm of npc.mesh.userData.meleeArms||[])arm.visible=!visible;
-  } else if(visible&&npc.renderSlot>=0) {
-    const i=npc.renderSlot;
-    for(const mesh of [crowdKatanaSheath,crowdKatanaGrip,crowdKatanaBlade]){writeCrowdPart(mesh,i,npc,0,0,0,0,0,0,0);mesh.instanceMatrix.needsUpdate=true;}
-    for(const index of [i*2,i*2+1])writeCrowdPart(crowdArms,index,npc,0,0,0,0,0,0,0);
-    crowdArms.instanceMatrix.needsUpdate=true;
+    animateCharacter(npc.mesh,0,visible);
+  } else if(npc.renderSlot>=0) {
+    if(visible)for(const mesh of [crowdKatanaSheath,crowdKatanaGrip,crowdKatanaBlade]){writeCrowdPart(mesh,npc.renderSlot,npc,0,0,0,0,0,0,0);mesh.instanceMatrix.needsUpdate=true;}
+    characterCrowd.pose(npc.characterHandle,{hideArms:visible});
   }
 }
 function resetMeleeCombat(recover=false) {
@@ -4157,6 +4066,8 @@ function updateMeleeCombat(dt) {
   }
   for(const npc of candidates) {
     const f=ensureMeleeFighter(npc),p=npc.isCrowdAgent?{x:npc.x,y:0,z:npc.z}:npc.mesh.position;
+    f.appearance=npc.isCrowdAgent?npc.design:npc.mesh.userData.character?.design;
+    f.visualScale=npc.isCrowdAgent?npc.scale*npc.design.height:npc.mesh.userData.character?.scale||1;
     Object.assign(f,{x:p.x,y:0,z:p.z,yaw:npc.isCrowdAgent?npc.yaw:npc.mesh.rotation.y,health:npc.health,enabled:true,armed:!!npc.hasKatana,aggressive:npc.isHostile&&gameElapsed<npc.aggroUntil,ai:npc.meleeTestAi??true});
   }
   if(!meleePlayer.armed)meleeWorld.cancel(meleePlayer);
@@ -4653,6 +4564,7 @@ function startMetroRide(destination) {
   metroRideStartU=metroCurrentStation?.u??0;metroRideDeltaU=(destination.u-metroRideStartU+1)%1;
   metroRideDuration=THREE.MathUtils.clamp(Math.max(1,metroRideDeltaU*metroRailLength)/44,18,32);
   const carCentre=METRO.doors.reduce((a,b)=>Math.abs(player.x-a)<Math.abs(player.x-b)?a:b);
+  metroStation.setCar(METRO.doors.indexOf(carCentre));
   metroCameraLocalPosition.set(THREE.MathUtils.clamp(player.x-carCentre,-7.2,7.2),PLAYER_EYE_HEIGHT,THREE.MathUtils.clamp(player.z-METRO.trainZ,-1.7,1.7));
   metroLookYaw=yaw;metroLookPitch=pitch;metroRiding=true;metroBoarding=false;applyEquipmentVisibility();
   metroPlatformTrain.visible=false;metroCabinRoot.visible=true;metroTunnelRoot.visible=false;
@@ -5275,6 +5187,13 @@ function updateCitizens(dt, elapsed) {
     else { citizen.aiTarget = null; citizen.aiWaitUntil = elapsed + 0.35; citizen.aiState = 'REROUTE'; }
     mesh.position.y = Math.abs(Math.sin(elapsed * 7.5 + citizen.phase)) * 0.035;
   }
+  for(const citizen of citizens) {
+    const mesh=citizen.mesh,c=mesh.userData.character;if(!c||!mesh.visible)continue;
+    const speed=c.lastX===undefined?0:Math.hypot(mesh.position.x-c.lastX,mesh.position.z-c.lastZ)/Math.max(.001,dt);
+    const stride=citizen.ragdollUntil>elapsed?0:Math.sin(elapsed*7+citizen.phase)*Math.min(.55,speed*.25);
+    animateCharacter(mesh,stride,citizen.meleeVisible);c.lastX=mesh.position.x;c.lastZ=mesh.position.z;
+  }
+
 }
 
 function addAvatarLimb(parent, a, b, radius, material) {
@@ -7488,6 +7407,7 @@ if (runtimeOptions.has('diagnostics')) {
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
     kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics()},
+    characters:{street:characterCrowd.diagnostics(),geometry:characterGeometryInventory(),named:citizens.filter(c=>c.mesh.visible).map(c=>({name:c.name,role:c.role,position:{x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z},...c.mesh.userData.character.design})),active:activeCrowdAgents.map(c=>({id:c.design.id,outfit:c.design.outfit,portrait:c.design.portrait,hair:c.design.hair,skin:c.design.skin}))},
     metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform,boarding:metroBoarding,arrived:metroJustArrived,service:{...metroService},cabinPosition:{x:metroCameraLocalPosition.x,z:metroCameraLocalPosition.z},...metroStation.diagnostics()},
   });
 }

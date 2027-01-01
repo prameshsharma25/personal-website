@@ -51,6 +51,12 @@ the platform-side doors and follow the amber stairs to Exit A. Cancel the ticket
 panel to leave without paying. Waiting commuters, boarding/alighting passengers,
 seats, poles, windowed sliding doors and crowd ambience fill the station.
 
+**City characters:** residents and commuters have varied faces, skin tones,
+hairstyles and layered clothing. Kabuki mixes kimono and haori/hakama formalwear
+with contemporary outfits. Police wear navy uniforms with readable insignia,
+caps, radios and duty belts; federal officers, private security, medics, couriers
+and shopkeepers have distinct work clothes. See [character design](CHARACTERS.md).
+
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
 with shallow steps and an open porch. Residents visit the shops and courtyard. Above it, six pagodas cascade across
@@ -116,6 +122,8 @@ the last reported position before continuing their patrol without snapping.
 - `src/kabuki-quarter.js`: Lantern Court placement, paths, steps, shops and lights.
 - `src/city-activity.mjs`: destinations, crossings, spatial avoidance, traffic
   queues, junction reservations and bounded local simulation.
+- `src/npc-design.mjs`, `src/npc-characters.js`: deterministic character identities,
+  original wardrobe/hair meshes, per-instance palettes and articulated crowd poses.
 - `src/save.mjs`: validated versioned saves, portable backups and legacy migration.
 - `src/controls.mjs`, `src/player-tools.js`: remapping and export/import UI.
 - `src/performance.mjs`: crowd selection and scheduled background updates.
