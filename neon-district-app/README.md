@@ -86,6 +86,8 @@ See [the presenter artwork and rendering notes](CITYWIRE.md).
 fills the city's LED displays, including the former blank pink tower panels.
 Neon Mile mixes tall posters, wide campaigns and ribbon screens, with realistic
 cabinet mounts, restrained screen detail and cleaner storefront lettering.
+Soft LED glow follows campaign colours, with matching light around storefront
+and news displays. The artwork and text stay clear inside the illuminated edge.
 Shared campaign textures rotate without per-frame canvas uploads. See
 [the advertising design and rendering budget](ADVERTISING.md).
 

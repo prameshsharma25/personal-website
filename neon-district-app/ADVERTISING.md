@@ -27,6 +27,22 @@ signs use cream backgrounds. The live news content and presenter remain intact.
 
 ![Octant tower screens from the street](previews/advertising/octant.png)
 
+## Digital glow
+
+Advertising screens, facade panels, storefront billboards and public news
+displays now have a soft LED halo. Its colour follows each campaign when an ad
+changes; storefronts and news retain their own accent. The photograph is
+slightly brighter, while the halo's transparent centre preserves text and
+product detail. Foreground buildings occlude it and the grapple ignores it.
+
+![Campaign-coloured glow in the running city](previews/advertising/digital-glow.png)
+
+The effect shares one 256×256 mask (256 KiB of base RGBA storage), one quad and
+cached tint materials. Each visible normal display adds one transparent draw;
+facade glow adds two instanced draws per nearby/middle LOD batch. The distant
+LOD keeps the lit picture without a halo. No shadow light, extra image download,
+full-screen render pass or animated texture upload is added.
+
 ## Rendering budget
 
 Four WebP downloads total 308 KiB. Eight campaigns are baked once into four
@@ -45,6 +61,12 @@ per frame. Ads add no dynamic light, video decoder or per-frame effect. The
 facade panels add two instanced draws per visible Neon tower batch/LOD.
 
 ## Validation
+
+The glow checks compare GPU pixels with the halo on/off and with two campaign
+tints. Both backends show the exterior glow, unchanged central artwork and
+complete occlusion behind an opaque foreground panel. Halo raycasts return no
+hits. Full-city campaign cycles retain the same glow maps, materials and
+instance counts.
 
 The browser checks read actual GPU pixels to distinguish the blue fashion and
 orange drink campaigns, render every format through repeated material changes,

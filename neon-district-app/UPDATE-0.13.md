@@ -8,6 +8,11 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ## Digital city advertising
 
+Add campaign-coloured LED glow to street ads, tower panels and the Octant, plus
+accent-matched glow on storefront and news billboards. Share one 256×256 mask
+and cached materials, instance facade halos at near/middle LODs, preserve the
+image centre and respect depth occlusion. Keep glow out of grapple raycasts.
+
 Replace the repetitive glowing text-box ads with eight fictional campaigns,
 four original photographic assets and layouts for tall, wide, square and ribbon
 screens. Rebuild 22 street cabinets and the four-face Octant display; cover the

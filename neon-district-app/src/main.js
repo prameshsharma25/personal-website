@@ -436,6 +436,7 @@ function addBillboard(parent, width, height, x, y, z, rotationY, title, subtitle
   sign.position.set(x, y, z);
   sign.rotation.y = rotationY;
   parent.add(sign);
+  advertising.glow.attach(sign, width, height, accent);
   const rim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.7, height + 0.7, 0.38), trimMat);
   rim.position.copy(sign.position);
   rim.rotation.copy(sign.rotation);
@@ -520,6 +521,7 @@ function addNewsBillboard(parent, width, height, x, y, z, rotationY, accent = '#
   texture.anisotropy = 4;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
   board.position.set(x, y, z); board.rotation.y = rotationY; parent.add(board);
+  advertising.glow.attach(board, width, height, accent);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, height + 0.8, 0.38), trimMat);
   frame.position.copy(board.position); frame.rotation.copy(board.rotation);
   frame.position.add(new THREE.Vector3(0, 0, -0.24).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotationY));
@@ -561,6 +563,7 @@ function drawDistrictAd(display, elapsed) {
     display.campaignId,
     display.format
   );
+  display.glow.material = advertising.glow.material(display.screen.material.userData.billboardGlowTint);
   display.switches++;
   return true;
 }
@@ -662,8 +665,10 @@ function addDistrictAdScreen(
   screen.name = 'digital-advertising-face';
   screen.position.set(0, y, 0.415);
   group.add(screen);
+  const glow = advertising.glow.attach(screen, width, height);
   const display = {
     screen,
+    glow,
     format,
     campaigns,
     campaignDuration,
@@ -2288,6 +2293,7 @@ function drawCityMegaScreen(display, elapsed) {
   display.campaignId = display.campaigns[index];
   const material = advertising.material(display.campaignId, 'portrait');
   for (const face of display.faces) face.material = material;
+  for (const glow of display.glows) glow.material = advertising.glow.material(material.userData.billboardGlowTint);
   display.switches++;
   return true;
 }
@@ -2299,6 +2305,7 @@ function addCityMegaScreen(parent) {
     height = 44,
     centerY = 111,
     panels = [],
+    glows = [],
     screens = [];
   const housing = mat(0x1a242b, 0.7, 0.5),
     rail = mat(0x485157, 0.55, 0.65);
@@ -2356,6 +2363,7 @@ function addCityMegaScreen(parent) {
     screen.position.z = 0.46;
     screen.name = 'octant-advertising-face';
     panel.add(screen);
+    glows.push(advertising.glow.attach(screen, width, height));
     screens.push(screen);
     panels.push(panel);
   }
@@ -2364,6 +2372,7 @@ function addCityMegaScreen(parent) {
     centerY,
     boundsRadius: Math.hypot(width / 2, height / 2, 13.81),
     panels,
+    glows,
     faces: screens,
     campaigns: [
       'aster',
@@ -2399,7 +2408,7 @@ function addSuspendedCityNewsScreen() {
   const width = 54, height = 28, centerY = 49;
   const frameMat = mat(0x121d29, 0.34, 0.82);
   const trussMat = mat(0x394b56, 0.42, 0.76);
-  const screen = createCitywireScreen(root, width, height, centerY);
+  const screen = createCitywireScreen(root, width, height, centerY, advertising.glow);
   // Main armored housing and twin luminous broadcast rails.
   addBox(root, width + 2.3, height + 2.3, 2.0, frameMat, 0, centerY, 0, false, false);
   addBox(root, width + 1.1, .46, .24, cyanGlow, 0, centerY + height / 2 + .58, 1.08, false, false);

@@ -64,12 +64,26 @@ for (const backend of ['default', 'webgl']) {
     expect(result.after.textures).toBe(32);
     expect(result.after).toEqual(result.before);
     expect(result.after.uploads.every((v: number) => v === 1)).toBe(true);
+    const glow = await page.evaluate(() =>
+      (window as any).advertisingProbe.compareGlow()
+    );
+    expect(glow.glowPixels).toBeGreaterThan(3000);
+    expect(glow.tintPixels).toBeGreaterThan(3000);
+    expect(glow.centerChangedPixels).toBe(0);
+    expect(glow.occludedGlowPixels).toBe(0);
+    expect(glow.glowRayHits).toBe(0);
+    expect(glow.textures).toBe(1);
+    expect(glow.textureVersion).toBe(1);
     if (backend === 'webgl') expect(result.backend).toBe('WebGL');
     await page
       .locator('canvas')
       .screenshot({ path: info.outputPath('campaign-render.png') });
     await info.attach('gpu-campaign-check', {
       body: JSON.stringify(result),
+      contentType: 'application/json',
+    });
+    await info.attach('gpu-glow-check', {
+      body: JSON.stringify(glow),
       contentType: 'application/json',
     });
     expect(errors).toEqual([]);
@@ -130,6 +144,8 @@ for (const backend of ['default', 'webgl']) {
     expect(after.advertising.materials).toBe(before.advertising.materials);
     expect(after.advertising.signs).toBe(before.advertising.signs);
     expect(after.advertising.uploads).toEqual(before.advertising.uploads);
+    expect(after.advertising.glow).toEqual(before.advertising.glow);
+    expect(after.advertising.glow.instances).toBe(96);
     expect(after.activity.maxAdUploadsPerFrame).toBeLessThanOrEqual(1);
     await page.screenshot({ path: info.outputPath('advertising-street.png') });
     await page.evaluate(() =>

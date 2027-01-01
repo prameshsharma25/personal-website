@@ -241,6 +241,9 @@ export async function loadArchitectureKit(
               screen.instanceMatrix.needsUpdate = true;
               screen.computeBoundingSphere();
               group.add(screen);
+              // Nearby and middle LODs share one halo batch per campaign face.
+              // Distant towers retain their lit artwork without extra overdraw.
+              if (lod < 2) group.add(advertising.glow.instances(screen));
               if (lod === 0) mediaPanels += batch.buildings.length * 2;
             }
           }

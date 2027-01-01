@@ -3,7 +3,7 @@ import { createPresenterAtlas, drawCitywireLayout, PRESENTER_ATLAS, PRESENTER_RE
 
 // One shared layout plus one immutable, transparent expression atlas for both
 // sides. Moving the atlas UVs changes uniforms; it never uploads another bitmap.
-export function createCitywireScreen(root, width, height, centerY) {
+export function createCitywireScreen(root, width, height, centerY, glow) {
   const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 640;
   const ctx = canvas.getContext('2d');
   const texture = new THREE.CanvasTexture(canvas);
@@ -28,6 +28,7 @@ export function createCitywireScreen(root, width, height, centerY) {
     const portrait = new THREE.Mesh(portraitGeometry, portraitMaterial);
     portrait.position.set(portraitX, portraitY, .025);
     face.add(portrait); root.add(face); portraits.push(portrait); faces.push(face);
+    glow?.attach(face, width, height, '#8edfff');
   }
   let lastPoseAt = -Infinity, poseUpdates = 0, layoutUploads = 0;
   let pose = { mouth: 0, eyes: 0, tilt: 0, breath: 0 };

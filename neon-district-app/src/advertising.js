@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { createBillboardGlowKit } from './billboard-glow.js';
 
 // Original campaigns share immutable artwork across every street display.
 // Only the selected material changes at a campaign cut; no per-frame canvas work.
@@ -254,6 +255,17 @@ function drawPrint(ctx, canvas, ad, images) {
 }
 
 export async function loadAdvertisingKit(baseURL = './assets/advertising/') {
+  const glow = createBillboardGlowKit();
+  const glowTints = [
+    '#7c9dff',
+    '#ff8f4a',
+    '#ffb36f',
+    '#a5dfff',
+    '#ff8e69',
+    '#d8ff72',
+    '#9ee9ff',
+    '#adffd2',
+  ];
   const images = {},
     textures = new Map(),
     materials = new Map(),
@@ -296,15 +308,22 @@ export async function loadAdvertisingKit(baseURL = './assets/advertising/') {
   }
   function material(id, format) {
     const key = `${id}:${format}`;
-    if (!materials.has(key))
-      materials.set(
-        key,
-        new THREE.MeshBasicMaterial({
-          map: texture(id, format),
-          color: 0xe6e6e6,
-          toneMapped: false,
-        })
-      );
+    if (!materials.has(key)) {
+      const display = new THREE.MeshBasicMaterial({
+        map: texture(id, format),
+        color: 0xffffff,
+        toneMapped: false,
+      });
+      display.userData.billboardGlowTint =
+        glowTints[
+          Math.max(
+            0,
+            CAMPAIGNS.findIndex((ad) => ad.id === id)
+          )
+        ];
+      materials.set(key, display);
+      glow.material(display.userData.billboardGlowTint);
+    }
     return materials.get(key);
   }
   // Prebuild the finite campaign library. Rotation never allocates a texture.
@@ -364,6 +383,7 @@ export async function loadAdvertisingKit(baseURL = './assets/advertising/') {
     material,
     texture,
     sign,
+    glow,
     architectureMaterial(variant, tier, ratio) {
       return material(
         ['aster', 'sol', 'vanta', 'baba', 'kitsune', 'void'][
@@ -386,12 +406,14 @@ export async function loadAdvertisingKit(baseURL = './assets/advertising/') {
           0
         ),
         uploads: [...textures.values()].map((t) => t.version),
+        glow: glow.diagnostics(),
       };
     },
     preview(id, format = 'landscape') {
       return texture(id, format).image.toDataURL('image/png');
     },
     dispose() {
+      glow.dispose();
       for (const t of [...textures.values(), ...signs.values()]) t.dispose();
       for (const m of materials.values()) m.dispose();
     },
