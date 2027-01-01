@@ -424,11 +424,23 @@
   height: 190px;
   object-fit: contain;
 }
+.alphaStructure {
+  color: #0f6f68;
+}
+.alphaStructure img {
+  filter: hue-rotate(-35deg) saturate(1.25) brightness(1.15);
+}
+.betaStructure {
+  color: #a64b1d;
+}
+.betaStructure img {
+  filter: hue-rotate(170deg) saturate(1.65) brightness(1.35);
+}
 .structurePair span {
   display: block;
   text-align: center;
   font-size: 0.58rem;
-  color: var(--content-card-text);
+  color: inherit;
 }
 .researchVisual figcaption {
   padding: 1rem 1.3rem 1.4rem;

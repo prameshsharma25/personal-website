@@ -182,7 +182,7 @@ export default function Experience() {
               </span>
               <figure className={styles.researchVisual}>
                 <div className={styles.structurePair}>
-                  <div>
+                  <div className={styles.alphaStructure}>
                     <Image
                       unoptimized
                       src="/images/projects/about-rfah-alpha.webp"
@@ -193,7 +193,7 @@ export default function Experience() {
                     />
                     <span>α-helical state</span>
                   </div>
-                  <div>
+                  <div className={styles.betaStructure}>
                     <Image
                       unoptimized
                       src="/images/projects/about-rfah-beta.webp"
