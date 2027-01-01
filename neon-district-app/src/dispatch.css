@@ -326,6 +326,35 @@
 #pause-menu #audio-volume {
   accent-color: var(--desk-red);
 }
+#pause-menu .announcer-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 18px;
+  color: #484a3e;
+  font-size: 12px;
+}
+#pause-menu .announcer-settings label,
+#pause-menu .announcer-settings p {
+  grid-column: 1 / -1;
+}
+#pause-menu :is(#announcer-voice, #announcer-preview) {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #b2aa97;
+  border-radius: 0;
+  background: #f6f0e3;
+  color: #303329;
+  font: 11px var(--body);
+}
+#pause-menu :is(#announcer-voice, #announcer-preview):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#pause-menu .announcer-settings #announcer-voice-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 #pause-menu #pause-settings :is(p, small) {
   color: #706b5b;
   font: 11px/1.8 var(--body);

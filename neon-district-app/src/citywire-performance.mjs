@@ -11,6 +11,7 @@ export function mouthForLetter(letter) {
 export function createBroadcastPerformance() {
   let storyId = null, storyAt = 0, beats = [], duration = 0;
   let speech = 'idle', speechAt = 0, boundaryOffset = 0;
+  let speechRate = 1;
   return {
     setStory(story, time) {
       const id = story.id ?? story.headline;
@@ -24,7 +25,7 @@ export function createBroadcastPerformance() {
       return true;
     },
     queueSpeech() { speech = 'queued'; },
-    startSpeech(time) { speech = 'speaking'; speechAt = time; boundaryOffset = 0; },
+    startSpeech(time, rate = 1) { speech = 'speaking'; speechAt = time; boundaryOffset = 0; speechRate = Number.isFinite(rate) ? Math.max(.5, Math.min(2, rate)) : 1; },
     boundary(index, time) {
       if (speech !== 'speaking' || !Number.isFinite(index)) return;
       const beat = beats[Math.max(0, Math.min(beats.length - 1, Math.floor(index)))];
@@ -34,7 +35,7 @@ export function createBroadcastPerformance() {
     sample(time, audioLinked = false) {
       const age = Math.max(0, time - storyAt);
       const cursor = audioLinked
-        ? speech === 'speaking' ? Math.max(0, time - speechAt) + boundaryOffset : -1
+        ? speech === 'speaking' ? Math.max(0, time - speechAt) * speechRate + boundaryOffset : -1
         : age % (duration + 3.5) - .6;
       let mouth = 0;
       if (cursor >= 0 && cursor < duration) {

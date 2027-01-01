@@ -56,6 +56,7 @@
         <div class="pause-settings-row"><label for="quality-select">City detail</label><select id="quality-select" aria-label="Graphics quality"><option value="AUTO">AUTO</option><option value="PERFORMANCE">LOW</option><option value="BALANCED">BALANCED</option><option value="QUALITY">HIGH</option></select></div>
         <div class="pause-settings-row audio-settings-row"><span>City audio</span><button id="audio-toggle" type="button">AUDIO ON</button> </div>
         <div class="volume-settings"><label for="audio-volume">Master volume</label><output id="audio-volume-value" for="audio-volume">70%</output><input id="audio-volume" type="range" min="0" max="100" step="5" value="70" /></div>
+        <div class="announcer-settings"><label for="announcer-voice">Newscaster voice</label><select id="announcer-voice" aria-describedby="announcer-voice-status"><option value="">Automatic · best available</option></select><button id="announcer-preview" type="button">Preview voice</button><p id="announcer-voice-status" role="status">Finding available voices…</p></div>
         <p>Auto adjusts the city to your computer. Choose Low for a lighter skyline and smaller crowds.</p>
         <div class="pause-shortcuts"><span><kbd>H</kbd> Field guide</span><span><kbd>R</kbd> Return to a safe checkpoint</span></div>
         <small>Click Resume to capture the mouse. Esc releases it.</small>

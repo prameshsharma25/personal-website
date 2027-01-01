@@ -6,6 +6,16 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Terminal-style newscaster
+
+The newscaster now prioritizes available Natural/Enhanced voices, restores
+normal pitch and uses measured public-address phrasing. Add a persistent voice
+selector and preview to the pause menu, handle late or missing voices, stop
+previews on resume/mute, retain captions without speech support, and align
+estimated mouth timing with the speaking rate. Six unit and seven local browser
+checks pass. This uses browser/OS voices; the unavailable Sound catalog prevented
+a new recording, and actual terminal reverb remains outside this implementation.
+
 ## Digital city advertising
 
 Add campaign-coloured LED glow to street ads, tower panels and the Octant, plus

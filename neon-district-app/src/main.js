@@ -39,6 +39,7 @@ import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, 
 import { createMetroStation } from './metro-station.js';
 import { characterDesign, characterDistrict } from './npc-design.mjs';
 import { createBroadcastPerformance } from './citywire-performance.mjs';
+import { ANNOUNCER_DELIVERY, ANNOUNCER_PREVIEW, announcerVoiceKey, englishAnnouncementVoices, selectAnnouncementVoice, announcementScript } from './citywire-voice.mjs';
 import { createCitywireScreen } from './citywire-screen.js';
 import { loadAdvertisingKit, campaignPlaylist, advertisingFormat } from './advertising.js';
 import { createCharacter, createCharacterBatch, animateCharacter, characterGeometryInventory } from './npc-characters.js';
@@ -462,6 +463,7 @@ const newsDaySeed = Math.floor(Date.now() / 86400000);
 const liveCitywireReports = [];
 const presenterPerformance = createBroadcastPerformance();
 let liveCitywireReportSequence = 1;
+let announcementCacheKey = '', announcementCacheText = '';
 function citywireBaseStory(index) {
   const [district,headline,category] = crimeWireStories[index % crimeWireStories.length];
   return { id:`NOTICE-${index}`, district, headline, category, script:`CityWire public service. ${district}. ${headline.toLowerCase().replaceAll('/', '. ')}.`, baseIndex:index % crimeWireStories.length, live:false };
@@ -473,7 +475,13 @@ function getLatestLiveCitywireReport(elapsed = gameElapsed) {
   return null;
 }
 function getCitywirePresenterStory(elapsed) {
-  return getLatestLiveCitywireReport(elapsed) || citywireBaseStory((newsDaySeed + Math.floor(elapsed / 22)) % crimeWireStories.length);
+  const story = getLatestLiveCitywireReport(elapsed) || citywireBaseStory((newsDaySeed + Math.floor(elapsed / 28)) % crimeWireStories.length);
+  const key = `${story.id}|${story.script || story.headline}`;
+  if (key !== announcementCacheKey) {
+    announcementCacheKey = key;
+    announcementCacheText = announcementScript(story);
+  }
+  return { ...story, script: announcementCacheText };
 }
 function getCitywireStoryForScreen(elapsed, offset = 0) {
   const latest = getLatestLiveCitywireReport(elapsed);
@@ -5604,10 +5612,13 @@ const citywireReporterState = {
   nextSpeakAt: 0,
   currentUtterance: null,
   currentStoryIndex: -1,
-  supported: typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
+  supported: typeof window.speechSynthesis?.speak === 'function' && typeof window.SpeechSynthesisUtterance === 'function'
 };
 const CITYWIRE_BROADCAST_CENTER = new THREE.Vector3(66, 49, 25);
 const CITYWIRE_AUDIBLE_RADIUS = 168;
+let announcerVoicePreference = preferences.announcerVoice;
+let announcerVoices = [];
+let citywirePreviewUtterance = null;
 
 
 function makeNoiseBuffer(context, seconds = 4) {
@@ -5842,36 +5853,84 @@ function toggleAmbientAudio() {
   if (crowdStatus && !ambientAudioEnabled) { crowdStatus.textContent = 'AUDIO MUTED'; crowdStatus.classList.remove('is-near'); }
   if (ambientAudioContext) updateAmbientAudio(1);
   if (!isLocked) ambientAudioContext?.suspend().catch(() => {});
+  refreshAnnouncerControls();
 }
 
 function chooseCitywireVoice() {
   if (!citywireReporterState.supported) return null;
-  const voices = window.speechSynthesis.getVoices?.() || [];
-  const english = voices.filter((voice) => /^en([_-]|$)/i.test(voice.lang || ''));
-  // Prefer a clear English voice with a news-anchor cadence when the OS offers one.
-  const preferred = english.find((voice) => /samantha|ava|victoria|allison|aria|zira|jenny|serena|karen/i.test(voice.name || ''));
-  return preferred || english.find((voice) => /natural|enhanced|premium/i.test(voice.name || '')) || english[0] || voices[0] || null;
+  return selectAnnouncementVoice(announcerVoices, announcerVoicePreference);
+}
+
+function refreshAnnouncerControls() {
+  const select = $('announcer-voice'), preview = $('announcer-preview'), status = $('announcer-voice-status');
+  if (!select || !preview || !status) return;
+  announcerVoices = citywireReporterState.supported ? englishAnnouncementVoices(window.speechSynthesis.getVoices?.() || []) : [];
+  const selected = chooseCitywireVoice();
+  select.replaceChildren(new Option('Automatic · best available', ''));
+  for (const voice of announcerVoices) select.add(new Option(`${voice.name} · ${voice.lang}`, announcerVoiceKey(voice)));
+  if (announcerVoicePreference && !announcerVoices.some(voice => announcerVoiceKey(voice) === announcerVoicePreference)) {
+    const missing = new Option('Saved voice unavailable · automatic', announcerVoicePreference);
+    missing.disabled = true;
+    select.add(missing);
+  }
+  select.value = announcerVoicePreference;
+  select.disabled = !citywireReporterState.supported;
+  preview.disabled = !citywireReporterState.supported || !ambientAudioEnabled || audioVolume <= 0;
+  preview.textContent = citywirePreviewUtterance ? 'Stop preview' : 'Preview voice';
+  status.textContent = !citywireReporterState.supported ? 'Voice playback is unavailable. News captions remain on.'
+    : !ambientAudioEnabled || audioVolume <= 0 ? 'Turn on city audio and raise the volume to preview.'
+    : `${citywirePreviewUtterance ? 'Previewing' : 'Using'} ${selected?.name || 'the system default'}. Calm announcement delivery.`;
+}
+
+function configureAnnouncement(utterance, volume) {
+  const voice = chooseCitywireVoice();
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice?.lang || 'en-US';
+  utterance.rate = ANNOUNCER_DELIVERY.rate;
+  utterance.pitch = ANNOUNCER_DELIVERY.pitch;
+  utterance.volume = THREE.MathUtils.clamp(volume * audioVolume, 0, 1);
+}
+
+function previewAnnouncerVoice() {
+  if (citywirePreviewUtterance) { cancelCitywireSpeech(true); refreshAnnouncerControls(); return; }
+  if (!citywireReporterState.supported || !ambientAudioEnabled || audioVolume <= 0 || isLocked) return;
+  cancelCitywireSpeech(true);
+  const utterance = new SpeechSynthesisUtterance(ANNOUNCER_PREVIEW);
+  configureAnnouncement(utterance, 1);
+  citywirePreviewUtterance = utterance;
+  const finish = () => {
+    if (citywirePreviewUtterance !== utterance) return;
+    citywirePreviewUtterance = null;
+    refreshAnnouncerControls();
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
+  refreshAnnouncerControls();
+  try { window.speechSynthesis.speak(utterance); }
+  catch { finish(); }
 }
 
 function cancelCitywireSpeech(resetStory = false) {
   // Clear ownership first: some engines invoke cancellation callbacks immediately.
   citywireReporterState.currentUtterance = null;
   citywireReporterState.currentStoryIndex = -1;
+  citywirePreviewUtterance = null;
   presenterPerformance.endSpeech();
   if (citywireReporterState.supported && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
     try { window.speechSynthesis.cancel(); } catch (_) { /* Browser is shutting down. */ }
   }
   if (resetStory) citywireReporterState.lastStoryStarted = -1;
+  if ($('announcer-preview')) $('announcer-preview').textContent = 'Preview voice';
 }
 
 function updateCitywireReporterAudio(elapsed) {
   const distance = Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z);
   const physicallyNear = distance < CITYWIRE_AUDIBLE_RADIUS && !activeInterior && !playerDead;
-  const near = physicallyNear && ambientAudioEnabled && citywireReporterState.supported;
+  const near = physicallyNear && ambientAudioEnabled && audioVolume > 0 && citywireReporterState.supported;
   if (physicallyNear && ambientAudioEnabled && !citywireReporterState.supported) {
     citywireVoicePanel.style.display = 'block';
-    citywireVoiceLabel.textContent = 'CITYWIRE STREETCAST';
-    citywireVoiceText.textContent = 'Your browser does not provide speech synthesis. Try current Chrome or enable a system voice.';
+    citywireVoiceLabel.textContent = 'CITYWIRE STREETCAST / CAPTIONS';
+    citywireVoiceText.textContent = getCitywirePresenterStory(elapsed).headline;
     return;
   }
   if (!near) {
@@ -5910,14 +5969,9 @@ function updateCitywireReporterAudio(elapsed) {
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
 
   const utterance = new SpeechSynthesisUtterance(story.script || `CityWire update. ${headline}.`);
-  const voice = chooseCitywireVoice();
-  if (voice) utterance.voice = voice;
-  utterance.lang = voice?.lang || 'en-US';
-  utterance.rate = 0.94;
-  utterance.pitch = 0.88;
-  utterance.volume = volume * audioVolume;
+  configureAnnouncement(utterance, volume);
   utterance.onstart = () => {
-    if (citywireReporterState.currentUtterance === utterance) presenterPerformance.startSpeech(gameElapsed);
+    if (citywireReporterState.currentUtterance === utterance) presenterPerformance.startSpeech(gameElapsed, ANNOUNCER_DELIVERY.rate);
   };
   utterance.onboundary = event => {
     if (citywireReporterState.currentUtterance === utterance) presenterPerformance.boundary(event.charIndex, gameElapsed);
@@ -6092,6 +6146,7 @@ function lockPointer() {
   }
 }
 function setLocked(value) {
+  if (value && citywirePreviewUtterance) cancelCitywireSpeech(true);
   isLocked = value;
   pauseDrawNeeded = true;
   if (value) {
@@ -6104,6 +6159,7 @@ function setLocked(value) {
     ambientAudioContext?.suspend().catch(() => {});
     cancelCitywireSpeech(false);
     citywireVoicePanel.style.display = 'none';
+    refreshAnnouncerControls();
   }
   if (value) {
     intro.classList.add('hidden');
@@ -6187,8 +6243,19 @@ if (volumeControl) {
     if ($('audio-volume-value')) $('audio-volume-value').textContent = `${Math.round(audioVolume*100)}%`;
     savePreferences({volume:audioVolume});
     cancelCitywireSpeech(true);
+    refreshAnnouncerControls();
   });
 }
+$('announcer-voice')?.addEventListener('change', event => {
+  announcerVoicePreference = event.target.value;
+  savePreferences({ announcerVoice: announcerVoicePreference });
+  cancelCitywireSpeech(true);
+  citywireReporterState.nextSpeakAt = gameElapsed + .45;
+  refreshAnnouncerControls();
+});
+$('announcer-preview')?.addEventListener('click', previewAnnouncerVoice);
+window.speechSynthesis?.addEventListener?.('voiceschanged', refreshAnnouncerControls);
+refreshAnnouncerControls();
 $('equipment-hotbar')?.querySelectorAll('[data-equipment]').forEach((button) => {
   button.addEventListener('click', (event) => {
     event.preventDefault();
@@ -7258,7 +7325,7 @@ function animate(timestamp) {
   kabukiInteriors.get(activeInterior)?.update(elapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,camera.quaternion);
   if(activeInterior==='undercity')underworldWorld.update(elapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,player);
   if (visibleScreenJobs.some(job => job.kind === 'bridge')) {
-    const audioLinked = ambientAudioEnabled && citywireReporterState.supported && !playerDead &&
+    const audioLinked = ambientAudioEnabled && audioVolume > 0 && citywireReporterState.supported && !playerDead &&
       Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z) < CITYWIRE_AUDIBLE_RADIUS;
     cityNewsBridge.screen.animate(elapsed, presenterPerformance, audioLinked);
   }
@@ -7283,6 +7350,7 @@ window.addEventListener('pagehide', () => {
   persistGame();
   cancelAnimationFrame(animationFrame);
   cancelCitywireSpeech(true);
+  window.speechSynthesis?.removeEventListener?.('voiceschanged', refreshAnnouncerControls);
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
   architecture.dispose();
@@ -7339,6 +7407,7 @@ if (runtimeOptions.has('diagnostics')) {
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
     events: simulationEvents.map(event=>({...event, witnesses:[...event.witnesses]})),
     television: { ...cityNewsBridge.screen.diagnostics(), ...presenterPerformance.diagnostics(),
+      voice: { selected: chooseCitywireVoice()?.name || null, preference: announcerVoicePreference, available: announcerVoices.length, rate: ANNOUNCER_DELIVERY.rate, pitch: ANNOUNCER_DELIVERY.pitch, previewing: !!citywirePreviewUtterance },
       displayedStory: cityNewsBridge.lastStory, audioStory: citywireReporterState.currentStoryIndex,
       visible: visibleScreenJobs.some(job => job.kind === 'bridge') },
     broadcasts: liveCitywireReports.map(report=>({id:report.id,eventId:report.eventId,state:report.state,headline:report.headline})),

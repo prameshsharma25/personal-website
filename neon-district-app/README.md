@@ -81,6 +81,10 @@ tailored broadcast jacket. Clear headlines and a lower third replace the boxed
 prototype layout. Both sides read normally. Nearby system speech follows the
 same report; a cached expression atlas keeps the presenter moving even on Low.
 See [the presenter artwork and rendering notes](CITYWIRE.md).
+The newscaster now favours available natural/enhanced voices, uses normal pitch
+and calm terminal-announcement phrasing. Under **Esc → Newscaster voice**, preview
+and save a preferred system voice. Its quality depends on the voices installed
+on the player's device; this is browser speech, without recorded terminal reverb.
 
 **Digital advertising:** original fashion, drink, ramen and electronics artwork
 fills the city's LED displays, including the former blank pink tower panels.
