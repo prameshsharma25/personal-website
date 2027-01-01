@@ -314,7 +314,7 @@
 /* A compact section illustration keeps the opening aligned with other pages. */
 .aboutIntro {
   position: relative;
-  padding: 5rem 36% 3rem 0;
+  padding: 5rem 44% 3rem 0;
 }
 .aboutIntro h1 {
   font:
@@ -341,7 +341,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 32%;
+  width: 40%;
   height: auto;
   color: #648bb4;
   pointer-events: none;
@@ -433,7 +433,7 @@
     position: static;
     transform: none;
     display: block;
-    width: 230px;
+    width: 300px;
     max-width: 100%;
     margin: 1.5rem auto 0;
   }
