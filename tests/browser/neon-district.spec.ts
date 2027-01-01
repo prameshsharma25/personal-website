@@ -52,19 +52,30 @@ test('website entry is discoverable, responsive, and loads the engine only on re
     if (request.url().includes('/runtime/'))
       runtimeRequests.push(request.url());
   });
-  await page.goto('/games');
+  const legacy = await request.get('/games', { maxRedirects: 0 });
+  expect(legacy.status()).toBe(307);
+  expect(legacy.headers().location).toBe('/veilrun');
+  await page.goto('/');
+  await expect(
+    page.getByRole('region', { name: 'VEILRUN', exact: true })
+  ).toHaveCount(0);
+  await page.goto('/posts');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main Navigation' })
+      .getByRole('link', { name: 'Games', exact: true, includeHidden: true })
+  ).toHaveCount(0);
+  expect(runtimeRequests).toEqual([]);
+  await page
+    .getByRole('region', { name: 'VEILRUN', exact: true })
+    .getByRole('link', { name: 'Play Veilrun', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/veilrun$/);
   await expect(page.locator('h1')).toHaveText('VEILRUN');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',
     'https://prameshsharma.com/veilrun'
   );
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Main Navigation' })
-      .getByRole('link', { name: 'Games', exact: true })
-      .first()
-  ).toHaveAttribute('aria-current', 'page');
   await expect(
     page.locator('iframe[title="VEILRUN: Night Dispatch game"]')
   ).toHaveCount(0);
