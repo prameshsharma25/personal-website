@@ -2496,17 +2496,6 @@ collisionBoxes.push({ minX: -13, maxX: 13, minZ: -13, maxZ: 13, minY: 0, maxY: 1
 buildingFootprints.push(octantEntry);
 buildingEntries.push(octantEntry);
 
-// A glass pedestrian skyway runs above the central arterial, tying the CBD blocks together.
-const skyway = new THREE.Group();
-world.add(skyway);
-addBox(skyway, 720, 4.2, 8.5, new THREE.MeshPhysicalMaterial({ color: 0x234357, roughness: 0.16, metalness: 0.58, transparent: true, opacity: 0.62 }), 0, 30, -66, false);
-addBox(skyway, 720, 0.22, 0.28, cyanGlow, 0, 32.15, -70.1, false, false);
-addBox(skyway, 720, 0.22, 0.28, pinkGlow, 0, 32.15, -61.9, false, false);
-for (let x = -330; x <= 330; x += 66) {
-  addBox(skyway, 0.55, 8, 0.55, trimMat, x, 26, -66, false);
-  addBox(skyway, 1.5, 0.22, 1.5, cyanGlow, x, 21.8, -66, false, false);
-}
-
 for (const entry of buildingEntries) makeInterior(entry.type);
 
 // HIDDEN UNDERCITY / MUNICIPAL SERVICE NETWORK
