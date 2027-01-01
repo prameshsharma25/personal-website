@@ -3,7 +3,7 @@ import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
 import LifeJourney from '../components/LifeJourney';
 import ActionLink from '../components/ActionLink';
-import HomeResearchGuides from '../components/HomeResearchGuides';
+import HomeExplore from '../components/HomeExplore';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
 
@@ -60,7 +60,7 @@ export default function Home() {
           <ProteinStudy />
         </section>
         <LifeJourney />
-        <HomeResearchGuides />
+        <HomeExplore />
         <p className={styles.personalNote}>Views are my own.</p>
       </main>
     </>
