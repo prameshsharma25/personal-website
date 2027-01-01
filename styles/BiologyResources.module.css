@@ -128,18 +128,6 @@
   color: var(--text-dim);
   font-size: 0.9rem;
 }
-.mentorshipLink {
-  margin: 2.5rem 0 0;
-  padding: 1.5rem 0;
-  border-top: 1px solid #1d5c9a55;
-  color: var(--text-dim);
-  line-height: 1.8;
-}
-.mentorshipLink a {
-  color: var(--path-blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-width: 760px) {
   .feature {
     grid-template-columns: 1fr;

@@ -147,10 +147,6 @@ export default function Resources() {
             </div>
           </article>
         </section>
-        <p className={styles.mentorshipLink}>
-          Looking for lab-search advice, application guides, or essay examples?{' '}
-          <Link href="/mentorship#guides">Find them in Mentorship →</Link>
-        </p>
       </main>
     </>
   );
