@@ -267,9 +267,6 @@
 .study:has([data-viewer='ready']) .interactiveHint {
   display: inline;
 }
-.study:not(:has([data-viewer='ready'])) .toolbar button {
-  visibility: hidden;
-}
 .controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

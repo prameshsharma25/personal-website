@@ -50,6 +50,8 @@ const studies = {
   },
 } as const;
 
+const STEP_DURATION = 8000;
+
 type Reference = keyof typeof measurements;
 type SceneProps = { enabled: boolean; running: boolean };
 const lysozyme = measurements.annotationLysozyme;
@@ -388,7 +390,10 @@ export default function ResearchInsightVisual({
     preference.addEventListener('change', motion);
     document.addEventListener('visibilitychange', visibility);
     const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
+      (entries) => {
+        const latest = entries[entries.length - 1];
+        if (latest) setVisible(latest.intersectionRatio >= 0.15);
+      },
       { threshold: 0.15 }
     );
     if (root.current) observer.observe(root.current);
@@ -399,6 +404,20 @@ export default function ResearchInsightVisual({
     };
   }, []);
   const running = visible && tabVisible && !reduced && !paused;
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setTimeout(
+      () => setStep((current) => (current + 1) % study.steps.length),
+      STEP_DURATION
+    );
+    return () => window.clearTimeout(timer);
+  }, [running, step, study.steps.length]);
+
+  function selectStep(next: number) {
+    setPaused(true);
+    setStep(next);
+  }
+
   const hasMolecule = kind === 'prediction' || step === 0;
   return (
     <figure
@@ -407,14 +426,14 @@ export default function ResearchInsightVisual({
       aria-label={study.title}
       data-insight={kind}
       data-step={step}
-      data-running={running && hasMolecule}
+      data-running={running}
     >
       <div className={styles.toolbar}>
         <span>
           <i aria-hidden="true" />
           Experimental structures
         </span>
-        {ready && !reduced && hasMolecule && (
+        {ready && !reduced && (
           <button
             type="button"
             onClick={() => setPaused((value) => !value)}
@@ -435,6 +454,8 @@ export default function ResearchInsightVisual({
         className={styles.scene}
         role="group"
         aria-label={`${study.title}: ${study.steps[step].label}`}
+        onPointerDownCapture={() => setPaused(true)}
+        onFocusCapture={() => setPaused(true)}
       >
         {kind === 'prediction' ? (
           <Prediction
@@ -470,6 +491,7 @@ export default function ResearchInsightVisual({
         className={styles.controls}
         role="group"
         aria-label={`${study.title} views`}
+        onFocusCapture={() => setPaused(true)}
       >
         {study.steps.map((item, index) => (
           <button
@@ -478,7 +500,7 @@ export default function ResearchInsightVisual({
             disabled={!ready}
             aria-pressed={step === index}
             aria-controls={`${id}-caption`}
-            onClick={() => setStep(index)}
+            onClick={() => selectStep(index)}
           >
             <span aria-hidden="true">0{index + 1}</span>
             {item.label}
@@ -488,7 +510,7 @@ export default function ResearchInsightVisual({
       <figcaption
         id={`${id}-caption`}
         className={styles.caption}
-        aria-live="polite"
+        aria-live={paused || reduced ? 'polite' : 'off'}
         aria-atomic="true"
       >
         {study.steps[step].caption}
