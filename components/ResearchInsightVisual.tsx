@@ -34,7 +34,7 @@ const studies = {
       {
         label: 'Inspect',
         caption:
-          'Explore the lysozyme backbone and inspect the atoms of Glu 35 in the interactive view.',
+          'Explore the ubiquitin backbone and inspect the atoms of Lys 48 in the interactive view.',
       },
       {
         label: 'Compare',
@@ -55,12 +55,15 @@ const STEP_DURATION = 8000;
 type Reference = keyof typeof measurements;
 type SceneProps = { enabled: boolean; running: boolean };
 const lysozyme = measurements.annotationLysozyme;
+const inspection = measurements.toolsUbiquitin;
+const inspectedResidue = inspection.residues.find((r) => r.number === 48)!;
 const sequence = lysozyme.residues.filter(
   (r) => r.number >= 25 && r.number <= 48
 );
-const references: Reference[] = ['annotationLysozyme', 'rfahAlpha', 'rfahBeta'];
+const references: Reference[] = ['toolsUbiquitin', 'rfahAlpha', 'rfahBeta'];
 const titles = {
   annotationLysozyme: 'Lysozyme',
+  toolsUbiquitin: 'Ubiquitin',
   rfahAlpha: 'RfaH · Alpha Fold',
   rfahBeta: 'RfaH · Beta Fold',
 };
@@ -264,7 +267,7 @@ function Prediction({
 
 const inspectLayers: MolecularStyleLayer[] = [
   {
-    selection: { chain: 'A', resi: 35 },
+    selection: { chain: inspection.chain, resi: inspectedResidue.number },
     style: {
       cartoon: { color: '#174b83' },
       stick: { radius: 0.2, colorscheme: 'Jmol' },
@@ -332,8 +335,8 @@ function Workflow({ step, ...scene }: SceneProps & { step: number }) {
     <div className={styles.inspection}>
       <Molecule
         {...scene}
-        model="annotationLysozyme"
-        title="Lysozyme"
+        model="toolsUbiquitin"
+        title="Ubiquitin"
         detail="Backbone + selected side chain"
         layers={inspectLayers}
       />
@@ -342,23 +345,26 @@ function Workflow({ step, ...scene }: SceneProps & { step: number }) {
         <dl>
           <div>
             <dt>PDB entry</dt>
-            <dd>1LYZ</dd>
+            <dd>{inspection.pdb}</dd>
           </div>
           <div>
             <dt>Chain</dt>
-            <dd>A</dd>
+            <dd>{inspection.chain}</dd>
           </div>
           <div>
             <dt>Residues</dt>
-            <dd>{lysozyme.residues.length}</dd>
+            <dd>{inspection.residues.length}</dd>
           </div>
           <div>
             <dt>Heavy atoms</dt>
-            <dd>{lysozyme.atomCount.toLocaleString('en-US')}</dd>
+            <dd>{inspection.atomCount.toLocaleString('en-US')}</dd>
           </div>
         </dl>
         <span className={styles.selectionLabel}>
-          Selected residue<strong>GLU 35</strong>
+          Selected residue
+          <strong>
+            {inspectedResidue.name} {inspectedResidue.number}
+          </strong>
         </span>
       </div>
     </div>

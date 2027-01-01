@@ -22,6 +22,15 @@ test('research cards cycle from Contacts and Inspect through every view with wor
   await expect(
     workflow.getByRole('button', { name: 'Inspect', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    prediction.locator('[data-molecule="annotationLysozyme"]')
+  ).toHaveCount(1);
+  await expect(
+    workflow.locator('[data-molecule="toolsUbiquitin"]')
+  ).toHaveCount(1);
+  await expect(workflow.locator('dd')).toHaveText(['1UBQ', 'A', '76', '602']);
+  await expect(workflow.locator('figcaption')).toContainText('ubiquitin');
+  await expect(workflow.getByText('LYS 48', { exact: true })).toBeVisible();
 
   for (const step of [1, 2, 0]) {
     await page.clock.fastForward(8100);
@@ -35,6 +44,11 @@ test('research cards cycle from Contacts and Inspect through every view with wor
         'off'
       );
       await expect(card.getByRole('button', { name: /^Pause / })).toBeVisible();
+    }
+    if (step === 2) {
+      await expect(
+        workflow.getByRole('link', { name: /Ubiquitin, PDB 1UBQ/ })
+      ).toHaveAttribute('href', 'https://www.rcsb.org/structure/1UBQ');
     }
   }
 

@@ -29,7 +29,12 @@ const letters = {
   VAL: 'V',
 };
 const result = {};
-for (const key of ['annotationLysozyme', 'rfahAlpha', 'rfahBeta']) {
+for (const key of [
+  'annotationLysozyme',
+  'toolsUbiquitin',
+  'rfahAlpha',
+  'rfahBeta',
+]) {
   const source = structures[key];
   const pdb = await readFile(new URL(`public${source.file}`, root), 'utf8');
   const atoms = pdb
@@ -81,5 +86,5 @@ await writeFile(
   `${JSON.stringify(result)}\n`
 );
 console.log(
-  'Generated Reference Sequences And Cα Contacts From Three Local PDB Files.'
+  `Generated Reference Sequences And Cα Contacts From ${Object.keys(result).length} Local PDB Files.`
 );
