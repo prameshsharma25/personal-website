@@ -8,6 +8,8 @@ import { canObserve, segmentBlocked } from './navigation.mjs';
 import { createRoutePlanner, formatRouteDistance } from './route-guidance.mjs';
 import { createDeliveryNetwork } from './delivery-network.mjs';
 import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
+import { createHighwayNetwork, highwayBuildingHeight, sampleHighway } from './highway-network.mjs';
+import { createHighwayWorld } from './highway-world.js';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
 import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
@@ -21,6 +23,7 @@ try { saveStorage = window.localStorage; } catch (_) { saveStorage = null; }
 const savedGame = readSave(saveStorage);
 const random = seededRandom(savedGame.worldSeed);
 const physicsClock = createSimulationClock();
+const highwayNetwork = createHighwayNetwork();
 const simulationEvents = [];
 let saveReady = false;
 let importingSave = false;
@@ -774,6 +777,7 @@ for (let bx = -3; bx <= 3; bx++) {
       if (!isFederal && !isNexus && !isMarket && !isSpindle && random() < 0.11) height *= 1.35;
       const x = cx + ox;
       const z = cz + oz;
+      height = highwayBuildingHeight(highwayNetwork, x, z, width, depth, height);
       const building = new THREE.Group();
       building.userData.hookableBuilding = true;
       building.position.set(x, 0, z);
@@ -1306,204 +1310,11 @@ function makeAerialPolice(index) {
 }
 for (let i=0;i<4;i++) makeAerialPolice(i);
 
-// AIR HIGHWAYS: a separate elevated expressway network above the street grid.
-// The perimeter loop is a real 3D road deck with barriers, lane LEDs and support pylons.
-const airHighwayRoot = new THREE.Group();
-airHighwayRoot.name = 'citywide-air-highway-network';
-world.add(airHighwayRoot);
-const airRoadDeckMat = mat(0x26343e, 0.78, 0.62);
-const airRoadSideMat = mat(0x354852, 0.58, 0.72);
-const airRoadGlowMat = new THREE.MeshBasicMaterial({ color: 0x45cfe3, toneMapped: false });
-const airRoadAmberMat = new THREE.MeshBasicMaterial({ color: 0xffc46d, toneMapped: false });
-const airRoadY = 88;
-const airHighwayCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-430, airRoadY, -430),
-  new THREE.Vector3(430, airRoadY, -430),
-  new THREE.Vector3(470, airRoadY, -390),
-  new THREE.Vector3(470, airRoadY, 390),
-  new THREE.Vector3(430, airRoadY, 430),
-  new THREE.Vector3(-430, airRoadY, 430),
-  new THREE.Vector3(-470, airRoadY, 390),
-  new THREE.Vector3(-470, airRoadY, -390)
-], true, 'centripetal', 0.08);
-const airHighwayLength = airHighwayCurve.getLength();
-function buildAirHighway(curve, width, label, supportEvery = 4) {
-  // Batch each repeated road component. A long expressway is only a handful
-  // of draw calls rather than one draw call per concrete segment or guardrail.
-  const segmentCount = Math.max(24, Math.ceil(curve.getLength() / 18));
-  const segmentLength = curve.getLength() / segmentCount;
-  const deckMesh = new THREE.InstancedMesh(sharedBoxGeometry(segmentLength + 0.35, 0.92, width), airRoadDeckMat, segmentCount);
-  const railMesh = new THREE.InstancedMesh(sharedBoxGeometry(segmentLength + 0.35, 1.15, 0.42), airRoadSideMat, segmentCount * 2);
-  const guideMesh = new THREE.InstancedMesh(sharedBoxGeometry(segmentLength + 0.35, 0.085, 0.12), airRoadGlowMat, segmentCount * 2);
-  const markerMesh = new THREE.InstancedMesh(sharedBoxGeometry(segmentLength * 0.42, 0.045, 0.12), airRoadAmberMat, segmentCount * 2);
-  const supportCount = Math.ceil(segmentCount / supportEvery) * 2;
-  const supportMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.78, 1.15, 1, 9), mat(0x43515a, 0.78, 0.56), supportCount);
-  const dummy = new THREE.Object3D();
-  let railIndex = 0, guideIndex = 0, markerIndex = 0, supportIndex = 0;
-  for (let i = 0; i < segmentCount; i++) {
-    const u = (i + 0.5) / segmentCount;
-    const point = curve.getPointAt(u);
-    const tangent = curve.getTangentAt(u).normalize();
-    const yawAngle = Math.atan2(-tangent.z, tangent.x);
-    dummy.position.copy(point); dummy.rotation.set(0, yawAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    deckMesh.setMatrixAt(i, dummy.matrix);
-    for (const side of [-1, 1]) {
-      dummy.position.copy(point);
-      dummy.position.y += 0.88;
-      dummy.position.x += -Math.sin(yawAngle) * side * (width * 0.5 - 0.22);
-      dummy.position.z += -Math.cos(yawAngle) * side * (width * 0.5 - 0.22);
-      dummy.rotation.set(0, yawAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      railMesh.setMatrixAt(railIndex++, dummy.matrix);
-
-      dummy.position.y += 0.62;
-      dummy.position.x += -Math.sin(yawAngle) * side * 0.24;
-      dummy.position.z += -Math.cos(yawAngle) * side * 0.24;
-      dummy.updateMatrix();
-      guideMesh.setMatrixAt(guideIndex++, dummy.matrix);
-    }
-    for (const laneZ of [-2.9, 2.9]) {
-      dummy.position.copy(point);
-      dummy.position.y += 0.49;
-      dummy.position.x += -Math.sin(yawAngle) * laneZ;
-      dummy.position.z += -Math.cos(yawAngle) * laneZ;
-      dummy.rotation.set(0, yawAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      markerMesh.setMatrixAt(markerIndex++, dummy.matrix);
-    }
-    if (i % supportEvery === 0) {
-      const supportHeight = Math.max(8, point.y - 1);
-      for (const side of [-1, 1]) {
-        dummy.position.set(
-          point.x - Math.sin(yawAngle) * side * (width * 0.37),
-          point.y * 0.5,
-          point.z - Math.cos(yawAngle) * side * (width * 0.37)
-        );
-        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, supportHeight, 1); dummy.updateMatrix();
-        supportMesh.setMatrixAt(supportIndex++, dummy.matrix);
-      }
-    }
-  }
-  for (const mesh of [deckMesh, railMesh, guideMesh, markerMesh, supportMesh]) {
-    mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-    mesh.frustumCulled = true;
-    mesh.computeBoundingSphere();
-    airHighwayRoot.add(mesh);
-  }
-}
-// Three elevated feeder corridors approach the perimeter loop at different heights.
-function buildAirFeeder(axis, fixed, height, label, color = airRoadGlowMat) {
-  const start = axis === 'x' ? new THREE.Vector3(-470, height, fixed) : new THREE.Vector3(fixed, height, -470);
-  const end = axis === 'x' ? new THREE.Vector3(470, height, fixed) : new THREE.Vector3(fixed, height, 470);
-  const curve = new THREE.LineCurve3(start, end);
-  const count = 54, len = 940 / count;
-  const deckMesh = new THREE.InstancedMesh(sharedBoxGeometry(len + 0.25, 0.72, 14.5), airRoadDeckMat, count);
-  const railMesh = new THREE.InstancedMesh(sharedBoxGeometry(len + 0.25, 0.88, 0.32), airRoadSideMat, count * 2);
-  const ledMesh = new THREE.InstancedMesh(sharedBoxGeometry(len + 0.25, 0.08, 0.10), color, count * 2);
-  const pillarMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.82, 1, 8), mat(0x46565d, 0.76, 0.52), Math.ceil(count / 5));
-  const dummy = new THREE.Object3D();
-  let railIndex = 0, ledIndex = 0, pillarIndex = 0;
-  const yawAngle = axis === 'x' ? 0 : -Math.PI / 2;
-  for (let i = 0; i < count; i++) {
-    const point = curve.getPoint((i + 0.5) / count);
-    dummy.position.copy(point); dummy.rotation.set(0, yawAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    deckMesh.setMatrixAt(i, dummy.matrix);
-    for (const side of [-1, 1]) {
-      dummy.position.copy(point);
-      dummy.position.y += 0.60;
-      dummy.position.x += axis === 'x' ? 0 : side * 7.1;
-      dummy.position.z += axis === 'x' ? side * 7.1 : 0;
-      dummy.rotation.set(0, yawAngle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      railMesh.setMatrixAt(railIndex++, dummy.matrix);
-      dummy.position.y += 0.47;
-      dummy.updateMatrix();
-      ledMesh.setMatrixAt(ledIndex++, dummy.matrix);
-    }
-    if (i % 5 === 0) {
-      dummy.position.set(point.x, height * 0.5, point.z);
-      dummy.rotation.set(0, 0, 0); dummy.scale.set(1, height - 1, 1); dummy.updateMatrix();
-      pillarMesh.setMatrixAt(pillarIndex++, dummy.matrix);
-    }
-  }
-  for (const mesh of [deckMesh, railMesh, ledMesh, pillarMesh]) {
-    mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-    mesh.frustumCulled = true;
-    mesh.computeBoundingSphere();
-    airHighwayRoot.add(mesh);
-  }
-  return curve;
-}
-// Multiple elevated arteries cross the city and connect at the perimeter.
-// Each route owns its own live traffic stream; the city is not just a single ring.
-const cityAirRoutes = [{ label: 'PERIMETER LOOP', curve: airHighwayCurve }];
-cityAirRoutes.push({ label: 'LOWER NORTH FEEDER', curve: buildAirFeeder('x', -250, 72, 'lower-north-feeder') });
-cityAirRoutes.push({ label: 'UPPER SOUTH FEEDER', curve: buildAirFeeder('x', 250, 78, 'upper-south-feeder', airRoadAmberMat) });
-cityAirRoutes.push({ label: 'EAST FEEDER', curve: buildAirFeeder('z', 250, 96, 'east-feeder') });
-cityAirRoutes.push({ label: 'MIDTOWN EAST-WEST', curve: buildAirFeeder('x', 0, 76, 'midtown-east-west', airRoadAmberMat) });
-cityAirRoutes.push({ label: 'CENTRAL NORTH-SOUTH', curve: buildAirFeeder('z', 0, 84, 'central-north-south') });
-cityAirRoutes.push({ label: 'NEON MILE LINK', curve: buildAirFeeder('x', -125, 91, 'neon-mile-link', airRoadAmberMat) });
-cityAirRoutes.push({ label: 'FEDERAL-KABUKI LINK', curve: buildAirFeeder('z', 125, 101, 'federal-kabuki-link') });
-cityAirRoutes.push({ label: 'LOWER GRID EAST-WEST', curve: buildAirFeeder('x', 135, 68, 'lower-grid-east-west') });
-
-// Two diagonal expressways create grade-separated cross-city routes, tying
-// the west industrial edge to the Federal/Kabuki side and the north skyline to
-// the southern media corridor.
-function buildAirConnector(points, label, glowMat = airRoadGlowMat) {
-  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal', 0.12);
-  buildAirHighway(curve, 17.5, label, 4);
-  return curve;
-}
-cityAirRoutes.push({ label: 'DIAGONAL WEST-EAST EXPRESS', curve: buildAirConnector([[-430, 104, -335], [-250, 108, -185], [0, 111, 20], [230, 114, 210], [430, 118, 350]], 'diagonal-west-east') });
-cityAirRoutes.push({ label: 'DIAGONAL NORTH-SOUTH EXPRESS', curve: buildAirConnector([[-345, 110, 430], [-180, 114, 220], [30, 117, 0], [215, 121, -205], [350, 124, -430]], 'diagonal-north-south', airRoadAmberMat) });
-
-const skyHighwayCars = [];
-const skyCarMats = [mat(0x172c3b,0.24,0.84), mat(0x33202e,0.24,0.8), mat(0x243b3e,0.28,0.78), mat(0x3a3630,0.32,0.72)];
-function makeAirHighwayCar(index, route = cityAirRoutes[0], routeIndex = index, routeCount = 16) {
-  const group = new THREE.Group();
-  group.name = `air-highway-vehicle-${index+1}`;
-  group.userData.hookableVehicle = true;
-  group.userData.airHighwayVehicle = true;
-  group.userData.vehicleLabel = 'AIR HIGHWAY TRAFFIC';
-  addBox(group, 10.8, 1.72, 4.5, skyCarMats[index % skyCarMats.length], 0, 0, 0, true, false);
-  addBox(group, 5.9, 1.55, 3.62, darkGlassMat, -0.35, 1.05, 0, true, false);
-  addBox(group, 10.9, 0.13, 4.75, index % 2 ? pinkGlow : cyanGlow, 0, -0.91, 0, false, false);
-  for (const side of [-1,1]) {
-    addBox(group, 1.0, 0.36, 0.16, whiteGlow, 5.42, -0.16, side*1.35, false, false);
-    addBox(group, 0.82, 0.33, 0.16, pinkGlow, -5.42, -0.16, side*1.35, false, false);
-  }
-  scene.add(group);
-  const routeCurve = route.curve || airHighwayCurve;
-  const routeLength = routeCurve.getLength();
-  const direction = routeIndex % 2 === 0 ? 1 : -1;
-  const car = {
-    group, routeCurve, routeLength,
-    distance: routeLength * (routeIndex / Math.max(1, routeCount)),
-    speed: direction * rand(19, 31),
-    laneOffset: (routeIndex % 2 ? 1 : -1) * (3.0 + (Math.floor(routeIndex / 2) % 2) * 2.15),
-    health: 100, maxHealth: 100, destroyed: false, lastCollisionAt: 0
-  };
-  skyHighwayCars.push(car);
-  return car;
-}
-let skyCarIndex = 0;
-for (let i = 0; i < 16; i++) makeAirHighwayCar(skyCarIndex++, cityAirRoutes[0], i, 16);
-// Every cross-city corridor gets its own two-way traffic stream.
-for (let routeIndex = 1; routeIndex < cityAirRoutes.length; routeIndex++) {
-  const route = cityAirRoutes[routeIndex];
-  const count = routeIndex >= cityAirRoutes.length - 2 ? 7 : 6;
-  for (let i = 0; i < count; i++) makeAirHighwayCar(skyCarIndex++, route, i, count);
-}
+// Divided orbital motorway, grade-separated expressways and eight live ramps.
+const highwayWorld = createHighwayWorld({network:highwayNetwork,world,collisionBoxes,roadAxes,buildingEntries});
+const skyHighwayCars = highwayWorld.cars;
 function updateAirHighwayTraffic(dt) {
-  for (const car of skyHighwayCars) {
-    if (car.destroyed) continue;
-    const routeCurve = car.routeCurve || airHighwayCurve;
-    const routeLength = car.routeLength || airHighwayLength;
-    car.distance = ((car.distance + car.speed * dt) % routeLength + routeLength) % routeLength;
-    const u = car.distance / routeLength;
-    const p = routeCurve.getPointAt(u);
-    const tangent = routeCurve.getTangentAt(u).normalize().multiplyScalar(Math.sign(car.speed) || 1);
-    car.group.position.set(p.x - tangent.z * car.laneOffset, p.y + 1.15, p.z + tangent.x * car.laneOffset);
-    car.group.rotation.y = Math.atan2(-tangent.z, tangent.x);
-    car.group.visible = (!activeInterior || metroRiding) && Math.hypot(car.group.position.x-player.x, car.group.position.z-player.z) < activityBudget.actorRadius * 1.8;
-  }
+  highwayWorld.update(dt,player,activityBudget.actorRadius*1.8,!activeInterior||metroRiding);
 }
 
 // Rooftop hologram beacons on the central tower and several district corners.
@@ -3738,7 +3549,7 @@ function visibleGrappleHit() {
     const [gx,gz]=key.split(',').map(Number);
     if(Math.hypot(gx*spacing-player.x,gz*spacing-player.z)<grappleRaycaster.far+96)candidates.push(root);
   }
-  candidates.push(firstShiftWorld.root);
+  candidates.push(firstShiftWorld.root, ...highwayWorld.grappleCandidates(player,grappleRaycaster.far));
   for(const car of [...traffic,...streetCars,...policeAirPatrols,...skyHighwayCars]) {
     if(car.group.visible && car.group.position.distanceTo(camera.position)<grappleRaycaster.far+12)candidates.push(car.group);
   }
@@ -6071,6 +5882,8 @@ function patrolRoofClearance(x,z,aheadX,aheadZ) {
   let top=0;
   const minX=Math.min(x,aheadX)-7,maxX=Math.max(x,aheadX)+7,minZ=Math.min(z,aheadZ)-7,maxZ=Math.max(z,aheadZ)+7;
   for(const box of collisionBoxes)if(box.enabled!==false && box.maxX>=minX && box.minX<=maxX && box.maxZ>=minZ && box.minZ<=maxZ)top=Math.max(top,box.maxY||0);
+  const samples=Math.max(1,Math.ceil(Math.hypot(aheadX-x,aheadZ-z)/6));
+  for(let i=0;i<=samples;i++)for(const hit of highwayNetwork.surfaces.query(THREE.MathUtils.lerp(x,aheadX,i/samples),THREE.MathUtils.lerp(z,aheadZ,i/samples),7))top=Math.max(top,hit.y+8.5);
   return top;
 }
 function updatePoliceAirPatrols(elapsed, dt = 0.016) {
@@ -6867,6 +6680,7 @@ function collides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collisionRadius = 
     const head = feetY + PLAYER_BODY_HEIGHT;
     return (interiorCollisionBoxes.get(activeInterior) || []).some(b => head > b.minY + 0.04 && feetY < b.maxY - 0.04 && overlapsRect(x,z,b.minX,b.maxX,b.minZ,b.maxZ,collisionRadius));
   }
+  if (highwayNetwork.surfaces.collides(x,z,feetY,collisionRadius,PLAYER_BODY_HEIGHT)) return true;
   const headY = feetY + PLAYER_BODY_HEIGHT;
   for (const b of collisionBoxes) {
     if(b.enabled===false)continue;
@@ -6881,7 +6695,8 @@ function collides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collisionRadius = 
 }
 function tryStepUp(x,z,feet) {
   if(!onGround || activeInterior || grappleState.active)return false;
-  let height=feet;
+  const highwaySurface=highwayNetwork.surfaces.surface(x,z,feet,.225);
+  let height=highwaySurface && highwaySurface.y>feet ? highwaySurface.y : feet;
   for(const b of collisionBoxes) {
     if(!b.walkableTop || b.enabled===false)continue;
     const top=b.roofY ?? b.maxY;
@@ -6896,7 +6711,8 @@ function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
     const interiorFloor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : (activeInterior === 'metro' ? (interiorLevel === 1 ? -12 : 0) : (interiorLevel === 1 ? 6.2 : 0));
     return Math.abs(feetY - interiorFloor) <= tolerance ? { y: interiorFloor, collider: null } : null;
   }
-  let best = null;
+  const highwaySurface=highwayNetwork.surfaces.surface(x,z,feetY,tolerance);
+  let best = highwaySurface ? {y:highwaySurface.y,collider:null} : null;
   if (feetY <= tolerance) best = { y: 0, collider: null };
   for (const b of collisionBoxes) {
     if (!b.walkableTop || b.enabled===false) continue;
@@ -6910,7 +6726,8 @@ function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
 }
 function findLandingSurface(x, z, oldFeet, newFeet) {
   if (activeInterior) return null;
-  let best = null;
+  const highwaySurface=highwayNetwork.surfaces.landing(x,z,oldFeet,newFeet);
+  let best = highwaySurface ? {y:highwaySurface.y,collider:null} : null;
   if (oldFeet >= -0.02 && newFeet <= 0.04) best = { y: 0, collider: null };
   for (const b of collisionBoxes) {
     if (!b.walkableTop || b.enabled===false) continue;
@@ -7115,12 +6932,13 @@ function updateMinimap() {
   ctx.strokeRect(neonMapX - neonMapWidth / 2, neonMapTop, neonMapWidth, neonMapHeight);
   ctx.save(); ctx.translate(neonMapX + 6, neonMapTop + 7); ctx.rotate(Math.PI / 2);
   ctx.fillStyle = 'rgba(255, 176, 222, .95)'; ctx.font = 'bold 7px sans-serif'; ctx.fillText('NEON MILE', 0, 0); ctx.restore();
-  // Elevated air-highway perimeter loop (amber lane) above the metro rail.
-  ctx.strokeStyle = 'rgba(255,190,104,.75)'; ctx.lineWidth = 1.9; ctx.setLineDash([5,3]);
-  ctx.beginPath();
-  const airCorners=[[-430,-430],[430,-430],[470,-390],[470,390],[430,430],[-430,430],[-470,390],[-470,-390]];
-  airCorners.forEach(([rx,rz],i)=>{const mx=w/2+rx*scale,mz=h/2+rz*scale;if(i===0)ctx.moveTo(mx,mz);else ctx.lineTo(mx,mz);});
-  ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+  // Surveyed motorway geometry, including the flyovers and their real joins.
+  for(const road of highwayWorld.mapPaths) {
+    ctx.strokeStyle=road.ramp?'rgba(230,174,91,.58)':'rgba(230,174,91,.8)';
+    ctx.lineWidth=road.ramp?.8:1.6;ctx.beginPath();
+    road.points.forEach((p,i)=>{const x=w/2+p.x*scale,z=h/2+p.z*scale;if(i===0)ctx.moveTo(x,z);else ctx.lineTo(x,z);});
+    ctx.stroke();
+  }
   // Police radar discs and last-known search location are shown only while wanted.
   if (warrantSystem.heat > 0.01) {
     for (const unit of warrantSystem.units) {
@@ -7843,6 +7661,7 @@ if (runtimeOptions.has('diagnostics')) {
     effectiveQuality: qualityMode === 'AUTO' ? autoQualityTier : qualityMode,
     visibleScreens: visibleScreenJobs.length,
     activity: { ...activityCounters },
+    highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
     kabuki:kabukiQuarter.diagnostics(),
     metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform},
@@ -7898,6 +7717,25 @@ if (runtimeOptions.get('test') === '1') {
       car.group.position.set(placement.x,car.group.position.y,placement.z);
       car.health=40; car.fuel=25;
       return {x:car.group.position.x,z:car.group.position.z};
+    },
+    highwayPoint(roadId,distance,lateral=0) {
+      const road=highwayNetwork.roads.find(r=>r.id===roadId);
+      if(!road)throw new Error('Unknown highway');
+      const p=sampleHighway(road.path,distance);
+      return {x:p.x-p.tz*lateral,y:p.y,z:p.z+p.tx*lateral,tx:p.tx,tz:p.tz,grade:p.grade};
+    },
+    highwayAudit() {
+      const conflicts=[];
+      for(const road of highwayNetwork.roads)for(let s=5;s<road.path.length-5;s+=4) {
+        const p=sampleHighway(road.path,s);
+        for(const lateral of [-road.width/2+.6,0,road.width/2-.6]) {
+          const x=p.x-p.tz*lateral,z=p.z+p.tx*lateral;
+          for(const b of collisionBoxes)if(!b.highwayPier&&b.enabled!==false&&b.minY<p.y+4.7&&b.maxY>p.y-2.3&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ) {
+            if(conflicts.length<30)conflicts.push({road:road.id,x,z,y:p.y,box:b});
+          }
+        }
+      }
+      return {conflicts,supports:highwayWorld.supports,signs:highwayWorld.signs,roads:highwayNetwork.roads.map(r=>({id:r.id,length:r.path.length,width:r.width,points:r.path.points.filter((_,i)=>i%10===0)}))};
     },
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },

@@ -71,6 +71,38 @@ errors. Routing uses the same 0.72m clearance radius as the player. Lift and met
 distance include the unfinished ride; the remaining rail line follows the train’s
 actual eased progress. Indoor transfer directions explicitly show the next step.
 
+## District expressways
+
+The disconnected overhead strips are replaced by a four-lane District Orbital,
+the Neon Mile Express and Federal Spine, and eight directional ramps. Four outer
+flyovers carry the opposing movements above the ring. The two expressways cross
+at 70m and 82m; the ring runs at 64m. Ramps stay below an 8% grade and share exact
+positions and tangents at their graph joins. Acceleration lanes remain level
+until they separate, and descending ramps return to road level before merging.
+
+Continuous deck ribbons, concrete medians, shoulders, lane arrows, expansion
+joints, box girders, reflective barriers, Kabuki noise screens and eight signed
+approaches replace the floating planks. Portal and cantilever supports avoid
+street lanes, entrances, towers and lower decks. Procedural buildings reserve
+the overhead right of way before their district models are placed. The minimap
+draws the actual road and ramp paths. Decks support walking, landing and grappling;
+barriers and undersides participate in the player collision sweep. Patrol flight
+also includes highway and gantry clearance in its roof lookahead.
+
+A fixed population of 64 cars and vans follows directed lane connections rather
+than wrapping open curves. Traffic accelerates, brakes for bends, holds headway,
+shows brake lights and reserves a gap before entering a merge. These are ambient
+motorway vehicles; street vehicle driving remains a ground-level system.
+Static road geometry is grouped into spatial sectors and three shared material
+batches per sector. Signs share one immutable atlas; the network adds no dynamic
+lights or shadow maps. Traffic uses bounded substeps under the existing activity
+gate, while vehicle rendering is limited to the nearby actor radius.
+
+`veilrun-highways.test.ts` verifies lane continuity, grade and city bounds,
+clearance, ramp/median collision, and ten simulated minutes without vehicle
+overlap or gridlock. `veilrun-highway.spec.ts` exercises real deck landings,
+keyboard movement up a ramp, barriers and live traffic on WebGPU and WebGL.
+
 ## Acceptance and reproducibility
 
 `tests/browser/veilrun-route.spec.ts` walks routes with keyboard input and uses
