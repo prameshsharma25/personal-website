@@ -58,7 +58,7 @@ export function separateOfficerFromVehicles(
   state,
   vehicles,
   dt,
-  blocked = () => false
+  blocked = /** @type {(x: number, z: number) => boolean} */ (() => false)
 ) {
   const depths = vehicles.map((car) => vehicleDepth(state.x, state.z, car));
   const depth = depths.reduce((a, b) => a + b, 0);

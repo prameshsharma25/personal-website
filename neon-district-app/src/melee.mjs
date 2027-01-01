@@ -292,7 +292,7 @@ function sweptContact(oldA, a, oldB, b) {
 }
 export function createMeleeWorld({
   seed = 731204,
-  blocked = () => false,
+  blocked = /** @type {(from: {x: number, y: number, z: number}, to: {x: number, y: number, z: number}) => boolean} */ (() => false),
   damage = null,
 } = {}) {
   let time = 0,

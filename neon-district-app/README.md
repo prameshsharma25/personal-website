@@ -31,6 +31,11 @@ the city slows down and loses color. R or Return to checkpoint skips the sequenc
 and respawns; Esc pauses it. Remapped Recover and reduced-motion preferences
 are respected. See [the death sequence and validation](FLATLINE.md).
 
+**Smoother district travel:** exterior fixtures now share six permanent render
+lights, and city materials prepare during loading. Crossing district boundaries
+no longer rebuilds the lighting shaders. See [the before/after measurements and
+loading tradeoff](DISTRICT-STREAMING.md).
+
 **The underground:** Low Signal, Drainage Six and Deadbolt now have gang bosses,
 a bar, clinic, bunks, a weapon locker, salvage stalls and 28 residents. Take the
 original debt-register job, choose a faction, run repeatable work, acquire three

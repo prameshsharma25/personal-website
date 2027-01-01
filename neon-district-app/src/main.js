@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
 import { planBuildingLanding, solidSurfaceAt } from './building-traversal.mjs';
 import { createDistrictTrees } from './district-trees.js';
+import { createExteriorLighting, prepareExterior } from './exterior-lighting.js';
 import { createStorefronts } from './storefronts.js';
 import { createBuildingTerraces } from './building-terraces.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
@@ -96,6 +97,16 @@ if (renderer.backend?.isWebGLBackend && renderer.samples > 0) {
   await renderer.init();
 }
 const advertising = await loadAdvertisingKit();
+const graphicsPreparation={builds:0,ready:false,loaded:0,total:0,milliseconds:0,recentBuilds:[]};
+if(runtimeOptions.has('diagnostics'))renderer.debug.onNodeBuilderCreated=(_builder,renderObject)=>{
+  graphicsPreparation.builds++;
+  if(graphicsPreparation.ready){
+    const object=renderObject.object;
+    const ancestors=[];for(let node=object;node;node=node.parent)if(node.name)ancestors.push(node.name);
+    graphicsPreparation.recentBuilds.push({build:graphicsPreparation.builds,object:object?.id,ancestors,material:renderObject.material?.type});
+    if(graphicsPreparation.recentBuilds.length>20)graphicsPreparation.recentBuilds.shift();
+  }
+};
 const architecture = await loadArchitectureKit('./assets/', { advertising });
 const districtTrees = createDistrictTrees(architecture);
 const storefronts = createStorefronts();
@@ -7239,6 +7250,7 @@ function updateTraffic(dt, elapsed) {
 let performanceSampleFrames = 0;
 let performanceSampleTime = 0;
 let performanceAverageMs = 16.7;
+const exteriorLighting = createExteriorLighting(world);
 let qualityMode = preferences.quality;
 let lastQualityChange = 0;
 let slowQualitySamples = 0;
@@ -7270,6 +7282,7 @@ function applyQualityPreset(mode) {
   storefronts.update(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
   updateActorVisibility();
   refreshVisibleDisplays();
+  exteriorLighting.update(player,0,true);
   if (renderStatus) renderStatus.textContent = `${rendererBackend}  /  ${qualityMode}`;
 }
 qualitySelect?.addEventListener('change', () => {
@@ -7480,6 +7493,7 @@ function animate(timestamp) {
   // The player's camera and onboard train retain full-rate motion.
   updateMetroTransit(elapsed, dt);
   updateChunkAndActorVisibility(dt);
+  exteriorLighting.update(player,dt);
   const exterior = !activeInterior || metroRiding;
   const trafficDt = trafficGate.tick(dt);
   if (trafficDt && exterior) {
@@ -7558,6 +7572,7 @@ window.addEventListener('pagehide', () => {
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
   storefronts.dispose();
+  exteriorLighting.dispose();
   districtTrees.dispose();
   architecture.dispose();
   advertising.dispose();
@@ -7594,6 +7609,8 @@ if (runtimeOptions.has('diagnostics')) {
     backend: rendererBackend,
     antialiasSamples: renderer.samples,
     renderScale: adaptiveResolution,
+    exteriorLighting:exteriorLighting.diagnostics(),
+    graphicsPreparation:{...graphicsPreparation},
     renderSize: { width: renderer.domElement.width, height: renderer.domElement.height },
     resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
@@ -7816,6 +7833,21 @@ if (runtimeOptions.get('test') === '1') {
     fixtures() { return { storefronts:storefronts.fixtures(), trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
+const preparationStarted=performance.now();
+let preparationLabelAt=-Infinity;
+loading.querySelector('small').textContent='Preparing the districts…';
+// Air traffic and the loop train live outside the streamed world group. Include
+// their hidden LODs and search beams, plus the courier's existing equipment.
+const exteriorPreparationRoots=[world,camera,metroLoopTrain,grappleHookModel,grappleImpactRing,grappleCable,
+  ...traffic.map(car=>car.group),...policeAirPatrols.map(car=>car.group)];
+await prepareExterior(renderer,scene,exteriorPreparationRoots,camera,progress=>{
+  graphicsPreparation.loaded=progress.loaded;graphicsPreparation.total=progress.total;
+  if(performance.now()-preparationLabelAt>250){
+    loading.querySelector('small').textContent=`Preparing the districts… ${Math.round(progress.loaded/Math.max(1,progress.total)*100)}%`;
+    preparationLabelAt=performance.now();
+  }
+});
+graphicsPreparation.ready=true;graphicsPreparation.milliseconds=performance.now()-preparationStarted;
 revealTimer = setTimeout(() => {
   loading.classList.add('hidden');
   intro.classList.remove('hidden');

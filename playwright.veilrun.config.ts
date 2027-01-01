@@ -20,6 +20,7 @@ export default defineConfig({
   testDir: 'tests/browser',
   testMatch: [
     'veilrun-public.spec.ts',
+    'veilrun-streaming.spec.ts',
     'veilrun-route.spec.ts',
     'veilrun-activity.spec.ts',
     'veilrun-recovery.spec.ts',

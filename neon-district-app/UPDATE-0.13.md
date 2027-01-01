@@ -6,6 +6,20 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Smooth district transitions
+
+Stop district streaming from replacing the render lights and rebuilding shaders
+across the city. Six fixed light slots follow nearby fixtures, preserving their
+colours, range, visibility rules and intensity changes. Prepare exterior geometry,
+textures and material variants during loading, then restore normal culling.
+
+On the same 25-second native walking route at Balanced/1280×800, the longest frame
+falls from 3.28 seconds to 16.8 ms on WebGPU and from 3.98 seconds to 16.8 ms on
+WebGL. Repeat visits also avoid the stalls. These short local samples add about
+2.5–3.3 seconds of loading preparation and 36–37 MiB of earlier GPU residency; they are
+not a universal FPS guarantee. See [the recorded comparison and regression
+coverage](DISTRICT-STREAMING.md).
+
 ## Architectural storefronts
 
 Replace automatic building-name boards with 55 physical frontages and one
