@@ -30,7 +30,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium
+      - run: npx playwright install chromium --no-shell
       - run: npm run build:neon-district
       - run: node --import tsx --test tests/veilrun-player-tools.test.ts tests/veilrun-activity.test.ts tests/veilrun-story.test.ts tests/veilrun-assets.test.ts tests/veilrun-systems.test.ts tests/neon-performance.test.ts
       - run: npx playwright test --config=playwright.veilrun.config.ts
