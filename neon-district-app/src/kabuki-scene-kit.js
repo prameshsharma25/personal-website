@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addBlankSignBack } from './sign-backing.js';
 
 // A small static kit: repeated woodwork, shelves, lamps and roof tiles share draw
 // calls. Every sign in a space uses one atlas, generated once when the city loads.
@@ -136,7 +137,7 @@ export function createKabukiSceneKit(root) {
     texture.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({
       map: texture,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
     });
     for (const [parent, g] of groups) {
       const geo = new THREE.BufferGeometry();
@@ -147,6 +148,7 @@ export function createKabukiSceneKit(root) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uvs, 2));
       const mesh = new THREE.Mesh(geo, material);
       mesh.name = 'kabuki-sign-atlas';
+      addBlankSignBack(mesh);
       parent.add(mesh);
     }
     return {

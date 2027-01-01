@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addBlankSignBack } from './sign-backing.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRO, metroTime } from './metro-service.mjs';
 import { characterDesign } from './npc-design.mjs';
@@ -230,6 +231,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     );
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotation;
+    addBlankSignBack(mesh);
     parent.add(mesh);
     return mesh;
   }
@@ -426,6 +428,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     [-15, -7.5, -25.8, 8, 2.4],
   ]) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), boardMaterial);
+    addBlankSignBack(mesh);
     mesh.position.set(x, y, z);
     station.add(mesh);
   }
@@ -434,6 +437,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     boardMaterial
   );
   rideBoard.position.set(0, 2.8, -2.6);
+  addBlankSignBack(rideBoard);
   cabin.add(rideBoard);
   let boardKey = '',
     crowdClock = 0,

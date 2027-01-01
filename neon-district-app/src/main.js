@@ -527,15 +527,18 @@ function addNewsBillboard(parent, width, height, x, y, z, rotationY, accent = '#
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide }));
   board.position.set(x, y, z); board.rotation.y = rotationY; parent.add(board);
   advertising.glow.attach(board, width, height, accent);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, height + 0.8, 0.38), trimMat);
   frame.position.copy(board.position); frame.rotation.copy(board.rotation);
   frame.position.add(new THREE.Vector3(0, 0, -0.24).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotationY));
   parent.add(frame);
-  const scanline = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, 0.10), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
-  scanline.position.set(x, y - height * 0.45, z - 0.035); scanline.rotation.y = rotationY; parent.add(scanline);
+  const scanline = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, 0.10), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.62, side: THREE.FrontSide }));
+  scanline.position.copy(board.position);
+  scanline.position.y -= height * 0.45;
+  scanline.position.add(new THREE.Vector3(0, 0, 0.015).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotationY));
+  scanline.rotation.y = rotationY; parent.add(scanline);
   const display = { ctx, canvas, texture, accent, lastStory: -1, scanline, screen: board, baseY: y, height, width };
   newsDisplays.push(display); drawNewsBoard(display, newsDisplays.length - 1, 0);
   return board;
@@ -2406,7 +2409,7 @@ function addCityMegaScreen(parent) {
 addCityMegaScreen(octant);
 
 // A monumental suspended CITYWIRE broadcast bridges the two towers at the
-// entrance to Neon Mile. Both faces show the same live presenter/news feed.
+// entrance to Neon Mile. The presenter faces the street; the rear is plain casing.
 let cityNewsBridge = null;
 function addSuspendedCityNewsScreen() {
   const root = new THREE.Group();
@@ -7164,7 +7167,7 @@ function refreshVisibleDisplays() {
 }
 
 function updateNearbyDisplays(elapsed) {
-  // One layout upload per frame; both suspended TV faces share one texture.
+  // One layout upload per frame, including the suspended TV's front display.
   if (activeInterior && !metroRiding) return;
   for (let checked = 0; checked < visibleScreenJobs.length; checked++) {
     const job = visibleScreenJobs[screenCursor++ % visibleScreenJobs.length];

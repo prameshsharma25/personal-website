@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addBlankSignBack } from './sign-backing.js';
 import { createHighwayTraffic, sampleHighway } from './highway-network.mjs';
 import { createSkyVehicle } from './sky-vehicles.js';
 
@@ -151,7 +152,7 @@ export function createHighwayWorld({ network, world, collisionBoxes, roadAxes, b
     ctx.font = 'bold 62px sans-serif'; ctx.fillText(i < 4 ? '↗' : '↓', 888, y + 86);
   });
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  const signMat = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.DoubleSide });
+  const signMat = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.FrontSide });
   signSpecs.forEach(([laneId, rampId], index) => {
     const ramp = network.byId.get(rampId), lane = network.lanes.find(l => l.id === laneId);
     const incoming = network.edges.find(e => e.to === ramp.from && e.kind !== 'ramp');
@@ -161,6 +162,7 @@ export function createHighwayWorld({ network, world, collisionBoxes, roadAxes, b
     const geom = new THREE.PlaneGeometry(width, 2.35), uv = geom.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (index + 1 - uv.getY(i)) / 8);
     const panel = new THREE.Mesh(geom, signMat); panel.position.set(p.x, p.y + 7.1, p.z); panel.rotation.y = yaw - Math.PI / 2;
+    addBlankSignBack(panel);
     root.add(panel); signs.push({ road: rampId, x: p.x, y: p.y + 7.1, z: p.z, label: signSpecs[index][2] });
     // A cantilever over the approach lane, with the pole on its shoulder.
     const side = width / 2 + .7;

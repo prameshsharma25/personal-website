@@ -37,7 +37,7 @@ test.afterAll(async () => {
 });
 
 for (const backend of ['default', 'webgl']) {
-  test(`TV renders speaking and blinking poses with readable rear text (${backend})`, async ({
+  test(`TV renders speaking and blinking poses with a blank opaque rear (${backend})`, async ({
     page,
   }, info) => {
     const errors: string[] = [];
@@ -50,12 +50,15 @@ for (const backend of ['default', 'webgl']) {
     const result = await page.evaluate(() =>
       (window as any).citywireProbe.compare()
     );
-    expect(result.difference).toBeLessThan(0.001);
+    expect(result.difference).toBeGreaterThan(0.02);
+    expect(result.rearBrightPixels).toBe(0);
+    expect(result.rearOpaquePixels).toBe(640 * 320);
     // Read actual GPU pixels, so a frozen atlas uniform or missing transparent
     // portrait fails even when its JavaScript pose changes correctly.
     expect(result.mouthPixels).toBeGreaterThan(120);
     expect(result.blinkPixels).toBeGreaterThan(80);
-    expect(result.sharedLayout && result.sharedPortrait).toBe(true);
+    expect(result.displayFaces).toBe(1);
+    expect(result.blankRear).toBe(true);
     expect(result.textureCount).toBe(2);
     expect(result.atlasVersion).toBe(1);
     if (backend === 'webgl') expect(result.backend).toBe('WebGL');

@@ -57,6 +57,8 @@ window.citywireProbe = {
     draw(0, 1);
     const blinking = await read();
     let difference = 0,
+      rearBrightPixels = 0,
+      rearOpaquePixels = 0,
       mouthPixels = 0,
       blinkPixels = 0;
     for (let i = 0; i < front.length; i += 4) {
@@ -65,6 +67,14 @@ window.citywireProbe = {
         Math.abs(front[i + 1] - data[i + 1]) +
         Math.abs(front[i + 2] - data[i + 2]);
       difference += delta(rear);
+      if (Math.max(rear[i], rear[i + 1], rear[i + 2]) > 80) rearBrightPixels++;
+      if (
+        rear[i] > 0 &&
+        rear[i + 1] > 0 &&
+        rear[i + 2] > 0 &&
+        rear[i + 3] === 255
+      )
+        rearOpaquePixels++;
       if (delta(talking) > 24) mouthPixels++;
       if (delta(blinking) > 24) blinkPixels++;
     }
@@ -74,6 +84,8 @@ window.citywireProbe = {
     return {
       ...screen.diagnostics(),
       difference: difference / (640 * 320 * 3 * 255),
+      rearBrightPixels,
+      rearOpaquePixels,
       mouthPixels,
       blinkPixels,
       backend: renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL',

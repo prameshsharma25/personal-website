@@ -17,16 +17,16 @@ prototype's floating face, neon outline, waveform and grid.
 
 ## Runtime budget
 
-`src/citywire-screen.js` gives both faces of the suspended screen one shared
-1280 × 640 layout texture and one immutable 1920 × 768 expression atlas. Rear
-geometry rotates 180 degrees; the canvas is never mirrored. A gutter around
-each pose prevents neighboring atlas cells bleeding into the image.
+`src/citywire-screen.js` gives the suspended screen one front display with a
+1280 × 640 layout texture and one immutable 1920 × 768 expression atlas. The
+rear is a plain opaque backing, with no duplicated broadcast, portrait or glow.
+A gutter around each pose prevents neighboring atlas cells bleeding into the image.
 
 Expressions change at up to 12 Hz through texture UV uniforms, without canvas
 redraws or GPU texture uploads. The existing visible-display scheduler uploads
 the layout at most once per second on Low, twice on Balanced or four times on
-High. Each scheduled display job uploads one layout, including this two-sided
-TV. Offscreen and paused presenter updates stop. The atlas has no mipmaps and
+High. Each scheduled display job uploads one layout. Offscreen and paused
+presenter updates stop. The atlas has no mipmaps and
 uses linear filtering; the layout retains normal mipmaps for street viewing.
 
 ## Speech
@@ -66,8 +66,8 @@ The preview is the way to audition the voices installed on the player's device.
 
 - Unit checks cover delayed speech, word boundaries, completion, story changes,
   silent performance, blinking and headline wrapping.
-- WebGPU and forced WebGL pixel comparisons verify the two faces match and the
-  mouth/eye poses actually change rendered pixels.
+- WebGPU and forced WebGL pixel comparisons verify an opaque blank rear and
+  front mouth/eye poses that actually change rendered pixels.
 - Full-city checks verify Low's upload budget, an unchanged atlas texture
   version, visible expression updates and offscreen/pause suspension.
 - Controlled speech callbacks exercise delayed starts, completion, report

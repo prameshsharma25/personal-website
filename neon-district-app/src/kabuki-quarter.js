@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addBlankSignBack } from './sign-backing.js';
 import {
   COURT_PASSAGES,
   COURT_WALL_SEGMENTS,
@@ -206,10 +207,11 @@ export function createKabukiQuarter({
     const texture = own(new THREE.CanvasTexture(canvas));
     texture.colorSpace = THREE.SRGBColorSpace;
     const material = own(
-      new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide })
     );
     const geometry = own(new THREE.PlaneGeometry(width, (width * 192) / 512));
     const mesh = new THREE.Mesh(geometry, material);
+    addBlankSignBack(mesh);
     mesh.position.set(x, y, z);
     mesh.rotation.y = yaw;
     detail.add(mesh);

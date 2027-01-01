@@ -6,6 +6,21 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Blank sign backs
+
+Sign artwork renders only on the front. Underground wayfinding, market and
+interior signs, temple placards, highway signs and metro boards have plain
+opaque backs. Their existing atlases and geometry are reused; the backings
+share one material and add no textures or lights. Framed storefronts, news
+boards and advertisements retain their solid housings. The suspended CITYWIRE
+screen now has a single broadcast face with a blank rear. Front-facing digital
+glow stays intact.
+
+Thirteen local browser checks pass across WebGPU and forced WebGL, including
+GPU pixel checks of the actual underground sign atlas and CITYWIRE rear faces,
+front presenter animation, advertising glow and speech controls. Localhost
+front/back screenshots also confirm the reported underground sign is corrected.
+
 ## Terminal-style newscaster
 
 The newscaster now prioritizes available Natural/Enhanced voices, restores
@@ -189,16 +204,16 @@ Mira Vex now has an original cyan-and-ink portrait with shaped facial planes,
 detailed eyes, a tailored jacket, earpiece and lapel microphone. Five speaking
 mouth shapes, blinking, breathing and a small tilt replace the prototype's
 continuously flapping oval. A larger portrait, quiet studio, clear headlines and
-lower third make the suspended Neon Mile screen legible from the street. Both
-faces now read normally; the rear canvas was previously mirrored twice.
+lower third make the suspended Neon Mile screen legible from the street. The
+broadcast appears on the front; the rear is a plain opaque panel.
 
-The two screen faces share one layout texture and one cached expression atlas.
+The screen uses one layout texture and one cached expression atlas.
 Expression changes use UV uniforms at up to 12 Hz and never reupload the atlas.
 Low retains its one-second layout interval; Balanced and High retain their
 existing limits. Offscreen and paused animation stops. On both local WebGPU and
 WebGL runs, 4.02 seconds produced 43 expression updates and four layout uploads,
-with the atlas texture version unchanged. Front/rear GPU pixel comparisons
-matched exactly, and both mouth and blink changes altered hundreds of pixels.
+with the atlas texture version unchanged. Mouth and blink changes alter hundreds
+of rendered pixels; front/rear checks now verify the rear is opaque and blank.
 
 Screen, captions and nearby system speech now select the same report. Pending
 speech holds a resting mouth; actual start, available word boundaries, end and

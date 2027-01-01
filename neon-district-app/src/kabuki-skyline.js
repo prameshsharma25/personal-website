@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addBlankSignBack } from './sign-backing.js';
 import {
   SKY_PAGODAS,
   TEMPLE_PRECINCTS,
@@ -157,7 +158,7 @@ export function createKabukiSkyline({
   const texture = own(new THREE.CanvasTexture(canvas));
   texture.colorSpace = THREE.SRGBColorSpace;
   const signMaterial = own(
-    new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide })
   );
   const signGeometries = labels.map((_, i) => {
     const geometry = own(new THREE.PlaneGeometry(1, 160 / 512)),
@@ -172,6 +173,7 @@ export function createKabukiSkyline({
   });
   function sign(parent, index, x, y, z, width, yaw = 0) {
     const mesh = new THREE.Mesh(signGeometries[index], signMaterial);
+    addBlankSignBack(mesh);
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(width);
     mesh.rotation.y = yaw;
