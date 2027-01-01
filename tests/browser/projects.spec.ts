@@ -52,7 +52,12 @@ test('project walkthroughs hydrate cleanly and every step works with a keyboard'
   ).toHaveAttribute('href', 'https://github.com/prameshsharma25/CAAT');
   await expect(
     page.getByRole('link', { name: 'Explore Amyloid Candidates' })
-  ).toHaveAttribute('href', 'https://github.com/DevlinaC/Amyloid_Candidates');
+  ).toHaveCount(0);
+  await expect(
+    page
+      .locator('#project-amyloid')
+      .getByRole('link', { name: 'Try Amyloid Structure Analysis' })
+  ).toHaveAttribute('href', '/tools/amyloid-inspector');
   await expect(
     page.locator('a[href*="prameshsharma25/bri-cluster"]')
   ).toHaveCount(0);

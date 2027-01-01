@@ -8,7 +8,7 @@ export type ResearchProject = {
   question: string;
   description: string;
   methods: string[];
-  link: { label: string; url: string };
+  link?: { label: string; url: string };
   relatedLink?: { label: string; url: string };
   steps: { label: string; description: string; visual: string }[];
 };
@@ -113,10 +113,6 @@ export const researchProjects: ResearchProject[] = [
     description:
       'I’m working with Dr. Devlina Chakravarty and Dr. Lauren Porter on ways to sort through predicted amyloid assemblies. We combine structural evidence with clustering to build a diverse shortlist of candidates for further review.',
     methods: ['Assembly Geometry', 'MM-align', 'Candidate Selection'],
-    link: {
-      label: 'Explore Amyloid Candidates',
-      url: 'https://github.com/DevlinaC/Amyloid_Candidates',
-    },
     steps: [
       {
         label: 'Collect Predictions',
