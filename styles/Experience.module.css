@@ -50,27 +50,6 @@
 .links .resumeLink:hover {
   box-shadow: 0 8px 30px #6db7f430;
 }
-.researchSignals {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 1.4rem 0 0.4rem;
-  margin-top: 1rem;
-  border-top: 1px solid #579fe22e;
-}
-.researchSignals span {
-  padding: 0.4rem 0.55rem;
-  font-size: 0.65rem;
-  color: var(--content-card-text);
-  border: 1px solid var(--content-card-border);
-  border-radius: 5px;
-  background: var(--content-card-bg);
-}
-.researchSignals i {
-  font-style: normal;
-  color: var(--content-card-accent);
-}
 .section {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -332,18 +311,48 @@
   }
 }
 
-/* An editorial opening, with the protein study acting as a frontispiece. */
+/* A compact section illustration keeps the opening aligned with other pages. */
 .aboutIntro {
-  padding-top: 4.5rem;
-  gap: 3.5rem;
+  position: relative;
+  padding: 4.8rem 36% 2.5rem 0;
 }
-.aboutIntro > aside {
-  padding: 0 0 1.5rem;
-  overflow: hidden;
-  border-radius: 4px 22px 4px 22px;
+.introEyebrow {
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin-bottom: 1.2rem;
 }
-.aboutIntro > aside > :not(figure) {
-  margin-inline: 1.5rem;
+.aboutIntro h1 {
+  font:
+    500 clamp(2.6rem, 4.7vw, 4.5rem)/1.08 var(--font-display),
+    sans-serif;
+  color: var(--path-blue-deep);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  margin-bottom: 1.7rem;
+}
+.introDescription {
+  color: #425f7a;
+  font-size: 1rem;
+  line-height: 1.9;
+  max-width: 650px;
+}
+.introDescription a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.researchDrawing {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32%;
+  height: auto;
+  color: var(--path-blue);
+  opacity: 0.7;
+  pointer-events: none;
 }
 .storyGrid {
   grid-template-columns: 1.13fr 1fr;
@@ -412,7 +421,15 @@
 }
 @media (max-width: 760px) {
   .aboutIntro {
-    padding-top: 4rem;
+    padding: 4rem 0 1.5rem;
+  }
+  .researchDrawing {
+    position: static;
+    transform: none;
+    display: block;
+    width: 230px;
+    max-width: 100%;
+    margin: 1.5rem auto 0;
   }
   .storyGrid {
     grid-template-columns: 1fr;

@@ -1,6 +1,5 @@
 import Image from 'next/image';
-import PageIntro from '../components/PageIntro';
-import ui from '../styles/Interface.module.css';
+import PageIllustration from '../components/PageIllustration';
 import Link from 'next/link';
 import Seo from '../components/Seo';
 import styles from '../styles/Experience.module.css';
@@ -8,7 +7,6 @@ import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
 import ComputationStudy from '../components/ComputationStudy';
-import ResearchProteinPortrait from '../components/ResearchProteinPortrait';
 
 const publications = [
   {
@@ -72,47 +70,21 @@ export default function Experience() {
       />
       <main className={styles.page}>
         <AboutBackdrop />
-        <PageIntro
-          className={styles.aboutIntro}
-          eyebrow="About / Computational Biologist"
-          title="The Questions Behind The Work"
-          description={
-            <>
-              I develop computational tools to study protein structure and
-              conformational change. I’m currently a postbaccalaureate fellow in{' '}
-              <a
-                href="https://irp.nih.gov/pi/lauren-porter"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Dr. Lauren Porter
-              </a>
-              ’s lab at the National Institutes of Health.
-            </>
-          }
-          aside={
-            <>
-              <ResearchProteinPortrait />
-              <p className={ui.miniLabel}>Current Research</p>
-              <h2>Protein Structure &amp; Fold Switching</h2>
-              <p>
-                Dr. Lauren Porter’s Lab
-                <br />
-                National Institutes of Health
-              </p>
-              <div className={styles.researchSignals}>
-                <span>Sequence</span>
-                <i aria-hidden="true">→</i>
-                <span>Structure</span>
-                <i aria-hidden="true">→</i>
-                <span>Change</span>
-              </div>
-              <a href="#research" className={ui.textLink}>
-                Explore My Research <span aria-hidden="true">↗</span>
-              </a>
-            </>
-          }
-        >
+        <header className={styles.aboutIntro}>
+          <p className={styles.introEyebrow}>About / Computational Biologist</p>
+          <h1>The Questions Behind The Work</h1>
+          <p className={styles.introDescription}>
+            I develop computational tools to study protein structure and
+            conformational change. I’m currently a postbaccalaureate fellow in{' '}
+            <a
+              href="https://irp.nih.gov/pi/lauren-porter"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Dr. Lauren Porter
+            </a>
+            ’s lab at the National Institutes of Health.
+          </p>
           <div className={styles.links}>
             <a
               href="/resume.pdf"
@@ -130,8 +102,10 @@ export default function Experience() {
               GitHub ↗
             </a>
             <Link href="/contact">Contact</Link>
+            <a href="#research">Explore My Research ↗</a>
           </div>
-        </PageIntro>
+          <PageIllustration topic="about" className={styles.researchDrawing} />
+        </header>
         <section
           id="background"
           className={styles.storySection}
