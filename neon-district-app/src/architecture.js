@@ -115,6 +115,30 @@ export async function loadArchitectureKit(baseURL = './assets/') {
       }
       return group;
     },
+    instantiateLandmarkBatch(id, lod, transforms) {
+      const group = new THREE.Group();
+      group.name = `kabuki-${id}-instances-lod${lod}`;
+      for (const part of models.get(`landmark:${id}:${lod}`) || []) {
+        const mesh = new THREE.InstancedMesh(
+          part.geometry,
+          part.material,
+          transforms.length
+        );
+        mesh.userData.hookableBuilding = true;
+        mesh.raycast = raycastVisibleArchitecture;
+        transforms.forEach((t, i) => {
+          position.set(t.x, t.y, t.z);
+          scale.setScalar(t.scale);
+          matrix.compose(position, rotation, scale);
+          mesh.setMatrixAt(i, matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+      }
+      return group;
+    },
     queueBuilding({
       districtId,
       x,

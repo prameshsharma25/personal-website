@@ -1,10 +1,10 @@
-# VEILRUN 0.13 — Lantern Court and the first shift
+# VEILRUN 0.13 — Kabuki temple skyline and the first shift
 
 This update implements the six priorities selected after the 0.12 prototype.
 The game remains a desktop playable alpha. Its current public URL is
 `/games/veilrun`; source changes must be bundled with `build:neon-district`.
 
-![Kabuki’s pavilion, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
+![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
 ## What changed
 
@@ -29,12 +29,44 @@ The game remains a desktop playable alpha. Its current public URL is
 5. **Architecture.** Each of eight districts has three structural variants and
    three LODs. Kabuki adds an authored lantern alley, six timber shops, overhead
    cables, wet paving, service lanes, and an open pavilion with ten shallow steps.
-   The original Blender kit contains 81 GLBs totaling 7,519,012 bytes; the largest
+   The original Blender kit contains 87 GLBs totaling 8,027,940 bytes; the largest
    model has 3,488 triangles. Editable `.blend` source and exporter are included.
 6. **Public-player tools.** Beginner onboarding and the field guide explain the
    story route. Pause settings support remappable controls and validated JSON
    save export/import with a preview before replacement. An imported save cannot
    be overwritten by the old session’s pagehide autosave.
+
+## Kabuki temple skyline
+
+Six pagodas now cascade across four authored Kabuki blocks, replacing twelve
+procedural towers. The seven-tier Thousand Eaves rises to 225 m, above the
+five-tier Amber Bell and Sky Mirror. Lantern Crown rises behind the existing
+pavilion; two smaller votive towers complete the district silhouette. Original
+Blender modules interpret the supplied pagoda reference through tapering roofs,
+lifted eaves, timber brackets, illuminated screens and ringed finials.
+
+Three signed southern approaches lead up 16 cm stairs to public terraces,
+with tea/craft houses, stone lanterns, pines and raked gardens. Existing residents
+adopt tea and temple walks within the same population budget. Minimap temple
+icons give the precincts a recognizable position. Halls remain closed; the
+terraces and exterior galleries have physical collision. Conservative roof
+bands stop clipping without pretending sloped tiles are flat landing platforms.
+
+Skyline LODs persist beyond the street chunk radius, with a maximum of four
+model draw calls per pagoda. Static props are instanced, signs share one atlas,
+and no dynamic lights are added. The full 87-model kit remains below 8 MiB.
+The `.blend` includes editable assembled examples; the exporter provides all
+three module LODs.
+
+Skyline validation includes four additional unit/asset checks, real keyboard
+ascents and descents at all three terraces, ground-route collision clearance,
+resident route adoption, distant LOD visibility, stable scene geometry and
+physical grapple attachment on WebGPU and forced WebGL. The complete local
+game regression and fresh Mac/Windows CI are being rerun for this update.
+The preceding melee commit passed locally but its hosted run exposed three
+failures: Windows skybridge traversal and two Mac WebGPU combat timing cases.
+They are tracked separately from the shrine checks; this update does not claim
+that hosted compatibility has passed until the new run finishes.
 
 ## Katana duel follow-up
 

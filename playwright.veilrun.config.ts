@@ -27,6 +27,7 @@ export default defineConfig({
     'veilrun-guidance-flight.spec.ts',
     'veilrun-highway.spec.ts',
     'veilrun-melee.spec.ts',
+    'veilrun-skyline.spec.ts',
   ],
   timeout: 180000,
   workers: 1,

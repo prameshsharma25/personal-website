@@ -308,7 +308,83 @@ def lantern(s,e,x,y,z,lod,scale=1):
             a=math.tau*i/8;beam3(s,(x+math.cos(a)*r*.94,y+math.sin(a)*r*.94,z-h*.34),(x+math.cos(a)*r*.94,y+math.sin(a)*r*.94,z+h*.34),.014,'#8a3e32',4)
     beam3(s,(x,y,z+h*.5),(x,y,z+h*.5+.26*scale),.018,'#211f28',4)
 
+def pagoda_roof(s,lod):
+    rings=[(.10,17.6),(.32,15.4),(.63,12.7),(.88,11.6),(1,12.05)]
+    segments=6 if lod==0 else 3 if lod==1 else 1
+    def point(f,h,side,u):
+        # Curved corners lift independently from the centre of each eave.
+        curl=(abs(u)**5)*.72*(f**2)
+        if side==0:return (u*16*f,-15*f,h+curl)
+        if side==1:return (16*f,u*15*f,h+curl)
+        if side==2:return (-u*16*f,15*f,h+curl)
+        return (-16*f,-u*15*f,h+curl)
+    for side in range(4):
+        vertices=[point(f,h,side,-1+2*i/segments) for f,h in rings for i in range(segments+1)]
+        faces=[]
+        for r in range(len(rings)-1):
+            for i in range(segments):
+                a=r*(segments+1)+i;b=a+segments+1;faces.append((a,b,b+1,a+1))
+        s.mesh(vertices,faces,'#253944')
+        # Fascia follows the lifted lip, with a visible timber underside.
+        for i in range(segments):
+            a=point(1,12.05,side,-1+2*i/segments);b=point(1,12.05,side,-1+2*(i+1)/segments)
+            s.mesh([a,b,(b[0],b[1],b[2]-.32),(a[0],a[1],a[2]-.32)],[(0,1,2,3)],'#795746')
+        if lod<2:
+            for i in range(7 if lod==0 else 3):
+                u=-.9+1.8*i/(6 if lod==0 else 2)
+                for j in range(1,len(rings)):
+                    a=point(*rings[j-1],side,u);b=point(*rings[j],side,u)
+                    beam3(s,(a[0],a[1],a[2]+.04),(b[0],b[1],b[2]+.04),.055,'#53676a',4)
+    s.box(0,0,17.62,3.2,3,.22,'#6f7975')
+
+def make_sky_landmark(kind,lod):
+    s=MeshBuilder();e=MeshBuilder()
+    if kind=='pagoda-tier':
+        # Reusable complete timber storey; successive tiers are instanced at 88%.
+        s.box(0,0,-.15,26,24,.3,'#766b59')
+        s.box(0,0,5.4,19,17,10.8,'#352d30')
+        for side in [-1,1]:
+            e.box(0,side*8.53,5.1,14,.05,5.8,'#e9bb7b')
+            e.box(side*9.53,0,5.1,.05,12,5.8,'#d9ba8e')
+            s.box(0,side*8.58,2.2,19,.16,.3,'#9e4f38')
+            s.box(0,side*8.58,8.1,19,.16,.36,'#9e4f38')
+            if lod<2:
+                for i in range(9 if lod==0 else 5):
+                    x=-7+14*i/(8 if lod==0 else 4)
+                    s.box(x,side*8.6,5.1,.12,.14,6,'#382d28')
+                for z in [3.2,5.1,7]:s.box(0,side*8.63,z,14,.13,.10,'#493c31')
+            for x in [-11.5,11.5]:
+                s.prism(x,side*10.5,0,11.5,.24,.20,6,'#8f3d2e')
+                s.box(x,side*10.5,.2,.72,.72,.4,'#696e66')
+                if lod<2:
+                    s.box(x,side*10.5,10.4,2.2,.65,.42,'#ba8b59')
+                    s.box(x,side*10.5,10.9,3.3,.8,.38,'#684231')
+            s.prism(side*11.5,0,0,11.5,.24,.20,6,'#8f3d2e')
+            s.box(0,side*10.5,11.25,25,.65,.5,'#ae5039')
+            s.box(side*11.5,0,11.25,.65,23,.5,'#ae5039')
+            # Front centre remains open on every tier, useful as a real gallery.
+            for edge in [-1,1]:s.box(edge*8,side*11.85,1.05,9.7,.13,.16,'#ad7251')
+            s.box(side*12.85,0,1.05,.13,23.8,.16,'#ad7251')
+            if lod<2:
+                for x in [-12,-9,-6,6,9,12]:s.box(x,side*11.85,.55,.12,.12,1.1,'#834431')
+                for y in [-9,-4,0,4,9]:s.box(side*12.85,y,.55,.12,.12,1.1,'#834431')
+            # Thin ceramic conduits sit below the timber beams, not across roof faces.
+            e.box(0,side*10.54,10.7,21,.06,.085,'#83d8da')
+        pagoda_roof(s,lod)
+    else:
+        # Ringed finial: a mast, nine tapering discs and a warm beacon tip.
+        s.prism(0,0,0,16,.32,.08,8,'#887044')
+        s.prism(0,0,0,1.3,1.9,.65,8,'#b49357')
+        for i in range(9):
+            z=2+i*1.0;r=1.35-i*.075
+            s.prism(0,0,z,z+.18,r,r,12 if lod<2 else 6,'#b8975d')
+            if lod<2:s.prism(0,0,z+.18,z+.31,r*.96,r*.46,12 if lod==0 else 6,'#665c48')
+        e.prism(0,0,14.2,15.4,.19,.08,8,'#ffe0a0')
+    return [o for o in [s.object(f'kabuki_{kind}_lod{lod}_surface','surface'),e.object(f'kabuki_{kind}_lod{lod}_light','light')] if o]
+
+
 def make_landmark(kind,lod):
+    if kind in ['pagoda-tier','pagoda-spire']:return make_sky_landmark(kind,lod)
     s=MeshBuilder();e=MeshBuilder()
     if kind=='pavilion':
         # Real dimensions: 12×11m roof over an 8×7m open timber hall.
@@ -396,10 +472,25 @@ for index,district in enumerate(PALETTES):
         for lod in range(3):
             identifier=f'{district}-v{variant}-lod{lod}'
             export(make(district,lod,variant),f'models/{identifier}.glb',{'id':identifier,'district':district,'variant':variant,'lod':lod,'kind':'building'},(index%4*80+variant*24,index//4*50,0) if lod==0 else None)
-for index,kind in enumerate(['pavilion','machiya','gate']):
+for index,kind in enumerate(['pavilion','machiya','gate','pagoda-tier','pagoda-spire']):
     for lod in range(3):
         identifier=f'kabuki-{kind}-lod{lod}'
         export(make_landmark(kind,lod),f'models/{identifier}.glb',{'id':identifier,'district':'kabuki','variant':kind,'lod':lod,'kind':'landmark'},(index*25,-40,0) if lod==0 else None)
+# Editable assembled skyline examples share the exact exported module meshes.
+for index,(levels,scale) in enumerate([(7,2.7),(5,2),(5,2.15)]):
+    y=0
+    for level in range(levels):
+        size=scale*.88**level
+        for part in ['surface','light']:
+            source=bpy.data.objects.get('kabuki_pagoda-tier_lod0_'+part)
+            copy=source.copy();copy.data=source.data;bpy.context.collection.objects.link(copy)
+            copy.name=f'Sky temple {index+1} / tier {level+1} / {part}'
+            copy.location=(360+index*120,0,y);copy.scale=(size,size,size)
+        last_y=y;last_scale=size;y+=14.8*size
+    for part in ['surface','light']:
+        source=bpy.data.objects.get('kabuki_pagoda-spire_lod0_'+part)
+        copy=source.copy();copy.data=source.data;bpy.context.collection.objects.link(copy)
+        copy.location=(360+index*120,0,last_y+17.6*last_scale);copy.scale=(last_scale,)*3
 for i,district in enumerate(PALETTES):
     font=bpy.data.curves.new('District label','FONT');font.body=NAMES[district]+' / three families';font.size=1.5
     label=bpy.data.objects.new('Label '+district,font);bpy.context.collection.objects.link(label);label.location=(i%4*80-10,i//4*50-17,.05)

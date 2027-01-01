@@ -1866,6 +1866,144 @@
           1.67
         ]
       }
+    },
+    {
+      "id": "kabuki-pagoda-tier-lod0",
+      "district": "kabuki",
+      "variant": "pagoda-tier",
+      "lod": 0,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-tier-lod0.glb",
+      "triangles": 2676,
+      "bytes": 210116,
+      "sha256": "dc41e703274125ab16f5dd4f554ae5b1d13a0a1f3333704c994cb57cbc99a0a3",
+      "bounds": {
+        "min": [
+          -16.035467,
+          -0.3,
+          -15.038089
+        ],
+        "max": [
+          16.035467,
+          17.73,
+          15.038089
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pagoda-tier-lod1",
+      "district": "kabuki",
+      "variant": "pagoda-tier",
+      "lod": 1,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-tier-lod1.glb",
+      "triangles": 1692,
+      "bytes": 133364,
+      "sha256": "2ad783d923605726204e5ccb496e25cc4229552b1575e3258d69e64ecaeb3e72",
+      "bounds": {
+        "min": [
+          -16.035467,
+          -0.3,
+          -15.038089
+        ],
+        "max": [
+          16.035467,
+          17.73,
+          15.038089
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pagoda-tier-lod2",
+      "district": "kabuki",
+      "variant": "pagoda-tier",
+      "lod": 2,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-tier-lod2.glb",
+      "triangles": 484,
+      "bytes": 39072,
+      "sha256": "66e8b705647dd396170198498ff2d62c700877ec749fad782e336bd191587ca5",
+      "bounds": {
+        "min": [
+          -16.0,
+          -0.3,
+          -15.0
+        ],
+        "max": [
+          16.0,
+          17.73,
+          15.0
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pagoda-spire-lod0",
+      "district": "kabuki",
+      "variant": "pagoda-spire",
+      "lod": 0,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-spire-lod0.glb",
+      "triangles": 876,
+      "bytes": 59336,
+      "sha256": "9d854f796fd94135a2ccae20011a66f110c67d5c4b290ea036536d61faec5abf",
+      "bounds": {
+        "min": [
+          -1.9,
+          0.0,
+          -1.9
+        ],
+        "max": [
+          1.9,
+          16.0,
+          1.9
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pagoda-spire-lod1",
+      "district": "kabuki",
+      "variant": "pagoda-spire",
+      "lod": 1,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-spire-lod1.glb",
+      "triangles": 660,
+      "bytes": 46376,
+      "sha256": "272655ca9f062ef4cdf1afca4faaad43976b79542badf0acf0d64e25512680a2",
+      "bounds": {
+        "min": [
+          -1.9,
+          0.0,
+          -1.9
+        ],
+        "max": [
+          1.9,
+          16.0,
+          1.9
+        ]
+      }
+    },
+    {
+      "id": "kabuki-pagoda-spire-lod2",
+      "district": "kabuki",
+      "variant": "pagoda-spire",
+      "lod": 2,
+      "kind": "landmark",
+      "file": "models/kabuki-pagoda-spire-lod2.glb",
+      "triangles": 264,
+      "bytes": 20664,
+      "sha256": "7a5f9cc834ac1e31b08c6b03f1f951d210b54c668f250a0d0352d1b484ea87fe",
+      "bounds": {
+        "min": [
+          -1.9,
+          0.0,
+          -1.9
+        ],
+        "max": [
+          1.9,
+          16.0,
+          1.9
+        ]
+      }
     }
   ],
   "collisionProfiles": {

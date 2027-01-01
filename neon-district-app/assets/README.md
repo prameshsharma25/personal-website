@@ -3,7 +3,8 @@
 These are original, script-authored Blender models, generated with Blender
 5.3.1 through its official `bpy` Python package. The checked-in source is
 `source/veilrun-district-kit.blend`, an editable gallery of 24 tower variants and
-three Japanese street structures. The browser loads the exported self-contained
+three Japanese street structures, two pagoda modules and three assembled temple
+examples. The browser loads the exported self-contained
 `models/*.glb` files.
 No external textures, models, or fictional landmarks were copied.
 
@@ -39,12 +40,23 @@ arranges six shops around Lantern Court, adding batched paving, planters,
 benches, paper lanterns, and overhead wires. Three local lights are disabled in
 Performance mode; individual lanterns use shared emissive materials.
 
-The **81 GLBs total 7,519,012 bytes** (about **7.17 MiB**), with a maximum of
+The **87 GLBs total 8,027,940 bytes** (about **7.66 MiB**), with a maximum of
 3,488 triangles per individual asset. There are no image maps,
 external buffers, skins, or animation tracks. Vertex colors supply architectural
 materials; nine shared material identities supply surfaces and district neon.
 Material export uses constant district emission because glTF does not have a
 vertex emission channel. All three LODs preserve their main silhouette.
+
+The skyline kit adds a curved, tiled pagoda storey and a nine-ring finial.
+The storey measures 32 × 30 m at its eaves, with timber brackets, galleries
+and illuminated screens; successive tiers shrink to 88%. Six assembled towers
+use 28 instanced storeys, rising from 30 to 225 m. The three precincts add
+walkable terraces, tea/craft houses, stone lanterns, pines and raked gardens.
+The additional skyline introduces no dynamic lights and no extra population.
+Each tower uses at most four model draw calls and preserves its distant LOD
+after nearby street chunks are hidden. Shared geometry and material identities
+work on both renderers. The editable Blender gallery includes the assembled
+seven-tier landmark and two five-tier companions.
 
 ## Runtime conventions
 
@@ -53,7 +65,7 @@ approximately unit X/Z footprint. `architecture.js` scales them to each
 building's width, height, and depth. This keeps the world coordinate system and
 existing street placement intact. The manifest records actual bounds, triangle
 counts, byte sizes, and SHA-256 checksums. Landmark models use metre dimensions;
-their front is positive Z. `kabuki-quarter.js` owns their actual placement and
+their front is positive Z. `kabuki-quarter.js` and `kabuki-skyline-plan.mjs` own placement and
 collision proxies, together with explicit pedestrian and player paths.
 
 Architecture is instanced by district, variant, city chunk, and detail level.

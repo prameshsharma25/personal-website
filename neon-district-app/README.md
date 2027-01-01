@@ -38,7 +38,13 @@ opens the service skybridge, while the private audit reduces later metro fares.
 
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
-with shallow steps and an open porch. Residents visit the shops and courtyard.
+with shallow steps and an open porch. Residents visit the shops and courtyard. Above it, six pagodas cascade across
+the skyline: seven-tier **Thousand Eaves** (-396,-396), **Amber Bell**
+(-396,-264), **Sky Mirror** (-264,-396), and **Lantern Crown** behind the pavilion.
+The three large temples have signed southern entrances, shallow stairways,
+walkable terraces, tea and craft houses, stone lanterns, pines and raked gardens.
+Temple icons mark the minimap. The halls are closed; the exterior galleries and
+terraces are physical spaces.
 
 WASD moves, mouse looks, Shift sprints, Space jumps, F fires/releases the grapple,
 E interacts, 1/2/3 selects equipment, C changes vehicle camera, and R recovers to
@@ -77,13 +83,15 @@ the last reported position before continuing their patrol without snapping.
   shared materials, chunk instancing, LOD selection, and collision profiles.
 - `assets/source/veilrun-district-kit.blend`: editable Blender source.
 - `assets/models/`: eight districts × three structural variants × three detail levels,
-  plus three Japanese street landmarks × three detail levels (81 GLBs).
+  plus five Japanese landmark modules × three detail levels (87 GLBs).
 - `scripts/generate-veilrun-assets.py`: reproducible Blender authoring/export.
 - `src/simulation.mjs`: seeded world randomness and bounded fixed physics steps.
 - `src/navigation.mjs`: solid-volume line-of-sight tests.
 - `src/missions.mjs`: six contracts, five job classes, payout rules.
 - `src/first-shift.mjs`, `src/first-shift-world.js`: story choices, client rewards,
   physical route, lift, metro access, and grapple relays.
+- `src/kabuki-skyline-plan.mjs`, `src/kabuki-skyline.js`: shared temple dimensions,
+  physical terraces, batched pagoda tiers and independent skyline LODs.
 - `src/kabuki-quarter.js`: Lantern Court placement, paths, steps, shops and lights.
 - `src/city-activity.mjs`: destinations, crossings, spatial avoidance, traffic
   queues, junction reservations and bounded local simulation.

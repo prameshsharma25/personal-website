@@ -33,7 +33,7 @@ const districts = [
   [
     'Kabuki Ward',
     'Tradition, extended upward',
-    'Timber shops, tiled eaves, lantern alleys, and a stepped neighborhood pavilion beneath the towers.',
+    'Cascading shrine towers, lantern alleys, tea houses and garden terraces beneath seven-tier Thousand Eaves.',
   ],
   [
     'Federal District',
@@ -159,7 +159,7 @@ export default function VeilrunPage() {
         <section className={styles.hero} aria-labelledby="game-title">
           <Image
             src="/images/games/veilrun.jpg"
-            alt="Lantern-lit Japanese timber buildings and layered tiled roofs in VEILRUN’s Kabuki Ward"
+            alt="Cascading pagodas, illuminated screens and lantern courts in VEILRUN’s Kabuki Ward"
             fill
             sizes="100vw"
             priority

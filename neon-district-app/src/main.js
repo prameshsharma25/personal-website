@@ -18,6 +18,8 @@ import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from 
 import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
 import { createFirstShiftWorld } from './first-shift-world.js';
 import { createKabukiQuarter } from './kabuki-quarter.js';
+import { createKabukiSkyline } from './kabuki-skyline.js';
+import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
 import { installPlayerTools } from './player-tools.js';
 import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
 
@@ -754,7 +756,7 @@ for (let bx = -3; bx <= 3; bx++) {
       [-25, -25], [25, -25], [-25, 25], [25, 25]
     ];
     offsets.forEach(([ox, oz], bi) => {
-      if (bx === -2 && bz === -2) return; // Authored Kabuki shrine and shop courtyard.
+      if (reservedTempleBlock(cx,cz)) return; // Authored temple precincts and Lantern Court.
       const isNexus = bx === 2 && bz === -1 && bi === 0;
       const isMarket = bx === -2 && bz === 1 && bi === 2;
       const isSpindle = bx === -1 && bz === -2 && bi === 1;
@@ -833,6 +835,8 @@ for (let bx = -3; bx <= 3; bx++) {
 
 architecture.finalize(getChunkRoot);
 const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot});
+const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot});
+buildingFootprints.push(...kabukiSkyline.footprints);
 const firstShiftWorld = createFirstShiftWorld({world,collisionBoxes,addBillboard});
 firstShiftWorld.setUnlocks(story.unlocks);
 world.traverse(object => { if (object.userData.architecture) object.userData.hookableBuilding = true; });
@@ -1180,7 +1184,7 @@ const treeLeafMats = [
 const planterMat = mat(0x858176, 0.9, 0.08);
 const trunkMat = mat(0x625448, 0.95, 0.02);
 for (const block of blockCenters) {
-  if(block.x===-264 && block.z===-264)continue; // Authored Lantern Court owns its furniture.
+  if(reservedTempleBlock(block.x,block.z))continue; // Authored temple gardens own their furniture.
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const tx = block.x + sx * 46.5;
@@ -1712,11 +1716,12 @@ weaponVendor.weaponShop = true;
 // street culture. Their weapons stay sheathed until a threat escalates.
 for (let i = 0; i < 12; i++) {
   const row = Math.floor(i / 4), col = i % 4;
-  const x = -394 + col * 24 + rand(-3, 3);
-  const z = -440 + row * 38 + rand(-4, 4);
+  const precinct = TEMPLE_PRECINCTS[row];
+  const x = precinct.x - 18 + col * 12 + rand(-1, 1);
+  const z = precinct.shopZ + 9 + rand(-.8, .8);
   addCitizen(`KABUKI RESIDENT-${String(i + 1).padStart(2, '0')}`, 'KABUKI WARD RESIDENT / BLADE CARRY', { x, z }, 0, 0,
     pick([0x2e2630, 0x3b3029, 0x252d37, 0x423237]), pick([0xff8e72, 0xf0c46e, 0x78d7c9, 0xb59bff]),
-    { scale: rand(0.9, 1.04), range: rand(2.5, 6.0), hasKatana: true, health: 105 });
+    { scale: rand(0.9, 1.04), range: rand(1.5, 3.0), hasKatana: true, health: 105 });
 }
 function addSecurityPatrol(name, role, x, z, faction, route = 12) {
   const colors = faction === 'federal'
@@ -1767,6 +1772,7 @@ const crowdAgents = [];
 let activeCrowdAgents = [];
 const cityActivity=createCityActivity({signals:trafficSignals,signalState:getTrafficSignalState,blocked:createPedestrianBlocker(collisionBoxes)});
 cityActivity.registerRoutes(kabukiQuarter.pedestrianRoutes);
+cityActivity.registerRoutes(kabukiSkyline.pedestrianRoutes);
 const battleIncident = { x: 0, z: 0, until: 0 };
 let lastNpcTarget = null;
 let combatToastClock = 0;
@@ -1826,8 +1832,10 @@ const crowdLanes = [
   { axis: 'x', fixed: -66, min: 44, max: 88, count: 40, spread: 1.0 },
   { axis: 'x', fixed: 66, min: 44, max: 88, count: 40, spread: 1.0 },
   // Kabuki Ward: dense pedestrian procession beneath the illuminated torii.
-  { axis: 'z', fixed: -350, min: -466, max: -282, count: 100, spread: 1.0, armed: true },
-  { axis: 'z', fixed: -340, min: -466, max: -282, count: 100, spread: 1.0, armed: true }
+  { axis: 'z', fixed: -350, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
+  { axis: 'z', fixed: -340, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
+  // Redistribute the same 200 Kabuki pedestrians into the new tea-house courts.
+  ...TEMPLE_PRECINCTS.map(p=>({axis:'x',fixed:p.shopZ+5,min:p.x-26,max:p.x+26,count:40,spread:.45,armed:true}))
 ];
 let crowdIndex = 0;
 for (const lane of crowdLanes) {
@@ -3553,7 +3561,7 @@ function visibleGrappleHit() {
     const [gx,gz]=key.split(',').map(Number);
     if(Math.hypot(gx*spacing-player.x,gz*spacing-player.z)<grappleRaycaster.far+96)candidates.push(root);
   }
-  candidates.push(firstShiftWorld.root, ...highwayWorld.grappleCandidates(player,grappleRaycaster.far));
+  candidates.push(firstShiftWorld.root, ...highwayWorld.grappleCandidates(player,grappleRaycaster.far), ...kabukiSkyline.grappleCandidates(player,grappleRaycaster.far));
   for(const car of [...traffic,...streetCars,...policeAirPatrols,...skyHighwayCars]) {
     if(car.group.visible && car.group.position.distanceTo(camera.position)<grappleRaycaster.far+12)candidates.push(car.group);
   }
@@ -3602,7 +3610,7 @@ function fireGrappleNow() {
 
   grappleRig.updateMatrixWorld(true);
   const hit=visibleGrappleHit();
-  if (!hit) { setToast('NO SOLID ANCHOR  ·  AIM AT A BUILDING OR VEHICLE'); return; }
+  if (!hit) { setToast('NO SOLID ANCHOR  ·  AIM AT FIXED ARCHITECTURE'); return; }
 
   const vehicle = findHookableVehicle(hit.object);
   hit.object.updateWorldMatrix(true, false);
@@ -6935,6 +6943,13 @@ function updateMinimap() {
     const rd = Math.max(1.5, b.d * scale);
     ctx.fillRect(x - rw / 2, z - rd / 2, rw, rd);
   }
+  // Temple silhouettes remain legible beside the routed objective.
+  for(const temple of kabukiSkyline.mapLandmarks) {
+    const x=w/2+temple.x*scale,z=h/2+temple.z*scale;
+    ctx.fillStyle='#f1bc80';
+    for(let tier=0;tier<3;tier++){const r=3.4-tier*.65,y=z-tier*2;ctx.beginPath();ctx.moveTo(x,y-2.3);ctx.lineTo(x-r,y);ctx.lineTo(x+r,y);ctx.closePath();ctx.fill();}
+    ctx.fillRect(x-.65,z-5,1.3,7);
+  }
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
     if (!citizen.alive) continue;
@@ -7334,6 +7349,7 @@ function updatePerformance(dt, elapsed) {
 }
 function updateChunkAndActorVisibility(dt) {
   kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
+  kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   streamUpdateClock += dt;
   if (streamUpdateClock >= STREAM_UPDATE_INTERVAL) {
     updateChunkStreaming();
@@ -7615,7 +7631,7 @@ if (runtimeOptions.has('diagnostics')) {
     melee:{...meleeWorld.snapshot(),equipped:katanaEquipped&&katanaTransitionTimer===0,presentation:meleePresentation.diagnostics(),audio:{...meleeAudio.diagnostics(),enabled:ambientAudioEnabled,volume:audioVolume,state:ambientAudioContext?.state||'uninitialized'}},
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
-    kabuki:kabukiQuarter.diagnostics(),
+    kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics()},
     metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform},
   });
 }
@@ -7634,9 +7650,10 @@ if (runtimeOptions.get('test') === '1') {
       pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
       player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
-      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
     },
+    setTimeOfDay(hour) {if(!Number.isFinite(hour))return;timeOffsetHours=((hour%24)+24)%24-(21+gameElapsed*24/dayLengthSeconds)%24;updateTimeAndWeather(gameElapsed);pauseDrawNeeded=true;},
     stagePatrolSearchlight() {
       const patrol=policeAirPatrols[0];
       Object.assign(patrol.flight,{x:player.x,y:player.y+58,z:player.z-16,speed:0,vy:0,heading:0,lastSeen:{x:player.x,y:player.y,z:player.z},mode:'ORBIT'});
@@ -7708,7 +7725,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:18},{x:0,z:-7}],platform:[{x:0,z:4.2}],returnStairs:[{x:0,z:16}],exit:[{x:0,z:22}]},kabuki:kabukiQuarter.fixtures?.() || {spawn:kabukiQuarter.spawn,paths:kabukiQuarter.paths}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:18},{x:0,z:-7}],platform:[{x:0,z:4.2}],returnStairs:[{x:0,z:16}],exit:[{x:0,z:22}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures()}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {
