@@ -356,6 +356,8 @@ async function main() {
             candidate.nativePointerLock &&
             candidate.pageErrors.length === 0 &&
             candidate.sample?.frames > 1 &&
+            candidate.sample.after.calls > 0 &&
+            candidate.sample.after.triangles > 0 &&
             candidate.sample.after.nativePointerLock &&
             !candidate.sample.after.paused &&
             Number.isFinite(candidate.sample.distance) &&
@@ -370,7 +372,16 @@ async function main() {
           }[eligible[0].name]
         : null;
       await writeFile(output, JSON.stringify(report, null, 2) + '\n');
-      console.log(JSON.stringify(result));
+      console.log(JSON.stringify({
+        name: result.name,
+        error: result.error,
+        skipped: result.skipped,
+        nativePointerLock: result.nativePointerLock,
+        fps: result.sample?.framesPerSecond,
+        movement: result.sample?.distance,
+        renderer: result.capabilities?.webgl?.unmaskedRenderer,
+        recommendedAngle: report.recommendedAngle,
+      }));
     }
   } catch (error) {
     report.error = error.message;
