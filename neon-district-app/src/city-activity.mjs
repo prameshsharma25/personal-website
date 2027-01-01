@@ -425,6 +425,7 @@ export function createCityActivity({ signals = [], signalState = () => 'GREEN', 
       id: agent.activity?.id, x: agent.x, z: agent.z, role: agent.activityRole,
       state: agent.activityState, route: agent.activity?.route?.id || null,
       destination: agent.activityDestination?.name, moving: !!agent.activity?.moving,
+      destinationPosition: agent.activityDestination ? { x: agent.activityDestination.x, z: agent.activityDestination.z } : null,
     }));
     return { states, roles, destinations, traffic, routes: routes.map(route => route.id),
       routeVisitors: activeAgents.filter(agent => agent.activity?.route).length,

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 test.setTimeout(150000);
 
-test('Kabuki residents walk to shops and dwell while nearby simulation stays within its budget', async ({ page }) => {
+test('Kabuki residents walk to shops and dwell while nearby simulation stays within its budget', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => localStorage.setItem('neon-district-settings-v1', JSON.stringify({ quality: 'PERFORMANCE', audio: false })));
@@ -22,10 +22,17 @@ test('Kabuki residents walk to shops and dwell while nearby simulation stays wit
       return before && person.route === 'kabuki-lantern-court' && Math.hypot(person.x - before.x, person.z - before.z) > .65;
     }).length;
   }, { timeout: 30000 }).toBeGreaterThan(3);
-  await page.waitForFunction(() => {
+  const arrival = await page.waitForFunction(() => {
     const activity = (window as any).neonDistrictDiagnostics().cityActivity;
-    return activity.pedestrians.some((person: any) => person.route === 'kabuki-lantern-court' && ['TEA', 'FOOD', 'REPAIR', 'MEET', 'COURTYARD', 'LISTEN'].includes(person.state) && !person.moving);
+    if (activity.visits <= 0) return false;
+    // Seeded shop pauses also have a purpose and moving=false before arrival.
+    // Require the real destination radius and a completed arrival in this snapshot.
+    const person = activity.pedestrians.find((person: any) => person.route === 'kabuki-lantern-court'
+      && ['TEA', 'FOOD', 'REPAIR', 'LISTEN'].includes(person.state) && !person.moving
+      && person.destinationPosition && Math.hypot(person.x - person.destinationPosition.x, person.z - person.destinationPosition.z) < .45);
+    return person ? { visits: activity.visits, person, distance: Math.hypot(person.x - person.destinationPosition.x, person.z - person.destinationPosition.z) } : false;
   }, undefined, { timeout: 40000 });
+  await testInfo.attach('kabuki-shop-arrival', { body: JSON.stringify(await arrival.jsonValue(), null, 2), contentType: 'application/json' });
   const diagnostics = await page.evaluate(() => (window as any).neonDistrictDiagnostics());
   expect(diagnostics.cityActivity.routes).toContain('kabuki-lantern-court');
   expect(diagnostics.cityActivity.visits).toBeGreaterThan(0);
