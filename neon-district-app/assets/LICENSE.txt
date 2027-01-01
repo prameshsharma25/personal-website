@@ -1,4 +1,4 @@
-VEILRUN original architectural kit — asset provenance
+VEILRUN original architectural and botanical kit — asset provenance
 
 The geometry, vertex colors, Blender scene, and glTF models in this directory
 were created specifically for this project from original geometric designs.

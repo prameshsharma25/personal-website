@@ -117,7 +117,10 @@ test('exported pagoda modules retain their dimensions and silhouette at all thre
   const manifest = JSON.parse(
     readFileSync('neon-district-app/assets/manifest.json', 'utf8')
   );
-  assert.equal(manifest.assets.length, 87);
+  assert.equal(
+    manifest.assets.filter((a: any) => a.kind !== 'tree').length,
+    87
+  );
   for (const variant of ['pagoda-tier', 'pagoda-spire']) {
     const assets = manifest.assets
       .filter((a: any) => a.variant === variant)

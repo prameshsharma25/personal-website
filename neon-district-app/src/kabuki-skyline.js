@@ -13,6 +13,7 @@ export function createKabukiSkyline({
   architecture,
   collisionBoxes,
   getChunkRoot,
+  districtTrees,
 }) {
   // The skyline has its own distance budget: street chunks can disappear while
   // a cheap, complete pagoda silhouette remains visible across the city.
@@ -54,8 +55,7 @@ export function createKabukiSkyline({
     cap = material(0x80908c, 0.53, 0.12),
     wood = material(0x633a30),
     dark = material(0x172b32, 0.3, 0.4),
-    moss = material(0x355b50),
-    pine = material(0x305b4c);
+    moss = material(0x355b50);
   const amber = own(
     new THREE.MeshStandardMaterial({
       color: 0xffd2a0,
@@ -307,38 +307,15 @@ export function createKabukiSkyline({
         base = p.height;
       box(root, stone, treeX, base + 0.3, treeZ, 3.4, 0.6, 3.4);
       box(detail, moss, treeX, base + 0.62, treeZ, 3.1, 0.05, 3.1);
-      instance(detail, trunk, wood, {
+      districtTrees.add({
         x: treeX,
-        y: base + 3.4,
+        y: base + 0.65,
         z: treeZ,
-        sx: 1.8,
-        sy: 5.5,
-        sz: 1.8,
+        species: 'cloud-pine',
+        district: 'kabuki',
+        scale: 1.18,
+        yaw: side * 0.6,
       });
-      for (const [dx, dy, dz, size] of [
-        [-1.2, 4.8, 0.2, 2.7],
-        [1.4, 6.3, 0.1, 2.3],
-        [0.1, 7.5, 0, 1.9],
-      ]) {
-        instance(detail, leaves, pine, {
-          x: treeX + dx,
-          y: base + dy,
-          z: treeZ + dz,
-          sx: size,
-          sy: 0.72,
-          sz: size * 0.72,
-        });
-        box(
-          detail,
-          wood,
-          treeX + dx * 0.5,
-          base + dy - 0.5,
-          treeZ,
-          Math.abs(dx) + 0.4,
-          0.15,
-          0.2
-        );
-      }
       propCollider(
         treeX,
         treeZ,

@@ -77,6 +77,7 @@ export function createKabukiQuarter({
   architecture,
   collisionBoxes,
   getChunkRoot,
+  districtTrees,
 }) {
   const { center } = KABUKI_QUARTER;
   const root = new THREE.Group();
@@ -99,7 +100,6 @@ export function createKabukiQuarter({
   const metal = standard(0x172731, 0.38, 0.55);
   const brick = standard(0x263443, 0.84);
   const red = standard(0x77312e, 0.62);
-  const foliage = standard(0x294c45, 0.88);
   const paper = own(
     new THREE.MeshStandardMaterial({
       color: 0xd64b32,
@@ -355,8 +355,6 @@ export function createKabukiQuarter({
   const lanterns = [],
     lanternCaps = [],
     lanternRibs = [],
-    planters = [],
-    plants = [],
     benches = [];
   for (const z of [-228, -242, -256, -270]) {
     cable([
@@ -389,8 +387,15 @@ export function createKabukiQuarter({
     ]);
     for (const z of [-219, -233, -247, -261]) {
       const x = -264 + side * 6.1;
-      planters.push({ x, y: 0.43, z, sx: 0.65, sy: 0.55, sz: 0.8 });
-      plants.push({ x, y: 0.89, z, sx: 0.78, sy: 0.55, sz: 0.78 });
+      districtTrees.add({
+        x,
+        y: 0.15,
+        z,
+        species: 'bonsai',
+        district: 'kabuki',
+        scale: 0.58,
+        yaw: side * 0.4,
+      });
       collider(x, z, 0.7, 0.85, 0, 1.15, 'Courtyard planter');
     }
     const x = -264 + side * 5.4;
@@ -413,14 +418,6 @@ export function createKabukiQuarter({
     red,
     lanternRibs,
     'instanced-paper-ribs'
-  );
-  instance(detail, cube, red, planters, 'instanced-terracotta-pots');
-  instance(
-    detail,
-    own(new THREE.IcosahedronGeometry(0.6, 0)),
-    foliage,
-    plants,
-    'instanced-courtyard-plants'
   );
   instance(detail, cube, timber, benches, 'instanced-courtyard-benches');
   sign('LANTERN COURT / KABUKI', '灯', '#ffc0a1', -264, 4.4, -213.35, 0, 4.8);

@@ -4,9 +4,11 @@ or: .local/blender-python/bin/python scripts/generate-veilrun-assets.py
 No downloaded models, textures, or proprietary assets are used.
 """
 from pathlib import Path
-import bpy, json, math, hashlib
+import bpy, json, math, hashlib, sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
+from veilrun_asset_details import REWORKED, TREE_KINDS, facade_details, make_tree
 OUT = ROOT / 'neon-district-app/assets'
 (OUT / 'models').mkdir(parents=True, exist_ok=True)
 (OUT / 'source').mkdir(parents=True, exist_ok=True)
@@ -42,6 +44,10 @@ for key,emission in [('surface',False),('light',True)]:
         m.node_tree.links.new(c.outputs['Color'],p.inputs['Emission Color'])
         p.inputs['Emission Strength'].default_value=1.8
     materials[key]=m
+materials['plant']=materials['surface'].copy();materials['plant'].name='VEILRUN botanical foliage and bark'
+materials['plant'].use_backface_culling=False
+materials['plant'].node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=0
+materials['plant'].node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.92
 # glTF has vertex base color but no vertex emission channel. Use one shared
 # light material per district so export retains colored neon in any viewer.
 for district, palette in PALETTES.items():
@@ -130,7 +136,7 @@ def make(district,lod,variant=0):
         else:
             # End the structural shell at the cap underside: its upper face must
             # not share a depth plane with the visible landing surface.
-            s.box(ox,oy,(bottom+top-.008)/2,w,d,top-bottom-.008,body if j%2==0 else shadow)
+            s.box(ox,oy,(bottom+top-.008)/2,w-(.025 if district in REWORKED else 0),d-(.025 if district in REWORKED else 0),top-bottom-.008,body if j%2==0 else shadow)
             s.box(ox,oy,top-.004,min(1,w+.025),min(1,d+.025),.008,trim)
     if district=='lower':
         if lod<2:
@@ -240,8 +246,10 @@ def make(district,lod,variant=0):
             for x in [-.12,.12]:
                 s.box(x,.10,.94,.045,.23,.09,trim)
                 e.box(x,-.018,.955,.018,.006,.025,glow)
-    # Lit ribbon windows are geometric, not hundreds of downloaded textures.
-    if lod<2:
+    facade_details(s,e,district,lod,variant,tiers,PALETTES[district])
+    # Retain the established Federal/Kabuki window language; the other six
+    # families now use deep framed bays at every LOD.
+    if lod<2 and district not in REWORKED:
         for tier in tiers:
             bottom,top,w,d=tier[:4]; ox,oy=tier[4:] if len(tier)>4 else (0,0)
             floors=max(1,round((top-bottom)*(14 if lod==0 else 5)))
@@ -449,7 +457,7 @@ def make_landmark(kind,lod):
     return [o for o in [s.object(f'kabuki_{kind}_lod{lod}_surface','surface'),e.object(f'kabuki_{kind}_lod{lod}_light','light')] if o]
 
 allprofiles={district:[variant_profile(district,v) for v in range(3)] for district in PALETTES}
-manifest={'schemaVersion':2,'generator':'Blender '+bpy.app.version_string,'license':'Original project assets; no third-party models','coordinates':'Buildings: glTF Y-up, normalized footprint and Y0..1. Landmark kits: glTF Y-up in metres.','assets':[],'collisionProfiles':allprofiles}
+manifest={'schemaVersion':3,'generator':'Blender '+bpy.app.version_string,'license':'Original project assets; no third-party models','coordinates':'Buildings: glTF Y-up, normalized footprint and Y0..1. Landmarks and trees: glTF Y-up in metres.','assets':[],'collisionProfiles':allprofiles}
 for old in (OUT/'models').glob('*.glb'):old.unlink()
 
 def export(objects,filename,metadata,gallery_position=None):
@@ -476,6 +484,10 @@ for index,kind in enumerate(['pavilion','machiya','gate','pagoda-tier','pagoda-s
     for lod in range(3):
         identifier=f'kabuki-{kind}-lod{lod}'
         export(make_landmark(kind,lod),f'models/{identifier}.glb',{'id':identifier,'district':'kabuki','variant':kind,'lod':lod,'kind':'landmark'},(index*25,-40,0) if lod==0 else None)
+for index,kind in enumerate(TREE_KINDS):
+    for lod in range(3):
+        identifier=f'tree-{kind}-lod{lod}'
+        export(make_tree(kind,lod,MeshBuilder),f'models/{identifier}.glb',{'id':identifier,'species':kind,'variant':kind,'lod':lod,'kind':'tree'},(index*9,-65,0) if lod==0 else None)
 # Editable assembled skyline examples share the exact exported module meshes.
 for index,(levels,scale) in enumerate([(7,2.7),(5,2),(5,2.15)]):
     y=0

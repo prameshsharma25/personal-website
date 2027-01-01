@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
 import { planBuildingLanding, solidSurfaceAt } from './building-traversal.mjs';
+import { createDistrictTrees } from './district-trees.js';
 import { createBuildingTerraces } from './building-terraces.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
@@ -93,6 +94,7 @@ if (renderer.backend?.isWebGLBackend && renderer.samples > 0) {
 }
 const advertising = await loadAdvertisingKit();
 const architecture = await loadArchitectureKit('./assets/', { advertising });
+const districtTrees = createDistrictTrees(architecture);
 const rendererBackend = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.4);
 let adaptiveResolution = 1;
@@ -802,8 +804,8 @@ for (let bx = -3; bx <= 3; bx++) {
 
 architecture.finalize(getChunkRoot);
 const buildingTerraces = createBuildingTerraces(collisionBoxes,getChunkRoot);
-const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot});
-const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot});
+const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot,districtTrees});
+const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot,districtTrees});
 buildingFootprints.push(...kabukiSkyline.footprints);
 const kabukiNightlife = createKabukiNightlife({world,collisionBoxes,getChunkRoot});
 buildingEntries.push(...kabukiNightlife.entries);
@@ -1226,12 +1228,8 @@ addFoodStall({ x: 80, z: -132, name: 'NEXUS NUTRITION', dish: 'Electrolyte nutri
 addFoodStall({ x: 198, z: -330, name: 'CIVIC OMAKASE', dish: 'Executive recovery bento', price: 180, heal: 100, accent: 0xe8d6a8, subtitle: 'FEDERAL DISTRICT / PRIVATE DINING · 180₡', district: 'FEDERAL DISTRICT' });
 
 // Street trees in stone planters break up the hard skyline and give pedestrians a human scale.
-const treeLeafMats = [
-  mat(0x435f58, 0.92, 0.02), mat(0x536b5c, 0.9, 0.02),
-  mat(0x65735e, 0.9, 0.02), mat(0x3e625e, 0.9, 0.02)
-];
 const planterMat = mat(0x858176, 0.9, 0.08);
-const trunkMat = mat(0x625448, 0.95, 0.02);
+const treeSoilMat = mat(0x353d37, 0.98, 0);
 for (const block of blockCenters) {
   if(reservedTempleBlock(block.x,block.z))continue; // Authored temple gardens own their furniture.
   for (const sx of [-1, 1]) {
@@ -1239,17 +1237,11 @@ for (const block of blockCenters) {
       const tx = block.x + sx * 46.5;
       const tz = block.z + sz * 46.5;
       addBox(world, 3.6, 0.75, 3.6, planterMat, tx, 0.32, tz, true);
-      collisionBoxes.push({ minX: tx - 1.8, maxX: tx + 1.8, minZ: tz - 1.8, maxZ: tz + 1.8, minY: 0, maxY: 4.5, walkableTop: false });
-      addBox(world, 3.25, 0.16, 3.25, mat(0x353d37, 0.98, 0), tx, 0.76, tz, false);
-      addCylinder(world, 0.24, 0.36, 4.0, trunkMat, tx, 2.72, tz, 7);
-      const leaves = pick(treeLeafMats);
-      for (const [ox, oy, oz, scale] of [[0, 5.3, 0, 1.25], [-0.75, 5.0, 0.25, 0.78], [0.72, 5.15, -0.2, 0.82], [0.1, 6.2, 0.05, 0.72]]) {
-        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45 * scale, 1), leaves);
-        crown.position.set(tx + ox, oy, tz + oz);
-        crown.castShadow = true;
-        crown.receiveShadow = true;
-        getChunkRoot(tx, tz).add(crown);
-      }
+      collisionBoxes.push({ minX: tx - 1.8, maxX: tx + 1.8, minZ: tz - 1.8, maxZ: tz + 1.8, minY: 0, maxY: .84, walkableTop: true, label:'Tree planter' });
+      collisionBoxes.push({ minX:tx-.34,maxX:tx+.34,minZ:tz-.34,maxZ:tz+.34,minY:.84,maxY:3.7,walkableTop:false,label:'Tree trunk' });
+      addBox(world, 3.25, 0.16, 3.25, treeSoilMat, tx, 0.76, tz, false);
+      const treeSeed=random(); // Preserve the world's existing random sequence.
+      districtTrees.add({x:tx,y:.84,z:tz,scale:.88+treeSeed*.18,yaw:treeSeed*Math.PI*2});
     }
   }
   // A few benches and waste bins face the main pedestrian routes.
@@ -1263,6 +1255,8 @@ for (const block of blockCenters) {
     addBox(world, 0.55, 0.12, 0.55, amberGlow, bx + 5.0, 1.55, bz, false, false);
   }
 }
+
+districtTrees.finalize(getChunkRoot);
 
 // Weather-worn reflective puddles catch the signs and street lamps on the road surface.
 const puddleMat = new THREE.MeshPhysicalMaterial({ color: 0x334752, roughness: 0.14, metalness: 0.58, clearcoat: 0.9, clearcoatRoughness: 0.12, transparent: true, opacity: 0.58 });
@@ -6389,7 +6383,8 @@ document.addEventListener('keydown', (event) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   if (event.code === 'KeyC' && !event.repeat && isLocked && drivenVehicle) {
     vehicleCameraMode = vehicleCameraMode === 'COCKPIT' ? 'CHASE' : 'COCKPIT';
-    if (drivenVehicle?.driverAvatar) drivenVehicle.driverAvatar.visible = vehicleCameraMode === 'CHASE';
+    // Visibility follows actual camera clearance in the vehicle update, including
+    // the first frame after switching out of the cabin.
     vehicleLookYawOffset = 0; vehicleLookPitchOffset = 0; updateVehicleCameraLabel();
     setToast(vehicleCameraMode === 'COCKPIT' ? 'COCKPIT CAMERA' : 'CHASE CAMERA');
   }
@@ -7151,6 +7146,7 @@ function applyQualityPreset(mode) {
   updateChunkStreaming(true);
   refreshCrowdBudget(gameElapsed);
   architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
+  districtTrees.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
   updateActorVisibility();
   refreshVisibleDisplays();
   if (renderStatus) renderStatus.textContent = `${rendererBackend}  /  ${qualityMode}`;
@@ -7199,6 +7195,7 @@ function updateChunkAndActorVisibility(dt) {
   if (streamUpdateClock >= STREAM_UPDATE_INTERVAL) {
     updateChunkStreaming();
     architecture.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
+    districtTrees.updateLOD(player, qualityMode === 'AUTO' ? autoQualityTier : qualityMode);
     refreshCrowdBudget(gameElapsed);
     updateActorVisibility();
     refreshVisibleDisplays();
@@ -7438,6 +7435,7 @@ window.addEventListener('pagehide', () => {
   citySoundscape?.dispose();
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
+  districtTrees.dispose();
   architecture.dispose();
   advertising.dispose();
   flatlinePresentation.dispose();
@@ -7478,6 +7476,7 @@ if (runtimeOptions.has('diagnostics')) {
     title: 'VEILRUN: Night Dispatch',
     advertising:{...advertising.diagnostics(),screens:animatedAdDisplays.map(d=>({id:d.campaignId,format:d.format,switches:d.switches,period:d.campaignDuration})),tower:{id:cityMegaScreen.campaignId,switches:cityMegaScreen.switches,width:cityMegaScreen.width,height:cityMegaScreen.height}},
     architecture: {...architecture.diagnostics(), terraces:buildingTerraces, districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
+    vegetation:districtTrees.diagnostics(),
     saveVersion: SAVE_VERSION,
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
     lift:{...storyLift,y:firstShiftWorld.liftY},
@@ -7613,7 +7612,7 @@ if (runtimeOptions.get('test') === '1') {
       pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
       player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
-      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); districtTrees.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
     },
     setTimeOfDay(hour) {if(!Number.isFinite(hour))return;timeOffsetHours=((hour%24)+24)%24-(21+gameElapsed*24/dayLengthSeconds)%24;updateTimeAndWeather(gameElapsed);pauseDrawNeeded=true;},
@@ -7688,7 +7687,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

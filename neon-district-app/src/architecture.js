@@ -83,9 +83,11 @@ export async function loadArchitectureKit(
         object.geometry.dispose();
       });
       models.set(
-        asset.kind === 'landmark'
-          ? `landmark:${asset.variant}:${asset.lod}`
-          : `${asset.district}:${asset.variant || 0}:${asset.lod}`,
+        asset.kind === 'tree'
+          ? `tree:${asset.species}:${asset.lod}`
+          : asset.kind === 'landmark'
+            ? `landmark:${asset.variant}:${asset.lod}`
+            : `${asset.district}:${asset.variant || 0}:${asset.lod}`,
         parts
       );
     })
@@ -107,7 +109,13 @@ export async function loadArchitectureKit(
     models: manifest.assets.length,
     bytes: manifest.assets.reduce((sum, a) => sum + a.bytes, 0),
     source: manifest.generator,
-    buildingModels: manifest.assets.filter((a) => a.kind !== 'landmark').length,
+    buildingModels: manifest.assets.filter((a) => a.kind === 'building').length,
+    treeModels: manifest.assets.filter((a) => a.kind === 'tree').length,
+    treeSpecies: [
+      ...new Set(
+        manifest.assets.filter((a) => a.kind === 'tree').map((a) => a.species)
+      ),
+    ],
     landmarkModels: manifest.assets.filter((a) => a.kind === 'landmark').length,
     variantsPerDistrict: 3,
   };
@@ -139,6 +147,37 @@ export async function loadArchitectureKit(
           position.set(t.x, t.y, t.z);
           scale.setScalar(t.scale);
           matrix.compose(position, rotation, scale);
+          mesh.setMatrixAt(i, matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+      }
+      return group;
+    },
+    instantiateTreeBatch(id, lod, transforms) {
+      const parts = models.get(`tree:${id}:${lod}`);
+      if (!parts?.length)
+        throw new Error(`Missing botanical model: ${id} / ${lod}`);
+      const group = new THREE.Group(),
+        treeRotation = new THREE.Quaternion(),
+        up = new THREE.Vector3(0, 1, 0);
+      group.name = `district-tree-${id}-lod${lod}`;
+      for (const part of parts) {
+        const mesh = new THREE.InstancedMesh(
+          part.geometry,
+          part.material,
+          transforms.length
+        );
+        mesh.userData.grappleIgnore = true;
+        // Leaves are not grapple anchors and do not need triangle picking.
+        mesh.raycast = () => {};
+        transforms.forEach((t, i) => {
+          position.set(t.x, t.y, t.z);
+          scale.setScalar(t.scale);
+          treeRotation.setFromAxisAngle(up, t.yaw);
+          matrix.compose(position, treeRotation, scale);
           mesh.setMatrixAt(i, matrix);
         });
         mesh.instanceMatrix.needsUpdate = true;

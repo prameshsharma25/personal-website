@@ -84,7 +84,7 @@ and shopkeepers have distinct work clothes. See [character design](CHARACTERS.md
 **CITYWIRE television:** Mira Vex presents the Neon Mile streetcast with an
 original cyan-and-ink portrait, expressive eyes, speaking mouth shapes and a
 tailored broadcast jacket. Clear headlines and a lower third replace the boxed
-prototype layout. Both sides read normally. Nearby system speech follows the
+prototype layout; the rear is plain and opaque. Nearby system speech follows the
 same report; a cached expression atlas keeps the presenter moving even on Low.
 See [the presenter artwork and rendering notes](CITYWIRE.md).
 The newscaster now favours available natural/enhanced voices, uses normal pitch
@@ -100,6 +100,14 @@ Soft LED glow follows campaign colours, with matching light around storefront
 and news displays. The artwork and text stay clear inside the illuminated edge.
 Shared campaign textures rotate without per-frame canvas uploads. See
 [the advertising design and rendering budget](ADVERTISING.md).
+
+**District architecture and trees:** Lower Grid has fire escapes and shuttered
+shops; Neon Mile has framed media towers; Glass Quarter has glazing and sunshades;
+Central Grid has civic arches; Old Signal has service machinery; Eastern Stacks
+has planted balconies. Each uses three Blender variants and three detail levels.
+Street planting follows each district, with bonsai and trained pines in Kabuki,
+formal cypresses in Federal, palms in Neon Mile and six other botanical designs.
+See [the Blender asset guide](assets/README.md) for design, budgets and rebuilding.
 
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
@@ -174,8 +182,11 @@ body kit. Shared geometry and distance LODs keep the fleet bounded. See
   shared materials, chunk instancing, LOD selection, and collision profiles.
 - `assets/source/veilrun-district-kit.blend`: editable Blender source.
 - `assets/models/`: eight districts × three structural variants × three detail levels,
-  plus five Japanese landmark modules × three detail levels (87 GLBs).
-- `scripts/generate-veilrun-assets.py`: reproducible Blender authoring/export.
+  plus five Japanese landmark modules and nine tree designs × three detail levels
+  (114 GLBs).
+- `scripts/generate-veilrun-assets.py`, `scripts/veilrun_asset_details.py`:
+  reproducible Blender authoring/export.
+- `src/district-trees.js`: botanical placement, instanced batches and detail selection.
 - `src/simulation.mjs`: seeded world randomness and bounded fixed physics steps.
 - `src/navigation.mjs`: solid-volume line-of-sight tests.
 - `src/metro-service.mjs`, `src/metro-station.js`: shared station geometry, walkable

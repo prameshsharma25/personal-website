@@ -48,7 +48,8 @@ for (const backend of ['default', 'webgl'])
     await page.locator('#enter-button').click();
     await expect.poll(async () => (await state(page)).paused).toBe(false);
     const initial = await state(page);
-    expect(initial.architecture.loadedModels).toBe(87);
+    expect(initial.architecture.loadedModels).toBe(114);
+    expect(initial.architecture.treeModels).toBe(27);
     expect(initial.kabuki.skyline).toMatchObject({
       towers: 6,
       tiers: 28,

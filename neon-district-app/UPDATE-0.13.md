@@ -6,6 +6,34 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Detailed district architecture and botanical kit
+
+Rebuild the six simpler district families in Blender, keeping three variants
+and three detail levels per district. Lower Grid gains framed window recesses,
+fire escapes, shutters and colored storefront canopies. Neon Mile gains media
+framing and service gantries; Glass Quarter gains sunshades and mullions;
+Central Grid gains pilasters and faceted arches; Old Signal gains conduits and
+louvered machinery; Eastern Stacks gains planted loggias and balcony rails.
+Federal and Kabuki's existing building and landmark exports stay unchanged.
+
+Replace spherical street crowns with nine district-specific botanical models,
+including bonsai trays and trained pines in Kabuki, formal Federal cypresses,
+Neon palms, birches, locusts, ginkgo, poplars and cherry trees. Shared instanced
+meshes, one matte material and three LODs replace individually allocated crowns.
+Trees remain outside grapple targeting. Planter and trunk collision are separate.
+
+The editable `.blend` and both authoring scripts are included. The 114-model kit
+is 13.78 MiB, up from 7.66 MiB, with no new textures, lights or animated foliage.
+The largest building is 7,008 triangles and the largest tree is 928; geometry
+and download budgets are enforced by asset tests. See [the asset guide](assets/README.md).
+
+Validation: 12 targeted unit checks and 10 local browser checks pass, covering
+WebGPU and forced WebGL, botanical resource reuse, rooftop landings, temple
+access and vehicle re-entry. A 1280×800 Performance-mode Lower Grid spot check
+retains a 16.7 ms median frame interval on both backends. Unique scene geometries
+fall from 2,483 to 1,788. This is a short local comparison, not a cross-device
+performance guarantee.
+
 ## Environmental city sound
 
 Add spatial ventilation, electrical hiss near displays, market kitchen steam
@@ -182,8 +210,8 @@ updates. The images in the neighborhood notes are actual game captures.
 5. **Architecture.** Each of eight districts has three structural variants and
    three LODs. Kabuki adds an authored lantern alley, six timber shops, overhead
    cables, wet paving, service lanes, and an open pavilion with ten shallow steps.
-   The original Blender kit contains 87 GLBs totaling 8,027,940 bytes; the largest
-   model has 3,488 triangles. Editable `.blend` source and exporter are included.
+   The expanded Blender kit contains 114 GLBs totaling 14,446,176 bytes; the largest
+   model has 7,008 triangles. Editable `.blend` source and exporter are included.
 6. **Public-player tools.** Beginner onboarding and the field guide explain the
    story route. Pause settings support remappable controls and validated JSON
    save export/import with a preview before replacement. An imported save cannot
@@ -312,7 +340,7 @@ bands stop clipping without pretending sloped tiles are flat landing platforms.
 
 Skyline LODs persist beyond the street chunk radius, with a maximum of four
 model draw calls per pagoda. Static props are instanced, signs share one atlas,
-and no dynamic lights are added. The full 87-model kit remains below 8 MiB.
+and no dynamic lights are added. The expanded architecture and botanical kit is now 13.78 MiB (see above).
 The `.blend` includes editable assembled examples; the exporter provides all
 three module LODs.
 
