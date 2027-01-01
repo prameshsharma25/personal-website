@@ -11,6 +11,36 @@ async function enter(page: any, url = runtime) {
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 }
 
+test('automatic WebGL compatibility renders without multisampling when WebGPU is unavailable', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'gpu', {
+      value: undefined,
+      configurable: true,
+    });
+    localStorage.setItem(
+      'neon-district-settings-v1',
+      JSON.stringify({ quality: 'PERFORMANCE', audio: false })
+    );
+  });
+  await enter(page);
+  const before = await state(page);
+  expect(before.backend).toBe('WEBGL2');
+  expect(before.antialiasSamples).toBe(0);
+  await page.keyboard.down('KeyW');
+  try {
+    await expect
+      .poll(async () => (await state(page)).position.z)
+      .toBeLessThan(before.position.z - 1);
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('players can remap movement, export progress, reject invalid imports and restore a save', async ({
   page,
 }) => {
@@ -114,6 +144,7 @@ for (const backend of ['default', 'webgl'])
       samples.push({
         second: (Date.now() - start) / 1000,
         backend: d.backend,
+        antialiasSamples: d.antialiasSamples,
         frameMs: d.frameMs,
         calls: d.calls,
         triangles: d.triangles,
@@ -140,6 +171,9 @@ for (const backend of ['default', 'webgl'])
     });
     expect(errors).toEqual([]);
     if (backend === 'webgl') expect(samples.at(-1).backend).toBe('WEBGL2');
+    for (const sample of samples) {
+      if (sample.backend === 'WEBGL2') expect(sample.antialiasSamples).toBe(0);
+    }
     const warmed = samples.slice(6);
     if (warmed.length > 4) {
       expect(warmed.at(-1).geometries).toBeLessThanOrEqual(

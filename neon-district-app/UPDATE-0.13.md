@@ -69,13 +69,20 @@ dwell, wall/neighbor avoidance, saved choices, payment, one-time completion,
 key swaps and invalid saves. Asset tests inspect the real GLB bytes, distinct
 geometry, LOD ordering, checksums, bounds and download budget.
 
-Local acceptance passed all 27 browser cases and 31 unit/asset cases, including
+Local acceptance passed all 29 browser cases and 31 unit/asset cases, including
 both continuous delivery routes, Kabuki access from the public street, the
 unlocked skybridge and repeated vehicle entry. The skybridge test was corrected
 to await native mouse capture before sending movement. Two additional checks
 passed with the exact full Chromium distribution used by CI. CI uses Chromium’s
 full-browser headless mode after the separate headless shell failed initial
 mouse capture on its Mac runner; no pointer-lock or gameplay state is faked.
+The delayed-frame regression blocks the browser for four seconds, then requires
+real keyboard movement to finish. Its short stuck check measures simulation
+time; unchanged wall-clock route deadlines still detect permanent freezes.
+Failure reports include browser errors, visibility, pause state and physics
+counters, with screenshots from the dedicated compatibility configuration.
+Automatic WebGL fallback is also exercised with WebGPU unavailable, requiring
+native keyboard movement and a renderer initialized without multisampling.
 
 ## Measured rendering sample
 
@@ -110,7 +117,10 @@ uses three local lights at most, disabled on Low; lanterns share emission
 materials. Human, equipment and wheel meshes share geometry; vehicle entry
 reuses its driver avatar. The sustained tests record both rendered resource
 counts and the scene geometry fingerprint to distinguish first-time GPU uploads
-from new allocations. Geometry is still allocated at startup rather than streamed out of
+from new allocations. WebGL compatibility initializes without multisampling to
+reduce software-rendering cost; WebGPU retains its existing anti-aliasing. This
+policy is selected before scene setup and does not mutate live framebuffers.
+Geometry is still allocated at startup rather than streamed out of
 memory. Three variants increase visual variety but do not make every tower
 unique. Interiors use separate coordinate spaces, and shopfronts are service
 counters rather than complete explorable homes.

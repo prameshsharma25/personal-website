@@ -177,6 +177,7 @@ async function runVariant(variant) {
             const d = window.neonDistrictDiagnostics();
             return {
               backend: d.backend,
+              antialiasSamples: d.antialiasSamples,
               quality: d.quality,
               effectiveQuality: d.effectiveQuality,
               frameMs: d.frameMs,
@@ -372,16 +373,18 @@ async function main() {
           }[eligible[0].name]
         : null;
       await writeFile(output, JSON.stringify(report, null, 2) + '\n');
-      console.log(JSON.stringify({
-        name: result.name,
-        error: result.error,
-        skipped: result.skipped,
-        nativePointerLock: result.nativePointerLock,
-        fps: result.sample?.framesPerSecond,
-        movement: result.sample?.distance,
-        renderer: result.capabilities?.webgl?.unmaskedRenderer,
-        recommendedAngle: report.recommendedAngle,
-      }));
+      console.log(
+        JSON.stringify({
+          name: result.name,
+          error: result.error,
+          skipped: result.skipped,
+          nativePointerLock: result.nativePointerLock,
+          fps: result.sample?.framesPerSecond,
+          movement: result.sample?.distance,
+          renderer: result.capabilities?.webgl?.unmaskedRenderer,
+          recommendedAngle: report.recommendedAngle,
+        })
+      );
     }
   } catch (error) {
     report.error = error.message;

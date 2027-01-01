@@ -1,7 +1,45 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const state = (page: Page) =>
-  page.evaluate(() => (window as any).neonDistrictDiagnostics());
+const pageErrors = new WeakMap<Page, string[]>();
+const recentStates = new WeakMap<Page, unknown[]>();
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  recentStates.set(page, []);
+  page.on('pageerror', (error) => errors.push(error.stack || error.message));
+});
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await testInfo.attach('browser-page-errors', {
+      body: JSON.stringify(pageErrors.get(page) || [], null, 2),
+      contentType: 'application/json',
+    });
+    await testInfo.attach('last-route-states', {
+      body: JSON.stringify(recentStates.get(page) || [], null, 2),
+      contentType: 'application/json',
+    });
+  }
+});
+function throwPageError(page: Page) {
+  const error = pageErrors.get(page)?.[0];
+  if (error) throw new Error(`Browser page error: ${error}`);
+}
+const state = async (page: Page) => {
+  throwPageError(page);
+  const diagnostics = await page.evaluate(() =>
+    (window as any).neonDistrictDiagnostics()
+  );
+  const samples = recentStates.get(page);
+  samples?.push({ wallTimeMs: Date.now(), diagnostics });
+  if (samples && samples.length > 12) samples.shift();
+  throwPageError(page);
+  return diagnostics;
+};
+const failurePageState = (page: Page) =>
+  page.evaluate(() => ({
+    visibilityState: document.visibilityState,
+    helpClass: document.getElementById('help')?.className ?? null,
+  }));
 const fixtures = (page: Page) =>
   page.evaluate(() => (window as any).veilrunTest.fixtures());
 async function enter(page: Page) {
@@ -72,8 +110,9 @@ async function walk(
   radius = 1.6
 ) {
   const start = Date.now();
-  let last = (await state(page)).position;
-  let progressAt = Date.now();
+  const initial = await state(page);
+  let last = initial.position;
+  let progressAt = initial.elapsed;
   // Face the next leg before starting movement, including on slow renderers.
   await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
     ...target,
@@ -86,30 +125,99 @@ async function walk(
         p = d.position;
       if (Math.hypot(p.x - target.x, p.z - target.z) < radius) return;
       if (Math.hypot(p.x - last.x, p.z - last.z) > 0.35) {
-        progressAt = Date.now();
+        progressAt = d.elapsed;
         last = p;
       }
-      if (Date.now() - progressAt > 3500)
+      // A stalled browser cannot demonstrate a collision until physics advances.
+      // The separate 60-second wall deadline still catches permanent freezes.
+      if (d.elapsed - progressAt > 3.5) {
+        const documentState = await failurePageState(page);
         throw new Error(
-          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}, motion=${JSON.stringify(d.motion)}, vehicle=${JSON.stringify(d.vehicle)}, lift=${JSON.stringify(d.lift)}, health=${d.health}`
+          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}, motion=${JSON.stringify(d.motion)}, vehicle=${JSON.stringify(d.vehicle)}, lift=${JSON.stringify(d.lift)}, health=${d.health}, elapsed=${d.elapsed}, simulation=${JSON.stringify(d.simulation)}, document=${JSON.stringify(documentState)}`
         );
+      }
       await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
         ...target,
         y: p.y,
       });
       await page.waitForTimeout(60);
     }
+    const d = await state(page);
+    const documentState = await failurePageState(page);
     throw new Error(
-      `Walk timed out toward ${JSON.stringify(target)} at ${JSON.stringify((await state(page)).position)}`
+      `Walk timed out toward ${JSON.stringify(target)} at ${JSON.stringify(d.position)}; elapsed=${d.elapsed}, simulation=${JSON.stringify(d.simulation)}, document=${JSON.stringify(documentState)}`
     );
   } finally {
-    await page.keyboard.up('KeyW');
+    await page.keyboard.up('KeyW').catch((error) => {
+      if (!page.isClosed()) throw error;
+    });
   }
   await page.waitForTimeout(80);
 }
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 test.setTimeout(240000);
+
+test('walking resumes after a four-second browser stall without a false collision failure', async ({
+  page,
+}, testInfo) => {
+  await enter(page);
+  await page.evaluate(() => {
+    (window as any).veilrunTest.teleport({ x: 66, y: 1.8, z: 20 });
+    const probe = {
+      triggered: false,
+      completed: false,
+      heldForward: false,
+      durationMs: 0,
+      maxFrameGapMs: 0,
+    };
+    (window as any).__veilrunLongFrame = probe;
+    let lastFrame = performance.now();
+    const observe = () => {
+      const now = performance.now();
+      probe.maxFrameGapMs = Math.max(probe.maxFrameGapMs, now - lastFrame);
+      lastFrame = now;
+      if (!probe.completed) requestAnimationFrame(observe);
+    };
+    requestAnimationFrame(observe);
+    // Arm only after genuine movement starts, including on a slow CI driver.
+    const watch = setInterval(() => {
+      const d = (window as any).neonDistrictDiagnostics();
+      if (!d.motion.keys.includes('KeyW') || d.position.z >= 19.8) return;
+      clearInterval(watch);
+      setTimeout(() => {
+        probe.triggered = true;
+        probe.heldForward = (window as any)
+          .neonDistrictDiagnostics()
+          .motion.keys.includes('KeyW');
+        const started = performance.now();
+        // Deliberate test-only browser stall; game time and physics stay intact.
+        while (performance.now() - started < 4000) {}
+        probe.durationMs = performance.now() - started;
+        probe.completed = true;
+      }, 200);
+    }, 20);
+  });
+  await walk(page, { x: 66, z: -20 });
+  const d = await state(page);
+  const probe = await page.evaluate(() => (window as any).__veilrunLongFrame);
+  expect(probe.triggered).toBe(true);
+  expect(probe.completed).toBe(true);
+  expect(probe.heldForward).toBe(true);
+  expect(probe.durationMs).toBeGreaterThanOrEqual(4000);
+  expect(probe.maxFrameGapMs).toBeGreaterThanOrEqual(3900);
+  expect(Math.hypot(d.position.x - 66, d.position.z + 20)).toBeLessThan(1.6);
+  expect(d.health).toBe(100);
+  expect(d.paused).toBe(false);
+  await testInfo.attach('long-frame-recovery', {
+    body: JSON.stringify(
+      { probe, position: d.position, simulation: d.simulation },
+      null,
+      2
+    ),
+    contentType: 'application/json',
+  });
+});
 
 test('authored street corridors have continuous capsule clearance', async ({
   page,
@@ -142,8 +250,7 @@ test('authored street corridors have continuous capsule clearance', async ({
 test('the complete first shift is walkable from dispatch through Lower Grid and Neon Mile to the Federal roof lift', async ({
   page,
 }, testInfo) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const errors = pageErrors.get(page)!;
   await enter(page);
   const route = (await fixtures(page)).firstShift;
   await walk(page, route.dispatch);
@@ -232,8 +339,7 @@ test('the alternate first shift uses paid metro platforms and every grapple rela
   page,
 }, testInfo) => {
   test.setTimeout(300000);
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const errors = pageErrors.get(page)!;
   await enter(page);
   const world = await fixtures(page),
     route = world.firstShift;

@@ -35,13 +35,22 @@ const activityCounters = { crowd: 0, traffic: 0, citizens: 0, hud: 0, adTextures
 
 // WebGPURenderer selects WebGPU when available and transparently falls back to WebGL 2.
 // Top-level await ensures the backend is ready before the world is constructed.
-const rendererOptions = { antialias: true, powerPreference: 'high-performance', forceWebGL: runtimeOptions.get('renderer') === 'webgl' };
+const forceWebGL = runtimeOptions.get('renderer') === 'webgl';
+const rendererOptions = { antialias: !forceWebGL, powerPreference: 'high-performance', forceWebGL };
+const compatibilityRendererOptions = { ...rendererOptions, antialias: false, forceWebGL: true };
 let renderer = new THREE.WebGPURenderer(rendererOptions);
 try {
   await renderer.init();
 } catch (webgpuError) {
   console.warn('Default WebGPU backend initialization failed; retrying with WebGL 2.', webgpuError);
-  renderer = new THREE.WebGPURenderer({ ...rendererOptions, forceWebGL: true });
+  renderer = new THREE.WebGPURenderer(compatibilityRendererOptions);
+  await renderer.init();
+}
+// Keep the WebGL compatibility path inexpensive on software rasterizers.
+// Select its lifetime MSAA policy before any scene resources or DOM are attached.
+if (renderer.backend?.isWebGLBackend && renderer.samples > 0) {
+  renderer.dispose();
+  renderer = new THREE.WebGPURenderer(compatibilityRendererOptions);
   await renderer.init();
 }
 const architecture = await loadArchitectureKit();
@@ -7488,6 +7497,10 @@ function updateNearbyDisplays(elapsed) {
 }
 
 let animationFrame = 0;
+let animationTicks = 0;
+let physicsElapsed = 0;
+let lastAnimationAt = 0;
+let lastAnimationDelta = 0;
 let revealTimer = 0;
 let pauseDrawNeeded = true;
 let lastRenderMetrics = {};
@@ -7503,10 +7516,13 @@ function renderFrame() {
 }
 function animate(timestamp) {
   animationFrame = requestAnimationFrame(animate);
+  animationTicks++;
+  lastAnimationAt = performance.now();
   // A RAF timestamp can precede a reset made by a click in the same frame.
   // Sampling now avoids a negative first delta being passed into train curves.
   clock.update();
   const frameDelta = Math.max(0, clock.getDelta());
+  lastAnimationDelta = frameDelta;
   if (!isLocked || document.hidden || !help.classList.contains('hidden')) {
     if (pauseDrawNeeded && !document.hidden) {
       renderFrame();
@@ -7522,7 +7538,7 @@ function animate(timestamp) {
   grappleRig.rotation.z = grappleState.recoil * 0.018;
   gameElapsed = elapsed;
   if (isLocked && !playerDead) {
-    physicsClock.advance(dt, updatePlayer);
+    physicsElapsed += physicsClock.advance(dt, updatePlayer);
     if(story.stage===2 || story.stage===3) story.elapsed+=dt;
   }
   updateRain(dt);
@@ -7635,6 +7651,7 @@ function sceneResourceInventory(includeIds=false) {
 if (runtimeOptions.has('diagnostics')) {
   window.neonDistrictDiagnostics = () => ({
     backend: rendererBackend,
+    antialiasSamples: renderer.samples,
     resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
     architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
@@ -7649,6 +7666,7 @@ if (runtimeOptions.has('diagnostics')) {
     broadcasts: liveCitywireReports.map(report=>({id:report.id,eventId:report.eventId,state:report.state,headline:report.headline})),
     worldAudit: { inaccessibleDoors:buildingEntries.filter(entry=>collisionBoxes.some(b=>b.minY<2 && b.maxY>0 && overlapsRect(entry.frontX,entry.frontZ,b.minX,b.maxX,b.minZ,b.maxZ,0.45))).length, roadBuildingOverlaps:buildingFootprints.filter(b=>roadAxes.some(axis=>Math.abs(axis-b.x)<b.w/2+6 || Math.abs(axis-b.z)<b.d/2+6)).length },
     elapsed: gameElapsed,
+    simulation:{animationTicks,physicsElapsed,lastFrameDelta:lastAnimationDelta,frameAgeMs:performance.now()-lastAnimationAt,hidden:document.hidden,helpVisible:!help.classList.contains('hidden'),playerDead},
     paused: !isLocked,
     position: { x: player.x, y: player.y, z: player.z },
     motion:{onGround,vx:player.vx,vz:player.vz,verticalVelocity,keys:Object.keys(keys).filter(key=>keys[key])},

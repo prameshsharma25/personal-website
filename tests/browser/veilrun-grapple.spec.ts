@@ -181,6 +181,16 @@ test('community access opens a staircase and return skybridge that are physicall
     { x: 341, z: -222 },
   ]) {
     const start = Date.now();
+    const recent: any[] = [];
+    const snapshot = (d: any) => ({
+      wallMs: Date.now() - start,
+      position: d.position,
+      motion: d.motion,
+      elapsed: d.elapsed,
+      simulation: d.simulation,
+      health: d.health,
+      paused: d.paused,
+    });
     // Turning after W can walk off a narrow stair while a slow frame renders.
     await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
     await page.keyboard.down('KeyW');
@@ -189,6 +199,8 @@ test('community access opens a staircase and return skybridge that are physicall
         const d = await page.evaluate(() =>
           (window as any).neonDistrictDiagnostics()
         );
+        recent.push(snapshot(d));
+        if (recent.length > 12) recent.shift();
         if (Math.hypot(d.position.x - target.x, d.position.z - target.z) < 0.65)
           break;
         await page.evaluate(
@@ -198,11 +210,23 @@ test('community access opens a staircase and return skybridge that are physicall
         await page.waitForTimeout(50);
       }
     } finally {
-      await page.keyboard.up('KeyW');
+      if (!page.isClosed()) {
+        await page.keyboard.up('KeyW').catch((error) => {
+          if (!page.isClosed()) throw error;
+        });
+      }
     }
     const d = await page.evaluate(() =>
       (window as any).neonDistrictDiagnostics()
     );
+    await testInfo.attach(`skybridge-leg-${target.x}-${target.z}`, {
+      body: JSON.stringify(
+        { target, recent, afterKeyRelease: snapshot(d) },
+        null,
+        2
+      ),
+      contentType: 'application/json',
+    });
     expect(
       Math.hypot(d.position.x - target.x, d.position.z - target.z),
       JSON.stringify(d.position)

@@ -38,6 +38,7 @@ export default defineConfig({
     // Match desktop Chrome's full-browser headless mode. The separate headless
     // shell failed initial pointer capture in the macOS compatibility run.
     channel: 'chromium',
+    screenshot: 'only-on-failure',
     viewport: { width: 1280, height: 800 },
     launchOptions: {
       args: graphicsArgs,
