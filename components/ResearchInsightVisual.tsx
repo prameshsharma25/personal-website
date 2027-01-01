@@ -370,7 +370,7 @@ export default function ResearchInsightVisual({
 }) {
   const root = useRef<HTMLElement>(null);
   const id = useId();
-  const [step, setStep] = useState(kind === 'prediction' ? 2 : 0);
+  const [step, setStep] = useState(0);
   const [selected, setSelected] = useState(35);
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
