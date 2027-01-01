@@ -1,4 +1,4 @@
-> These measurements cover the earlier 0.11.4 CPU-budget work. Current VEILRUN 0.12 architecture and renderer measurements are in [REBUILD.md](REBUILD.md).
+> These measurements cover the earlier 0.11.4 CPU-budget work. The 0.12 measurements are preserved in [REBUILD.md](REBUILD.md); the current update and sustained-test scope are in [UPDATE-0.13.md](UPDATE-0.13.md).
 
 # Performance follow-up
 

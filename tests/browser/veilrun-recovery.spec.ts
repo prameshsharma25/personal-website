@@ -16,6 +16,7 @@ test('recovery cancels an ascending lift, an active grapple and a damaging fall'
   await page.goto('/games/neon-district/index.html?diagnostics=1&test=1');
   await expect(page.locator('#enter-button')).toBeVisible({ timeout: 90000 });
   await page.locator('#enter-button').click();
+  await expect.poll(async () => (await state()).paused).toBe(false);
   const route = await page.evaluate(
     () => (window as any).veilrunTest.fixtures().firstShift
   );
