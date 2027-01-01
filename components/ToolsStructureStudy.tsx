@@ -38,12 +38,6 @@ export default function ToolsStructureStudy({
       className={`${styles.study} ${className}`}
       aria-label="Ubiquitin structure and contact map"
     >
-      <figcaption className={styles.caption}>
-        <a href={contacts.source} target="_blank" rel="noreferrer">
-          Ubiquitin <span>1UBQ ↗</span>
-        </a>
-        <span className={styles.residueCount}>76 residues</span>
-      </figcaption>
       <div className={styles.molecule}>
         <ProjectMolecule
           model="toolsUbiquitin"
