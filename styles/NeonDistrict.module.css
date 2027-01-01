@@ -22,9 +22,6 @@
 .editionLine > span {
   color: #6f6b60;
 }
-.editionLine > span span {
-  padding: 0 12px;
-}
 .editionLine a:hover,
 .guideLink:hover,
 .colophon a:hover {

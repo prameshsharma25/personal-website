@@ -31,7 +31,6 @@ export default function VeilrunBanner() {
       <div className={styles.frame} aria-hidden="true" />
 
       <div className={styles.topline}>
-        <span>A game by Pramesh</span>
         <span className={styles.status}>
           <i aria-hidden="true" /> Playable / In development
         </span>

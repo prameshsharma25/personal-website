@@ -13,9 +13,6 @@ test('About sections follow the requested order and include the NASA project', a
   await expect(ammper.getByRole('heading', { level: 3 })).toHaveText(
     'AMMPER: Microbial Life Under Radiation'
   );
-  await expect(
-    ammper.getByRole('link', { name: 'Explore AMMPER At NASA' })
-  ).toHaveAttribute('href', 'https://github.com/nasa/AMMPER');
   await expect(ammper).toContainText('NASA Research');
   await expect(ammper).not.toContainText('Ongoing');
 });

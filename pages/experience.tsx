@@ -274,7 +274,7 @@ export default function Experience() {
         >
           <header className={styles.gridHeading}>
             <p className={styles.eyebrow}>04</p>
-            <h2 id="papers-heading">Papers &amp; Preprints</h2>
+            <h2 id="papers-heading">Publications</h2>
           </header>
           <ol className={styles.publicationList}>
             {publications.map((paper) => (

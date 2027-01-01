@@ -131,10 +131,7 @@ export default function VeilrunPage() {
       <main className={styles.page}>
         <div className={styles.editionLine}>
           <Link href="/">← Back to the website</Link>
-          <span>
-            A game by Pramesh <span aria-hidden="true">/</span> In development,
-            v0.13
-          </span>
+          <span>In development, v0.13</span>
         </div>
         <header className={styles.masthead}>
           <div>

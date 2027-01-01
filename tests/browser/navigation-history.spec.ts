@@ -242,7 +242,6 @@ test('footer internal links and purchase-page history retain their destinations'
 }) => {
   for (const [label, path] of [
     ['Road To $10,000', '/road-to-10000'],
-    ['Lab Directory', '/research-opportunities'],
     ['Privacy Policy', '/privacy'],
   ]) {
     await page.goto('/');

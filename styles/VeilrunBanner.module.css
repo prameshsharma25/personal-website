@@ -99,6 +99,7 @@
 }
 
 .topline {
+  justify-content: flex-end;
   min-height: 55px;
   border-bottom: 1px solid #98e6e525;
   color: #bed5df;
@@ -305,11 +306,7 @@
     align-items: flex-start;
     padding: 16px 0;
   }
-  .topline > span:first-child {
-    max-width: 80px;
-  }
   .status {
-    max-width: 135px;
     justify-content: flex-end;
     text-align: right;
   }

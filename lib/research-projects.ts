@@ -155,10 +155,6 @@ export const researchProjects: ResearchProject[] = [
     description:
       'At NASA Ames, I worked on AMMPER, an agent-based model of microbial populations exposed to radiation. I helped translate radiobiology findings into simulations of cell behavior and viability, connecting events at the scale of individual yeast cells to changes across a growing population.',
     methods: ['Agent-Based Modeling', 'Space Radiobiology', 'Microbial Growth'],
-    link: {
-      label: 'Explore AMMPER At NASA',
-      url: 'https://github.com/nasa/AMMPER',
-    },
     steps: [
       {
         label: 'Build A Population',
