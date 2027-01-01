@@ -3,16 +3,9 @@
 .heroCopy { min-width: 0; }
 .hero h1 { font: 500 clamp(3.4rem,7vw,6rem)/1.1 var(--font-display), sans-serif; letter-spacing: -.045em; margin: 1rem 0 1.8rem; }
 .description { max-width: 540px; font-size: 1.06rem; line-height: 1.9; color: var(--text-dim); margin-bottom: 1.3rem; }
-.about { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3.5rem; border-top: 1px solid var(--border); padding: 3rem 0 1rem; }
-.about h2 { font: 500 1.7rem/1.25 var(--font-display), sans-serif; margin-bottom: 1rem; letter-spacing: -.025em; }
-.about p { color: var(--text-dim); font-size: .9rem; margin: 1rem 0; }
-.note { border-left: 1px solid var(--border); padding-left: 2rem; }
 .personalNote { font-size: .75rem; color: var(--text-dim); margin-top: 3rem; }
 @media(max-width:720px) {
   .hero { padding: 3rem 0; }
-  .about { grid-template-columns: 1fr; }
-  .about { gap: 2.5rem; }
-  .note { border-left: 0; border-top: 1px solid var(--border); padding: 2rem 0 0; }
 }
 
 @media(max-width:900px) { .hero { gap: 2rem; grid-template-columns: 1.3fr 1fr; } .hero .actions { flex-direction: column; } }
@@ -26,26 +19,6 @@
 @keyframes wordLaunch { from { opacity: 0; transform: translate3d(0,45px,-30px) rotateX(22deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @media(max-width:720px) { .hero > figure { max-width: 480px; } .heroTitle > span { display: inline; } .hero h1 { font-size: clamp(3.5rem,12vw,5.4rem); } }
 @media(prefers-reduced-motion:reduce) { .heroTitle > span { animation: none; } }
-
-.note {
-  --content-card-bg: #e6ca88;
-  --content-card-border: #826936;
-  --content-card-text: #3b2c12;
-  --content-card-muted: #594728;
-  --content-card-accent: #5e4612;
-  --accent: var(--content-card-accent);
-  border: 1px solid var(--content-card-border);
-  border-radius: 14px;
-  background: var(--content-card-bg);
-  padding: 1.7rem;
-}
-.note h2 { color: var(--content-card-text); }
-.note p { color: var(--content-card-muted); }
-.note a { color: var(--content-card-accent); text-decoration-color: currentColor; }
-.note a:hover { color: var(--content-card-text); }
-.note a:focus-visible { outline-color: var(--content-card-accent); }
-.about { align-items: start; }
-@media(max-width:720px) { .note { padding: 1.4rem; } }
 
 .heroTitle > .name { background-image: linear-gradient(120deg, #174b83, #247eb6); }
 
