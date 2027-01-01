@@ -61,7 +61,6 @@ export default function Home() {
         </section>
         <LifeJourney />
         <HomeExplore />
-        <p className={styles.personalNote}>Views are my own.</p>
       </main>
     </>
   );

@@ -3,7 +3,6 @@
 .heroCopy { min-width: 0; }
 .hero h1 { font: 500 clamp(3.4rem,7vw,6rem)/1.1 var(--font-display), sans-serif; letter-spacing: -.045em; margin: 1rem 0 1.8rem; }
 .description { max-width: 540px; font-size: 1.06rem; line-height: 1.9; color: var(--text-dim); margin-bottom: 1.3rem; }
-.personalNote { font-size: .75rem; color: var(--text-dim); margin-top: 3rem; }
 @media(max-width:720px) {
   .hero { padding: 3rem 0; }
 }
