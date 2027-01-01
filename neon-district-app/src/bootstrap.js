@@ -86,6 +86,18 @@ function notifyHost(type) {
   }
 }
 
+// The host frame gets its space back while the player controls the camera.
+// Pointer capture is also released by the browser on Escape, blur or a guide.
+function notifyCapture() {
+  notifyHost(document.pointerLockElement ? 'playing' : 'paused');
+}
+document.addEventListener('pointerlockchange', notifyCapture);
+window.addEventListener(
+  'pagehide',
+  () => document.removeEventListener('pointerlockchange', notifyCapture),
+  { once: true }
+);
+
 function showFailure(error) {
   if (failed) return;
   failed = true;

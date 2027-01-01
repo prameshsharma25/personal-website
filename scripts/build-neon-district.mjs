@@ -63,11 +63,16 @@ if (!entry) throw new Error('VEILRUN entry bundle was not emitted.');
 const entryName = entry[0].split('/').pop();
 const html = (await readFile(resolve(source, 'index.html'), 'utf8'))
   .replace('./src/style.css', './style.css')
+  .replace('./src/dispatch.css', './dispatch.css')
   .replace('./src/bootstrap.js', `./runtime/${entryName}`);
 await writeFile(resolve(destination, 'index.html'), html);
 await copyFile(
   resolve(source, 'src/style.css'),
   resolve(destination, 'style.css')
+);
+await copyFile(
+  resolve(source, 'src/dispatch.css'),
+  resolve(destination, 'dispatch.css')
 );
 const threeRoot = resolve(dirname(require.resolve('three-neon')), '..');
 await copyFile(

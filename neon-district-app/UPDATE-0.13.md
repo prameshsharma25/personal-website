@@ -1,4 +1,4 @@
-# VEILRUN 0.13 — Kabuki temple skyline and the first shift
+# VEILRUN 0.13 — Night Dispatch, Kabuki temple skyline and the first shift
 
 This update implements the six priorities selected after the 0.12 prototype.
 The game remains a desktop playable alpha. Its current public URL is
@@ -35,6 +35,28 @@ The game remains a desktop playable alpha. Its current public URL is
    story route. Pause settings support remappable controls and validated JSON
    save export/import with a preview before replacement. An imported save cannot
    be overwritten by the old session’s pagehide autosave.
+
+## Dispatch desk and game window
+
+The website's game page now uses a cream-paper courier docket, red ink,
+large typography and real street-level/skyline captures from Kabuki. The page
+introduces the actual first delivery and Mara, Jun and Inez's route, with controls
+in a compact expandable guide. It replaces the previous slogans and repeated
+district cards. No game engine is downloaded before Play.
+
+The loading screen, introduction and pause sheet share the dispatch identity.
+The canvas fills the game window. The website toolbar hides during native mouse
+capture and returns on Escape; its visibility never changes the canvas dimensions.
+Pause settings, remapping and save tools scroll together on shorter displays.
+The homepage responds to desktop and mobile widths, while touch-only devices
+receive the existing keyboard-and-mouse requirement before any engine download.
+
+Local browser verification covers the real embedded launch, photo switching,
+laptop layout, mouse capture, toolbar visibility, fullscreen, exit/focus return,
+short-screen settings access, remapping, save export/import, WebGL fallback,
+blocked storage and loader recovery. Typecheck and lint pass, with one existing
+unrelated lint warning. These interface checks do not claim new platform or GPU
+performance qualification.
 
 ## Kabuki temple skyline
 

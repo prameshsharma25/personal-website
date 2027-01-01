@@ -26,6 +26,13 @@ near spawn, press E to accept FIRST LIGHT, resume, then E to collect. Walk north
 along the avenue to the amber handover marker, and press E to deliver. Return
 to dispatch for the next contract. The minimap and parcel panel show your target.
 
+The game page is a night courier's dispatch desk: real Kabuki street/skyline
+photographs, a first-delivery docket, client notes and a collapsible field guide.
+The engine loads only after Play. Its window fills the viewport; Exit city and
+Fullscreen return when Esc releases the mouse, without resizing the canvas.
+The matching pause sheet scrolls as one panel, including controls and save tools
+on shorter laptop screens. Mobile visitors can browse, but play requires a keyboard.
+
 The separate **Night Dispatch** kiosk, a few steps east at (80,66), starts
 **The Last Clean Litre**. Collect Mara’s fragile meter in Lower Grid, choose with
 Jun whether to file a public record or private audit in Neon Mile, then reach
@@ -102,6 +109,7 @@ the last reported position before continuing their patrol without snapping.
 - `src/melee-presentation.js`, `src/melee-audio.mjs`: shared two-handed weapon
   poses, pooled contact sparks and original positional procedural sound effects.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
+- `src/dispatch.css`: loading, dispatch introduction and scrollable pause sheet.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.
 
 See [asset provenance and regeneration](assets/README.md). Only GLBs, the

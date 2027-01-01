@@ -12,54 +12,25 @@ const controls = [
   ['F', 'Fire / release grapple'],
   ['E', 'Interact / enter vehicle'],
   ['1 / 2 / 3', 'Choose equipment'],
-  ['LMB / X', 'Katana cut / follow-up'],
-  ['RMB / Q', 'Hold guard / timed parry'],
-  ['C', 'Change vehicle camera'],
-  ['R', 'Respawn / get unstuck'],
-  ['ESC', 'Pause / release mouse'],
+  ['LMB / X', 'Katana cut'],
+  ['RMB / Q', 'Guard / timed parry'],
+  ['C', 'Vehicle camera'],
+  ['R', 'Return to a safe street'],
+  ['ESC', 'Pause'],
 ];
-
-const districts = [
-  [
-    'Lower Grid',
-    'Built by its residents',
-    'Stacked homes, exposed utilities, and improvised terraces.',
-  ],
-  [
-    'Neon Mile',
-    'The city on display',
-    'Media towers and luminous facades above the commercial avenue.',
-  ],
-  [
-    'Kabuki Ward',
-    'Tradition, extended upward',
-    'Cascading shrine towers, lantern alleys, tea houses and garden terraces beneath seven-tier Thousand Eaves.',
-  ],
-  [
-    'Federal District',
-    'Power above the street',
-    'Monumental towers, precise setbacks, and restrained gold light.',
-  ],
-  [
-    'Glass Quarter',
-    'A polished corporate future',
-    'Faceted glass silhouettes and cool, illuminated edges.',
-  ],
-  [
-    'Central Grid',
-    'Where the routes meet',
-    'Civic towers and stepped structures at the city’s center.',
-  ],
-  [
-    'Old Signal',
-    'Industry never sleeps',
-    'Brick, service gantries, and the bones of old infrastructure.',
-  ],
-  [
-    'Eastern Stacks',
-    'A place to come home',
-    'Residential terraces and planted edges beyond the towers.',
-  ],
+const views = [
+  {
+    name: 'Street level',
+    src: '/images/games/veilrun-lantern-court.jpg',
+    caption: 'Lantern Court, Kabuki Ward',
+    alt: 'Residents beneath paper lanterns, timber shopfronts and a pagoda in Lantern Court.',
+  },
+  {
+    name: 'Above the roofs',
+    src: '/images/games/veilrun-kabuki.jpg',
+    caption: 'Thousand Eaves, Kabuki Ward',
+    alt: 'Six illuminated pagodas cascading across Kabuki’s night skyline.',
+  },
 ];
 
 export default function VeilrunPage() {
@@ -67,8 +38,10 @@ export default function VeilrunPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading'
   );
+  const [captured, setCaptured] = useState(false);
   const [notice, setNotice] = useState('');
   const [fullscreen, setFullscreen] = useState(false);
+  const [view, setView] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDialogElement>(null);
   const gameSurface = useRef<HTMLDivElement>(null);
@@ -82,12 +55,17 @@ export default function VeilrunPage() {
     function onMessage(event: MessageEvent) {
       if (
         event.origin !== window.location.origin ||
-        event.source !== frame.current?.contentWindow
+        event.source !== frame.current?.contentWindow ||
+        event.data?.source !== 'neon-district'
       )
         return;
-      if (event.data?.source !== 'neon-district') return;
       if (event.data.type === 'ready') setStatus('ready');
-      if (event.data.type === 'error') setStatus('error');
+      if (event.data.type === 'error') {
+        setStatus('error');
+        setCaptured(false);
+      }
+      if (event.data.type === 'playing') setCaptured(true);
+      if (event.data.type === 'paused') setCaptured(false);
     }
     window.addEventListener('message', onMessage);
     const onFullscreenChange = () =>
@@ -106,23 +84,23 @@ export default function VeilrunPage() {
       !matchMedia('(any-pointer: fine)').matches
     ) {
       setNotice(
-        'Open this page on a computer with a keyboard and mouse. Touch controls are not available yet.'
+        'Bring a keyboard and mouse. You can browse here on your phone; the game needs a desktop for now.'
       );
       return;
     }
     setNotice('');
     setStatus('loading');
     setFullscreen(false);
+    setCaptured(false);
     setPlaying(true);
   }
-
   function stop() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setPlaying(false);
+    setCaptured(false);
     setNotice('');
     requestAnimationFrame(() => launch.current?.focus());
   }
-
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -130,11 +108,11 @@ export default function VeilrunPage() {
         await gameSurface.current.requestFullscreen();
       else
         setNotice(
-          'Fullscreen is unavailable in this browser. You can still play in this window.'
+          'Fullscreen is unavailable here. You can keep playing in this window.'
         );
     } catch {
       setNotice(
-        'Fullscreen was unavailable. You can still play in this window.'
+        'Fullscreen is unavailable here. You can keep playing in this window.'
       );
     }
   }
@@ -143,7 +121,7 @@ export default function VeilrunPage() {
     <>
       <Seo
         title="VEILRUN: Night Dispatch"
-        description="Explore an original cyberpunk city as an independent courier. Play the VEILRUN: Night Dispatch prototype in your browser."
+        description="A night job in a city of lantern alleys and rooftop shortcuts. An independent cyberpunk courier game by Pramesh."
         path="/games/veilrun"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -151,171 +129,253 @@ export default function VeilrunPage() {
         ]}
       />
       <main className={styles.page}>
-        <div className={styles.breadcrumb}>
+        <div className={styles.editionLine}>
           <Link href="/">← Back to the website</Link>
-          <span>NIGHT DISPATCH / A GAME BY PRAMESH</span>
+          <span>
+            A game by Pramesh <span aria-hidden="true">/</span> In development,
+            v0.13
+          </span>
         </div>
-
-        <section className={styles.hero} aria-labelledby="game-title">
-          <Image
-            src="/images/games/veilrun.jpg"
-            alt="Cascading pagodas, illuminated screens and lantern courts in VEILRUN’s Kabuki Ward"
-            fill
-            sizes="100vw"
-            priority
-            className={styles.cityImage}
-          />
-          <div className={styles.heroShade} />
-          <div className={styles.heroTop}>
-            <span>
-              <i /> ORIGINAL BROWSER GAME
-            </span>
-            <span className={styles.build}>PLAYABLE ALPHA / 0.13</span>
+        <header className={styles.masthead}>
+          <div>
+            <p className={styles.label}>An independent courier game</p>
+            <h1>VEILRUN</h1>
           </div>
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>WELCOME TO THE NIGHT SHIFT</p>
-            <h1 id="game-title">
-              VEIL<span>RUN</span>
-            </h1>
-            <p className={styles.subtitle}>N I G H T D I S P A T C H</p>
-            <p className={styles.description}>
-              The city belongs to the corporations. The routes belong to you.
-              Carry what matters through neon canyons, stacked neighborhoods,
-              and towers built above the clouds.
-            </p>
-            <div className={styles.actions}>
-              <button
-                ref={launch}
-                type="button"
-                onClick={start}
-                className={styles.play}
-              >
-                Play VEILRUN <span aria-hidden="true">↗</span>
-              </button>
-              <a href="#field-guide" className={styles.guideLink}>
-                Read the field guide ↓
-              </a>
+          <p className={styles.subtitle}>
+            Night
+            <br />
+            <em>Dispatch.</em>
+          </p>
+        </header>
+
+        <section className={styles.cover} aria-label="Welcome to VEILRUN">
+          <figure className={styles.photograph}>
+            <div className={styles.photoWindow}>
+              <Image
+                key={views[view].src}
+                src={views[view].src}
+                alt={views[view].alt}
+                fill
+                priority={view === 0}
+                sizes="(max-width: 760px) 100vw, 72vw"
+                className={styles.cityImage}
+              />
+              <span className={styles.photoIndex} aria-hidden="true">
+                {String(view + 1).padStart(2, '0')} / KABUKI
+              </span>
             </div>
+            <figcaption>
+              <div>
+                <span>{views[view].caption}</span>
+                <small>Captured in the game</small>
+              </div>
+              <div
+                className={styles.viewSwitch}
+                role="group"
+                aria-label="City photographs"
+              >
+                {views.map((item, index) => (
+                  <button
+                    key={item.name}
+                    type="button"
+                    aria-pressed={view === index}
+                    onClick={() => setView(index)}
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            </figcaption>
+          </figure>
+          <aside
+            className={styles.dispatchSlip}
+            aria-labelledby="dispatch-title"
+          >
+            <div className={styles.slipTop}>
+              <span>NIGHT DISPATCH</span>
+              <span>013</span>
+            </div>
+            <p className={styles.shiftNote}>
+              The clinic is <br />
+              still waiting.
+            </p>
+            <div className={styles.job}>
+              <span className={styles.label}>Your first delivery</span>
+              <h2 id="dispatch-title">First Light</h2>
+              <dl>
+                <div>
+                  <dt>Collect</dt>
+                  <dd>Courier Guild kiosk</dd>
+                </div>
+                <div>
+                  <dt>Deliver</dt>
+                  <dd>Public Clinic</dd>
+                </div>
+              </dl>
+              <p>
+                Find the amber kiosk beside you. Pick up the parcel and take it
+                north. You’ll learn the city on the way.
+              </p>
+            </div>
+            <button
+              ref={launch}
+              type="button"
+              onClick={start}
+              className={styles.play}
+            >
+              Play VEILRUN <span aria-hidden="true">↗</span>
+            </button>
             <p className={styles.requirements}>
-              Desktop · Keyboard &amp; mouse · No install
+              Keyboard &amp; mouse. No install.
             </p>
             {!playing && notice && (
               <p className={styles.notice} role="status">
                 {notice}
               </p>
             )}
-          </div>
-          <div className={styles.heroBottom}>
-            <span>ONE CITY. MANY WORLDS.</span>
-            <span>EVERY HANDOVER MATTERS.</span>
-          </div>
+            <a className={styles.guideLink} href="#field-guide">
+              Before you head out ↓
+            </a>
+            <div className={styles.slipEnd}>
+              <span className={styles.barcode} aria-hidden="true" />
+              <span>VR—013 / COURIER COPY</span>
+            </div>
+          </aside>
         </section>
 
-        <div className={styles.details} id="field-guide">
-          <section className={styles.briefing} aria-labelledby="shift-title">
-            <p className={styles.eyebrow}>01 / YOUR FIRST SHIFT</p>
-            <h2 id="shift-title">
-              Every parcel has a price.
+        <section
+          className={styles.afterHours}
+          aria-labelledby="after-hours-title"
+        >
+          <span className={styles.marginLabel}>After the first run</span>
+          <div className={styles.story}>
+            <h2 id="after-hours-title">
+              Mara needs her
               <br />
-              Every route is yours.
+              <em>water meter delivered.</em>
             </h2>
             <p>
-              You’re an independent courier in a city built on top of itself.
-              Learn the streets with FIRST LIGHT, a short clinic delivery from
-              the amber Courier Guild kiosk. Then visit Night Dispatch nearby
-              for The Last Clean Litre: three clients, a fragile water meter,
-              and a choice about who gets the evidence.
+              In Lower Grid, the water co-op has a record someone wants kept
+              quiet. Carry Mara’s fragile meter through Neon Mile to the Federal
+              rooftop registry. Decide who gets the evidence.
             </p>
-            <ol className={styles.steps}>
-              <li>
-                <strong>Take the first job.</strong> Press E at the amber
-                dispatch kiosk, accept FIRST LIGHT, then press E again to
-                collect the parcel.
-              </li>
-              <li>
-                <strong>Make the handover.</strong> Follow the amber marker
-                north along the avenue to the Public Clinic. Press E at the
-                dropbox to deliver and collect your payment.
-              </li>
-              <li>
-                <strong>Take the night shift.</strong> At Night Dispatch, carry
-                Mara’s meter from Lower Grid through Jun’s Neon Mile exchange to
-                Inez on the Federal rooftop. Walk to the public roof lift, pay
-                for metro travel, or risk the grapple relays. Your decision
-                changes faction trust and opens a new route benefit.
-              </li>
-            </ol>
-          </section>
-          <section className={styles.controls} aria-labelledby="controls-title">
-            <p className={styles.eyebrow}>02 / FIELD GUIDE</p>
-            <h2 id="controls-title">Get your bearings.</h2>
-            <dl>
-              {controls.map(([key, action]) => (
-                <div key={key}>
-                  <dt>
-                    <kbd>{key}</kbd>
-                  </dt>
-                  <dd>{action}</dd>
-                </div>
-              ))}
-            </dl>
             <p>
-              Press H in the city for the full guide. Press Esc to pause before
-              changing graphics or audio settings. Controls &amp; save files
-              lets you remap keys and download or load your progress.
+              The metro costs money. The grapple route is exposed. A damaged
+              parcel still earns something, but you’ll feel it in your pay.
             </p>
-          </section>
-        </div>
-
-        <section className={styles.districts} aria-labelledby="districts-title">
-          <div className={styles.districtHeading}>
-            <div>
-              <p className={styles.eyebrow}>03 / KNOW YOUR CITY</p>
-              <h2 id="districts-title">Read the skyline.</h2>
-            </div>
-            <p>
-              Every neighborhood tells you who built it, who owns it, and who
-              keeps it running.
+            <p className={styles.storyTitle}>
+              THE LAST CLEAN LITRE <span>/ available at Night Dispatch</span>
             </p>
           </div>
-          <div className={styles.districtGrid}>
-            {districts.map(([name, identity, architecture], index) => (
-              <article key={name} className={styles.districtCard}>
-                <span className={styles.districtNumber}>
-                  {String(index + 1).padStart(2, '0')} / DISTRICT FILE
-                </span>
-                <h3>{name}</h3>
-                <strong>{identity}</strong>
-                <p>{architecture}</p>
-              </article>
-            ))}
-          </div>
+          <ol
+            className={styles.routeNotes}
+            aria-label="The Last Clean Litre route"
+          >
+            <li>
+              <span className={styles.routeStop} aria-hidden="true">
+                01
+              </span>
+              <div>
+                <span>Lower Grid</span>
+                <h3>Mara</h3>
+                <p>Collect the fragile meter at the water co-op.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.routeStop} aria-hidden="true">
+                02
+              </span>
+              <div>
+                <span>Neon Mile</span>
+                <h3>Jun</h3>
+                <p>Choose a public record or a private audit.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.routeStop} aria-hidden="true">
+                03
+              </span>
+              <div>
+                <span>Federal rooftop</span>
+                <h3>Inez</h3>
+                <p>Reach the registry by lift or grapple relay.</p>
+              </div>
+            </li>
+          </ol>
         </section>
 
-        <aside className={styles.workshop} aria-label="About this prototype">
-          <span className={styles.workshopMark} aria-hidden="true">
-            VR<span>_</span>
-          </span>
-          <div>
-            <h2>A city under construction.</h2>
+        <section
+          id="field-guide"
+          className={styles.manual}
+          aria-labelledby="manual-title"
+        >
+          <div className={styles.manualHeading}>
+            <span className={styles.label}>Keep this handy</span>
+            <h2 id="manual-title">Before you head out.</h2>
             <p>
-              This playable alpha is growing from a browser prototype. Some
-              routes and systems are still being refined. Press Esc for graphics
-              and audio settings; choose Low for a lighter city.
-            </p>
-            <p>
-              Progress is saved on this browser and device. Download a save from
-              the pause menu to back it up or move it to another browser. A
-              keyboard and mouse are required; touch controls are planned for a
-              later version.
+              There’s no rush to take a job. Walk the lantern alleys, try the
+              metro, or find a way onto the roofs.
             </p>
           </div>
-          <span className={styles.buildTag}>
-            NIGHT DISPATCH
-            <br />
-            BUILD 0.13
-          </span>
-        </aside>
+          <div className={styles.manualBody}>
+            <div className={styles.essentials}>
+              {[
+                ['W A S D', 'Move'],
+                ['MOUSE', 'Look'],
+                ['E', 'Interact'],
+                ['ESC', 'Pause'],
+              ].map(([key, action]) => (
+                <div key={key}>
+                  <kbd>{key}</kbd>
+                  <span>{action}</span>
+                </div>
+              ))}
+            </div>
+            <details className={styles.controlDetails}>
+              <summary>
+                All controls &amp; getting unstuck{' '}
+                <span aria-hidden="true">+</span>
+              </summary>
+              <dl>
+                {controls.map(([key, action]) => (
+                  <div key={key}>
+                    <dt>
+                      <kbd>{key}</kbd>
+                    </dt>
+                    <dd>{action}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                Press H for the in-game guide. Controls can be remapped in the
+                pause menu; R returns you to a safe street.
+              </p>
+            </details>
+            <details className={styles.controlDetails}>
+              <summary>
+                Your progress &amp; graphics <span aria-hidden="true">+</span>
+              </summary>
+              <p>
+                Progress stays in this browser. Press Esc, then open Controls
+                &amp; save files to download a backup or import one on another
+                computer.
+              </p>
+              <p>
+                Choose Low in the pause menu if the city feels heavy. WebGL
+                compatibility is available when WebGPU isn’t supported. Touch
+                controls are still to come.
+              </p>
+            </details>
+          </div>
+        </section>
+        <footer className={styles.colophon}>
+          <span>Made by Pramesh.</span>
+          <p>
+            A playable work in progress. The streets are open; the city is still
+            being built.
+          </p>
+          <a href="#dispatch-title">Back to dispatch ↑</a>
+        </footer>
       </main>
 
       {playing && (
@@ -325,7 +385,11 @@ export default function VeilrunPage() {
           aria-label="VEILRUN game"
           onCancel={(event) => event.preventDefault()}
         >
-          <div ref={gameSurface} className={styles.gameSurface}>
+          <div
+            ref={gameSurface}
+            className={styles.gameSurface}
+            data-captured={captured}
+          >
             <div className={styles.stageBar}>
               <button type="button" onClick={stop}>
                 ← Exit city
@@ -336,10 +400,10 @@ export default function VeilrunPage() {
               <span role="status" className={styles.stageStatus}>
                 {notice ||
                   (status === 'ready'
-                    ? 'ESC settings · H guide · R unstuck'
+                    ? 'Esc to pause · H for the guide'
                     : status === 'error'
-                      ? 'Use the recovery options below'
-                      : 'Constructing the city…')}
+                      ? 'Startup failed — recovery options below'
+                      : 'Opening the city…')}
               </span>
               <button
                 type="button"

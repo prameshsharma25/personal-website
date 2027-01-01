@@ -68,10 +68,22 @@ test('website entry is discoverable, responsive, and loads the engine only on re
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
     '/games/veilrun'
   );
+  await page.getByRole('button', { name: 'Above the roofs' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Above the roofs' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByText('Thousand Eaves, Kabuki Ward', { exact: true })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Street level' }).click();
   await page.screenshot({
     path: '.local/neon-website-desktop.png',
     fullPage: true,
   });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(
+    page.getByRole('button', { name: 'Play VEILRUN' })
+  ).toBeInViewport();
   await page.getByRole('button', { name: 'Play VEILRUN' }).click();
   const game = page.frameLocator(
     'iframe[title="VEILRUN: Night Dispatch game"]'
@@ -80,7 +92,11 @@ test('website entry is discoverable, responsive, and loads the engine only on re
   await expect(
     page.getByRole('dialog', { name: 'VEILRUN game' })
   ).toBeVisible();
-  await game.getByRole('button', { name: 'ENTER THE CITY' }).click();
+  const frameBounds = await page
+    .locator('iframe[title="VEILRUN: Night Dispatch game"]')
+    .boundingBox();
+  expect(frameBounds?.height).toBe(800);
+  await game.getByRole('button', { name: 'Enter the city' }).click();
   await expect(game.locator('#hud')).toBeVisible();
   const gameElement = await page
     .locator('iframe[title="VEILRUN: Night Dispatch game"]')
@@ -89,8 +105,33 @@ test('website entry is discoverable, responsive, and loads the engine only on re
   await expect
     .poll(() => gameFrame!.evaluate(() => !!document.pointerLockElement))
     .toBe(true);
+  await expect(page.getByRole('button', { name: 'Exit city' })).toBeHidden();
+  expect(
+    await page
+      .locator('iframe[title="VEILRUN: Night Dispatch game"]')
+      .boundingBox()
+  ).toEqual(frameBounds);
   await page.keyboard.press('Escape');
   await expect(game.locator('#pause-hint')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Exit city' })).toBeVisible();
+  expect(
+    await page
+      .locator('iframe[title="VEILRUN: Night Dispatch game"]')
+      .boundingBox()
+  ).toEqual(frameBounds);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await game.locator('#player-tools summary').click();
+  await game.locator('#export-save').scrollIntoViewIfNeeded();
+  await expect(game.locator('#export-save')).toBeInViewport();
+  await game
+    .getByRole('button', { name: 'Remap Forward', exact: true })
+    .focus();
+  await expect(
+    game.getByRole('button', { name: 'Remap Forward', exact: true })
+  ).toBeInViewport();
+  await game.locator('#pause-hint').scrollIntoViewIfNeeded();
+  await expect(game.locator('#pause-hint')).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('button', { name: 'Fullscreen ⤢', exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => !!document.fullscreenElement))
