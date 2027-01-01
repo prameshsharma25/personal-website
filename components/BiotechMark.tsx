@@ -9,6 +9,36 @@ export default function BiotechMark({ className }: { className?: string }) {
     { x: 48, y: 30, radius: 8, phase: styles.second },
     { x: 62, y: 15, radius: 9, phase: styles.third },
   ];
+  const phosphate = (index: number) => {
+    const { x, y, radius, phase } = phosphates[index];
+    return (
+      <g className={phase} transform={`translate(${x} ${y})`}>
+        <circle
+          className={styles.halo}
+          r={radius + 5}
+          fill={`url(#${id}-halo)`}
+        />
+        <g className={styles.phosphate}>
+          <circle
+            r={radius}
+            fill={`url(#${id}-phosphate)`}
+            stroke="#6f9fba"
+            strokeWidth="0.8"
+          />
+          <ellipse
+            className={styles.highlight}
+            cx="-2.4"
+            cy="-3.2"
+            rx="3"
+            ry="1.8"
+            fill="#f4fbff"
+            opacity="0.5"
+            transform="rotate(-30)"
+          />
+        </g>
+      </g>
+    );
+  };
 
   return (
     <svg
@@ -66,34 +96,34 @@ export default function BiotechMark({ className }: { className?: string }) {
           <path d="m23 26 11-3 5 10-8 9-8-6Z" fill={`url(#${id}-rings)`} />
           <path d="m31 42 1 11" />
           <path d="m32 53 14 4-2 14-15 4-8-12Z" fill={`url(#${id}-rings)`} />
-          <path d="m46 57 14-13-12-14 14-15" />
         </g>
-        {phosphates.map(({ x, y, radius, phase }) => (
-          <g key={y} className={phase} transform={`translate(${x} ${y})`}>
-            <circle
-              className={styles.halo}
-              r={radius + 5}
-              fill={`url(#${id}-halo)`}
+        <g className={styles.chain}>
+          <path
+            d="m46 57 14-13"
+            stroke={`url(#${id}-bonds)`}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <g className={styles.tail}>
+            <path
+              d="m60 44-12-14"
+              stroke={`url(#${id}-bonds)`}
+              strokeWidth="2.4"
+              strokeLinecap="round"
             />
-            <g className={styles.phosphate}>
-              <circle
-                r={radius}
-                fill={`url(#${id}-phosphate)`}
-                stroke="#6f9fba"
-                strokeWidth="0.8"
+            <g className={styles.tip}>
+              <path
+                d="m48 30 14-15"
+                stroke={`url(#${id}-bonds)`}
+                strokeWidth="2.4"
+                strokeLinecap="round"
               />
-              <ellipse
-                cx="-2.4"
-                cy="-3.2"
-                rx="3"
-                ry="1.8"
-                fill="#f4fbff"
-                opacity="0.5"
-                transform="rotate(-30)"
-              />
+              {phosphate(2)}
             </g>
+            {phosphate(1)}
           </g>
-        ))}
+          {phosphate(0)}
+        </g>
       </g>
       <text x="50" y="70" className={styles.label}>
         ATP
