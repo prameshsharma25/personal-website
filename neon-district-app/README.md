@@ -44,6 +44,12 @@ handling, with steering and braking available to recover. Losing sight starts
 a search at the last observed location. Nearby wrecks stay visible. See
 [pursuit behavior and validation](POLICE-PURSUITS.md).
 
+**City ambience:** ventilation, electrical hiss, kitchen steam and directional
+passing traffic sit beneath the rain. Metro noise follows train and door activity;
+interiors have quieter, filtered mixes. Use **Esc → City ambience** to adjust it
+independently of rain and gameplay sounds. No music recording is included.
+See [the environmental audio notes](AUDIO.md).
+
 The game page is a night courier's dispatch desk: real Kabuki street/skyline
 photographs, a first-delivery docket, client notes and a collapsible field guide.
 The engine loads only after Play. Its window fills the viewport; Exit city and

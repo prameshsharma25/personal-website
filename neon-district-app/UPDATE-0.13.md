@@ -6,6 +6,19 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Environmental city sound
+
+Add spatial ventilation, electrical hiss near displays, market kitchen steam
+and nearby passing vehicles to the existing environmental audio. Districts
+change the balance; underground, bathhouse and metro interiors have their own
+filtered mixes. Train rumble and door air follow the actual service state.
+Announcements, combat and pursuits lower the extra background layers.
+
+The saved City ambience slider leaves rain and gameplay cues available at zero.
+Seven fixed sources reuse the existing crowd buffer, with no new audio files,
+per-object sources or music. Sound was unable to generate the instrumental clip.
+See [audio behavior and checks](AUDIO.md).
+
 ## Blank sign backs
 
 Sign artwork renders only on the front. Underground wayfinding, market and

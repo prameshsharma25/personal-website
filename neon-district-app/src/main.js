@@ -15,6 +15,7 @@ import { createSkyVehicle, skyVehicleInventory, PATROL_LAMP_EMITTER } from './sk
 import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
 import { createMeleePresentation } from './melee-presentation.js';
 import { createMeleeAudio } from './melee-audio.mjs';
+import { createCitySoundscape } from './city-soundscape.mjs';
 import { createFlatlineClock } from './flatline.mjs';
 import { createStreetCar as createStreetCarModel, streetCarInventory } from './street-cars.js';
 import { createVehicleInstruments } from './vehicle-instruments.js';
@@ -5596,6 +5597,8 @@ function updatePoliceAirPatrols(elapsed, dt = 0.016) {
 const audioRandom = seededRandom(savedGame.worldSeed ^ 0xa0d10);
 let ambientMasterGain = null;
 let audioVolume = preferences.volume;
+let cityAmbienceVolume = preferences.ambience;
+let citySoundscape = null;
 let ambientAudioContext = null;
 let ambientAudioEnabled = preferences.audio;
 let ambientRainGain = null;
@@ -5608,6 +5611,16 @@ let bikeEngineOscA = null, bikeEngineOscB = null, bikeEngineGain = null;
 let vehicleEnginePanner = null;
 let policeSirenOscA = null, policeSirenOscB = null, policeSirenGain = null, policeSirenPanner = null;
 let passingTrafficGain = null;
+
+// Fixed world-space anchors; no audio sources are allocated per building.
+const citySoundEmitters = [
+  ...buildingFootprints.map((entry, i) => ({ id:`vent-${i}`, kind:'vent', x:entry.frontX ?? entry.x, y:4.5, z:entry.frontZ ?? entry.z-entry.d/2-1.5 })),
+  ...animatedAdDisplays.map((display, i) => {
+    const p=display.screen.getWorldPosition(new THREE.Vector3());
+    return {id:`display-${i}`,kind:'electric',x:p.x,y:p.y,z:p.z};
+  }),
+  ...[...foodStalls,...kabukiNightlife.fixtures().markets].map((stall,i) => ({id:`kitchen-${i}`,kind:'steam',x:stall.x,y:1.8,z:stall.z})),
+];
 
 const citywireReporterState = {
   wasNear: false,
@@ -5660,7 +5673,7 @@ function startAmbientAudio() {
     ambientAudioContext = new AudioCtx();
     const ctx = ambientAudioContext;
     ambientMasterGain = ctx.createGain();
-    ambientMasterGain.gain.value = audioVolume;
+    ambientMasterGain.gain.value = ambientAudioEnabled ? audioVolume : 0;
     ambientMasterGain.connect(ctx.destination);
 
     const rainSource = ctx.createBufferSource();
@@ -5681,6 +5694,7 @@ function startAmbientAudio() {
     ambientCrowdPanner.connect(ambientMasterGain);
 
     const crowdBuffer = makeWhiteNoiseBuffer(ctx, 7);
+    citySoundscape = createCitySoundscape(ctx, ambientMasterGain, crowdBuffer);
     const crowdLowSource = ctx.createBufferSource();
     crowdLowSource.buffer = crowdBuffer;
     crowdLowSource.loop = true;
@@ -5764,6 +5778,8 @@ function startAmbientAudio() {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   } catch (error) {
     console.warn('Ambient audio unavailable', error);
+    citySoundscape?.dispose(); citySoundscape = null;
+    ambientAudioContext?.close().catch(() => {});
     ambientAudioContext = null;
   }
 }
@@ -5817,8 +5833,24 @@ function measureNearbyCrowd() {
   return { proximity, pan, nearestDistance };
 }
 
+function updateCitySoundscape() {
+  if (!citySoundscape) return null;
+  const vehicles = !activeInterior ? [...streetCars,...traffic,...skyHighwayCars,...policeAirPatrols]
+    .filter(car => car !== drivenVehicle && !car.parked && !car.destroyed)
+    .map(car => ({ id:`vehicle-${car.group.id}`, ...car.group.position,
+      speed:car.pursuit?.speed ?? car.aiSpeed ?? car.flight?.speed ?? car.speed ?? 0,
+      aerial:car.group.position.y > 8 })) : [];
+  return citySoundscape.update({ listener:{...player,yaw:camera.rotation.y}, district:districtAt(player.x,player.z).id,
+    interior:activeInterior, riding:!!metroRiding, metro:metroService, time:gameElapsed,
+    emitters:citySoundEmitters, vehicles, volume:cityAmbienceVolume,
+    enabled:ambientAudioEnabled && isLocked && !playerDead,
+    focus:!!(citywireReporterState.currentUtterance && window.speechSynthesis?.speaking) || warrantSystem.state==='PURSUIT' || !!(meleePlayer.attack || meleePlayer.guard),
+  });
+}
+
 function updateAmbientAudio(dt) {
   if (!ambientAudioContext || !ambientRainGain || !ambientCrowdGain || !ambientCrowdVoiceGain) return;
+  const mix = updateCitySoundscape();
   audioUpdateClock += dt;
   if (audioUpdateClock < 0.32) return;
   audioUpdateClock = 0;
@@ -5836,8 +5868,9 @@ function updateAmbientAudio(dt) {
   const density = Math.pow(crowd.proximity, 0.82);
   // Stronger, clearly audible murmur at the shoulder-to-shoulder market and
   // media-street crowds; fades naturally as the player leaves pedestrians.
-  const crowdBedLevel = 0.115 * density;
-  const chatterLevel = 0.072 * density;
+  const crowdMix = cityAmbienceVolume * (mix?.crowdScale ?? 1) * (mix?.ducked ? 0.4 : 1);
+  const crowdBedLevel = 0.115 * density * crowdMix;
+  const chatterLevel = 0.072 * density * crowdMix;
   const now = ambientAudioContext.currentTime;
   ambientRainGain.gain.setTargetAtTime(enabled ? rainLevel : 0, now, 0.38);
   ambientCrowdGain.gain.setTargetAtTime(crowdEnabled ? crowdBedLevel : 0, now, 0.28);
@@ -5855,6 +5888,8 @@ function toggleAmbientAudio() {
   const crowdStatus = $('crowd-audio-status');
   if (crowdStatus && !ambientAudioEnabled) { crowdStatus.textContent = 'AUDIO MUTED'; crowdStatus.classList.remove('is-near'); }
   if (ambientAudioContext) updateAmbientAudio(1);
+  if (ambientMasterGain && ambientAudioContext) ambientMasterGain.gain.setTargetAtTime(ambientAudioEnabled ? audioVolume : 0,ambientAudioContext.currentTime,0.05);
+  updateVehicleAndPoliceAudio(0);
   if (!isLocked) ambientAudioContext?.suspend().catch(() => {});
   refreshAnnouncerControls();
 }
@@ -6082,7 +6117,7 @@ function updateVehicleAndPoliceAudio(dt) {
   countNearbyTraffic(streetCars);
   countNearbyTraffic(traffic);
   countNearbyTraffic(skyHighwayCars);
-  const trafficLevel = activeInterior ? 0.003 : Math.min(0.026, nearbyCars * 0.0015);
+  const trafficLevel = (activeInterior ? 0 : Math.min(0.012, nearbyCars * 0.0007)) * cityAmbienceVolume;
   passingTrafficGain?.gain.setTargetAtTime(trafficLevel, now, 0.65);
 }
 
@@ -6159,6 +6194,7 @@ function setLocked(value) {
     if (ambientAudioEnabled) startAmbientAudio();
   } else {
     releaseMeleeInput();
+    citySoundscape?.silence();
     ambientAudioContext?.suspend().catch(() => {});
     cancelCitywireSpeech(false);
     citywireVoicePanel.style.display = 'none';
@@ -6242,11 +6278,22 @@ if (volumeControl) {
   if ($('audio-volume-value')) $('audio-volume-value').textContent = `${volumeControl.value}%`;
   volumeControl.addEventListener('input', () => {
     audioVolume = THREE.MathUtils.clamp(Number(volumeControl.value)/100,0,1);
-    if (ambientMasterGain && ambientAudioContext) ambientMasterGain.gain.setTargetAtTime(audioVolume,ambientAudioContext.currentTime,0.05);
+    if (ambientMasterGain && ambientAudioContext) ambientMasterGain.gain.setTargetAtTime(ambientAudioEnabled ? audioVolume : 0,ambientAudioContext.currentTime,0.05);
     if ($('audio-volume-value')) $('audio-volume-value').textContent = `${Math.round(audioVolume*100)}%`;
     savePreferences({volume:audioVolume});
     cancelCitywireSpeech(true);
     refreshAnnouncerControls();
+  });
+}
+const ambienceControl = $('ambience-volume');
+if (ambienceControl) {
+  ambienceControl.value = String(Math.round(cityAmbienceVolume * 100));
+  $('ambience-volume-value').textContent = `${ambienceControl.value}%`;
+  ambienceControl.addEventListener('input', () => {
+    cityAmbienceVolume = THREE.MathUtils.clamp(Number(ambienceControl.value)/100,0,1);
+    $('ambience-volume-value').textContent = `${Math.round(cityAmbienceVolume*100)}%`;
+    savePreferences({ambience:cityAmbienceVolume});
+    updateAmbientAudio(1); updateVehicleAndPoliceAudio(0);
   });
 }
 $('announcer-voice')?.addEventListener('change', event => {
@@ -7354,6 +7401,7 @@ window.addEventListener('pagehide', () => {
   cancelAnimationFrame(animationFrame);
   cancelCitywireSpeech(true);
   window.speechSynthesis?.removeEventListener?.('voiceschanged', refreshAnnouncerControls);
+  citySoundscape?.dispose();
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
   architecture.dispose();
@@ -7442,6 +7490,7 @@ if (runtimeOptions.has('diagnostics')) {
     effectiveQuality: qualityMode === 'AUTO' ? autoQualityTier : qualityMode,
     visibleScreens: visibleScreenJobs.length,
     activity: { ...activityCounters },
+    soundscape:{...citySoundscape?.diagnostics(),enabled:ambientAudioEnabled,volume:cityAmbienceVolume,masterVolume:audioVolume,state:ambientAudioContext?.state||'uninitialized',rainGain:ambientRainGain?.gain.value??0,masterGain:ambientMasterGain?.gain.value??0},
     melee:{...meleeWorld.snapshot(),equipped:katanaEquipped&&katanaTransitionTimer===0,presentation:meleePresentation.diagnostics(),audio:{...meleeAudio.diagnostics(),enabled:ambientAudioEnabled,volume:audioVolume,state:ambientAudioContext?.state||'uninitialized'}},
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),

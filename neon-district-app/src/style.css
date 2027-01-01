@@ -285,8 +285,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); out
 .audio-settings-row { margin-top: 12px; }
 .volume-settings { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 16px; color: #c1d5d6; font-size: 11px; }
 .volume-settings output { color: #a7f6dc; }
-#audio-volume { grid-column: 1 / -1; width: 100%; accent-color: #a7f6dc; cursor: pointer; }
-#audio-volume:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+#audio-volume, #ambience-volume { grid-column: 1 / -1; width: 100%; accent-color: #a7f6dc; cursor: pointer; }
+#audio-volume:focus-visible, #ambience-volume:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 .pause-settings-row label, .pause-settings-row > span { color: #c1d5d6; font-size: 12px; }
 #pause-settings #quality-select, #pause-settings #audio-toggle { font-size: 9px; padding: 10px; }
 #pause-settings p { color: #9bb2bb; font-size: 11px; line-height: 1.8; margin: 14px 0; }

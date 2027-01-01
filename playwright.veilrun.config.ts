@@ -34,6 +34,7 @@ export default defineConfig({
     'veilrun-characters.spec.ts',
     'veilrun-citywire.spec.ts',
     'veilrun-signs.spec.ts',
+    'veilrun-soundscape.spec.ts',
     'veilrun-advertising.spec.ts',
     'veilrun-sky-vehicles.spec.ts',
     'veilrun-nightlife.spec.ts',

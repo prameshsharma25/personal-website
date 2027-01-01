@@ -323,7 +323,13 @@
 #pause-menu .volume-settings output {
   color: var(--desk-red);
 }
-#pause-menu #audio-volume {
+
+#pause-menu .ambience-volume-help {
+  margin: -4px 0 14px;
+  color: #575d50;
+  font: 12px/1.5 monospace;
+}
+#pause-menu :is(#audio-volume, #ambience-volume) {
   accent-color: var(--desk-red);
 }
 #pause-menu .announcer-settings {
