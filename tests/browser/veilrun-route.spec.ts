@@ -75,13 +75,22 @@ async function rideMetro(
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).interior).toBe('metro');
   for (const point of waypoints.concourse.slice(1)) await walk(page, point);
-  await page.keyboard.press('KeyE');
+  for (const point of waypoints.platform) await walk(page, point, 0.6);
   await expect.poll(async () => (await state(page)).metro.level).toBe(1);
   await expect
-    .poll(async () => (await state(page)).metro.trainDocked, { timeout: 30000 })
+    .poll(async () => (await state(page)).metro.trainDocked, { timeout: 60000 })
     .toBe(true);
-  await page.keyboard.press('KeyE');
-  await expect(page.locator('#metro-route-panel')).toBeVisible();
+  await page.evaluate(() =>
+    (window as any).veilrunTest.lookAt({ x: 0, z: -32, y: -10.2 })
+  );
+  await page.keyboard.down('KeyW');
+  try {
+    await expect(page.locator('#metro-route-panel')).toBeVisible({
+      timeout: 15000,
+    });
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
   const before = (await state(page)).credits;
   await page
     .locator('#metro-route-options button')
@@ -94,9 +103,8 @@ async function rideMetro(
     .poll(async () => (await state(page)).metroRiding, { timeout: 50000 })
     .toBe(false);
   for (const point of waypoints.returnStairs) await walk(page, point);
-  await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).metro.level).toBe(0);
-  for (const point of waypoints.exit) await walk(page, point);
+  for (const point of waypoints.exit) await walk(page, point, 0.35);
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).interior).toBe(null);
   const p = (await state(page)).position;

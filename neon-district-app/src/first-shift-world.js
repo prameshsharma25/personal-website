@@ -89,7 +89,7 @@ export function createFirstShiftWorld({ world, collisionBoxes, addBillboard }) {
     // Open portal faces south. Its sides sit outside the five-metre approach.
     for(const side of [-1,1]) {box(.35,4.4,4,point.x+side*3.0,2.2,point.z+5,steel);collider(point.x+side*3,2.2,point.z+5,.35,4.4,4,'METRO PORTAL',false);}
     box(6.5,.25,4,point.x,4.4,point.z+5,steel);
-    addBillboard(root,8,1.7,point.x,5.7,point.z+4,0,point.name,'E / METRO · 25₡ · UNDERGROUND PLATFORM','#68ffe7');
+    addBillboard(root,8,1.7,point.x,5.7,point.z+4,0,point.name,'ENTRANCE A ↓ / E TO ENTER / PLATFORM 01','#68ffe7');
     box(5.2,.04,3,point.x,.04,point.z+3,teal);
     metroEntries.push({...point,frontX:point.x,frontZ:point.z});
   }

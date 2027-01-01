@@ -79,7 +79,7 @@ export function createDeliveryNetwork({
           from: stationNodes[i],
           to: stationNodes[j],
           mode: 'metro',
-          seconds: Math.max(18, Math.min(32, railDistance / 44)) + 16,
+          seconds: Math.max(18, Math.min(32, railDistance / 44)) + 28,
           distance: railDistance,
           instruction: `Metro → ${stations[j].name} · ${fare}₡`,
           origin: stations[i].id,

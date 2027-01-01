@@ -22,6 +22,8 @@ import { createKabukiSkyline } from './kabuki-skyline.js';
 import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
 import { installPlayerTools } from './player-tools.js';
 import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
+import { METRO, metroServiceAt, advanceMetroService, metroDoorAt, metroFloorAt, metroCanWalk, metroCanWalkCar, metroLocalRoute, metroTime } from './metro-service.mjs';
+import { createMetroStation } from './metro-station.js';
 
 let saveStorage;
 try { saveStorage = window.localStorage; } catch (_) { saveStorage = null; }
@@ -583,7 +585,7 @@ const districtAdPromotions = {
     { brand: 'METRO ALERT / CIVIC NETWORK', title: 'EXPECT THE UNEXPECTED.', subtitle: 'TRANSIT STATUS  ·  WEATHER  ·  DISTRICT ADVISORIES', ticker: 'METRO ALERT / SERVICE CHANGES / LIVE EVERY 60 SECONDS', accent: '#ffe08b', background: '#29220e', deep: '#51421b', theme: 'news' }
   ],
   mobility: [
-    { brand: 'METRO-LOOP / CENTRAL TRANSIT', title: 'SKIP THE STREET.', subtitle: 'EXPRESS SKYRAIL  ·  90-SECOND HEADWAYS', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / LOWER GRID DELAYS', accent: '#68fff0', background: '#082b30', deep: '#104b50', theme: 'default' },
+    { brand: 'METRO-LOOP / CENTRAL TRANSIT', title: 'SKIP THE STREET.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / LOWER GRID DELAYS', accent: '#68fff0', background: '#082b30', deep: '#104b50', theme: 'default' },
     { brand: 'VELLUM AUTONOMOUS', title: 'TRAFFIC IS OPTIONAL.', subtitle: 'SELF-DRIVING CITY CABS  ·  PICKUP IN 90 SECONDS', ticker: 'VELLUM / TAP FOR A RIDE / FEDERAL + CENTRAL SERVICE', accent: '#9de8ff', background: '#0b2430', deep: '#16445c', theme: 'default' },
     { brand: 'THE SPINDLE / VERTICAL TRANSIT', title: 'YOUR NEXT STOP IS ABOVE.', subtitle: 'ROOFTOP EXPRESS  ·  CORPORATE + PUBLIC ROUTES', ticker: 'THE SPINDLE / SKYWALK CONNECTIONS / LIVE DEPARTURES', accent: '#8dffeb', background: '#082a2a', deep: '#14504b', theme: 'default' }
   ],
@@ -946,7 +948,7 @@ const neonMileCampaigns = [
   { brand: 'SYN//TH BIOLOGICS / HUMAN PERFORMANCE', title: 'OUTLIVE THE OLD YOU.', subtitle: 'REGENERATION  ·  AUGMENTATION  ·  LONGEVITY', ticker: 'SYN//TH CLINICS OPEN ALL NIGHT  /  INSURANCE PARTNERS ACCEPTED', accent: '#86ffbf', background: '#09251e', deep: '#124434', theme: 'biotech', frame: 0x1b4939 },
   { brand: 'CITYWIRE LIVE / BREAKING CITY FEED', title: 'THE CITY NEVER LOOKS AWAY.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  PUBLIC SAFETY', ticker: 'CITYWIRE: PUBLIC SERVICE  /  VERIFIED LOCAL INCIDENTS', accent: '#ffc36d', background: '#261b0c', deep: '#493018', theme: 'news', frame: 0x4b351d },
   { brand: 'KATANA HOUSE / KABUKI WARD', title: 'MAKE EVERY SECOND COUNT.', subtitle: 'CORPORATE COURIER EQUIPMENT  ·  LICENSED CARRIERS', ticker: 'KABUKI WARD NIGHT PARADE  /  KENDO FINALS THIS WEEKEND', accent: '#ff765f', background: '#2a1013', deep: '#4a1b21', theme: 'japan', frame: 0x4c2526 },
-  { brand: 'METRO-LOOP / CENTRAL TRANSIT AUTHORITY', title: 'THE CITY IS YOURS TO CROSS.', subtitle: 'EXPRESS SKYRAIL  ·  90-SECOND HEADWAYS', ticker: 'CENTRAL INTERCHANGE NOW BOARDING  /  LOWER GRID SERVICE DELAYS', accent: '#69fff0', background: '#072428', deep: '#10424a', theme: 'default', frame: 0x1d4c50 },
+  { brand: 'METRO-LOOP / CENTRAL TRANSIT AUTHORITY', title: 'THE CITY IS YOURS TO CROSS.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'CENTRAL INTERCHANGE NOW BOARDING  /  LOWER GRID SERVICE DELAYS', accent: '#69fff0', background: '#072428', deep: '#10424a', theme: 'default', frame: 0x1d4c50 },
   { brand: 'NEXUS MEMORY / PERSONAL CLOUD', title: 'NEVER FORGET A THING.', subtitle: 'MEMORY STORAGE  ·  IDENTITY BACKUP', ticker: 'NEXUS CLOUD SUBSCRIPTIONS  /  YOUR PAST, SECURELY STORED', accent: '#a58aff', background: '#17102e', deep: '#30205a', theme: 'data', frame: 0x362b59 }
 ];
 const neonMileFacadeRows = [
@@ -2364,7 +2366,7 @@ const cityMegaScreenAds = [
   { brand: 'SYN//TH BIOLOGICS  /  GLASS QUARTER', title: 'UPGRADE YOUR TOMORROW.', subtitle: 'REGENERATIVE AUGMENTATION  ·  LICENSED CLINICS', ticker: 'SYN//TH / BODY SYSTEMS FOR A LONGER WORKING LIFE / BOOK TODAY', accent: '#77f2bc', deep: '#0b3029', theme: 'biotech' },
   { brand: 'KATANA HOUSE  /  KABUKI WARD', title: 'PRECISION IS A TRADITION.', subtitle: 'MONOFILAMENT EDGE  ·  CORPORATE CARRY LICENSES', ticker: 'KATANA HOUSE / NEURAL KENDO LEAGUE FINALS / KABUKI WARD', accent: '#ff8064', deep: '#35151a', theme: 'japan' },
   { brand: 'CITYWIRE  /  PUBLIC INFORMATION NETWORK', title: 'THE CITY IS WATCHING.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  CIVIC ALERTS', ticker: 'CITYWIRE LIVE / LOWER GRID INCIDENT UPDATE / FEDERAL GATE 4 CLOSED', accent: '#ffc66e', deep: '#2c2112', theme: 'news' },
-  { brand: 'METRO-LOOP  /  CENTRAL TRANSIT AUTHORITY', title: 'SKIP THE STREET.', subtitle: 'EXPRESS SKYRAIL  ·  90-SECOND HEADWAYS', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / EXPECT DELAYS IN LOWER GRID', accent: '#68fff0', deep: '#082b30', theme: 'mobility' },
+  { brand: 'METRO-LOOP  /  CENTRAL TRANSIT AUTHORITY', title: 'SKIP THE STREET.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / EXPECT DELAYS IN LOWER GRID', accent: '#68fff0', deep: '#082b30', theme: 'mobility' },
   { brand: 'HELIOS RESEARCH  /  BIOTECH CORRIDOR', title: 'LIVE LONGER. WORK BETTER.', subtitle: 'CELLULAR REPAIR  ·  PERFORMANCE MEDICINE', ticker: 'HELIOS / PRIVATE TRIAL ENROLLMENT / EMPLOYER SPONSORED PLANS AVAILABLE', accent: '#a9f28b', deep: '#19331e', theme: 'biotech' },
   { brand: 'VOID RADIO  /  OLD SIGNAL', title: 'HEAR WHAT THEY HIDE.', subtitle: 'PIRATE SIGNAL 99.7  ·  LIVE FROM BELOW', ticker: 'VOID RADIO / UNLICENSED TRANSMISSION / NO ARCHIVE / NO SPONSORS', accent: '#df83ff', deep: '#271536', theme: 'music' }
 ];
@@ -3009,13 +3011,10 @@ for (const def of metroStopDefinitions) {
     addBox(stationGroup, 0.65, 0.16, 0.72, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), x, 7.75, -6.1, false, false);
   }
   addBox(stationGroup, 12.6, 0.22, 0.24, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), 0, 7.6, -6.35, false, false);
-  addBillboard(stationGroup, 16, 3.5, 0, 6.0, -6.55, 0, def.name, 'UNDERGROUND METRO / CITY LOOP', `#${new THREE.Color(def.accent).getHexString()}`);
-  // Deep-lit stairwell portal visibly descends below the pavement.
-  addBox(stationGroup, 8.4, 0.16, 8.8, mat(0x080e17, 0.95, 0.06), 0, 0.03, 4.1, false);
-  for (let step = 0; step < 9; step++) {
-    addBox(stationGroup, 6.2, 0.24, 1.25, mat(0x46545a, 0.68, 0.42), 0, -0.1 - step * 0.32, 1.1 + step * 0.88, false);
-    addBox(stationGroup, 6.3, 0.08, 0.12, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), 0, 0.035 - step * 0.32, 1.1 + step * 0.88, false, false);
-  }
+  addBillboard(stationGroup, 16, 3.5, 0, 6.0, -6.55, 0, def.name, 'ENTRANCE A / E TO ENTER / STAIRS TO PLATFORM 01', `#${new THREE.Color(def.accent).getHexString()}`);
+  // Mark the street threshold; the connected stairs begin inside the vestibule.
+  addBox(stationGroup, 7, .04, 12, mat(0x15262b, .8, .12), 0, .98, .6, false);
+  for (const side of [-1, 1]) addBox(stationGroup, .1, .03, 12, new THREE.MeshBasicMaterial({color:def.accent,toneMapped:false}), side*3.1, 1.01, .6, false, false);
   for (const side of [-1, 1]) {
     const lamp = addBox(stationGroup, 0.22, 5.6, 0.22, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), side * 13.1, 4.0, -2.2, false, false);
   }
@@ -3024,7 +3023,7 @@ for (const def of metroStopDefinitions) {
   const station = {
     ...def, x: sx, z: sz, frontX, frontZ, yaw: yawToCenter,
     trackX: trackPoint.x, trackZ: trackPoint.z, platformGroup,
-    entry: { x: sx, z: sz, frontX, frontZ, type: 'metro', name: `${def.name} STATION`, w: 25, d: 19, h: 9 }
+    entry: { x: sx, z: sz, frontX, frontZ, yaw:yawToCenter, type: 'metro', name: `${def.name} STATION`, w: 25, d: 19, h: 9 }
   };
   metroStations.push(station);
 }
@@ -3033,7 +3032,7 @@ for (const access of firstShiftWorld.metroEntries) {
   const parent = metroStations.find(station => station.id === access.id);
   if (!parent) continue;
   metroStations.push({...parent, id:`${access.id}-local`,name:access.name, x:access.x,z:access.z,frontX:access.frontX,frontZ:access.frontZ,
-    entry:{...parent.entry,x:access.x,z:access.z,frontX:access.frontX,frontZ:access.frontZ,name:access.name}});
+    entry:{...parent.entry,x:access.x,z:access.z,frontX:access.frontX,frontZ:access.frontZ,yaw:0,name:access.name}});
 }
 
 // The elevated train is a three-car local loop service. It pauses briefly at each interchange.
@@ -3083,205 +3082,91 @@ function updateMetroLoopTrain(dt) {
   metroLoopTrain.rotation.y = Math.atan2(-t.z, t.x);
 }
 
-// One reusable underground station scene is used at each of the four surface entrances.
-const metroRoot = new THREE.Group();
-metroRoot.name = 'underground-metro-station-interior';
-metroRoot.visible = false;
+// Connected station, real stair flights and a single clock for doors and boards.
+const metroStation = createMetroStation();
+const metroRoot = metroStation.root;
+const metroPlatformTrain = metroStation.train;
+const metroCabinRoot = metroStation.cabin;
+const metroTunnelRoot = metroStation.tunnel;
 scene.add(metroRoot);
-const metroConcourseRoot = new THREE.Group();
-const metroPlatformRoot = new THREE.Group();
-const metroCabinRoot = new THREE.Group();
-metroRoot.add(metroConcourseRoot, metroPlatformRoot, metroCabinRoot);
-metroPlatformRoot.position.y = -12;
-metroCabinRoot.position.set(0, -12, 0);
-metroPlatformRoot.visible = false;
-metroCabinRoot.visible = false;
-const metroWallMat = mat(0x182632, 0.76, 0.34);
-const metroFloorMat = mat(0x293943, 0.8, 0.25);
-const metroCeilingMat = mat(0x101923, 0.72, 0.42);
-const metroAccent = new THREE.MeshStandardMaterial({ color: 0x5dfff0, emissive: 0x22cfc7, emissiveIntensity: 1.9, roughness: 0.32 });
-// Concourse: a broad, navigable ticket hall with gates, service booths and the platform stair.
-addBox(metroConcourseRoot, 68, 0.65, 58, metroFloorMat, 0, -0.32, 0, false);
-addBox(metroConcourseRoot, 68, 0.45, 58, metroCeilingMat, 0, 13.4, 0, false);
-for (const x of [-34, 34]) addBox(metroConcourseRoot, 0.8, 13.5, 58, metroWallMat, x, 6.4, 0, false);
-for (const z of [-29, 29]) addBox(metroConcourseRoot, 68, 13.5, 0.8, metroWallMat, 0, 6.4, z, false);
-for (let x = -25; x <= 25; x += 10) {
-  addBox(metroConcourseRoot, 0.38, 12.2, 0.38, mat(0x53636a, 0.5, 0.62), x, 6.0, -5, false);
-  addBox(metroConcourseRoot, 0.22, 0.18, 0.22, metroAccent, x, 12.15, -5, false, false);
-  addBox(metroConcourseRoot, 0.38, 12.2, 0.38, mat(0x53636a, 0.5, 0.62), x, 6.0, 15, false);
-}
-addBillboard(metroConcourseRoot, 25, 5.2, 0, 9.7, -27.9, 0, 'METRO LOOP / UNDERGROUND', 'FOUR DISTRICTS · ONE CONTINUOUS LINE', '#5dfff0');
-addBillboard(metroConcourseRoot, 16, 3.4, -23, 7.8, -10, Math.PI / 2, 'TICKETS / TRANSIT CREDIT', 'TAP TO RIDE', '#ffc46d');
-for (const x of [-22, -14, -6, 6, 14, 22]) {
-  addBox(metroConcourseRoot, 5.2, 1.25, 2.0, mat(0x192c36, 0.42, 0.64), x, 0.62, 3.0, false);
-  addBox(metroConcourseRoot, 4.8, 0.12, 1.8, mat(0x596d72, 0.58, 0.38), x, 1.3, 3.0, false);
-}
-// Ticket gates with glowing status strips.
-for (let i = -2; i <= 2; i++) {
-  const x = i * 4.0;
-  addBox(metroConcourseRoot, 1.1, 1.2, 4.4, mat(0x111c25, 0.38, 0.72), x, 0.6, -15, false);
-  addBox(metroConcourseRoot, 0.14, 0.12, 0.38, metroAccent, x, 1.28, -15, false, false);
-}
-// Stairwell down to the platform: the step geometry is visible in the cutaway interior.
-for (let step = 0; step < 18; step++) {
-  addBox(metroConcourseRoot, 9.5, 0.32, 1.35, mat(0x56636a, 0.68, 0.4), 0, -0.15 - step * 0.62, -6.0 - step * 0.93, false);
-  addBox(metroConcourseRoot, 9.3, 0.07, 0.12, metroAccent, 0, 0.03 - step * 0.62, -6.55 - step * 0.93, false, false);
-}
-
-// Underground platform and the arriving three-door subway train.
-addBox(metroPlatformRoot, 78, 0.72, 46, metroFloorMat, 0, -0.38, 0, false);
-addBox(metroPlatformRoot, 78, 0.5, 0.8, metroWallMat, 0, 4.6, -23, false);
-addBox(metroPlatformRoot, 0.7, 9.5, 46, metroWallMat, -39, 4.4, 0, false);
-addBox(metroPlatformRoot, 0.7, 9.5, 46, metroWallMat, 39, 4.4, 0, false);
-addBox(metroPlatformRoot, 78, 0.5, 46, metroCeilingMat, 0, 9.0, 0, false);
-addBox(metroPlatformRoot, 73, 0.12, 0.35, metroAccent, 0, 0.04, 5.8, false, false);
-for (let x = -34; x <= 34; x += 8.5) {
-  addBox(metroPlatformRoot, 0.36, 8.2, 0.36, mat(0x455b63, 0.54, 0.5), x, 4.0, 14.5, false);
-  addBox(metroPlatformRoot, 3.5, 0.12, 0.25, metroAccent, x, 8.0, 14.5, false, false);
-}
-addBillboard(metroPlatformRoot, 24, 4.3, 0, 7.0, -22.35, 0, 'PLATFORM 01 / CITY LOOP', 'STAND BEHIND THE SAFETY LINE', '#5dfff0');
-const metroPlatformTrain = new THREE.Group();
-metroPlatformTrain.position.set(-48, 1.55, -8.0);
-metroPlatformRoot.add(metroPlatformTrain);
-for (let carIndex = 0; carIndex < 2; carIndex++) {
-  const car = new THREE.Group(); car.position.x = -carIndex * 19.0; metroPlatformTrain.add(car);
-  addBox(car, 18.5, 3.5, 5.6, metroTrainBodyMat, 0, 0, 0, false);
-  addBox(car, 16.8, 0.24, 5.5, metroTrainDarkMat, 0, 1.83, 0, false);
-  for (const side of [-1, 1]) {
-    for (let wx = -7.2; wx <= 7.2; wx += 2.4) addBox(car, 1.72, 1.4, 0.1, metroTrainWindowMat, wx, 0.25, side * 2.83, false);
-    addBox(car, 1.25, 2.9, 0.16, mat(0x263943, 0.4, 0.64), 0, 0, side * 2.84, false);
-    addBox(car, 0.16, 2.6, 0.2, metroAccent, 0, 0, side * 2.95, false, false);
-  }
-  addBox(car, 0.18, 3.1, 5.55, trimMat, 9.25, 0, 0, false);
-}
-
-// Train cabin and tunnel animation shown while the player rides between stations.
-addBox(metroCabinRoot, 7.2, 0.35, 22, mat(0x26333a, 0.64, 0.42), 0, -0.15, 0, false);
-addBox(metroCabinRoot, 7.2, 0.3, 22, metroCeilingMat, 0, 3.45, 0, false);
-addBox(metroCabinRoot, 0.3, 0.9, 22, mat(0x172631, 0.58, 0.4), -3.55, 0.45, 0, false);
-addBox(metroCabinRoot, 0.3, 0.9, 22, mat(0x172631, 0.58, 0.4), 3.55, 0.45, 0, false);
-for (const side of [-1, 1]) {
-  const window = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 2.05), new THREE.MeshPhysicalMaterial({ color: 0x9bdff0, roughness: 0.12, metalness: 0.08, transparent: true, opacity: 0.105, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
-  window.rotation.y = side * Math.PI / 2;
-  window.position.set(side * 3.38, 2.05, 0);
-  metroCabinRoot.add(window);
-  for (let z of [-7.6, -3.8, 0, 3.8, 7.6]) {
-    addBox(metroCabinRoot, 0.36, 0.5, 0.42, mat(0x5c6464, 0.72, 0.35), side * 2.65, 1.0, z, false);
-    addBox(metroCabinRoot, 0.52, 0.12, 1.1, mat(0x42525b, 0.78, 0.2), side * 2.95, 0.58, z, false);
-  }
-}
-// Slim end-door frame leaves a broad forward/rear window so riders can see
-// the real city beyond the carriage instead of facing an opaque bulkhead.
-addBox(metroCabinRoot, 5.8, 0.18, 0.26, trimMat, 0, 3.08, -10.55, false);
-addBox(metroCabinRoot, 0.18, 2.55, 0.26, trimMat, -2.78, 1.72, -10.55, false);
-addBox(metroCabinRoot, 0.18, 2.55, 0.26, trimMat, 2.78, 1.72, -10.55, false);
-const metroEndGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9bdff0, roughness: 0.1, metalness: 0.06, transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false });
-for (const endZ of [-10.42, 10.42]) {
-  const endGlass = new THREE.Mesh(new THREE.PlaneGeometry(5.35, 2.45), metroEndGlassMat);
-  endGlass.position.set(0, 1.78, endZ);
-  endGlass.rotation.y = endZ < 0 ? 0 : Math.PI;
-  metroCabinRoot.add(endGlass);
-}
-addBillboard(metroCabinRoot, 4.6, 0.92, 0, 3.02, -8.9, 0, 'CITY LOOP', 'NEXT STOP / PAN TO VIEW THE CITY', '#5dfff0');
-// Fine metal mullions and window rails make the panoramic glass read as train glazing.
-for (const side of [-1, 1]) {
-  addBox(metroCabinRoot, 0.16, 0.11, 17.35, trimMat, side * 3.43, 3.12, 0, false);
-  addBox(metroCabinRoot, 0.16, 0.11, 17.35, trimMat, side * 3.43, 0.98, 0, false);
-  for (const z of [-8.55, -4.28, 0, 4.28, 8.55]) {
-    addBox(metroCabinRoot, 0.13, 2.16, 0.12, trimMat, side * 3.43, 2.05, z, false);
-  }
-}
-const metroTunnelRoot = new THREE.Group();
-metroCabinRoot.add(metroTunnelRoot);
-for (let i = 0; i < 22; i++) {
-  const z = -42 + i * 4.0;
-  for (const side of [-1, 1]) {
-    addBox(metroTunnelRoot, 0.18, 2.6, 1.2, new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xff6aa9 : 0x42dfea, toneMapped: false }), side * 4.25, 1.5, z, false, false);
-    addBox(metroTunnelRoot, 0.2, 6.5, 0.22, mat(0x151f28, 0.8, 0.4), side * 4.6, 2.3, z, false);
-  }
-}
 const metroTargets = [
-  { kind: 'stairs', label: 'DESCEND TO SUBWAY PLATFORM', position: new THREE.Vector3(0, 1.0, -7.0) },
-  { kind: 'stairs-down', label: 'RETURN TO CONCOURSE', position: new THREE.Vector3(0, -10.0, 16.0) },
-  { kind: 'metro-board', label: 'BOARD ARRIVING CITY LOOP TRAIN', position: new THREE.Vector3(0, -10.2, 4.2) },
-  { kind: 'exit', label: 'EXIT TO STREET', position: new THREE.Vector3(0, 1.0, 22.0) }
+  {kind:'stairs',label:'WALK DOWN THE LIT STAIRS / PLATFORM 01',position:new THREE.Vector3(0,1,8)},
+  {kind:'stairs-down',label:'WALK UP THE AMBER STAIRS / EXIT A',position:new THREE.Vector3(0,-10.2,-16)},
+  ...METRO.doors.map(x=>({kind:'metro-board',label:'WALK THROUGH OPEN DOORS / E FOR DESTINATIONS',position:new THREE.Vector3(x,-10.2,-28.8)})),
+  {kind:'exit',label:'EXIT A / RETURN TO STREET',position:new THREE.Vector3(0,1,26)},
 ];
-interiorRoots.set('metro', metroRoot);
-interiorTargets.set('metro', metroTargets);
-let metroTrainAtPlatform = false;
-let metroRiding = false;
-let metroRideTimer = 0;
-let metroRideDuration = 0;
-let metroRideDestination = null;
-let metroCurrentStation = null;
-let metroRideStartU = 0;
-let metroRideDeltaU = 0;
-let metroLookYaw = 0;
-let metroLookPitch = 0;
-let metroForceDockedUntil = 0;
-const metroCameraLocalPosition = new THREE.Vector3(0, 1.92, 1.1);
-const metroCameraWorldPosition = new THREE.Vector3();
+interiorRoots.set('metro',metroRoot);
+interiorTargets.set('metro',metroTargets);
+let metroTrainAtPlatform=false,metroRiding=false,metroBoarding=false,metroJustArrived=false;
+let metroRideTimer=0,metroRideDuration=0,metroRideDestination=null,metroCurrentStation=null;
+let metroRideStartU=0,metroRideDeltaU=0,metroLookYaw=0,metroLookPitch=0;
+let metroServiceTime=0,metroService=metroServiceAt(0),metroExitCooldown=0,metroHudKey='';
+const metroCameraLocalPosition=new THREE.Vector3(0,1.8,1.4);
+const metroCameraWorldPosition=new THREE.Vector3();
 function updateMetroRideCamera() {
-  if (!metroRiding || !metroCabinRoot.visible) return;
+  if(!metroRiding||!metroCabinRoot.visible)return;
   metroCabinRoot.updateMatrixWorld(true);
   metroCameraWorldPosition.copy(metroCameraLocalPosition);
   metroCabinRoot.localToWorld(metroCameraWorldPosition);
   camera.position.copy(metroCameraWorldPosition);
-  camera.rotation.set(metroLookPitch, metroCabinRoot.rotation.y + metroLookYaw, 0, 'YXZ');
+  camera.rotation.set(metroLookPitch,metroCabinRoot.rotation.y+metroLookYaw,0,'YXZ');
 }
-function updateMetroTransit(elapsed, dt) {
-  const phase = (elapsed + 4.0) % 34.0;
-  let trainX = 48;
-  let atPlatform = false;
-  let trainVisible = false;
-  if (elapsed < metroForceDockedUntil) { trainX = 0; atPlatform = true; trainVisible = true; }
-  else if (phase < 8) { trainX = THREE.MathUtils.lerp(-48, 0, phase / 8); trainVisible = true; }
-  else if (phase < 20) { trainX = 0; atPlatform = true; trainVisible = true; }
-  else if (phase < 28) { trainX = THREE.MathUtils.lerp(0, 48, (phase - 20) / 8); trainVisible = true; }
-  metroTrainAtPlatform = atPlatform;
-  metroPlatformTrain.position.x = trainX;
-  metroPlatformTrain.visible = trainVisible;
-  if (metroRiding) {
-    metroRideTimer += dt;
-    const rawProgress = THREE.MathUtils.clamp(metroRideTimer / Math.max(0.01, metroRideDuration), 0, 1);
-    // Smooth acceleration out of the station and braking into the destination.
-    const progress = rawProgress * rawProgress * (3 - 2 * rawProgress);
-    const u = (metroRideStartU + metroRideDeltaU * progress) % 1;
-    const point = metroLoopCurve.getPointAt(u);
-    const tangent = metroLoopCurve.getTangentAt(u);
-    metroCabinRoot.position.copy(point);
-    // Local -Z faces the direction of travel along the curved rail.
-    metroCabinRoot.rotation.y = Math.atan2(-tangent.x, -tangent.z);
-    metroTunnelRoot.visible = false;
-    player.x = point.x;
-    player.z = point.z;
-    player.y = point.y + PLAYER_EYE_HEIGHT;
-    updateMetroRideCamera();
-    $('district-name').textContent = `CITY LOOP  /  ${metroRideDestination?.name || 'IN TRANSIT'}`;
-    $('coordinates').textContent = `${Math.round(player.x).toString().padStart(3, '0')} / ${Math.round(player.z).toString().padStart(3, '0')}`;
-
-    if (rawProgress >= 1) {
-      metroRiding = false;
-      metroCurrentStation = metroRideDestination;
-      currentEntry = metroCurrentStation.entry;
-      interiorLevel = 1;
-      metroCabinRoot.visible = false;
-      metroCabinRoot.position.set(0, -12, 0);
-      metroPlatformRoot.visible = true;
-      world.visible = false;
-      rain.visible = false;
-      traffic.forEach(car => { car.group.visible = false; });
-      metroForceDockedUntil = elapsed + 9.0;
-      metroPlatformTrain.position.x = 0;
-      metroPlatformTrain.visible = true;
-      player.x = 0; player.z = 4.2; player.y = PLAYER_EYE_HEIGHT - 12;
-      player.vx = 0; player.vz = 0; verticalVelocity = 0; onGround = true;
-      metroLookYaw = 0; metroLookPitch = 0;
-      camera.position.set(player.x, player.y, player.z);
-      camera.rotation.set(0, 0, 0, 'YXZ');
-      setToast(`ARRIVED  ·  ${metroCurrentStation.name}`);
+function updateMetroTransit(elapsed,dt) {
+  if(activeInterior!=='metro')return;
+  if(!metroRiding) {
+    const doorwayOccupied=player.z<-27.1&&metroDoorAt(player.x,2)!==undefined;
+    metroServiceTime=advanceMetroService(metroServiceTime,dt,doorwayOccupied||metroBoarding||metroJustArrived);
+    metroService=metroServiceAt(metroServiceTime);
+    metroTrainAtPlatform=metroService.boarding;
+    metroPlatformTrain.visible=metroService.visible;
+    metroStation.station.visible=true;
+    const inside=player.z<-29.1;
+    if(!inside&&player.z>-27){metroBoarding=false;metroJustArrived=false;}
+    if(inside&&metroTrainAtPlatform&&!metroBoarding&&!metroJustArrived){metroBoarding=true;openMetroRoutePanel();}
+    interiorLevel=player.z<=METRO.stairBottom?1:0;
+    if(player.z>26&&Math.abs(player.x)<3&&elapsed>metroExitCooldown){exitBuilding();return;}
+  } else {
+    metroRideTimer+=dt;
+    if(metroRideTimer<0) {
+      metroStation.cabinDoors(Math.max(0,-metroRideTimer/1.6));
+      metroStation.station.visible=true;metroTunnelRoot.visible=false;
+    } else {
+      metroStation.cabinDoors(0);metroStation.station.visible=false;
+      const raw=THREE.MathUtils.clamp(metroRideTimer/Math.max(.01,metroRideDuration),0,1);
+      const progress=raw*raw*(3-2*raw);
+      const u=(metroRideStartU+metroRideDeltaU*progress)%1;
+      const point=metroLoopCurve.getPointAt(u),tangent=metroLoopCurve.getTangentAt(u);
+      metroCabinRoot.position.copy(point);
+      metroCabinRoot.rotation.y=Math.atan2(-tangent.z,tangent.x);
+      metroTunnelRoot.visible=metroRideTimer<3||metroRideDuration-metroRideTimer<3;
+      metroTunnelRoot.position.x=-(metroRideTimer*25)%6;
+      world.visible=!metroTunnelRoot.visible;
+      player.x=point.x;player.z=point.z;player.y=point.y+PLAYER_EYE_HEIGHT;
+      if(raw>=1) {
+        metroRiding=false;metroBoarding=false;metroJustArrived=true;applyEquipmentVisibility();
+        metroCurrentStation=metroRideDestination;currentEntry=metroCurrentStation.entry;
+        metroStation.setStation(metroCurrentStation);metroServiceTime=METRO.approach;
+        metroService=metroServiceAt(metroServiceTime);metroTrainAtPlatform=false;
+        metroCabinRoot.visible=false;metroStation.station.visible=true;metroPlatformTrain.visible=true;
+        metroPlatformTrain.position.set(0,METRO.floor,METRO.trainZ);
+        world.visible=false;rain.visible=false;traffic.forEach(car=>{car.group.visible=false;});
+        player.x=metroCameraLocalPosition.x;player.z=METRO.trainZ+metroCameraLocalPosition.z;player.y=METRO.floor+PLAYER_EYE_HEIGHT;
+        player.vx=0;player.vz=0;verticalVelocity=0;onGround=true;interiorLevel=1;
+        yaw=Math.PI;pitch=-.035;
+        camera.position.set(player.x,player.y,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+        setToast(`ARRIVED / ${metroCurrentStation.name} · WALK OUT THROUGH THE LIT DOORS`);
+      }
     }
+    if(metroRiding)updateMetroRideCamera();
   }
+  const ride=metroRiding?{remaining:Math.max(0,metroRideDuration-metroRideTimer),name:metroRideDestination.name}:null;
+  metroStation.update({service:metroService,time:elapsed,dt,quality:qualityMode==='AUTO'?autoQualityTier:qualityMode,player:metroRiding?null:player,ride});
+  const status=$('metro-station-status');
+  const next=metroRiding?`NEXT STOP ${metroRideDestination.name} / ${metroTime(ride.remaining)}`:`${metroService.state} / ${metroTime(metroService.boarding?metroService.departureSeconds:metroService.arrivalSeconds)}`;
+  const hint=metroRiding?'WASD / MOVE IN THE CARRIAGE · MOUSE / LOOK':metroJustArrived?'EXIT THROUGH THE OPEN DOORS · AMBER STAIRS → EXIT A':metroBoarding?'E / CHOOSE DESTINATION · OR STEP BACK ONTO THE PLATFORM':interiorLevel?'LET PEOPLE OFF · WALK THROUGH THE OPEN DOORS':'FOLLOW THE TEAL LINE DOWN THE STAIRS / PLATFORM 01';
+  const key=`${metroCurrentStation.id}:${next}:${hint}`;
+  if(status){status.classList.remove('hidden');if(key!==metroHudKey){metroHudKey=key;$('metro-station-name').textContent=metroCurrentStation.name;$('metro-next-train').textContent=next;$('metro-walking-hint').textContent=hint;}}
+
 }
 
 
@@ -4107,7 +3992,7 @@ function respawnPlayer() {
   storyLift.active=false;firstShiftWorld.setLiftHeight(0);landingFeedback=0;
   if (story.stage===2 || story.stage===3) story.integrity=Math.max(0,story.integrity-12);
   // A respawn is an atomic return to walking; transit may not overwrite it next frame.
-  metroRiding = false; metroRideDestination = null; metroRideTimer = 0;
+  metroRiding = false; metroBoarding=false;metroJustArrived=false;metroExitCooldown=gameElapsed+1.5; $('metro-station-status')?.classList.add('hidden'); metroRideDestination = null; metroRideTimer = 0;
   metroRideDuration = 0; metroLookYaw = 0; metroLookPitch = 0;
   metroCabinRoot.visible = false;
   $('metro-route-panel')?.classList.add('hidden');
@@ -4335,7 +4220,7 @@ function updateHotbarUI() {
 
 function applyEquipmentVisibility() {
   const inVehicle = !!drivenVehicle;
-  const showGrapple = !inVehicle && activeEquipmentMode === 'grapple';
+  const showGrapple = !inVehicle && !metroRiding && activeEquipmentMode === 'grapple';
   grappleRig.visible = showGrapple;
   if (!showGrapple) {
     grappleCable.visible = false;
@@ -4719,96 +4604,68 @@ function talkToCitizen(citizen) {
 }
 
 function enterMetroStation(station) {
-  if (grappleState.active) releaseGrapple(false);
-  if (drivenVehicle) exitVehicle();
-  activeInterior = 'metro';
-  currentEntry = station.entry;
-  metroCurrentStation = station;
-  roofMode = false;
-  interiorLevel = 0;
-  world.visible = false;
-  rain.visible = false;
-  traffic.forEach(car => { car.group.visible = false; });
-  for (const root of interiorRoots.values()) root.visible = false;
-  metroRoot.visible = true;
-  metroConcourseRoot.visible = true;
-  metroPlatformRoot.visible = false;
-  metroCabinRoot.visible = false;
-  metroRiding = false;
-  metroLookYaw = 0; metroLookPitch = 0;
-  metroCabinRoot.position.set(0, -12, 0);
-  metroTunnelRoot.visible = true;
-  player.x = 0; player.z = 18; player.y = PLAYER_EYE_HEIGHT;
-  player.vx = 0; player.vz = 0; verticalVelocity = 0; onGround = true;
-  yaw = Math.PI; pitch = 0;
-  camera.position.set(player.x, player.y, player.z);
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
-  $('district-name').textContent = `${station.name} / CONCOURSE`;
-  setToast(`ENTERED  ·  ${station.name}`);
+  if(grappleState.active)releaseGrapple(false);
+  if(drivenVehicle)exitVehicle();
+  activeInterior='metro';currentEntry=station.entry;metroCurrentStation=station;roofMode=false;interiorLevel=0;
+  world.visible=false;rain.visible=false;traffic.forEach(car=>{car.group.visible=false;});
+  for(const root of interiorRoots.values())root.visible=false;
+  metroRoot.visible=true;metroStation.station.visible=true;metroCabinRoot.visible=false;
+  metroRiding=false;metroBoarding=false;metroJustArrived=false;metroLookYaw=0;metroLookPitch=0;
+  metroServiceTime=gameElapsed+station.u*METRO.headway;metroService=metroServiceAt(metroServiceTime);
+  metroTrainAtPlatform=metroService.boarding;metroStation.setStation(station);
+  metroExitCooldown=gameElapsed+1;
+  player.x=0;player.z=24;player.y=PLAYER_EYE_HEIGHT;
+  player.vx=0;player.vz=0;verticalVelocity=0;onGround=true;yaw=0;pitch=-.05;
+  camera.position.set(player.x,player.y,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+  $('district-name').textContent=`${station.name} / ENTRANCE A`;
+  updateMetroTransit(gameElapsed,.11);
+  setToast(`${station.name} · WALK DOWN THE TEAL STAIRS TO PLATFORM 01`);
 }
+function closeMetroRoutePanel() {
+  $('metro-route-panel').classList.add('hidden');
+  if(!isLocked)lockPointer();
+}
+$('metro-route-close')?.addEventListener('click',closeMetroRoutePanel);
 function openMetroRoutePanel() {
-  const panel = $('metro-route-panel');
-  const options = $('metro-route-options');
-  if (!panel || !options || !metroCurrentStation) return;
+  const panel=$('metro-route-panel'),options=$('metro-route-options');
+  if(!panel||!options||!metroCurrentStation)return;
   document.exitPointerLock?.();
-  $('metro-route-origin').textContent = `ORIGIN  /  ${metroCurrentStation.name}`;
+  $('metro-route-origin').textContent=`ABOARD AT ${metroCurrentStation.name} / ${story.unlocks.includes('priority-transit')?10:25}₡`;
   options.replaceChildren();
-  for (const station of metroStations) {
-    if (station.id === metroCurrentStation.id || station.u === metroCurrentStation.u) continue;
-    const button = document.createElement('button');
-    button.className = 'metro-route-option';
-    button.type = 'button';
-    button.innerHTML = `<b>${station.name}</b><small>${station.district}  ·  ${story.unlocks.includes('priority-transit') ? 10 : 25}₡ / SCENIC CITY LOOP</small>`;
+  for(const station of metroStations) {
+    if(station.id===metroCurrentStation.id||station.u===metroCurrentStation.u)continue;
+    const button=document.createElement('button');button.className='metro-route-option';button.type='button';
+    const title=document.createElement('b');title.textContent=station.name;
+    const detail=document.createElement('small');detail.textContent=`${station.district} · EXIT A / STREET`;
+    button.append(title,detail);
     if(routeGuidance.metroDestination===station.id){button.dataset.recommended='true';button.append(document.createTextNode('RECOMMENDED FOR ACTIVE ROUTE'));}
-    button.addEventListener('click', () => startMetroRide(station));
-    options.appendChild(button);
+    button.addEventListener('click',()=>startMetroRide(station));options.appendChild(button);
   }
   panel.classList.remove('hidden');
 }
 function startMetroRide(destination) {
-  if (metroRiding || !destination || destination.id===metroCurrentStation?.id) return;
+  if(metroRiding||!destination||destination.id===metroCurrentStation?.id||!metroBoarding||!metroTrainAtPlatform)return;
   const fare=story.unlocks.includes('priority-transit')?10:25;
-  if(credits<fare){setToast(`METRO FARE ${fare}₡ · WALK THE FREE STREET ROUTE`);return;}
-  credits-=fare;
-  if(story.stage===2 || story.stage===3) story.route='transit';
-  updateStats();
-  const panel = $('metro-route-panel');
-  panel?.classList.add('hidden');
-  metroRideDestination = destination;
-  metroRideTimer = 0;
-  metroRideStartU = metroCurrentStation?.u ?? 0;
-  metroRideDeltaU = (destination.u - metroRideStartU + 1) % 1;
-  const routeDistance = Math.max(1, metroRideDeltaU * metroRailLength);
-  metroRideDuration = THREE.MathUtils.clamp(routeDistance / 44, 18, 32);
-  metroLookYaw = 0;
-  metroLookPitch = -0.035;
-  metroRiding = true;
-  metroConcourseRoot.visible = false;
-  metroPlatformRoot.visible = false;
-  metroCabinRoot.visible = true;
-  metroTunnelRoot.visible = false;
-  // The carriage leaves the underground platform and follows the real elevated
-  // perimeter rail. The streamed city remains active outside the panoramic glass.
-  world.visible = true;
-  rain.visible = false;
-  traffic.forEach(car => { car.group.visible = true; });
-  metroRailRoot.visible = true;
-  const startPoint = metroLoopCurve.getPointAt(metroRideStartU);
-  player.x = startPoint.x; player.z = startPoint.z; player.y = startPoint.y + PLAYER_EYE_HEIGHT;
-  player.vx = 0; player.vz = 0; verticalVelocity = 0; onGround = true;
-  const startTangent = metroLoopCurve.getTangentAt(metroRideStartU);
-  metroCabinRoot.position.copy(startPoint);
-  metroCabinRoot.rotation.y = Math.atan2(-startTangent.x, -startTangent.z);
-  camera.position.set(0, 0, 0);
-  updateMetroRideCamera();
-  streamUpdateClock = STREAM_UPDATE_INTERVAL;
-  updateActorVisibility();
-  setToast(`CITY LOOP DEPARTING  ·  MOUSE TO LOOK AROUND`);
-  if (!isLocked) lockPointer();
+  if(credits<fare){$('metro-route-origin').textContent=`FARE ${fare}₡ / INSUFFICIENT CREDIT — RETURN TO PLATFORM`;return;}
+  credits-=fare;if(story.stage===2||story.stage===3)story.route='transit';updateStats();
+  $('metro-route-panel').classList.add('hidden');
+  metroRideDestination=destination;metroRideTimer=-1.6;
+  metroRideStartU=metroCurrentStation?.u??0;metroRideDeltaU=(destination.u-metroRideStartU+1)%1;
+  metroRideDuration=THREE.MathUtils.clamp(Math.max(1,metroRideDeltaU*metroRailLength)/44,18,32);
+  const carCentre=METRO.doors.reduce((a,b)=>Math.abs(player.x-a)<Math.abs(player.x-b)?a:b);
+  metroCameraLocalPosition.set(THREE.MathUtils.clamp(player.x-carCentre,-7.2,7.2),PLAYER_EYE_HEIGHT,THREE.MathUtils.clamp(player.z-METRO.trainZ,-1.7,1.7));
+  metroLookYaw=yaw;metroLookPitch=pitch;metroRiding=true;metroBoarding=false;applyEquipmentVisibility();
+  metroPlatformTrain.visible=false;metroCabinRoot.visible=true;metroTunnelRoot.visible=false;
+  metroCabinRoot.position.set(carCentre,METRO.floor,METRO.trainZ);metroCabinRoot.rotation.set(0,0,0);metroStation.cabinDoors(1);
+  world.visible=false;rain.visible=false;player.vx=0;player.vz=0;verticalVelocity=0;onGround=true;
+  updateMetroRideCamera();streamUpdateClock=STREAM_UPDATE_INTERVAL;
+  setToast(`DOORS CLOSING · ${destination.name} · ${fare}₡`);
+  if(!isLocked)lockPointer();
 }
 function boardMetroTrain() {
-  if (!metroTrainAtPlatform) { setToast('METRO LOOP  ·  NEXT TRAIN ARRIVING'); return; }
-  openMetroRoutePanel();
+  if(!metroTrainAtPlatform){setToast(`NEXT TRAIN / ${metroTime(metroService.arrivalSeconds)} · WAIT BEHIND THE AMBER LINE`);return;}
+  if(player.z>=-29.1){setToast('WALK THROUGH THE OPEN DOOR TO BOARD');return;}
+  metroBoarding=true;metroJustArrived=false;openMetroRoutePanel();
 }
 
 function enterUndercity(entrance) {
@@ -4871,7 +4728,7 @@ function enterBuilding(entry) {
 function exitBuilding() {
   if (grappleState.active) releaseGrapple(false);
   $('metro-route-panel')?.classList.add('hidden');
-  metroRiding = false; metroRideDestination = null;
+  metroRiding = false; metroBoarding=false;metroJustArrived=false;metroExitCooldown=gameElapsed+1.5; $('metro-station-status')?.classList.add('hidden'); metroRideDestination = null;
   const entry = currentEntry;
   if (activeInterior && interiorRoots.get(activeInterior)) interiorRoots.get(activeInterior).visible = false;
   activeInterior = null;
@@ -4936,20 +4793,7 @@ function descendFromRoof() {
 }
 function useStairs() {
   if (!activeInterior) return;
-  if (activeInterior === 'metro') {
-    if (interiorLevel === 0) {
-      interiorLevel = 1; metroConcourseRoot.visible = false; metroPlatformRoot.visible = true; metroCabinRoot.visible = false;
-      player.x = 0; player.z = 4.2; player.y = PLAYER_EYE_HEIGHT - 12;
-      setToast('UNDERGROUND PLATFORM  ·  CITY LOOP');
-    } else {
-      interiorLevel = 0; metroPlatformRoot.visible = false; metroConcourseRoot.visible = true; metroCabinRoot.visible = false;
-      player.x = 0; player.z = 18; player.y = PLAYER_EYE_HEIGHT;
-      setToast('STATION CONCOURSE');
-    }
-    verticalVelocity = 0; onGround = true; player.vx = 0; player.vz = 0;
-    camera.position.set(player.x, player.y, player.z);
-    return;
-  }
+  if(activeInterior==='metro'){setToast(interiorLevel?'FOLLOW THE AMBER STAIRS UP TO EXIT A':'WALK DOWN THE LIT STAIRS TO PLATFORM 01');return;}
   if (interiorLevel === 0) {
     interiorLevel = 1;
     player.x = 13; player.z = -4; player.y = 8.0;
@@ -5129,8 +4973,9 @@ function findNearestTarget() {
       if (target.kind === 'stairs-down' && interiorLevel === 0) continue;
       if (target.kind === 'stairs' && interiorLevel === 1) continue;
       if (target.kind === 'exit' && interiorLevel !== 0) continue;
-      if (target.kind === 'metro-board' && (interiorLevel !== 1 || !metroTrainAtPlatform || metroRiding)) continue;
-      consider(target, target.position.x, target.position.z, target.kind === 'exit' ? 5.5 : 5.0);
+      if (target.kind === 'metro-board' && (interiorLevel !== 1 || metroRiding)) continue;
+      if(activeInterior==='metro'&&['stairs','stairs-down'].includes(target.kind))continue;
+      consider(target, target.position.x, target.position.z, activeInterior==='metro'?(target.kind==='exit'?2.0:2.8):target.kind === 'exit' ? 5.5 : 5.0);
     }
     return best;
   }
@@ -6167,12 +6012,14 @@ function updateAmbientAudio(dt) {
   audioUpdateClock = 0;
 
   const rainLevel = gameWeather === 'STORM' ? 0.13 : (gameWeather === 'RAIN' ? 0.075 : (gameWeather === 'FOG' ? 0.018 : 0.003));
-  const crowd = measureNearbyCrowd();
+  const inMetro=activeInterior==='metro';
+  const crowd = inMetro ? {proximity:metroRiding?.7:interiorLevel?.8:.2,pan:0} : measureNearbyCrowd();
   const enabled = ambientAudioEnabled && !activeInterior;
+  const crowdEnabled=enabled||(ambientAudioEnabled&&inMetro);
   const crowdStatus = $('crowd-audio-status');
   if (crowdStatus) {
-    crowdStatus.textContent = !ambientAudioEnabled ? 'AUDIO MUTED' : (activeInterior ? 'INDOOR' : (crowd.proximity > 0.22 ? 'CROWD NEAR' : (crowd.proximity > 0.035 ? 'CROWD DISTANT' : 'CROWD QUIET')));
-    crowdStatus.classList.toggle('is-near', ambientAudioEnabled && !activeInterior && crowd.proximity > 0.22);
+    crowdStatus.textContent = !ambientAudioEnabled ? 'AUDIO MUTED' : inMetro?'COMMUTERS':(activeInterior ? 'INDOOR' : (crowd.proximity > 0.22 ? 'CROWD NEAR' : (crowd.proximity > 0.035 ? 'CROWD DISTANT' : 'CROWD QUIET')));
+    crowdStatus.classList.toggle('is-near', crowdEnabled && crowd.proximity > 0.22);
   }
   const density = Math.pow(crowd.proximity, 0.82);
   // Stronger, clearly audible murmur at the shoulder-to-shoulder market and
@@ -6181,8 +6028,8 @@ function updateAmbientAudio(dt) {
   const chatterLevel = 0.072 * density;
   const now = ambientAudioContext.currentTime;
   ambientRainGain.gain.setTargetAtTime(enabled ? rainLevel : 0, now, 0.38);
-  ambientCrowdGain.gain.setTargetAtTime(enabled ? crowdBedLevel : 0, now, 0.28);
-  ambientCrowdVoiceGain.gain.setTargetAtTime(enabled ? chatterLevel : 0, now, 0.24);
+  ambientCrowdGain.gain.setTargetAtTime(crowdEnabled ? crowdBedLevel : 0, now, 0.28);
+  ambientCrowdVoiceGain.gain.setTargetAtTime(crowdEnabled ? chatterLevel : 0, now, 0.24);
   if (ambientCrowdPanner) ambientCrowdPanner.pan.setTargetAtTime(crowd.pan, now, 0.55);
 }
 
@@ -6550,7 +6397,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (!$('metro-route-panel').classList.contains('hidden')) {
-    if (event.code === 'Escape') { $('metro-route-panel').classList.add('hidden'); if (!isLocked) lockPointer(); }
+    if (event.code === 'Escape') closeMetroRoutePanel();
     return;
   }
   if (!cityModal.classList.contains('hidden')) {
@@ -6633,7 +6480,7 @@ function collides(x, z, feetY = player.y - PLAYER_EYE_HEIGHT, collisionRadius = 
   if (activeInterior === 'undercity') return undercityCollides(x,z,feetY,collisionRadius);
   if (activeInterior) {
     if (activeInterior !== 'metro' && (Math.abs(x) + collisionRadius > 20.6 || Math.abs(z) + collisionRadius > 20.6)) return true;
-    if (activeInterior === 'metro' && (Math.abs(x) + collisionRadius > (interiorLevel ? 38.5 : 31.5) || Math.abs(z) + collisionRadius > (interiorLevel ? 22.5 : 27))) return true;
+    if(activeInterior==='metro')return !metroCanWalk(x,z,collisionRadius,metroService);
     const head = feetY + PLAYER_BODY_HEIGHT;
     return (interiorCollisionBoxes.get(activeInterior) || []).some(b => head > b.minY + 0.04 && feetY < b.maxY - 0.04 && overlapsRect(x,z,b.minX,b.maxX,b.minZ,b.maxZ,collisionRadius));
   }
@@ -6665,7 +6512,7 @@ function tryStepUp(x,z,feet) {
 }
 function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
   if (activeInterior) {
-    const interiorFloor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : (activeInterior === 'metro' ? (interiorLevel === 1 ? -12 : 0) : (interiorLevel === 1 ? 6.2 : 0));
+    const interiorFloor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : (activeInterior === 'metro' ? metroFloorAt(x,z) : (interiorLevel === 1 ? 6.2 : 0));
     return Math.abs(feetY - interiorFloor) <= tolerance ? { y: interiorFloor, collider: null } : null;
   }
   const highwaySurface=highwayNetwork.surfaces.surface(x,z,feetY,tolerance);
@@ -6682,6 +6529,7 @@ function supportedSurfaceAt(x, z, feetY, tolerance = 0.14) {
   return best;
 }
 function findLandingSurface(x, z, oldFeet, newFeet) {
+  if(activeInterior==='metro'){const y=metroFloorAt(x,z);return oldFeet>=y-.02&&newFeet<=y+.04?{y,collider:null}:null;}
   if (activeInterior) return null;
   const highwaySurface=highwayNetwork.surfaces.landing(x,z,oldFeet,newFeet);
   let best = highwaySurface ? {y:highwaySurface.y,collider:null} : null;
@@ -6780,7 +6628,11 @@ function updateRouteGuidance() {
       kind=interiorLevel?'metro-board':'stairs';routeGuidance.metroDestination=ride.destination;
     }
     const target=targets.find(t=>t.kind===kind);
-    if(target) {
+    if(activeInterior==='metro') {
+      const boarding=ride?.origin===metroCurrentStation?.id;
+      routeGuidance.local=true;routeGuidance.localBounds=42;routeGuidance.route=metroLocalRoute(player,boarding);
+      instruction=boarding?`${metroTrainAtPlatform?'WALK THROUGH OPEN DOORS':`NEXT TRAIN ${metroTime(metroService.arrivalSeconds)}`} → ${metroStations.find(s=>s.id===ride.destination)?.name}`:'FOLLOW AMBER STAIRS / EXIT A TO STREET';
+    } else if(target) {
       const floor=activeInterior==='undercity'?UNDERCITY_FLOOR_Y:activeInterior==='metro'?(interiorLevel?-12:0):(interiorLevel?6.2:0);
       const localKey=`${activeInterior}:${interiorLevel}:${kind}`;
       if(routeGuidance.localKey!==localKey || !routeGuidance.localField) {
@@ -6801,7 +6653,7 @@ function updateRouteGuidance() {
     instruction=`STAY ABOARD → ${metroRideDestination.name}`;
   }
   const route=routeGuidance.route;
-  const ready=routeGuidance.local?routeGuidance.localField?.ready:routeGuidance.field.ready;
+  const ready=routeGuidance.local?(activeInterior==='metro'||routeGuidance.localField?.ready):routeGuidance.field.ready;
   routeGuidance.status=route?'ready':ready?'unmapped':'mapping';
   const first=route?.segments.find(s=>s.distance>.5||s.mode!=='walk');
   const transfer=route?.segments.find(s=>s.mode!=='walk');
@@ -6856,6 +6708,7 @@ function updateMinimap() {
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
   ctx.clearRect(0, 0, w, h);
+  if(activeInterior==='metro'&&!metroRiding){metroStation.drawMap(ctx,w,h,player,routeGuidance.local?routeGuidance.route:null);return;}
   ctx.fillStyle = 'rgba(4, 12, 22, .92)';
   ctx.fillRect(0, 0, w, h);
   const scale = w / (cityRadius * 2);
@@ -7073,8 +6926,11 @@ function updatePlayer(dt) {
   if (playerDead) return;
   if (storyLift.active) { updateStoryLift(dt); return; }
   if (metroRiding) {
-    // updateMetroTransit positions the carriage on the live city loop and
-    // updateMetroRideCamera preserves the rider's independent look direction.
+    const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    const length=Math.max(1,Math.hypot(f,r)),pace=2.5*dt/length;
+    const nx=metroCameraLocalPosition.x+(-Math.sin(metroLookYaw)*f+Math.cos(metroLookYaw)*r)*pace,nz=metroCameraLocalPosition.z+(-Math.cos(metroLookYaw)*f-Math.sin(metroLookYaw)*r)*pace;
+    if(metroCanWalkCar(nx,metroCameraLocalPosition.z,player.radius))metroCameraLocalPosition.x=nx;
+    if(metroCanWalkCar(metroCameraLocalPosition.x,nz,player.radius))metroCameraLocalPosition.z=nz;
     return;
   }
   if (drivenVehicle) { updateDrivenVehicle(dt); updateDistrict(); return; }
@@ -7128,11 +6984,11 @@ function updatePlayer(dt) {
         nz = THREE.MathUtils.clamp(nz, -94, 94);
         if (!undercityCollides(nx, player.z, player.y - PLAYER_EYE_HEIGHT)) player.x = nx; else player.vx = 0;
         if (!undercityCollides(player.x, nz, player.y - PLAYER_EYE_HEIGHT)) player.z = nz; else player.vz = 0;
+      } else if(activeInterior==='metro') {
+        if(metroCanWalk(nx,player.z,player.radius,metroService)){player.x=nx;if(onGround)player.y=metroFloorAt(player.x,player.z)+PLAYER_EYE_HEIGHT;}else player.vx=0;
+        if(metroCanWalk(player.x,nz,player.radius,metroService)){player.z=nz;if(onGround)player.y=metroFloorAt(player.x,player.z)+PLAYER_EYE_HEIGHT;}else player.vz=0;
       } else {
-        if (activeInterior === 'metro') {
-          if (interiorLevel === 0) { nx = THREE.MathUtils.clamp(nx, -30.5, 30.5); nz = THREE.MathUtils.clamp(nz, -25.5, 25.5); }
-          else { nx = THREE.MathUtils.clamp(nx, -35.0, 35.0); nz = THREE.MathUtils.clamp(nz, -18.5, 18.5); }
-        } else if (interiorLevel === 0) { nx = THREE.MathUtils.clamp(nx, -18.4, 18.4); nz = THREE.MathUtils.clamp(nz, -18.4, 18.4); }
+        if (interiorLevel === 0) { nx = THREE.MathUtils.clamp(nx, -18.4, 18.4); nz = THREE.MathUtils.clamp(nz, -18.4, 18.4); }
         else { nx = THREE.MathUtils.clamp(nx, 9.2, 16.8); nz = THREE.MathUtils.clamp(nz, -11.2, 0.4); }
         if (!collides(nx, player.z)) player.x = nx; else player.vx = 0;
         if (!collides(player.x, nz)) player.z = nz; else player.vz = 0;
@@ -7200,7 +7056,7 @@ function updatePlayer(dt) {
   }
 
   if (activeInterior) {
-    const interiorFloor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : (activeInterior === 'metro' ? (interiorLevel === 1 ? -12 : 0) : (interiorLevel === 1 ? 6.2 : 0));
+    const interiorFloor = activeInterior === 'undercity' ? UNDERCITY_FLOOR_Y : (activeInterior === 'metro' ? metroFloorAt(player.x,player.z) : (interiorLevel === 1 ? 6.2 : 0));
     if (player.y - PLAYER_EYE_HEIGHT <= interiorFloor) {
       const impactSpeed = Math.max(0, -verticalVelocity);
       player.y = interiorFloor + PLAYER_EYE_HEIGHT;
@@ -7632,7 +7488,7 @@ if (runtimeOptions.has('diagnostics')) {
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
     kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics()},
-    metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform},
+    metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform,boarding:metroBoarding,arrived:metroJustArrived,service:{...metroService},cabinPosition:{x:metroCameraLocalPosition.x,z:metroCameraLocalPosition.z},...metroStation.diagnostics()},
   });
 }
 // Explicitly opt-in local acceptance harness. Never created on normal game URLs.
@@ -7692,7 +7548,7 @@ if (runtimeOptions.get('test') === '1') {
     },
     enterInterior(type) { const entry=buildingEntries.find(entry=>entry.type===type); if (!entry) throw new Error('Unknown interior'); enterBuilding(entry); },
     enterMetro(index=0) { const station=metroStations[index]; if (!station) throw new Error('Unknown station'); enterMetroStation(station); },
-    boardMetro(index=1) { if (activeInterior!=='metro') throw new Error('Enter a station first'); const station=metroStations[index]; if(!station) throw new Error('Unknown station'); startMetroRide(station); },
+    boardMetro(index=1) { if (activeInterior!=='metro') throw new Error('Enter a station first'); const station=metroStations[index]; if(!station) throw new Error('Unknown station');metroServiceTime=METRO.openAt;metroService=metroServiceAt(metroServiceTime);metroTrainAtPlatform=true;metroBoarding=true;player.x=0;player.z=-29.6;player.y=METRO.floor+PLAYER_EYE_HEIGHT;startMetroRide(station); },
     enterUndercity(index=0) { enterUndercity(undercityEntrances[index]); },
     stageIncident() { return createAmbientMugging(gameElapsed); },
     placeServiceVehicle(index=0) {
@@ -7750,7 +7606,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:18},{x:0,z:-7}],platform:[{x:0,z:4.2}],returnStairs:[{x:0,z:16}],exit:[{x:0,z:22}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures()}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures()}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

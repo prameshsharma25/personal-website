@@ -269,6 +269,50 @@ The staircase controller brakes and settles with real key releases before
 checking its final position. It also passed a local 12× CPU-slowdown run without
 changing its position tolerances or collision rules.
 
+## Walkable City Loop stations
+
+Entrance A now leads into one connected vestibule, stairway and platform.
+Sixty 20 cm treads descend 12 m; the player walks them in both directions.
+Platform edges block falls onto the rails, and carriage seats, columns and
+closed doors are solid. Teal lighting leads to Platform 01; amber signs and
+stair rails lead back to the street. The station minimap shows both levels and
+active delivery guidance follows the stair opening and train door.
+
+A 48-second service cycle controls train arrival, deceleration, door opening,
+a 14-second boarding window, door closing and departure. World-space boards and
+the compact HUD use that same clock. Platform-side doors open after the train
+stops; occupied doorways hold them open. Walk through any of the three car doors
+to choose a destination. A confirmed trip charges once, closes its doors before
+moving, and leaves WASD/mouse available inside the carriage. Arrival opens onto
+the destination platform, facing its exit. Cancelling or lacking the fare keeps
+the passenger free to walk back out. The estimated route cost includes the new
+stairs and typical wait.
+
+Station geometry and passenger body parts are instanced. Low uses up to 34
+waiting/concourse commuters and 36 train passengers; High uses up to 64 and 48.
+The ride cabin has 16–24 passengers. Some passengers sit; others wait beside the
+doors, alight, or board after the exit lane clears. Pose updates run at 10 Hz,
+boards upload only when their displayed text changes, and station activity stops
+outside the metro. Existing procedural crowd ambience now follows the station
+and carriage, including the audio mute and volume settings. No soundtrack was
+added. Entrance transitions and the scenic rail journey still use the game's
+separate interior spaces; this does not excavate the entire city terrain.
+
+`veilrun-metro.test.ts` covers service timing, doorway obstruction, all 60 treads,
+every carriage's continuous capsule-clear doorway, obstacles and route guidance.
+`tests/browser/veilrun-metro.spec.ts` uses keyboard input for the full descent,
+boarding, cabin walking, arrival and street exit on WebGPU and WebGL. It also
+checks board/crowd update limits, pause, ticket cancellation, an unaffordable fare,
+held doors and graphics changes. The existing first-shift metro/grapple journey
+now walks the stairs and carriage threshold instead of invoking stair transfers.
+
+Local validation passed 82 unit/asset checks and seven focused browser cases:
+complete trips on WebGPU and WebGL, held doors and insufficient fares, the full
+first-shift metro/grapple route, in-transit guidance, recovery and normal-runtime
+isolation. The production build, typecheck and lint passed (one existing
+unrelated lint warning). The refreshed standalone package passed its asset,
+movement, combat and metro smoke checks. Hosted compatibility remains separate.
+
 ## Measured rendering sample
 
 Apple M2, 16 GiB RAM, macOS 27.3, Chrome 159.0.8154.59, WebGPU, 1440×900,

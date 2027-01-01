@@ -43,6 +43,14 @@ packing costs 35 credits. Parcel damage and lateness reduce payment without
 ending the mission. Repeat clients remember faction trust; public evidence
 opens the service skybridge, while the private audit reduces later metro fares.
 
+**City Loop metro:** press E at a marked Entrance A, then walk down the lit
+stairs to Platform 01. The board counts down the next available train. Wait
+beside the doors, walk into a stopped carriage, and choose a destination to pay.
+WASD and mouse remain available inside the moving train. At arrival, walk through
+the platform-side doors and follow the amber stairs to Exit A. Cancel the ticket
+panel to leave without paying. Waiting commuters, boarding/alighting passengers,
+seats, poles, windowed sliding doors and crowd ambience fill the station.
+
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
 with shallow steps and an open porch. Residents visit the shops and courtyard. Above it, six pagodas cascade across
@@ -98,6 +106,8 @@ the last reported position before continuing their patrol without snapping.
 - `scripts/generate-veilrun-assets.py`: reproducible Blender authoring/export.
 - `src/simulation.mjs`: seeded world randomness and bounded fixed physics steps.
 - `src/navigation.mjs`: solid-volume line-of-sight tests.
+- `src/metro-service.mjs`, `src/metro-station.js`: shared station geometry, walkable
+  stairs and carriages, service clock, arrival boards and instanced commuters.
 - `src/missions.mjs`: six contracts, five job classes, payout rules.
 - `src/first-shift.mjs`, `src/first-shift-world.js`: story choices, client rewards,
   physical route, lift, metro access, and grapple relays.
