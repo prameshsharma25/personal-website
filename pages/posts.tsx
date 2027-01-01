@@ -227,6 +227,7 @@ export default function Posts({ posts, youtube }: Props) {
           tabIndex={0}
         >
           <YouTubeSection initialFeed={youtube} active={format === 'videos'} />
+          <VeilrunBanner />
         </div>
         <section
           id="essays"
@@ -357,7 +358,6 @@ export default function Posts({ posts, youtube }: Props) {
             </div>
           )}
         </section>
-        <VeilrunBanner />
       </main>
     </>
   );
