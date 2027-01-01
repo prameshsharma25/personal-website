@@ -42,6 +42,7 @@ export default defineConfig({
     'veilrun-advertising.spec.ts',
     'veilrun-sky-vehicles.spec.ts',
     'veilrun-nightlife.spec.ts',
+    'veilrun-george.spec.ts',
     'veilrun-flatline.spec.ts',
     'veilrun-police.spec.ts',
     'veilrun-batons.spec.ts',

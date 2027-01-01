@@ -56,7 +56,31 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
     hairStyles: [...new Set(vendors.map((v) => v.design.hair))],
   });
 
+  function tattooBuilding(s) {
+    const front=s.x+s.face*s.w/2,yaw=s.face*Math.PI/2;
+    const face=(material,u,y,out,w,h,d)=>box(detail,material,front+s.face*out,y,s.z+u,d,h,w);
+    solid(s.x,s.z,s.w,s.d,s.h+1.4,s.name);
+    box(root,m.ink,s.x,s.h/2,s.z,s.w,s.h,s.d);
+    roof(root,s.x,s.h,s.z,s.d+1,2,s.w+1,Math.PI/2);
+    for(const u of [-2.85,-1.05,1.05,2.85])face(m.wood,u,2,0.15,.14,4,.2);
+    face(m.wood,0,3.95,.25,6,.24,.45);
+    face(m.red,0,3.55,.65,2.4,.6,.08);
+    // Recessed sliding door, brass pull, lit windows and a worn stone threshold.
+    face(m.wood,0,1.6,.18,1.9,3.2,.12);
+    face(m.ink,0,1.75,.25,1.62,2.6,.06);
+    face(m.cream,.65,1.3,.32,.07,.5,.09);
+    face(m.stone,0,.07,.7,2.2,.14,1.1);
+    for(const u of [-1.95,1.95]){
+      face(m.paper,u,2,.2,1.55,2.35,.07);
+      for(const d of [-.45,0,.45])face(m.wood,u+d,2,.28,.045,2.4,.05);
+      face(m.wood,u,2,.29,1.55,.06,.05);
+    }
+    sign(detail,'KAGE IREZUMI','REN · TATTOO STUDIO','影','#e5bd89',front+s.face*.3,5.05,s.z,4.8,1.55,yaw);
+    sign(detail,'IREZUMI','WALK IN','影','#e5bd89',front+s.face*.8,5.7,s.z+2.75,1,2.5,0);
+    drum(detail,m.paper,front+s.face*.8,2.65,s.z-2.6,.4,.75);
+  }
   function marketBuilding(s, i, isBar = false) {
+    if(s.id==='kage-irezumi'){tattooBuilding(s);return;}
     const front = s.x + (s.face * s.w) / 2,
       yaw = (s.face * Math.PI) / 2;
     const facade = (material, u, y, out, w, h, d, parent = detail) =>
@@ -120,7 +144,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
     sign(
       detail,
       s.glyph,
-      isBar ? 'BAR' : 'OPEN',
+      s.id === 'kage-irezumi' ? 'INK' : isBar ? 'BAR' : 'OPEN',
       s.glyph,
       s.color,
       front + s.face * 1.05,
@@ -187,7 +211,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
       sign(
         detail,
         'E / ENTER',
-        'WALK IN · LATE SUPPER',
+        s.id === 'kage-irezumi' ? 'REN · IREZUMI STUDIO' : 'WALK IN · LATE SUPPER',
         '入口',
         s.color,
         front + s.face * 0.97,
@@ -199,7 +223,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
       );
     }
   }
-  NIGHT_MARKETS.forEach((s, i) => marketBuilding(s, i));
+  NIGHT_MARKETS.forEach((s, i) => marketBuilding(s, i, s.id === 'kage-irezumi'));
   NIGHT_VENUES.filter((v) => v.type !== 'bathhouse').forEach((s, i) =>
     marketBuilding(s, i + 18, true)
   );
@@ -356,7 +380,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
     entries: NIGHT_VENUES,
     footprints: [...NIGHT_MARKETS, ...NIGHT_VENUES],
     pedestrianRoutes: NIGHT_ROUTES,
-    targets: NIGHT_MARKETS.map((service) => ({
+    targets: NIGHT_MARKETS.filter(s => s.id !== 'kage-irezumi').map((service) => ({
       kind: 'night-service',
       service,
       label: `${service.name} · ${service.price ? `${service.price}₡` : 'BROWSE'}`,

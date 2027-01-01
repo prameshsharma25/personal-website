@@ -38,6 +38,8 @@ import { createFirstShiftWorld } from './first-shift-world.js';
 import { createKabukiQuarter } from './kabuki-quarter.js';
 import { createKabukiSkyline } from './kabuki-skyline.js';
 import { createKabukiNightlife } from './kabuki-nightlife.js';
+import { loadGeorgeResidents, createGeorgeWorld } from './george-world.js';
+import { TATTOO_SHOP, canPickUpGeorge, pickUpGeorge, returnGeorge, recoverGeorge, georgeGoal } from './george-quest.mjs';
 import { createKabukiInterior } from './kabuki-interiors.js';
 import { purchaseNightService, NIGHT_CROWD_LANES } from './kabuki-nightlife-plan.mjs';
 import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
@@ -64,7 +66,8 @@ let importingSave = false;
 window.addEventListener('veilrun-import-save', () => { importingSave = true; });
 const story = createFirstShift(savedGame.story);
 const underworld = savedGame.underworld;
-let routeFocus=underworld.job?'underworld':savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
+const george = savedGame.george;
+let routeFocus=george.metRen&&george.status!=='home'?'george':underworld.job?'underworld':savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
 const storyLift = { active:false, startY:0, endY:0, progress:0, duration:0 };
 const routeGuidance={key:'',networkKey:'',route:null,field:null,localField:null,objective:null,status:'idle',local:false,lastAt:-Infinity,instruction:''};
 let landingFeedback = 0;
@@ -108,6 +111,7 @@ if(runtimeOptions.has('diagnostics'))renderer.debug.onNodeBuilderCreated=(_build
   }
 };
 const architecture = await loadArchitectureKit('./assets/', { advertising });
+const georgeAssets = await loadGeorgeResidents();
 const districtTrees = createDistrictTrees(architecture);
 const storefronts = createStorefronts();
 const rendererBackend = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
@@ -818,7 +822,8 @@ const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,get
 const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot,districtTrees});
 buildingFootprints.push(...kabukiSkyline.footprints);
 const kabukiNightlife = createKabukiNightlife({world,collisionBoxes,getChunkRoot});
-buildingEntries.push(...kabukiNightlife.entries);
+buildingEntries.push(...kabukiNightlife.entries, TATTOO_SHOP);
+const georgeWorld = createGeorgeWorld({assets:georgeAssets,world,camera,collisionBoxes});
 buildingFootprints.push(...kabukiNightlife.footprints);
 const firstShiftWorld = createFirstShiftWorld({world,collisionBoxes,addBillboard});
 firstShiftWorld.setUnlocks(story.unlocks);
@@ -2174,7 +2179,7 @@ function makeInteriorConsole(parent, x, z, color = 0x54f8ee, w = 3.2) {
 }
 function makeInterior(type) {
   if (interiorRoots.has(type)) return;
-  const kabukiRoom = createKabukiInterior(type);
+  const kabukiRoom = type === 'tattoo' ? georgeWorld.room : createKabukiInterior(type);
   if (kabukiRoom) {
     scene.add(kabukiRoom.root);
     interiorRoots.set(type, kabukiRoom.root);
@@ -2918,7 +2923,7 @@ grappleRaycaster.far = 118;
 
 // Equipment is mutually exclusive: grapple OR katana. The player can never
 // see both first-person rigs together, and all hand-held gear is stowed in cars.
-let activeEquipmentMode = 'grapple'; // hands | grapple | katana
+let activeEquipmentMode = george.status === 'carrying' ? 'hands' : 'grapple'; // hands | grapple | katana
 let pendingEquipmentMode = null;
 let pendingGrappleFire = false;
 
@@ -3161,6 +3166,7 @@ function updateGrapplePreview() {
 }
 
 function fireGrappleNow() {
+  if (george.status === 'carrying') { setToast('GEORGE NEEDS BOTH HANDS · WALK HIM HOME'); return; }
   if (drivenVehicle || activeEquipmentMode !== 'grapple') return;
   if (activeInterior) { setToast('GRAPPLE DISABLED INSIDE STRUCTURES'); return; }
   if (roofMode) { roofMode = false; currentEntry = null; setToast('ROOFTOP LEAP  ·  GRAPPLE SYSTEM ARMED'); }
@@ -3690,6 +3696,7 @@ function beginPlayerFlatline(cause) {
       if (distance>1.05 && distance<7) cameraBoxes.push({minX:p.x-.38,maxX:p.x+.38,minZ:p.z-.38,maxZ:p.z+.38,minY:p.y,maxY:p.y+2.15});
     }
   }
+  georgeWorld.hideCarry();
   playerDead = true; flatlinePaused = false; flatlineCause = cause;
   clearWarrantOnDeath(); releaseGrapple(false); releaseMeleeInput(); meleePresentation.clear();
   storyLift.active = false; landingFeedback = 0;
@@ -3721,6 +3728,7 @@ function resumeFlatline() {
   updateFlatlineUI(flatlineClock.snapshot());
 }
 function respawnPlayer() {
+  if (recoverGeorge(george)) { georgeWorld.roaming.reset(); routeFocus='george'; persistGame(); }
   flatlineClock.reset(); flatlinePresentation.reset(); flatlinePaused = false; flatlineCause = '';
   appRoot.classList.remove('flatline-active');
   resetMeleeCombat(true);
@@ -3975,6 +3983,7 @@ function updateWeaponUI() {
   const label = $('weapon-status');
   if (label) {
     if (drivenVehicle) label.textContent = 'VEHICLE / EQUIPMENT STOWED';
+    else if (george.status === 'carrying') label.textContent = 'CARRYING GEORGE / RETURN TO REN AT KAGE IREZUMI';
     else if (activeEquipmentMode === 'hands') label.textContent = 'FREE HANDS / STOWED';
     else if (activeEquipmentMode === 'katana') label.textContent = `${equippedBlade(underworld).name.toUpperCase()} / ${activeInterior?'NEUTRAL GROUND':katanaEquipped?'DRAWN':'SHEATHING'}`;
     else if (grappleState.active && grappleState.phase === 'firing') label.textContent = 'GRAPPLE / FIRING';
@@ -4011,6 +4020,7 @@ function setKatanaDrawn(draw) {
 
 function selectEquipment(mode) {
   if (playerDead) return;
+  if (george.status === 'carrying') { setToast('HOLDING GEORGE · RETURN HIM TO REN · EQUIPMENT STOWED'); return; }
   if (!['hands', 'grapple', 'katana'].includes(mode)) return;
   if (drivenVehicle) { setToast('EQUIPMENT STOWED  ·  EXIT VEHICLE FIRST'); return; }
 
@@ -4066,7 +4076,7 @@ function snapshotGame() {
     worldSeed: savedGame.worldSeed, credits, reputation, missionStage, katanaOwned, rooftopSignalFound,
     completed: courierCompleted, contractIndex: courierIndex,
     job: { status: courierStatus, elapsed: courierStatus === 'delivery' ? gameElapsed - courierStartedAt : 0, integrity: parcelIntegrity, heat:parcelHeat, route: [...parcelRoute] },
-    checkpoint: {...respawnCheckpoint}, story:{...story,unlocks:[...story.unlocks]}, underworld,
+    checkpoint: {...respawnCheckpoint}, story:{...story,unlocks:[...story.unlocks]}, underworld, george:{...george},
   };
 }
 function persistGame() {
@@ -4096,6 +4106,13 @@ function setToast(message) {
 function updateMissionUI() {
   const title = $('mission-title');
   const progress = $('mission-progress-fill');
+  if (george.metRen && george.status !== 'home' && (george.status === 'carrying' || routeFocus === 'george')) {
+    $('dispatch-onboarding')?.classList.add('hidden');
+    missionPanel.classList.remove('hidden'); title.textContent = 'GEORGE’S NIGHT OUT';
+    objectiveText.textContent = george.status === 'carrying' ? 'Bring George to Ren inside Kage Irezumi on Rain Alley. Follow the route on your map.' : 'Find the tuxedo cat in Rain Alley or Lantern Court. Get close and interact to pick him up.';
+    missionStepText.textContent = `${george.status === 'carrying' ? 'SAFE IN YOUR ARMS' : 'WHITE BIB · WHITE PAWS · BLUE COLLAR'} · $1,000 REWARD`;
+    progress.style.width = george.status === 'carrying' ? '67%' : '33%'; return;
+  }
   if(underworld.job && (activeInterior==='undercity'||routeFocus==='underworld')) {
     $('dispatch-onboarding')?.classList.add('hidden');
     const goal=underworldGoal(underworld);missionPanel.classList.remove('hidden');title.textContent=UNDERWORLD_JOBS[underworld.job.id].title;
@@ -4290,6 +4307,9 @@ function getMissionDestination() {
   const undergroundGoal=underworldGoal(underworld);
   if(activeInterior==='undercity')return undergroundGoal||{x:undercityExitTarget.position.x,z:undercityExitTarget.position.z,name:undercityExitTarget.label,phase:'EXIT',source:'underworld'};
   const goals=[];
+  const catGoal=georgeGoal(george);
+  if(catGoal && george.status === 'carrying') return catGoal;
+  if(catGoal) goals.push(catGoal);
   if(undergroundGoal){const entrance=[...undercityEntrances].sort((a,b)=>Math.hypot(a.frontX-player.x,a.frontZ-player.z)-Math.hypot(b.frontX-player.x,b.frontZ-player.z))[0];goals.push({x:entrance.frontX,z:entrance.frontZ,name:`ENTER ${entrance.district} / ${undergroundGoal.name}`,source:'underworld',phase:undergroundGoal.phase});}
   const storyGoal=shiftGoal(story);
   if(storyGoal)goals.push({...storyGoal,source:'story',phase:story.stage===1?'PICKUP':story.stage===2?'HANDOVER':'DROP-OFF'});
@@ -4616,8 +4636,41 @@ function openNightService(service) {
   });
 }
 
+function georgePickupAvailable() {
+  const cat=georgeWorld.roaming.state;
+  return canPickUpGeorge(george,cat,player,{interior:!!activeInterior,vehicle:!!drivenVehicle,
+    blocked:george.status==='wandering' && Math.hypot(cat.x-player.x,cat.z-player.z)<2.3 && segmentBlocked(player,{x:cat.x,y:.5,z:cat.z},collisionBoxes)});
+}
+function refreshGeorgeQuest() {
+  routeFocus=george.status==='home'?'mission':'george';routeGuidance.key='';
+  georgeWorld.update(0,gameElapsed,george,player,activeInterior,playerDead);
+  updateWeaponUI();updateMissionUI();updateStats();updateMinimap();
+}
+function collectGeorge() {
+  if(!georgePickupAvailable() || !pickUpGeorge(george))return;
+  releaseGrapple(false);resetMeleeCombat(true);
+  activeEquipmentMode='hands';pendingEquipmentMode=null;pendingGrappleFire=false;
+  katanaEquipped=false;katanaTransitionTimer=0;applyEquipmentVisibility();
+  refreshGeorgeQuest();setToast('GEORGE IS SAFE IN YOUR ARMS · REN’S SHOP IS ON YOUR MAP');
+}
+function talkToRen() {
+  if(george.status==='home') {
+    showModal({type:'KAGE IREZUMI',kicker:'REN',title:'BACK WHERE HE BELONGS',body:'“There he is. Acting like he never left. Your next cup of tea is on me.” George has his own bed by the workbench now.',action:'SEE YOU AROUND'});return;
+  }
+  if(george.status==='carrying') {
+    showModal({type:'KAGE IREZUMI',kicker:'REN',title:'YOU FOUND MY LITTLE SHADOW',body:'“George! You had the whole ward looking for you. Thank you for bringing him home. A thousand, like I promised.”',action:'RETURN GEORGE · COLLECT $1,000',onAction:()=>{
+      const reward=returnGeorge(george,{inShop:activeInterior==='tattoo',nearRen:Math.hypot(player.x,player.z-4)<3.3});
+      if(!reward)return;credits+=reward;refreshGeorgeQuest();setToast('GEORGE IS HOME · +$1,000 · THANK YOU, COURIER');
+    }});return;
+  }
+  george.metRen=true;refreshGeorgeQuest();
+  showModal({type:'KAGE IREZUMI',kicker:'REN / TATTOO ARTIST',title:'HAVE YOU SEEN GEORGE?',body:'“Black coat, white bib, little white paws. Blue collar. He slips out whenever I open up. Try Rain Alley and the passages through Lantern Court. He’ll stop if you get close. Bring him back in your arms and there’s a thousand in it for you.”',action:'I’LL LOOK FOR HIM'});
+}
+
 function useTarget(target) {
   if (!target) return;
+  if (target.kind === 'george-pickup') { collectGeorge(); return; }
+  if (target.kind === 'george-owner') { talkToRen(); return; }
   if (target.kind === 'night-service') { openNightService(target.service); return; }
   if (target.kind.startsWith('story-')) { useStoryTarget(target); return; }
   if (target.kind === 'metro-enter') { enterMetroStation(target.station); return; }
@@ -4756,6 +4809,7 @@ function findNearestTarget() {
     }
     return best;
   }
+  if (georgePickupAvailable()) return {kind:'george-pickup',label:'PICK UP GEORGE · RETURN TO KAGE IREZUMI · $1,000'};
   if (!activeInterior && !storyLift.active) {
     const target=findStoryTarget();if(target) return target;
   }
@@ -5155,6 +5209,7 @@ function refuelVehicleAtStation(car, station) {
 }
 
 function enterVehicle(car) {
+  if (george.status === 'carrying') { setToast('GEORGE NEEDS BOTH HANDS · WALK OR TAKE THE METRO'); return; }
   if (!car || car.destroyed || car.police || drivenVehicle || activeInterior || roofMode) return;
   if (grappleState.active) releaseGrapple(false);
   if (car.parked && !car.stolen) {
@@ -6275,6 +6330,7 @@ function updateVehicleAndPoliceAudio(dt) {
 }
 
 function slashKatana() {
+  if (george.status === 'carrying') return;
   if (drivenVehicle || activeInterior || metroRiding || storyLift.active) { setToast('WEAPONS STOWED DURING TRAVEL'); return; }
   if (!katanaOwned) { setToast('NO BLADE  ·  VISIT KATANA HOUSE IN KABUKI WARD'); return; }
   if (!katanaEquipped) { selectEquipment('katana'); return; }
@@ -6730,6 +6786,7 @@ function updateRouteGuidance() {
     let kind=interiorLevel?'stairs-down':'exit';
     if(activeInterior==='lab'&&missionStage===1&&goal.source==='mission'&&interiorLevel===0)kind='lab-terminal';
     if(activeInterior==='shop'&&courierStatus==='pickup'&&goal.source==='courier'&&interiorLevel===0)kind='courier-pickup';
+    if(activeInterior==='tattoo' && george.status==='carrying' && goal.source==='george')kind='george-owner';
     if(activeInterior==='undercity')kind='undercity-exit';
     const ride=surface?.segments.find(s=>s.mode==='metro');
     if(activeInterior==='metro'&&ride?.origin===metroCurrentStation?.id) {
@@ -6750,7 +6807,7 @@ function updateRouteGuidance() {
         routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:routeGuidance.localBounds,cell:1,radius:PLAYER_RADIUS,speed:9});
         routeGuidance.localField=routeGuidance.localPlanner.begin({x:target.position.x,z:target.position.z,name:target.label});
       }
-      routeGuidance.local=true;routeGuidance.localFinal=['lab-terminal','courier-pickup'].includes(kind);
+      routeGuidance.local=true;routeGuidance.localFinal=['lab-terminal','courier-pickup','george-owner'].includes(kind);
       const local=routeGuidance.localField.route({x:player.x,z:player.z,y:0});
       routeGuidance.route=local;
       instruction=kind==='metro-board'?`${metroTrainAtPlatform?'E / BOARD':'WAIT FOR TRAIN'} → ${metroStations.find(s=>s.id===ride.destination)?.name}`:target.label;
@@ -6766,7 +6823,8 @@ function updateRouteGuidance() {
   const first=route?.segments.find(s=>s.distance>.5||s.mode!=='walk');
   const transfer=route?.segments.find(s=>s.mode!=='walk');
   if(!instruction) {
-    if(route&&route.distance<5)instruction=route.goal?.name?.includes('ENTER MARKET')?'E / ENTER MARKET FOR PICKUP':'E / INTERACT AT DESTINATION';
+    if(goal.source==='george' && george.status==='wandering')instruction='LOOK FOR WHITE PAWS · GET CLOSE AND INTERACT';
+    else if(route&&route.distance<5)instruction=route.goal?.name?.includes('ENTER MARKET')?'E / ENTER MARKET FOR PICKUP':'E / INTERACT AT DESTINATION';
     else if(first?.mode!=='walk'&&first?.instruction)instruction=first.instruction;
     else if(transfer)instruction=`FOLLOW LINE · ${transfer.instruction}`;
     else instruction=drivenVehicle?'STREET ROUTE · PARK TO INTERACT':'FOLLOW AMBER STREET ROUTE';
@@ -6918,6 +6976,10 @@ function updateMinimap() {
     ctx.fillStyle=venue.color;ctx.fillRect(x-2.4,z-2.4,4.8,4.8);
     if(venue.type==='bathhouse'){ctx.font='bold 8px sans-serif';ctx.fillText('湯',x+3,z+3);}
   }
+  ctx.fillStyle='#dbb88d';ctx.font='bold 8px monospace';
+  ctx.fillText('INK',w/2+TATTOO_SHOP.frontX*scale,h/2+TATTOO_SHOP.frontZ*scale);
+  const cat=georgeWorld.roaming.state;
+  if(george.status==='wandering' && Math.hypot(player.x-cat.x,player.z-cat.z)<38){ctx.fillStyle='#f1eadc';ctx.beginPath();ctx.arc(w/2+cat.x*scale,h/2+cat.z*scale,3,0,Math.PI*2);ctx.fill();ctx.fillText('GEORGE',w/2+cat.x*scale+5,h/2+cat.z*scale+3);}
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
     if (!citizen.alive || citizen.inCruiser) continue;
@@ -7040,7 +7102,7 @@ function updatePlayer(dt) {
   if (desired.lengthSq() > 0) desired.normalize();
 
   const sprintRequested = keys.ShiftLeft || keys.ShiftRight;
-  const sprinting = sprintRequested && desired.lengthSq() > 0.02 && playerStamina > 0.5 && !grappleState.active;
+  const sprinting = george.status !== 'carrying' && sprintRequested && desired.lengthSq() > 0.02 && playerStamina > 0.5 && !grappleState.active;
   if (sprinting) playerStamina = Math.max(0, playerStamina - 23 * dt);
   else playerStamina = Math.min(100, playerStamina + 17 * dt);
   staminaUiClock += dt;
@@ -7492,6 +7554,7 @@ function animate(timestamp) {
   updateVehicleExplosions(dt);
   // The player's camera and onboard train retain full-rate motion.
   updateMetroTransit(elapsed, dt);
+  georgeWorld.update(dt,elapsed,george,player,activeInterior,playerDead);
   updateChunkAndActorVisibility(dt);
   exteriorLighting.update(player,dt);
   const exterior = !activeInterior || metroRiding;
@@ -7532,7 +7595,7 @@ function animate(timestamp) {
   if (hudGate.tick(dt)) {
     activityCounters.hud++;
     updateNpcHealthUI();
-    if(story.stage>0 && story.stage<4 || underworld.job)updateMissionUI();
+    if(story.stage>0 && story.stage<4 || underworld.job || george.metRen&&george.status!=='home')updateMissionUI();
     updateGrapplePreview();
     updateMinimap();
     if (courierStatus !== 'idle') updateCourierUI();
@@ -7571,6 +7634,7 @@ window.addEventListener('pagehide', () => {
   citySoundscape?.dispose();
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
+  georgeWorld.dispose();
   storefronts.dispose();
   exteriorLighting.dispose();
   districtTrees.dispose();
@@ -7667,6 +7731,7 @@ if (runtimeOptions.has('diagnostics')) {
     soundscape:{...citySoundscape?.diagnostics(),enabled:ambientAudioEnabled,volume:cityAmbienceVolume,masterVolume:audioVolume,state:ambientAudioContext?.state||'uninitialized',rainGain:ambientRainGain?.gain.value??0,masterGain:ambientMasterGain?.gain.value??0},
     melee:{...meleeWorld.snapshot(),equipped:katanaEquipped&&katanaTransitionTimer===0,presentation:meleePresentation.diagnostics(),audio:{...meleeAudio.diagnostics(),enabled:ambientAudioEnabled,volume:audioVolume,state:ambientAudioContext?.state||'uninitialized'}},
     highways:highwayWorld.diagnostics(),
+    george:{...george,...georgeWorld.diagnostics()},
     cityActivity:cityActivity.diagnostics(),
     kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics(),nightlife:kabukiNightlife.diagnostics(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.diagnostics()]))},
     characters:{street:characterCrowd.diagnostics(),geometry:characterGeometryInventory(),named:citizens.filter(c=>c.mesh.visible).map(c=>({name:c.name,role:c.role,position:{x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z},...c.mesh.userData.character.design})),active:activeCrowdAgents.map(c=>({id:c.design.id,outfit:c.design.outfit,portrait:c.design.portrait,hair:c.design.hair,skin:c.design.skin}))},
@@ -7830,7 +7895,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { storefronts:storefronts.fixtures(), trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { george:georgeWorld.fixtures(), storefronts:storefronts.fixtures(), trees:districtTrees.fixtures(), underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 const preparationStarted=performance.now();

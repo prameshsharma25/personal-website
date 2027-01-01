@@ -1,0 +1,87 @@
+{
+  "date": "2027-01-01",
+  "feature": "George\u2019s Night Out / Kage Irezumi",
+  "localUrl": "http://127.0.0.1:3817/games/veilrun",
+  "owner": "Ren",
+  "shopEntry": {
+    "x": -225.75,
+    "z": -218
+  },
+  "reward": 1000,
+  "saveVersion": 2,
+  "assets": {
+    "george": {
+      "bytes": 309824,
+      "sha256": "5ce20953277d58a2f1478b42eececbff570f237a348a46610366f8d967b22ed5",
+      "materials": 1,
+      "meshes": 7,
+      "triangles": 9112
+    },
+    "ren-irezumi": {
+      "bytes": 532596,
+      "sha256": "9855dd3bb13067110f7369f534d3a6713a7b3945c32cde9326d27c26e2fdc6f0",
+      "materials": 1,
+      "meshes": 4,
+      "triangles": 16356
+    }
+  },
+  "unitTests": {
+    "passed": 23,
+    "failed": 0
+  },
+  "validation": {
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "browser": {
+      "passed": 6,
+      "failed": 0,
+      "checks": [
+        {
+          "title": "George rescue, Ren studio and persistent reward / default",
+          "status": "expected",
+          "milliseconds": 34936
+        },
+        {
+          "title": "George rescue, Ren studio and persistent reward / webgl",
+          "status": "expected",
+          "milliseconds": 37612
+        },
+        {
+          "title": "Kabuki markets, enterable bathhouse and bars: default",
+          "status": "expected",
+          "milliseconds": 67158
+        },
+        {
+          "title": "Kabuki markets, enterable bathhouse and bars: webgl",
+          "status": "expected",
+          "milliseconds": 64035
+        },
+        {
+          "title": "district travel reuses prepared shaders and lights / default",
+          "status": "expected",
+          "milliseconds": 41251
+        },
+        {
+          "title": "district travel reuses prepared shaders and lights / webgl",
+          "status": "expected",
+          "milliseconds": 41613
+        }
+      ]
+    },
+    "standalonePackage": "passed: final WebGPU package gameplay smoke, including George pickup, Ren handover, exact 1,000-credit reward and home visibility; no browser errors",
+    "presentationRecheck": {
+      "passed": 2,
+      "failed": 0,
+      "backends": [
+        "WebGPU",
+        "WebGL"
+      ],
+      "detail": "Carried George retains normal self-occlusion and stays clear of walls at the studio entrance."
+    }
+  },
+  "limitations": [
+    "Stylized reference-inspired characters and original sleeve art; not photogrammetry or an exact tattoo scan.",
+    "Local tests use macOS Chromium. Hosted Mac/Windows checks run separately in the PR.",
+    "George\u2019s roaming position resets safely on reload; quest status and reward persist."
+  ]
+}

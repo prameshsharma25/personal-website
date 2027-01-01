@@ -169,3 +169,12 @@ The editable source is generated geometry. Editing `.blend` manually requires
 re-exporting matching normalized GLBs and updating the manifest; re-running the
 script replaces those manual edits. See `LICENSE.txt` for provenance, without
 adding a public license grant to the project's assets.
+
+## Kage Irezumi residents
+
+`models/george.glb` and `models/ren-irezumi.glb` are separate character exports,
+outside the architecture manifest. Their editable scene is
+`source/kage-irezumi-and-george.blend`; regenerate it with
+`scripts/generate-veilrun-george.py` using Blender’s Python API. The user’s
+family photos informed the stylized models but are not shipped. See
+[the rescue and studio guide](../GEORGE-AND-KAGE.md).

@@ -1,4 +1,4 @@
-VEILRUN original architectural and botanical kit — asset provenance
+VEILRUN original game assets — provenance
 
 The geometry, vertex colors, Blender scene, and glTF models in this directory
 were created specifically for this project from original geometric designs.
@@ -9,3 +9,10 @@ license or change the project's existing ownership or distribution terms.
 The Blender application and Python API used to generate them have their own
 licenses. Blender is not redistributed with the game. Three.js retains its
 separate MIT license in the generated runtime.
+
+Ren and George were modeled for this project using the user-provided family
+photos as visual references. The public assets contain original geometry and
+vertex colors only; the personal photographs are not included. The irezumi
+is an original stylized wave-and-cloud study, not an exact tattoo scan.
+Editable source: source/kage-irezumi-and-george.blend.
+Authoring script: scripts/generate-veilrun-george.py.

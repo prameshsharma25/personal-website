@@ -1,3 +1,4 @@
+import { normalizeGeorge } from './george-quest.mjs';
 import { normalizeUnderworld } from './underworld.mjs';
 export const SAVE_KEY = 'veilrun-save-v2';
 export const SAVE_VERSION = 2;
@@ -38,6 +39,7 @@ export function normalizeSave(raw = {}) {
     version: SAVE_VERSION,
     story: normalizeStory(raw.story),
     underworld,
+    george: normalizeGeorge(raw.george),
     worldSeed: integer(raw.worldSeed, 1, 4294967295, 731204),
     credits: integer(raw.credits, 0, 99999999, 1500),
     reputation: integer(raw.reputation, 0, 999999, 0),

@@ -36,6 +36,12 @@ lights, and city materials prepare during loading. Crossing district boundaries
 no longer rebuilds the lighting shaders. See [the before/after measurements and
 loading tradeoff](DISTRICT-STREAMING.md).
 
+**George’s Night Out:** meet Ren, the tattoo artist at Kage Irezumi on Kabuki’s
+Rain Alley. Find George, the tuxedo cat, pick him up and carry him home for a
+one-time $1,000 reward. Both characters use original Blender models based on
+family references; the photographs are not distributed. Progress survives
+reloads and save export/import. See [the studio and rescue guide](GEORGE-AND-KAGE.md).
+
 **The underground:** Low Signal, Drainage Six and Deadbolt now have gang bosses,
 a bar, clinic, bunks, a weapon locker, salvage stalls and 28 residents. Take the
 original debt-register job, choose a faction, run repeatable work, acquire three
