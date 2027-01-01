@@ -1408,7 +1408,9 @@ for (let i = 0; i < 6; i++) makeStreetCar(20 + i, 'police');
 
 // Parked sidewalk cars are persistent, enterable vehicles. Dense parking clusters
 // are concentrated around Kabuki Ward, Lower Grid and Federal District, with a
-// lighter scattering through central blocks. Parked cars are chunk-culled with buildings.
+// lighter scattering through central blocks. All street vehicles stay under world:
+// actor visibility uses their current position, while building chunks stay fixed.
+// Parenting a driveable vehicle to its spawn chunk hides it after a long drive.
 let parkedCarSerial = 0;
 function makeParkedStreetCar(x, z, heading, districtName) {
   makeStreetCar(100 + parkedCarSerial, 'parked');
@@ -1424,8 +1426,6 @@ function makeParkedStreetCar(x, z, heading, districtName) {
   car.group.position.set(x, 0.95, z);
   car.group.rotation.y = heading;
   car.spawnPosition = car.group.position.clone();
-  car.group.parent?.remove(car.group);
-  getChunkRoot(x, z).add(car.group);
   const alarm = new THREE.Mesh(sharedBoxGeometry(0.42, 0.18, 0.28), new THREE.MeshBasicMaterial({ color: 0xff354f, transparent: true, opacity: 0.82 }));
   alarm.position.set(0, 1.66, 0);
   car.group.add(alarm);
@@ -1501,7 +1501,7 @@ function makeMotorcycle(x, z, heading, districtName, index, moving = false) {
   flameOuter.rotation.z = Math.PI/2; flameCore.rotation.z = Math.PI/2; flameOuter.position.x = -0.34; flameCore.position.x = -0.28; nitroFlame.add(flameOuter, flameCore);
   group.userData.nitroFlame = nitroFlame;
   group.position.set(x, 0.0, z); group.rotation.y = heading;
-  const root = getChunkRoot(x, z); root.add(group);
+  world.add(group);
   const car = {
     group, axis: 'x', lane: 0, laneOffset: z, speed: moving ? rand(10,15) : 0,
     cruiseSpeed: moving ? rand(10,15) : 0, aiSpeed: moving ? 12 : 0, aiDirection: 1,
@@ -7639,6 +7639,31 @@ if (runtimeOptions.has('diagnostics')) {
 if (runtimeOptions.get('test') === '1') {
   window.veilrunTest = Object.freeze({
     resourceInventory() {return sceneResourceInventory(true);},
+    stageVehicleDrive(motorcycle=false) {
+      // Start on a quiet perimeter stretch; travel uses normal E/C/W controls.
+      const car=streetCars.find(car=>car.parked&&!car.police&&!car.destroyed&&!!car.isMotorcycle===motorcycle&&chunkKeyFromWorld(car.spawnPosition.x,car.spawnPosition.z)==='3,-3');
+      if(!car)throw new Error('Missing perimeter vehicle fixture');
+      const lane=[462,466,458,474,478,482,486,490,494,498,502,506,510].find(x=>{for(let z=-310;z<=150;z+=.5)if(collides(x,z,0,3.5))return false;return true;});
+      if(lane===undefined)throw new Error('No clear perimeter drive fixture');
+      car.group.position.set(lane,car.isMotorcycle?0:.95,-300);
+      car.heading=-Math.PI/2;car.group.rotation.set(0,car.heading,0);
+      car.stolen=true;car.health=100;car.fuel=100;
+      const body=car.group.children.find(node=>node.isMesh);
+      body.onAfterRender=()=>{car.group.userData.lastBodyRenderTick=animationTicks;};
+      window.veilrunTest.teleport({x:lane,y:1.8,z:-303});
+      return streetCars.indexOf(car);
+    },
+    vehicleView(index) {
+      const car=streetCars[index];if(!car)throw new Error('Unknown vehicle');
+      let visible=true;for(let node=car.group;node;node=node.parent)visible=visible&&node.visible;
+      const position=new THREE.Vector3();car.group.getWorldPosition(position);
+      const screen=position.clone().project(camera);
+      return {visible,ownVisible:car.group.visible,parent:car.group.parent.name,
+        originBlockVisible:getChunkRoot(car.spawnPosition.x,car.spawnPosition.z).visible,
+        position:{x:position.x,y:position.y,z:position.z},screen:{x:screen.x,y:screen.y,z:screen.z},
+        renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1),
+        parked:!!car.parked,driven:car===drivenVehicle,destroyed:car.destroyed};
+    },
     lookAt(point) {
       const dx=point.x-player.x,dz=point.z-player.z,dy=(point.y??player.y)-player.y;
       yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));

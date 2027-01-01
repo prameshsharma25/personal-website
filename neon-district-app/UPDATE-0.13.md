@@ -58,6 +58,27 @@ blocked storage and loader recovery. Typecheck and lint pass, with one existing
 unrelated lint warning. These interface checks do not claim new platform or GPU
 performance qualification.
 
+## Vehicle visibility during long drives
+
+Parked cars and motorcycles previously remained children of their original
+building chunk. Driving beyond that chunk's streaming radius hid the whole
+vehicle despite its own visibility flag remaining on. Both now live alongside
+moving street traffic, where the existing actor budget culls them by their
+current position. Distant parked vehicles still disappear at the normal actor
+radius and return where they were left; no city-wide visibility override is used.
+
+The regression drives each vehicle more than 400 metres using normal controls
+on default WebGPU and forced WebGL, verifies actual mesh draws after the original
+block hides, switches cameras, parks and returns, re-enters, and changes graphics
+profiles. Setup selects a collision-clear perimeter route; driving, braking,
+damage and native mouse capture remain real. The pre-fix car case reproduced
+the invisible-but-undamaged vehicle after 444 metres.
+
+All four long-drive cases passed locally, alongside the existing avatar reuse,
+vehicle services/recovery and normal-runtime isolation checks (seven browser
+cases total). The game build, typecheck and lint passed; lint retains its existing
+unrelated warning.
+
 ## Kabuki temple skyline
 
 Six pagodas now cascade across four authored Kabuki blocks, replacing twelve

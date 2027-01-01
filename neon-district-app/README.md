@@ -60,6 +60,10 @@ guide. Under **Controls & save files**, choose an action and press a new key;
 occupied keys swap and Esc remains reserved for pause. Download a JSON backup
 or preview and load an imported save. Exit city unloads the game completely.
 
+Cars and motorcycles remain visible in chase view across district boundaries.
+Their distance culling follows their current location, including after parking
+and returning, rather than the building block where they originally spawned.
+
 With the katana equipped (**3**), **left mouse / X** cuts and **right mouse / Q**
 holds guard. Face the attacking blade; raising guard just before contact parries
 and opens a brief counterattack. Repeated blocks exhaust guard strength. Release
