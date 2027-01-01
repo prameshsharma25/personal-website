@@ -16,6 +16,10 @@ import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
 import { createMeleePresentation } from './melee-presentation.js';
 import { createMeleeAudio } from './melee-audio.mjs';
 import { createFlatlineClock } from './flatline.mjs';
+import { createUnderworld } from './underworld-world.js';
+import { createUnderworldDialogue } from './underworld-dialogue.js';
+import { equippedBlade, tickUnderworld, absorbUnderworldDamage, UNDERWORLD_JOBS } from './underworld.mjs';
+import { UNDERWORLD_FLOOR, UNDERWORLD_BOUNDS, underworldZone, underworldGoal } from './underworld-plan.mjs';
 import { createFlatlinePresentation } from './flatline-presentation.js';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
@@ -47,7 +51,8 @@ let saveReady = false;
 let importingSave = false;
 window.addEventListener('veilrun-import-save', () => { importingSave = true; });
 const story = createFirstShift(savedGame.story);
-let routeFocus=savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
+const underworld = savedGame.underworld;
+let routeFocus=underworld.job?'underworld':savedGame.job.status!=='idle'?'courier':story.stage>0&&story.stage<4?'story':'mission';
 const storyLift = { active:false, startY:0, endY:0, progress:0, duration:0 };
 const routeGuidance={key:'',networkKey:'',route:null,field:null,localField:null,objective:null,status:'idle',local:false,lastAt:-Infinity,instruction:''};
 let landingFeedback = 0;
@@ -2519,119 +2524,13 @@ buildingEntries.push(octantEntry);
 
 for (const entry of buildingEntries) makeInterior(entry.type);
 
-// HIDDEN UNDERCITY / MUNICIPAL SERVICE NETWORK
-// These passages sit below the city at -18m. Surface access points are disguised
-// as utility hatches inside dark alleys. The underground scene is loaded separately
-// from the surface chunks so it remains inexpensive and can act as a radar blind spot.
-const undercityRoot = new THREE.Group();
-undercityRoot.name = 'hidden-undercity-service-network';
-undercityRoot.visible = false;
+// The underworld is a separate, bounded scene below the streets.
+const underworldWorld = createUnderworld();
+const undercityRoot = underworldWorld.root;
 scene.add(undercityRoot);
-const undercityCollisionBoxes = [];
-const UNDERCITY_FLOOR_Y = -18;
-const undercityFloorMat = mat(0x111820, 0.98, 0.08);
-const undercityWallMat = mat(0x273039, 0.92, 0.12);
-const undercityCeilingMat = mat(0x101820, 0.98, 0.04);
-const undercityDampMat = mat(0x172a2d, 0.74, 0.26);
+const undercityCollisionBoxes = underworldWorld.colliders;
+const UNDERCITY_FLOOR_Y = UNDERWORLD_FLOOR;
 const undercityRustMat = mat(0x634331, 0.88, 0.18);
-const undercityAmber = new THREE.MeshStandardMaterial({ color: 0xffa15d, emissive: 0xff5b24, emissiveIntensity: 0.92, roughness: 0.42 });
-const undercityCyan = new THREE.MeshStandardMaterial({ color: 0x59dfd7, emissive: 0x1b8e94, emissiveIntensity: 0.48, roughness: 0.4 });
-const undercityExitGlow = new THREE.MeshBasicMaterial({ color: 0xa58dff, toneMapped: false });
-function addUndercityWall(x, z, w, d, material = undercityWallMat, y = -13.25, h = 9.5) {
-  addBox(undercityRoot, w, h, d, material, x, y, z, false, false);
-  undercityCollisionBoxes.push({ minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2, minY:-18.5, maxY:-8.4 });
-}
-function addUndercityFloorCeiling(x, z, w, d) {
-  addBox(undercityRoot, w, 0.7, d, undercityFloorMat, x, -18.38, z, false, false);
-  addBox(undercityRoot, w, 0.62, d, undercityCeilingMat, x, -8.48, z, false, false);
-  // Subtle damp floor channels and narrow maintenance strips.
-  addBox(undercityRoot, Math.max(2, w-2), 0.025, 0.16, undercityDampMat, x, -18.005, z, false, false);
-}
-function addUndercityHorizontalHall(x0, x1, z, width = 16, openLeft = true, openRight = true) {
-  const left = Math.min(x0,x1), right = Math.max(x0,x1), len = right-left, mid=(left+right)/2;
-  addUndercityFloorCeiling(mid,z,len,width);
-  addUndercityWall(mid,z-width/2-0.42,len,0.84);
-  addUndercityWall(mid,z+width/2+0.42,len,0.84);
-  if (!openLeft) addUndercityWall(left-0.42,z,0.84,width);
-  if (!openRight) addUndercityWall(right+0.42,z,0.84,width);
-}
-function addUndercityVerticalHall(x, z0, z1, width = 16, openTop = true, openBottom = true) {
-  const top = Math.min(z0,z1), bottom=Math.max(z0,z1), len=bottom-top, mid=(top+bottom)/2;
-  addUndercityFloorCeiling(x,mid,width,len);
-  addUndercityWall(x-width/2-0.42,mid,0.84,len);
-  addUndercityWall(x+width/2+0.42,mid,0.84,len);
-  if (!openTop) addUndercityWall(x,top-0.42,width,0.84);
-  if (!openBottom) addUndercityWall(x,bottom+0.42,width,0.84);
-}
-function addUndercityRoom(cx, cz, w, d, openSide = 'west') {
-  addUndercityFloorCeiling(cx,cz,w,d);
-  const wallT=0.85;
-  addUndercityWall(cx,cz-d/2-wallT/2,w,wallT);
-  addUndercityWall(cx,cz+d/2+wallT/2,w,wallT);
-  if (openSide !== 'west') addUndercityWall(cx-w/2-wallT/2,cz,wallT,d);
-  if (openSide !== 'east') addUndercityWall(cx+w/2+wallT/2,cz,wallT,d);
-}
-// Main cross-city service arteries and two branches into concealed safe rooms.
-addUndercityHorizontalHall(-88, 88, 0, 16, false, false);
-// North/south corridor walls are segmented to leave real junction openings
-// where the two safehouse branches meet the main artery.
-addUndercityFloorCeiling(0,0,16,176);
-// West side: leave a 10m doorway at z=-34 for the Drainage 6 branch.
-addUndercityWall(-8.42,-64,0.84,48); addUndercityWall(-8.42,-18,0.84,20);
-addUndercityWall(8.42,-48,0.84,80);
-// East side: leave a 10m doorway at z=34 for the Low Signal safehouse branch.
-addUndercityWall(8.42,18,0.84,20); addUndercityWall(8.42,64,0.84,48);
-addUndercityWall(-8.42,48,0.84,80);
-addUndercityWall(0,-88,16,0.84); addUndercityWall(0,88,16,0.84);
-// East branch and safehouse; the room opens directly into the corridor.
-addUndercityHorizontalHall(8, 40, 34, 12, true, true);
-addUndercityRoom(56,34,34,26,'west');
-// West branch and second hideout.
-addUndercityHorizontalHall(-40, -8, -34, 12, true, true);
-addUndercityRoom(-56,-34,34,26,'east');
-// A dead-end maintenance alcove contains a cache, utility benches and a broken terminal.
-addUndercityHorizontalHall(-8, 24, -58, 9, true, true);
-addUndercityRoom(39,-58,30,22,'west');
-// Pipe runs, cable trays, water stains, grate lights and a sparse emergency-light network.
-for (let x=-72; x<=72; x+=24) {
-  addBox(undercityRoot, 18, 0.28, 0.32, undercityRustMat, x, -9.18, -5.2, false, false);
-  addBox(undercityRoot, 18, 0.18, 0.22, trimMat, x, -9.48, 5.35, false, false);
-}
-for (let z=-72; z<=72; z+=24) {
-  addBox(undercityRoot, 0.3, 0.28, 18, undercityRustMat, -5.2, -9.18, z, false, false);
-  addBox(undercityRoot, 0.22, 0.18, 18, trimMat, 5.35, -9.48, z, false, false);
-}
-const undercityLights = [];
-for (const [x,z,color] of [[-68,0,0xff754d],[-34,0,0x5d9ba1],[0,0,0xffa15d],[34,0,0x5d9ba1],[68,0,0xff754d],[0,-68,0x5d9ba1],[0,68,0xff754d],[56,34,0xff754d],[-56,-34,0x698dff],[39,-58,0x8b8bba]]) {
-  const fixtureMat = color === 0xff754d ? undercityAmber : undercityCyan;
-  addBox(undercityRoot, 2.4, 0.12, 0.3, fixtureMat, x, -10.1, z, false, false);
-  const light = new THREE.PointLight(color, color === 0xff754d ? 0.72 : 0.52, 28, 2.0);
-  light.position.set(x, -11.2, z); undercityRoot.add(light); undercityLights.push({light,phase:rand(0,8)});
-}
-// Hideout A: a discreet courier safehouse with a cot, map table and signal jammer.
-addBox(undercityRoot, 9, 0.6, 4.2, mat(0x29313a,0.82,0.12), 56,-17.55,38,false,false);
-addBox(undercityRoot, 8.6, 0.3, 3.8, mat(0x484b50,0.9,0.02), 56,-17.1,38,false,false);
-addBox(undercityRoot, 5.2, 0.85, 2.8, mat(0x1c252d,0.55,0.28), 50,-17.25,25,false,false);
-addBillboard(undercityRoot, 13, 2.6, 56, -11.6, 21.7, 0, 'LOW SIGNAL / SAFEHOUSE 04', 'NO CAMERAS · NO QUESTIONS · NO SIGNAL', '#ff865e');
-// Bright doorway frame and floor chevrons make the safehouse opening obvious from the branch.
-addBox(undercityRoot,0.42,4.9,0.42,undercityAmber,39.1,-15.55,29.1,false,false);
-addBox(undercityRoot,0.42,4.9,0.42,undercityAmber,39.1,-15.55,38.9,false,false);
-addBox(undercityRoot,10.2,0.38,0.42,undercityAmber,39.1,-13.1,34,false,false);
-addBox(undercityRoot,8.5,0.06,0.32,undercityExitGlow,42.8,-17.96,34,false,false);
-const jammerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95,1), new THREE.MeshBasicMaterial({color:0xa58dff,wireframe:true,transparent:true,opacity:0.8,toneMapped:false}));
-jammerCore.position.set(63,-14.8,26); undercityRoot.add(jammerCore);
-// Hideout B: a maintenance crew bolt-hole in an old drainage chamber.
-addBox(undercityRoot, 8, 0.55, 3.8, mat(0x303940,0.82,0.12), -56,-17.58,-38,false,false);
-addBox(undercityRoot, 7.8, 0.28, 3.5, mat(0x65503f,0.9,0.03), -56,-17.15,-38,false,false);
-addBillboard(undercityRoot, 12, 2.45, -56, -11.8, -22.7, Math.PI, 'DRAINAGE 6 / NIGHT SHELTER', 'OLD CITY · OFF-GRID', '#7aabff');
-addBox(undercityRoot,0.42,4.9,0.42,undercityCyan,-39.1,-15.55,-38.9,false,false);
-addBox(undercityRoot,0.42,4.9,0.42,undercityCyan,-39.1,-15.55,-29.1,false,false);
-addBox(undercityRoot,10.2,0.38,0.42,undercityCyan,-39.1,-13.1,-34,false,false);
-addBox(undercityRoot,8.5,0.06,0.32,undercityExitGlow,-42.8,-17.96,-34,false,false);
-// Cache room details.
-addBox(undercityRoot, 4.5, 2.4, 2.4, mat(0x39424b,0.78,0.2), 39,-16.7,-64,false,false);
-addBox(undercityRoot, 4.7, 0.16, 2.5, undercityAmber, 39,-15.38,-64,false,false);
-addBillboard(undercityRoot, 8.5, 2.1, 39, -11.8, -47.7, 0, 'MAINTENANCE CACHE', 'UNCLAIMED MUNICIPAL SUPPLIES', '#ffb46e');
 
 // Four concealed surface access hatches, camouflaged by alley clutter and service signage.
 const undercityEntrances = [
@@ -2675,13 +2574,9 @@ for (const entrance of undercityEntrances) {
   entryGlow.position.set(0,3.3,-1.4); group.add(entryGlow);
   entrance.group=group;
 }
-const undercityExitTarget = { kind:'undercity-exit', label:'RETURN TO STREET / SERVICE LADDER', position:new THREE.Vector3(0,0,80) };
-const undercityHideoutTargets = [
-  {kind:'undercity-hideout',label:'HIDE IN LOW SIGNAL SAFEHOUSE',position:new THREE.Vector3(56,0,34),name:'LOW SIGNAL SAFEHOUSE'},
-  {kind:'undercity-hideout',label:'TAKE COVER IN DRAINAGE SHELTER',position:new THREE.Vector3(-56,0,-34),name:'DRAINAGE 6 NIGHT SHELTER'}
-];
-const undercityCacheTarget = {kind:'undercity-cache',label:'SEARCH MAINTENANCE CACHE',position:new THREE.Vector3(39,0,-58)};
-const undercityTargets = [undercityExitTarget, ...undercityHideoutTargets, undercityCacheTarget];
+const undercityExitTargets=undercityEntrances.map(entrance=>({kind:'undercity-exit',entrance,label:`CLIMB TO ${entrance.district} / STREET ACCESS`,position:new THREE.Vector3(entrance.exitX,0,entrance.exitZ),radius:3}));
+let undercityExitTarget=undercityExitTargets[0];
+const undercityTargets = [...undercityExitTargets, ...underworldWorld.targets];
 interiorRoots.set('undercity',undercityRoot);
 interiorTargets.set('undercity',undercityTargets);
 
@@ -3564,6 +3459,7 @@ function updateHealthUI() {
   if (value) value.textContent = String(Math.max(0, Math.ceil(playerHealth))).padStart(3, '0');
   const panel = $('health-panel');
   if (panel) panel.classList.toggle('critical', playerHealth <= 30);
+  if(panel && underworld.armourOwned){let label=$('armour-value');if(!label){label=document.createElement('small');label.id='armour-value';panel.append(label);}label.textContent=`LINED VEST · ${Math.ceil(underworld.armour)} / 60`;}
 }
 function updateStaminaUI() {
   const fill = $('stamina-fill');
@@ -3688,6 +3584,7 @@ function clearWarrantOnDeath() {
 
 function applyCombatPlayerDamage(amount, source = 'HOSTILE NPC') {
   if (playerDead || drivenVehicle || amount <= 0 || gameElapsed < playerCombatInvulnerableUntil) return;
+  amount = absorbUnderworldDamage(underworld, amount);
   if (courierStatus === 'delivery') parcelIntegrity = Math.max(0, parcelIntegrity - amount * 0.6);
   playerCombatInvulnerableUntil = gameElapsed + 0.48;
   playerHealth = Math.max(0, playerHealth - amount);
@@ -3981,7 +3878,8 @@ function resetMeleeCombat(recover=false) {
 }
 function updateMeleeCombat(dt) {
   const available=!activeInterior&&!drivenVehicle&&!metroRiding&&!storyLift.active&&!playerDead;
-  Object.assign(meleePlayer,{x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z,yaw,pitch,health:playerHealth,enabled:available,armed:available&&activeEquipmentMode==='katana'&&katanaEquipped&&katanaTransitionTimer===0});
+  const selectedBlade=equippedBlade(underworld);
+  Object.assign(meleePlayer,{damageScale:selectedBlade.damage,attackCostScale:selectedBlade.effort,bladeColor:selectedBlade.color,bladeGrip:selectedBlade.grip,x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z,yaw,pitch,health:playerHealth,enabled:available,armed:available&&activeEquipmentMode==='katana'&&katanaEquipped&&katanaTransitionTimer===0});
   const candidates=available?[...citizens,...activeCrowdAgents].filter(npc=>npc.alive&&!(npc.ragdollUntil>gameElapsed)&&Math.hypot((npc.isCrowdAgent?npc.x:npc.mesh.position.x)-player.x,(npc.isCrowdAgent?npc.z:npc.mesh.position.z)-player.z)<7).sort((a,b)=>{
     const distance=n=>Math.hypot((n.isCrowdAgent?n.x:n.mesh.position.x)-player.x,(n.isCrowdAgent?n.z:n.mesh.position.z)-player.z);
     return distance(a)-distance(b);
@@ -4071,7 +3969,7 @@ function updateWeaponUI() {
   if (label) {
     if (drivenVehicle) label.textContent = 'VEHICLE / EQUIPMENT STOWED';
     else if (activeEquipmentMode === 'hands') label.textContent = 'FREE HANDS / STOWED';
-    else if (activeEquipmentMode === 'katana') label.textContent = katanaEquipped ? 'KATANA / DRAWN' : 'KATANA / SHEATHING';
+    else if (activeEquipmentMode === 'katana') label.textContent = `${equippedBlade(underworld).name.toUpperCase()} / ${activeInterior?'NEUTRAL GROUND':katanaEquipped?'DRAWN':'SHEATHING'}`;
     else if (grappleState.active && grappleState.phase === 'firing') label.textContent = 'GRAPPLE / FIRING';
     else if (grappleState.active && grappleState.phase === 'attached') label.textContent = `GRAPPLE / AUTO-REEL · ${Math.ceil(grappleState.lastDistance)}m`;
     else if (grappleState.active) label.textContent = 'GRAPPLE / HOOK IN FLIGHT';
@@ -4161,7 +4059,7 @@ function snapshotGame() {
     worldSeed: savedGame.worldSeed, credits, reputation, missionStage, katanaOwned, rooftopSignalFound,
     completed: courierCompleted, contractIndex: courierIndex,
     job: { status: courierStatus, elapsed: courierStatus === 'delivery' ? gameElapsed - courierStartedAt : 0, integrity: parcelIntegrity, heat:parcelHeat, route: [...parcelRoute] },
-    checkpoint: {...respawnCheckpoint}, story:{...story,unlocks:[...story.unlocks]},
+    checkpoint: {...respawnCheckpoint}, story:{...story,unlocks:[...story.unlocks]}, underworld,
   };
 }
 function persistGame() {
@@ -4191,6 +4089,13 @@ function setToast(message) {
 function updateMissionUI() {
   const title = $('mission-title');
   const progress = $('mission-progress-fill');
+  if(underworld.job && (activeInterior==='undercity'||routeFocus==='underworld')) {
+    $('dispatch-onboarding')?.classList.add('hidden');
+    const goal=underworldGoal(underworld);missionPanel.classList.remove('hidden');title.textContent=UNDERWORLD_JOBS[underworld.job.id].title;
+    objectiveText.textContent=activeInterior==='undercity'?goal.name:'Return underground through a marked alley hatch.';
+    missionStepText.textContent=`${goal.phase} · LOW SIGNAL ${underworld.syndicate} · DRAINAGE SIX ${underworld.shelter}`;
+    progress.style.width=underworld.job.stage==='collect'?'33%':'67%';return;
+  }
   if (story.stage > 0 && story.stage < 4) {
     missionPanel.classList.remove('hidden'); title.textContent=FIRST_SHIFT.title;
     const goal=shiftGoal(story);
@@ -4266,6 +4171,12 @@ function addStoryChoice(label,action) {
   button.addEventListener('click',()=>{hideModal();action();if(cityModal.classList.contains('hidden'))lockPointer();});
   $('modal-extra').appendChild(button);
 }
+const underworldDialogue=createUnderworldDialogue({
+  state:underworld,show:showModal,choice:addStoryChoice,toast:setToast,
+  resources:()=>({credits,health:playerHealth}),hide:()=>{},
+  commit:result=>{if(Number.isFinite(result.credits))credits=result.credits;if(Number.isFinite(result.health))playerHealth=result.health;if(result.rest){undercityHidden=true;playerStamina=100;updateWarrantUI();}updateHealthUI();updateStaminaUI();},
+  changed:()=>{katanaOwned=katanaOwned||underworld.owned.length>0;if(underworld.job)routeFocus='underworld';routeGuidance.key='';routeGuidance.localKey='';updateStats();updateWeaponUI();updateMissionUI();updateMinimap();}
+});
 function useStoryTarget(target) {
   routeFocus='story';updateMinimap();
   if(target.kind==='story-board') {
@@ -4369,7 +4280,10 @@ function collectCourierParcel() {
 }
 
 function getMissionDestination() {
+  const undergroundGoal=underworldGoal(underworld);
+  if(activeInterior==='undercity')return undergroundGoal||{x:undercityExitTarget.position.x,z:undercityExitTarget.position.z,name:undercityExitTarget.label,phase:'EXIT',source:'underworld'};
   const goals=[];
+  if(undergroundGoal){const entrance=[...undercityEntrances].sort((a,b)=>Math.hypot(a.frontX-player.x,a.frontZ-player.z)-Math.hypot(b.frontX-player.x,b.frontZ-player.z))[0];goals.push({x:entrance.frontX,z:entrance.frontZ,name:`ENTER ${entrance.district} / ${undergroundGoal.name}`,source:'underworld',phase:undergroundGoal.phase});}
   const storyGoal=shiftGoal(story);
   if(storyGoal)goals.push({...storyGoal,source:'story',phase:story.stage===1?'PICKUP':story.stage===2?'HANDOVER':'DROP-OFF'});
   if(courierStatus==='pickup')goals.push({...DISPATCH,name:'DISPATCH PARCEL',source:'courier',phase:'PICKUP'});
@@ -4415,14 +4329,15 @@ function showKiraDialogue() {
 }
 function talkToCitizen(citizen) {
   if (citizen.weaponShop) {
-    showModal({ type: 'KABUKI WARD / CORPORATE ARMORY', kicker: 'AYA KUROGANE / LICENSED WEAPONSMITH', title: katanaOwned ? 'YOUR BLADE IS READY' : 'MONOFILAMENT KATANA', body: `A balanced mono-edge blade with a ceramic spine and carbon-fiber grip. The armory sells to corporate couriers, licensed guards and anyone who can afford the access fee. Cost: 700 credits.\n\nPress 3 or select hotbar slot 3 to draw an owned katana. Left-click or X performs a quick slash.`, action: katanaOwned ? 'EQUIP KATANA' : 'PURCHASE · 700₡', onAction: () => {
-      if (!katanaOwned) {
+    const ownsMono=underworld.owned.includes('mono');
+    showModal({ type: 'KABUKI WARD / CORPORATE ARMORY', kicker: 'AYA KUROGANE / LICENSED WEAPONSMITH', title: ownsMono ? 'YOUR BLADE IS READY' : 'MONOFILAMENT KATANA', body: `A balanced mono-edge blade with a ceramic spine and carbon-fiber grip. The armory sells to corporate couriers, licensed guards and anyone who can afford the access fee. Cost: 700 credits.\n\nPress 3 or select hotbar slot 3 to draw an owned katana. Left-click or X performs a quick slash.`, action: ownsMono ? 'EQUIP KATANA' : 'PURCHASE · 700₡', onAction: () => {
+      if (!ownsMono) {
         if (credits < 700) { setToast('INSUFFICIENT CREDITS  ·  700₡ REQUIRED'); return; }
-        credits -= 700; katanaOwned = true;
+        credits -= 700; katanaOwned = true; underworld.owned.push('mono');
         try { localStorage.setItem('neon-katana-owned','true'); } catch (_) {}
         updateStats();
       }
-      setKatanaDrawn(true); setToast('MONOFILAMENT KATANA EQUIPPED');
+      underworld.equipped='mono';persistGame();setKatanaDrawn(true); setToast('MONOFILAMENT KATANA EQUIPPED');
     }});
     return;
   }
@@ -4513,6 +4428,7 @@ function enterUndercity(entrance) {
   if (drivenVehicle) exitVehicle();
   for (const root of interiorRoots.values()) root.visible = false;
   activeInterior = 'undercity';
+  $('dispatch-onboarding')?.classList.add('hidden');
   undercityHidden = false;
   currentUndercityEntrance = entrance;
   currentEntry = {
@@ -4528,15 +4444,15 @@ function enterUndercity(entrance) {
   for (const car of skyHighwayCars) car.group.visible = false;
   for (const patrol of policeAirPatrols) patrol.group.visible = false;
   undercityRoot.visible = true;
-  undercityExitTarget.position.set(entrance.exitX,0,entrance.exitZ);
-  undercityExitTarget.label = `CLIMB LADDER TO ${entrance.district} ALLEY`;
+  undercityExitTarget=undercityExitTargets.find(target=>target.entrance.id===entrance.id);
   player.x = entrance.spawnX; player.z = entrance.spawnZ; player.y = UNDERCITY_FLOOR_Y + PLAYER_EYE_HEIGHT;
   player.vx = 0; player.vz = 0; verticalVelocity = 0; onGround = true;
   yaw = entrance.yaw ?? 0;
   pitch = 0;
   camera.position.set(player.x,player.y,player.z);
   camera.rotation.set(pitch,yaw,0,'YXZ');
-  $('district-name').textContent = 'UNDERCITY / MUNICIPAL SERVICE NETWORK';
+  $('district-name').textContent = 'THE UNDERGROUND';
+  resetMeleeCombat(false);underworldWorld.update(gameElapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,player);updateMissionUI();updateMinimap();
   updateChunkStreaming(true);
   setToast(`FOUND HIDDEN ACCESS  ·  ${entrance.district} UNDERCITY`);
 }
@@ -4699,21 +4615,8 @@ function useTarget(target) {
   if (target.kind.startsWith('story-')) { useStoryTarget(target); return; }
   if (target.kind === 'metro-enter') { enterMetroStation(target.station); return; }
   if (target.kind === 'undercity-enter') { enterUndercity(target.entrance); return; }
-  if (target.kind === 'undercity-exit') { undercityHidden = false; exitBuilding(); return; }
-  if (target.kind === 'undercity-hideout') {
-    undercityHidden = true;
-    playerStamina = 100;
-    playerHealth = Math.min(100, playerHealth + 18);
-    updateHealthUI(); updateStaminaUI(); updateWarrantUI();
-    setToast(`${target.name.toUpperCase()}  ·  SIGNAL SHIELDED / LAY LOW TO CLEAR WARRANT`);
-    return;
-  }
-  if (target.kind === 'undercity-cache') {
-    credits += 85; updateStats();
-    target.label = 'CACHE EMPTY / ALREADY SEARCHED';
-    setToast('MAINTENANCE CACHE  ·  +85 CREDITS');
-    return;
-  }
+  if (target.kind === 'undercity-exit') { currentEntry={...currentEntry,...target.entrance,type:'undercity'};undercityHidden = false; exitBuilding(); return; }
+  if(target.kind==='underworld-contact'){underworldDialogue.open(target.id);return;}
   if (target.kind === 'metro-board') { boardMetroTrain(); return; }
   if (target.kind === 'food-stall') { openFoodStall(target.stall); return; }
   if (target.kind === 'fuel-station') {
@@ -5973,13 +5876,13 @@ function updateAmbientAudio(dt) {
   audioUpdateClock = 0;
 
   const rainLevel = gameWeather === 'STORM' ? 0.13 : (gameWeather === 'RAIN' ? 0.075 : (gameWeather === 'FOG' ? 0.018 : 0.003));
-  const inMetro=activeInterior==='metro';
-  const crowd = inMetro ? {proximity:metroRiding?.7:interiorLevel?.8:.2,pan:0} : measureNearbyCrowd();
+  const inMetro=activeInterior==='metro',inUnderworld=activeInterior==='undercity';
+  const crowd = inMetro ? {proximity:metroRiding?.7:interiorLevel?.8:.2,pan:0} : inUnderworld ? underworldWorld.crowdAt(player,yaw) : measureNearbyCrowd();
   const enabled = ambientAudioEnabled && !activeInterior;
-  const crowdEnabled=enabled||(ambientAudioEnabled&&inMetro);
+  const crowdEnabled=enabled||(ambientAudioEnabled&&(inMetro||inUnderworld));
   const crowdStatus = $('crowd-audio-status');
   if (crowdStatus) {
-    crowdStatus.textContent = !ambientAudioEnabled ? 'AUDIO MUTED' : inMetro?'COMMUTERS':(activeInterior ? 'INDOOR' : (crowd.proximity > 0.22 ? 'CROWD NEAR' : (crowd.proximity > 0.035 ? 'CROWD DISTANT' : 'CROWD QUIET')));
+    crowdStatus.textContent = !ambientAudioEnabled ? 'AUDIO MUTED' : inMetro?'COMMUTERS':inUnderworld?'NIGHT CREW':(activeInterior ? 'INDOOR' : (crowd.proximity > 0.22 ? 'CROWD NEAR' : (crowd.proximity > 0.035 ? 'CROWD DISTANT' : 'CROWD QUIET')));
     crowdStatus.classList.toggle('is-near', crowdEnabled && crowd.proximity > 0.22);
   }
   const density = Math.pow(crowd.proximity, 0.82);
@@ -6549,7 +6452,7 @@ function syncRoofContext(surface) {
 function districtFor(x,z) { return districtAt(x,z).name.toUpperCase(); }
 
 function updateDistrict() {
-  if (activeInterior === 'undercity' && currentEntry) { $('district-name').textContent = undercityHidden ? 'UNDERCITY / HIDDEN SAFEHOUSE' : currentEntry.name; return; }
+  if (activeInterior === 'undercity' && currentEntry) { $('district-name').textContent = `${underworldZone(player)?.name||'UNDERGROUND SERVICE LANES'}${undercityHidden?' / SIGNAL SHIELDED':''}`; return; }
   if (activeInterior && currentEntry) { $('district-name').textContent = currentEntry.name; return; }
   if (roofMode && currentEntry) { $('district-name').textContent = `${currentEntry.name} / ROOFTOP`; return; }
   const name = districtFor(player.x, player.z);
@@ -6571,8 +6474,29 @@ function updateDistrict() {
 function routeObjectiveKey(goal) {
   return `${goal.source}:${goal.phase}:${goal.x}:${goal.z}:${goal.y||0}:${courierStatus}:${missionStage}`;
 }
+function updateUnderworldGuidance(goal,panel) {
+  panel.hidden=false;
+  const key=`underworld:${goal.phase}:${goal.x}:${goal.z}`;
+  if(routeGuidance.localKey!==key || !routeGuidance.localField){
+    routeGuidance.key=key;routeGuidance.localKey=key;routeGuidance.field=null;
+    const boxes=undercityCollisionBoxes.map(b=>({...b,minY:b.minY-UNDERCITY_FLOOR_Y,maxY:b.maxY-UNDERCITY_FLOOR_Y}));
+    routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:UNDERWORLD_BOUNDS,cell:1,radius:PLAYER_RADIUS,speed:9});
+    routeGuidance.localField=routeGuidance.localPlanner.begin(goal);
+  }
+  routeGuidance.key=key;routeGuidance.field=null;
+  routeGuidance.objective=goal;routeGuidance.local=true;routeGuidance.localFinal=true;routeGuidance.localBounds=UNDERWORLD_BOUNDS;
+  routeGuidance.route=routeGuidance.localField.route({x:player.x,z:player.z,y:0});
+  routeGuidance.status=routeGuidance.route?'ready':routeGuidance.localField.ready?'unmapped':'mapping';
+  routeGuidance.instruction=goal.name;
+  $('minimap-route-phase').textContent=goal.phase;
+  $('minimap-route-distance').textContent=routeGuidance.route?formatRouteDistance(routeGuidance.route.distance):'—';
+  $('minimap-route-eta').textContent=routeGuidance.route?`~${Math.max(1,Math.ceil(routeGuidance.route.seconds))}s · UNDERGROUND WALK`:'MAPPING';
+  $('minimap-route-next').textContent=goal.name;
+  $('minimap-route-destination').textContent=goal.name;
+}
 function updateRouteGuidance() {
   const goal=getMissionDestination(),panel=$('minimap-route');
+  if(activeInterior==='undercity'){updateUnderworldGuidance(goal,panel);return;}
   if(!goal) {routeGuidance.route=null;routeGuidance.objective=null;routeGuidance.status='idle';routeGuidance.local=false;routeGuidance.key='';routeGuidance.field=null;routeGuidance.localField=null;panel.hidden=true;return;}
   panel.hidden=false;routeGuidance.objective=goal;
   const fare=story.unlocks.includes('priority-transit')?10:25;
@@ -6895,27 +6819,7 @@ function updateMinimap() {
     ctx.fillStyle = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowColor = courierStatus !== 'idle' ? '#ffc46d' : '#ff75ad'; ctx.shadowBlur = 7;
     ctx.beginPath(); ctx.arc(dx, dz, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
   }
-  if (activeInterior === 'undercity') {
-    // Replace the surface map with a readable plan of the underground service routes.
-    ctx.fillStyle='rgba(3,7,12,.97)';ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='#9b8bca';ctx.font='bold 9px sans-serif';ctx.fillText('UNDERCITY / SERVICE MAP',8,13);
-    const cx=w/2, cy=h/2+4, uScale=0.78;
-    ctx.lineCap='square';ctx.lineJoin='round';ctx.strokeStyle='rgba(93,123,135,.62)';ctx.lineWidth=12;
-    ctx.beginPath();ctx.moveTo(cx-68*uScale,cy);ctx.lineTo(cx+68*uScale,cy);ctx.moveTo(cx,cy-68*uScale);ctx.lineTo(cx,cy+68*uScale);ctx.stroke();
-    ctx.strokeStyle='rgba(130,164,173,.5)';ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(cx+8*uScale,cy+34*uScale);ctx.lineTo(cx+38*uScale,cy+34*uScale);ctx.moveTo(cx-8*uScale,cy-34*uScale);ctx.lineTo(cx-38*uScale,cy-34*uScale);ctx.stroke();
-    ctx.fillStyle='rgba(255,137,92,.18)';ctx.fillRect(cx+38*uScale,cy+22*uScale,32*uScale,24*uScale);
-    ctx.fillStyle='rgba(121,159,255,.16)';ctx.fillRect(cx-70*uScale,cy-46*uScale,32*uScale,24*uScale);
-    ctx.strokeStyle='#ff9567';ctx.lineWidth=1.2;ctx.strokeRect(cx+38*uScale,cy+22*uScale,32*uScale,24*uScale);
-    ctx.strokeStyle='#789eff';ctx.strokeRect(cx-70*uScale,cy-46*uScale,32*uScale,24*uScale);
-    ctx.fillStyle='#ff9567';ctx.font='bold 6px sans-serif';ctx.fillText('SAFEHOUSE',cx+40*uScale,cy+20*uScale);
-    ctx.fillStyle='#9ab8ff';ctx.fillText('DRAINAGE 6',cx-68*uScale,cy-48*uScale);
-    ctx.fillStyle='#a58dff';ctx.font='bold 6px sans-serif';ctx.fillText('SURFACE EXITS',5,h-8);
-    ctx.fillStyle='#a58dff';for(const [ex,ez] of [[0,78],[-78,0],[78,0],[0,-78]]){ctx.beginPath();ctx.arc(cx+ex*uScale,cy+ez*uScale,2.4,0,Math.PI*2);ctx.fill();}
-    const px=cx+player.x*uScale, pz=cy+player.z*uScale;
-    ctx.save();ctx.translate(px,pz);ctx.rotate(-yaw);ctx.fillStyle='#75fff2';ctx.shadowColor='#75fff2';ctx.shadowBlur=7;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(-3,4);ctx.lineTo(3,4);ctx.closePath();ctx.fill();ctx.restore();
-    if(undercityHidden){ctx.fillStyle='#ffb479';ctx.font='bold 7px sans-serif';ctx.fillText('SIGNAL MASK / ACTIVE',8,h-20);}
-  }
+  if (activeInterior === 'undercity') {underworldWorld.drawMap(ctx,w,h,player,yaw,routeGuidance.route,underworldGoal(underworld),undercityExitTarget.position);return;}
   if(routeGuidance.local)drawInteriorGuidance(ctx,w,h);
 }
 
@@ -7391,6 +7295,8 @@ function animate(timestamp) {
   }
   const crowdDt = crowdGate.tick(dt, activityBudget.crowdHz);
   if (crowdDt && exterior) updateLowerGridCrowd(crowdDt, elapsed);
+  tickUnderworld(underworld,dt);
+  if(undercityHidden&&!['signal','drainage'].includes(underworldZone(player)?.id))undercityHidden=false;
   updateMeleeCombat(dt);
   if (playerDead) { renderFlatline(0); return; }
   const audioDt = audioGate.tick(dt);
@@ -7404,7 +7310,7 @@ function animate(timestamp) {
   if (hudGate.tick(dt)) {
     activityCounters.hud++;
     updateNpcHealthUI();
-    if(story.stage>0 && story.stage<4)updateMissionUI();
+    if(story.stage>0 && story.stage<4 || underworld.job)updateMissionUI();
     updateGrapplePreview();
     updateMinimap();
     if (courierStatus !== 'idle') updateCourierUI();
@@ -7412,6 +7318,7 @@ function animate(timestamp) {
   }
   updateNearbyDisplays(elapsed);
   kabukiInteriors.get(activeInterior)?.update(elapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,camera.quaternion);
+  if(activeInterior==='undercity')underworldWorld.update(elapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,player);
   if (visibleScreenJobs.some(job => job.kind === 'bridge')) {
     const audioLinked = ambientAudioEnabled && citywireReporterState.supported && !playerDead &&
       Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z) < CITYWIRE_AUDIBLE_RADIUS;
@@ -7423,8 +7330,6 @@ function animate(timestamp) {
       if (holo.art.getWorldPosition(tempVec).distanceToSquared(camera.position) > activityBudget.actorRadius ** 2) continue;
       holo.art.rotation.y = elapsed * (holo.theme === 'koi' ? 0.5 : 0.22) + holo.phase;
     }
-  } else if (activeInterior === 'undercity') {
-    for (const fixture of undercityLights) fixture.light.intensity = fixture.light.color.getHex() === 0xff754d ? 0.58 : 0.42;
   }
   updatePerformance(frameDelta, elapsed);
   renderFrame();
@@ -7495,6 +7400,7 @@ if (runtimeOptions.has('diagnostics')) {
     skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
     airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
     groundPolice:{...pursuitNavigator.diagnostics(),assigned:groundAssignments.map(car=>streetCars.indexOf(car)),units:streetCars.filter(car=>car.police).map(car=>({...vehicleBody(car),mode:car.pursuit?.mode??'TRAFFIC_PATROL',role:car.pursuit?.role??-1,active:!!car.pursuit?.active,visible:car.group.visible&&world.visible,destroyed:car.destroyed,health:car.health,lastSeen:car.pursuit?.lastSeen,contacts:car.pursuit?.contacts??0,pits:car.pursuit?.pits??0,lastContact:car.pursuit?.lastContact,route:car.pursuit?.route,maxStep:car.pursuit?.maxStep??0,renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1)}))},
+    underworld:{...underworld,world:underworldWorld.diagnostics(),hidden:undercityHidden},
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
     warrant: { state:warrantSystem.state, heat:warrantSystem.heat, detected:warrantSystem.detected },
@@ -7681,7 +7587,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { underworld:underworldWorld.fixtures(), firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

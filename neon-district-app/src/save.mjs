@@ -1,3 +1,4 @@
+import { normalizeUnderworld } from './underworld.mjs';
 export const SAVE_KEY = 'veilrun-save-v2';
 export const SAVE_VERSION = 2;
 const bounded = (value, min, max, fallback) =>
@@ -29,14 +30,19 @@ export function normalizeSave(raw = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
   const job = raw.job || {};
   const position = raw.checkpoint || {};
+  const underworld = normalizeUnderworld(
+    raw.underworld,
+    raw.katanaOwned === true
+  );
   return {
     version: SAVE_VERSION,
     story: normalizeStory(raw.story),
+    underworld,
     worldSeed: integer(raw.worldSeed, 1, 4294967295, 731204),
     credits: integer(raw.credits, 0, 99999999, 1500),
     reputation: integer(raw.reputation, 0, 999999, 0),
     missionStage: integer(raw.missionStage, 0, 3, 0),
-    katanaOwned: raw.katanaOwned === true,
+    katanaOwned: raw.katanaOwned === true || underworld.owned.length > 0,
     rooftopSignalFound: raw.rooftopSignalFound === true,
     completed: integer(raw.completed, 0, 999999, 0),
     contractIndex: integer(raw.contractIndex, 0, 5, 0),

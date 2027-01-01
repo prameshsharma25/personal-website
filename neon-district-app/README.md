@@ -31,6 +31,13 @@ the city slows down and loses color. R or Return to checkpoint skips the sequenc
 and respawns; Esc pauses it. Remapped Recover and reduced-motion preferences
 are respected. See [the death sequence and validation](FLATLINE.md).
 
+**The underground:** Low Signal, Drainage Six and Deadbolt now have gang bosses,
+a bar, clinic, bunks, a weapon locker, salvage stalls and 28 residents. Take the
+original debt-register job, choose a faction, run repeatable work, acquire three
+blade variants and buy/repair a protective vest. Jobs, purchases and consequences
+persist, and the map routes pickups and drop-offs through the furnished rooms.
+All four alley hatches also work as exits. See [the underworld guide](UNDERWORLD.md).
+
 **Police pursuits:** cruisers keep their position when they close on you, follow
 roads, match speed and attempt car PITs or rolling blocks. Contact affects
 handling, with steering and braking available to recover. Losing sight starts

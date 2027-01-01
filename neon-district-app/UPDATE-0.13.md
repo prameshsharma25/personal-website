@@ -6,6 +6,27 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## The underground houses
+
+Replace the two sparse safe rooms with Low Signal's gang lounge and office,
+Drainage Six's shelter/clinic and Deadbolt's weapon/salvage exchange. Eight named
+contacts and 28 residents populate the rooms. Add an original branching ledger
+job, repeatable supply runs, persistent faction trust, three purchasable blade
+variants, armour, medical services, a weapon locker and bounded rest rewards.
+All four underground street exits work. Pickup/drop-off routing follows real
+openings and furniture collisions. Fix repeatable cache payouts and save all
+new progression through the existing export/import flow.
+
+See [UNDERWORLD.md](UNDERWORLD.md) for locations, choices, prices, combat effects,
+performance bounds and validation coverage.
+
+Underground validation: 35 related unit checks and 17 local browser cases pass,
+including the complete job/economy/save flow on WebGPU and forced WebGL, all
+four exits, repeated entry, quality budgets, city-route preservation, combat,
+death/recovery and portable saves. The fixture renderer uses 23 static batches
+and a 4 MiB atlas; resident updates stop when hidden or paused. Production build
+and typecheck pass; lint retains its existing unrelated warning.
+
 ## Persistent police pursuits
 
 Fix the close-range pursuit transition that could return cruisers to an old

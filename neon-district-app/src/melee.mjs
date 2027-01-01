@@ -86,6 +86,7 @@ export function createFighter(id, options = {}) {
     guardElevation: 0,
     ai: false,
     damageScale: 1,
+    attackCostScale: 1,
     ...options,
   };
 }
@@ -330,9 +331,10 @@ export function createMeleeWorld({
       profile = CUTS[index],
       riposte = time < f.riposteUntil;
     if (!profile) return false;
-    if (f.posture < profile.cost + 2) return false;
+    const cost = profile.cost * (f.attackCostScale ?? 1);
+    if (f.posture < cost + 2) return false;
     guard(f, false);
-    f.posture -= profile.cost;
+    f.posture -= cost;
     f.lastExertion = time;
     f.attack = {
       ...profile,

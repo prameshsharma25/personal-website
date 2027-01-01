@@ -293,6 +293,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); out
 .pause-shortcuts { display: flex; flex-direction: column; gap: 9px; padding: 14px 0; border-top: 1px solid #29434d; color: #bed0d5; font-size: 11px; }
 .pause-shortcuts span { display: flex; align-items: center; gap: 9px; }
 #pause-settings > small { color: #718e9a; font-size: 10px; line-height: 1.6; }
+#armour-value { display: block; margin-top: 8px; color: #b5d4c5; font: 600 9px var(--display); letter-spacing: .06em; }
 #dispatch-onboarding { position: absolute; right: 24px; top: 84px; width: 290px; padding: 18px; background: #081c28eb; border: 1px solid #35535d; border-left: 2px solid #e7b478; }
 #dispatch-onboarding > span { color: #dfb486; font: 600 8px var(--display); letter-spacing: .16em; }
 #dispatch-onboarding strong { display: block; margin-top: 12px; color: #eef8f4; font: 500 16px var(--display); }

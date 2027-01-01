@@ -16,6 +16,8 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     color: 0x24232b,
     roughness: 0.88,
   });
+  const playerSteel = steel.clone(),
+    playerGrip = grip.clone();
   const brass = new THREE.MeshStandardMaterial({
     color: 0x9c7b47,
     metalness: 0.7,
@@ -68,7 +70,16 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
       group.add(upper, lower, hand);
       arms.push({ upper, lower, hand });
     }
-    return { group, sword, arms, armCloth, handSurface, id: null };
+    return {
+      group,
+      sword,
+      blade,
+      handle,
+      arms,
+      armCloth,
+      handSurface,
+      id: null,
+    };
   });
   const sparkGeometry = new THREE.BoxGeometry(0.018, 0.018, 0.09),
     sparkMaterial = new THREE.MeshBasicMaterial({
@@ -169,6 +180,12 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
       const slot = slots[used++];
       if (!slot) break;
       slot.id = f.id;
+      slot.blade.material = f.id === 'player' ? playerSteel : steel;
+      slot.handle.material = f.id === 'player' ? playerGrip : grip;
+      if (f.id === 'player') {
+        playerSteel.color.setHex(f.bladeColor ?? 0xc0cbd1);
+        playerGrip.color.setHex(f.bladeGrip ?? 0x24232b);
+      }
       slot.armCloth.color.setHex(f.appearance?.coat ?? 0x25323c);
       slot.handSurface.color.setHex(
         f.appearance && !f.appearance.gloves ? f.appearance.skin : 0x171d25
