@@ -359,6 +359,9 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   const expectDetailPalette = async () => {
     await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
     await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
+    await expect(detail.locator('h3')).toHaveCount(1);
+    await expect(detail.locator('p')).toHaveCount(1);
+    await expect(detail.locator('a, ul, small, span')).toHaveCount(0);
   };
   const expectBottomSpacing = async () => {
     const visualBounds = await visual.boundingBox();
@@ -442,11 +445,6 @@ test('Cell Atlas steps use distinct symbols and update the 3D model on mobile', 
   await expect(detail.locator('p')).toContainText(
     'convert nutrients into usable energy, produce proteins, and transport materials'
   );
-  await expect(detail.locator('ul li')).toHaveText([
-    'Energy production',
-    'Protein production',
-    'Material transport',
-  ]);
   await expect(stage).toHaveAttribute('data-preview-step', 'function');
   await expectCalloutTarget('golgi', 'Golgi');
   await expectBottomSpacing();

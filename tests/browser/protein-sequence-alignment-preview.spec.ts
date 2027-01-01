@@ -20,6 +20,9 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
     await expect(button).toHaveCSS('background-color', color);
     await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
     await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
+    await expect(detail.locator('h3')).toHaveCount(1);
+    await expect(detail.locator('p')).toHaveCount(1);
+    await expect(detail.locator('a, ul, small, span')).toHaveCount(0);
   };
 
   await expect(frame.locator('figcaption')).toHaveText('Pairwise Alignment');
@@ -45,11 +48,6 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
     'identical amino acids at matching aligned positions'
   );
   await expect(detail).not.toContainText('signal peptide');
-  await expect(detail.locator('ul li')).toHaveText([
-    'Matching positions',
-    'Sequence identity',
-    'Alignment view',
-  ]);
 
   await gaps.click();
   await expect(gaps).toHaveAttribute('aria-pressed', 'true');
@@ -60,11 +58,6 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   );
   await expect(detail).not.toContainText('18 leading dashes');
   await expect(detail).not.toContainText('Mature form');
-  await expect(detail.locator('ul li')).toHaveText([
-    'Gap placement',
-    'Insertions and deletions',
-    'Aligned regions',
-  ]);
 
   await score.click();
   await expect(score).toHaveAttribute('aria-pressed', 'true');
@@ -73,10 +66,4 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   await expect(detail).toContainText(
     'The alignment score weighs matches, substitutions, and gaps'
   );
-  await expect(detail.locator('ul li')).toHaveText([
-    'Matches',
-    'Substitutions',
-    'Gaps',
-  ]);
-  await expect(detail.locator('[class*="scoreBreakdown__"]')).toBeVisible();
 });

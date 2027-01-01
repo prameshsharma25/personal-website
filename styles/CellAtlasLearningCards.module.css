@@ -141,25 +141,6 @@
   line-height: 1.7;
 }
 
-.detail ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  list-style: none;
-  padding: 0;
-  margin: 0.85rem 0;
-}
-
-.detail li {
-  border: 1px solid var(--content-card-border);
-  border-radius: 2rem;
-  background: var(--content-card-bg);
-  color: var(--content-card-text);
-  padding: 0.3rem 0.55rem;
-  font-size: 0.58rem;
-  line-height: 1.4;
-}
-
 @media (max-width: 700px) {
   .cards {
     gap: 0.35rem;

@@ -18,7 +18,6 @@ export const cellAtlasSteps: Record<
     title: string;
     detailTitle: string;
     description: string;
-    topics: string[];
     callout: {
       target: CellAtlasCalloutTarget;
       title: string;
@@ -32,7 +31,6 @@ export const cellAtlasSteps: Record<
     detailTitle: 'Explore Cell Structures',
     description:
       'Select structures to view their locations and relationships within the model.',
-    topics: ['Cell membrane', 'Cytoplasm', 'Nucleus'],
     callout: {
       target: 'nucleus',
       title: 'Nucleus',
@@ -45,7 +43,6 @@ export const cellAtlasSteps: Record<
     detailTitle: 'Navigate The 3D Model',
     description:
       'Rotate and select the model to inspect structures from different angles.',
-    topics: ['Rotate', 'Select', 'Inspect'],
     callout: {
       target: 'membrane',
       title: 'Membrane',
@@ -58,7 +55,6 @@ export const cellAtlasSteps: Record<
     detailTitle: 'Common Cell Functions',
     description:
       'Cells convert nutrients into usable energy, produce proteins, and transport materials to support normal activity.',
-    topics: ['Energy production', 'Protein production', 'Material transport'],
     callout: {
       target: 'golgi',
       title: 'Golgi',
@@ -114,11 +110,6 @@ export default function CellAtlasLearningCards({
       >
         <h3>{activeCard.detailTitle}</h3>
         <p>{activeCard.description}</p>
-        <ul aria-label={`Topics in ${activeCard.title}`}>
-          {activeCard.topics.map((topic) => (
-            <li key={topic}>{topic}</li>
-          ))}
-        </ul>
       </div>
     </section>
   );

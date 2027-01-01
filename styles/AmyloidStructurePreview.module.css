@@ -130,35 +130,6 @@
   line-height: 1.7;
   color: var(--content-card-muted);
 }
-.detail ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  list-style: none;
-  padding: 0;
-  margin: 0.85rem 0;
-}
-.detail li {
-  font-size: 0.58rem;
-  line-height: 1.4;
-  color: var(--content-card-text);
-  border: 1px solid var(--content-card-border);
-  background: var(--content-card-bg);
-  border-radius: 2rem;
-  padding: 0.3rem 0.55rem;
-}
-.detail .legend {
-  font-size: 0.6rem;
-  color: var(--content-card-muted);
-}
-.legend span {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin: 0 0.4rem 0.05rem 0;
-  border-radius: 50%;
-  background: var(--content-card-accent);
-}
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
   outline-offset: 4px;

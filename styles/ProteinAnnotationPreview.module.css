@@ -117,31 +117,12 @@
 .detailContent {
   animation: appear 180ms ease-out;
 }
-.detailHeader {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.7rem;
-}
 .detail h3 {
-  margin: 0;
+  margin: 0 0 0.55rem;
   color: var(--content-card-text);
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   font-weight: 500;
-}
-.detailHeader > span {
-  color: var(--content-card-text);
-  background: color-mix(
-    in srgb,
-    var(--content-card-accent) 8%,
-    var(--content-card-bg)
-  );
-  border-radius: 4px;
-  padding: 0.2rem 0.45rem;
-  font-size: 0.58rem;
 }
 .detail p {
   margin: 0;
@@ -149,29 +130,11 @@
   font-size: 0.75rem;
   line-height: 1.7;
 }
-.detail .mapping {
-  margin: 0.7rem 0 0.5rem;
-  font-size: 0.6rem;
-  color: var(--content-card-muted);
-}
-.mapping > span:not(.srOnly) {
-  color: var(--content-card-accent);
-  margin: 0 0.2rem;
-}
-.detail a {
-  display: inline-block;
-  color: var(--content-card-accent);
-  font-size: 0.63rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-  padding-block: 0.35rem;
-}
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
   outline-offset: 4px;
 }
-.preview .header a:focus-visible,
-.detail a:focus-visible {
+.preview .header a:focus-visible {
   outline-color: var(--content-card-border);
 }
 .fallback {
@@ -183,17 +146,6 @@
 }
 .preview:has([data-viewer='poster']) .fallback {
   display: block;
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 @keyframes appear {
   from {
