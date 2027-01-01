@@ -162,6 +162,16 @@ and typecheck pass; lint retains its existing unrelated warning.
 
 ## Persistent police pursuits
 
+Police now carry visible batons. Six persistent cruiser officers can stop,
+open a clear door, step out and approach on foot, with a three-crew response cap.
+Cars wait until their officers return and board; a blocked door redirects the
+return to the other side. Street officers also carry batons and walk back to
+their patrol route after a chase. Short-reach baton strikes use the katana's
+physical contacts, held blocks, timed parries, counters, clashes and guard breaks,
+with one-handed poses and original procedural blunt-impact effects. Vehicle
+hulls block strikes, and occupants are protected from foot melee. Shared meshes,
+cached foot routing and the existing combat/audio pools bound the added work.
+
 Fix the close-range pursuit transition that could return cruisers to an old
 traffic coordinate. Cruisers now retain their position, follow connected roads,
 match speed, attempt rear-quarter PIT contact and coordinate interception or

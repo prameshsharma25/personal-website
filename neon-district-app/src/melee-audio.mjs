@@ -1,11 +1,14 @@
 // Original procedural combat sounds: short noise transients and damped, inharmonic
 // steel modes. These are sound effects, not recordings or musical notes.
 export function synthesizeMeleeCue(kind, variant = 0, sampleRate = 44100) {
+  const baton = kind.startsWith('baton-');
+  if (baton) kind = kind.slice(6);
   const metal = ['clash', 'parry', 'block', 'guard-break', 'world'].includes(
     kind
   );
   const duration =
-    kind === 'swing'
+    (baton ? 0.64 : 1) *
+    (kind === 'swing'
       ? 0.31
       : kind === 'hit'
         ? 0.28
@@ -13,7 +16,7 @@ export function synthesizeMeleeCue(kind, variant = 0, sampleRate = 44100) {
           ? 0.72
           : metal
             ? 0.88
-            : 0.15;
+            : 0.15);
   const samples = new Float32Array(Math.ceil(duration * sampleRate));
   let seed = (0x634ef21 + variant * 173) | 0,
     low = 0,
@@ -40,12 +43,15 @@ export function synthesizeMeleeCue(kind, variant = 0, sampleRate = 44100) {
         low * Math.exp(-t * 27) * 1.6 +
         Math.sin(t * 487) * Math.exp(-t * 39) * 0.25;
     } else if (metal) {
-      const damping = kind === 'block' ? 1.65 : kind === 'parry' ? 1.2 : 1;
+      const damping =
+        (baton ? 2.8 : 1) *
+        (kind === 'block' ? 1.65 : kind === 'parry' ? 1.2 : 1);
       value =
         (noise - low) * Math.exp(-t * 145) * 0.56 +
         low * Math.exp(-t * 31) * 0.23;
       for (let mode = 0; mode < modes.length; mode++) {
-        const frequency = modes[mode] * (1 + variant * 0.013);
+        const frequency =
+          modes[mode] * (baton ? 0.62 : 1) * (1 + variant * 0.013);
         value +=
           Math.sin(
             2 * Math.PI * frequency * t + 0.16 * noise * Math.exp(-t * 50)
@@ -54,7 +60,7 @@ export function synthesizeMeleeCue(kind, variant = 0, sampleRate = 44100) {
           (0.23 / (1 + mode * 0.6));
       }
       // The brief sliding scrape makes a parry distinct from a rigid stop.
-      if (kind === 'parry')
+      if (kind === 'parry' && !baton)
         value +=
           (high - low) *
           Math.sin(Math.PI * Math.min(1, t / 0.16)) ** 2 *
@@ -127,7 +133,7 @@ export function createMeleeAudio() {
     source.buffer = buffers.get(key);
     source.playbackRate.value = 0.98 + (serial % 5) * 0.01;
     gain.gain.value =
-      ((kind === 'swing' ? 0.25 : 0.48) * volume) / (1 + distance * 0.13);
+      ((kind.endsWith('swing') ? 0.25 : 0.48) * volume) / (1 + distance * 0.13);
     const dx = point.x - listener.x,
       dz = point.z - listener.z;
     pan.pan.value = Math.max(

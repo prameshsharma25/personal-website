@@ -43,6 +43,7 @@ export default defineConfig({
     'veilrun-nightlife.spec.ts',
     'veilrun-flatline.spec.ts',
     'veilrun-police.spec.ts',
+    'veilrun-batons.spec.ts',
     'veilrun-underworld.spec.ts',
   ],
   timeout: 180000,

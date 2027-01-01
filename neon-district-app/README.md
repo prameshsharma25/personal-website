@@ -160,6 +160,13 @@ be queued during recovery. City opponents use the same blade contact rules and
 can defend or clash with your swing. These are single-player NPC duels.
 The guard key is remappable, and earlier saved bindings are retained.
 
+Police carry batons and use those same contact, block/parry and counter rules.
+Nearby pursuing cruisers brake, open a clear door and deploy a uniformed officer
+against a pedestrian or stopped vehicle. Officers return and board before their
+car moves again when the courier drives away or the warrant clears. Up to three
+existing crews respond; the car stays in place while its officer is outside.
+See [police response and limits](POLICE-PURSUITS.md).
+
 Active pickups, deliveries and research tasks now show routed distance and an
 estimated fastest walking/transit route beside the minimap. Amber segments follow
 clear streets, cyan follows a paid metro connection, and violet marks authored
@@ -216,12 +223,14 @@ body kit. Shared geometry and distance LODs keep the fleet bounded. See
 - `src/controls.mjs`, `src/player-tools.js`: remapping and export/import UI.
 - `src/performance.mjs`: crowd selection and scheduled background updates.
 - `src/melee.mjs`: swept blade contacts, timed guard, posture, counters and NPC AI.
-- `src/melee-presentation.js`, `src/melee-audio.mjs`: shared two-handed weapon
+- `src/melee-presentation.js`, `src/melee-audio.mjs`: shared katana/baton weapon
   poses, pooled contact sparks and original positional procedural sound effects.
 - `src/flatline.mjs`, `src/flatline-presentation.js`: separate cinematic/world
   clocks, camera clearance and a reusable articulated courier collapse.
 - `src/police-pursuit.mjs`: persistent cruiser state, road routing, interception,
   PIT setup, hull contact, last-seen search and patrol steering.
+- `src/police-response.mjs`, `src/police-equipment.js`: persistent cruiser crews,
+  bounded foot routes, door transitions and shared duty/combat baton meshes.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
 - `src/dispatch.css`: loading, dispatch introduction and scrollable pause sheet.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.

@@ -13,6 +13,8 @@ import { createRoutePlanner, formatRouteDistance } from './route-guidance.mjs';
 import { createDeliveryNetwork } from './delivery-network.mjs';
 import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
 import { PURSUIT, createCruiser, createPursuitNavigator, stepCruiser, vehicleContact, pursuitImpact, pursuitContactSpeeds } from './police-pursuit.mjs';
+import { createPoliceResponse, stepPoliceResponse, moveOfficer, separateOfficerFromVehicles, POLICE_RESPONSE } from './police-response.mjs';
+import { createPoliceBaton, createCruiserDoors } from './police-equipment.js';
 import { createHighwayNetwork, highwayBuildingHeight, sampleHighway } from './highway-network.mjs';
 import { createHighwayWorld } from './highway-world.js';
 import { createSkyVehicle, skyVehicleInventory, PATROL_LAMP_EMITTER } from './sky-vehicles.js';
@@ -1390,12 +1392,23 @@ function makeStreetCar(index, faction = 'civilian') {
   group.userData.drivableVehicle = true;
   if (police) {
     const body = police ? mat(0xd9e1e2, 0.24, 0.78) : mat([0x132637, 0x29172a, 0x1a2e2e, 0x242c42][index % 4], 0.24, 0.82);
-    addBox(group, 7.2, 1.35, 3.2, body, 0, 0, 0, true);
-    addBox(group, 3.8, 1.15, 2.7, darkGlassMat, -0.3, 0.88, 0, true);
+    // A cabin with actual side openings lets the crew step out through hinged
+    // doors instead of appearing through a solid one-piece vehicle box.
+    addBox(group, 7.2, 0.48, 3.2, body, 0, -0.43, 0, true);
+    addBox(group, 2.35, 0.87, 3.2, body, 2.425, 0.24, 0, true);
+    addBox(group, 1.5, 0.87, 3.2, body, -2.85, 0.24, 0, true);
+    addBox(group, 1.5, 0.87, 3.2, body, -1.35, 0.24, 0, true);
+    addBox(group, 3.8, 0.14, 2.9, body, -0.3, 1.48, 0, true);
+    addBox(group, 0.12, 0.75, 2.8, darkGlassMat, 1.6, 1.03, 0, true);
+    addBox(group, 0.12, 0.75, 2.8, darkGlassMat, -2.2, 1.03, 0, true);
+    addBox(group, 1.5, 0.74, 2.7, darkGlassMat, -1.35, 1.04, 0, true);
+    group.userData.crewDoors = createCruiserDoors(group);
     addBox(group, 7.35, 0.13, 3.28, index % 2 ? pinkGlow : cyanGlow, 0, -0.69, 0, false, false);
     if (police) {
-      addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, 1.61, false);
-      addBox(group, 7.28, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 0, 0.12, -1.61, false);
+      for (const side of [-1, 1]) {
+        addBox(group, 2.35, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), 2.425, 0.12, side*1.61, false);
+        addBox(group, 3, 0.18, 0.16, mat(0x1c385e, 0.3, 0.62), -2.1, 0.12, side*1.61, false);
+      }
       const lightbar = new THREE.Group(); lightbar.position.set(0, 1.52, 0); group.add(lightbar);
       const redLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0xff243d, transparent: true })); redLamp.position.x = -0.42; lightbar.add(redLamp);
       const blueLamp = new THREE.Mesh(sharedBoxGeometry(0.65, 0.24, 0.48), new THREE.MeshBasicMaterial({ color: 0x248cff, transparent: true })); blueLamp.position.x = 0.42; lightbar.add(blueLamp);
@@ -1720,7 +1733,15 @@ function addSecurityPatrol(name, role, x, z, faction, route = 12) {
   actor.health = actor.maxHealth;
   actor.attackDamage = faction === 'federal' ? 9 : faction === 'corporate' ? 13 : 8;
   actor.hasKatana = faction === 'corporate' || actor.faction === 'kabuki';
+  actor.hasBaton = faction === 'police';
+  if (!actor.hasKatana && actor.mesh.userData.npcKatana) {
+    actor.mesh.userData.npcKatana.rig.removeFromParent(); delete actor.mesh.userData.npcKatana;
+  }
   if (actor.hasKatana) attachNpcKatana(actor.mesh);
+  if (actor.hasBaton) {
+    const baton = createPoliceBaton(); baton.position.set(-0.43, 1.05, 0.08); baton.rotation.z = Math.PI;
+    actor.mesh.add(baton); actor.mesh.userData.dutyBaton = baton;
+  }
   // Uniform construction, insignia and duty equipment are part of the shared character mesh.
   actor.patrolPath = [
     { x: x - route, z: z - route * 0.42 },
@@ -1939,7 +1960,7 @@ function createAmbientMugging(elapsed) {
   victim.hasBag=false; // the mugging visibly transfers the victim's bag to the suspect
   // Assign two nearby officers to the scene. They investigate the mugging even
   // when the player has no warrant; ordinary warrant pursuit retains priority.
-  const officers = citizens.filter(actor=>actor.alive && actor.securityType==='police' && Math.hypot(actor.mesh.position.x-centerX,actor.mesh.position.z-centerZ)<180)
+  const officers = citizens.filter(actor=>actor.alive && !actor.assignedCruiser && actor.securityType==='police' && Math.hypot(actor.mesh.position.x-centerX,actor.mesh.position.z-centerZ)<180)
     .sort((a,b)=>Math.hypot(a.mesh.position.x-centerX,a.mesh.position.z-centerZ)-Math.hypot(b.mesh.position.x-centerX,b.mesh.position.z-centerZ)).slice(0,2);
   for (const officer of officers) {
     officer.cityCrimeIncident=incident;
@@ -3466,8 +3487,8 @@ function updateNpcHealthUI() {
 let playerCombatInvulnerableUntil = 0;
 function reportCrime(crime, severity = 1) {
   const location = { x:player.x, y:player.y, z:player.z };
-  const witnesses = activeInterior ? [] : citizens.filter(actor => actor.alive && canObserve({x:actor.mesh.position.x,y:1.7,z:actor.mesh.position.z}, location, collisionBoxes, actor.securityType ? 95 : 45));
-  const crowdWitness = !activeInterior && activeCrowdAgents.some(actor => actor.alive && canObserve({x:actor.x,y:1.7,z:actor.z},location,collisionBoxes,35));
+  const witnesses = activeInterior ? [] : citizens.filter(actor => actor.alive && !actor.inCruiser && canObserve({x:actor.mesh.position.x,y:1.7,z:actor.mesh.position.z}, location, collisionBoxes, actor.securityType ? 95 : 45));
+  const crowdWitness = !activeInterior && activeCrowdAgents.some(actor => actor.alive && !actor.inCruiser && canObserve({x:actor.x,y:1.7,z:actor.z},location,collisionBoxes,35));
   const event = { id:`PLAYER-${simulationEvents.length + 1}-${Math.round(gameElapsed*100)}`, type:crime, severity, x:player.x, z:player.z, createdAt:gameElapsed, witnesses:witnesses.map(actor=>actor.name), state:witnesses.length || crowdWitness ? 'REPORTED' : 'UNREPORTED' };
   if (crowdWitness) event.witnesses.push('STREET WITNESS');
   simulationEvents.push(event); if (simulationEvents.length > 40) simulationEvents.shift();
@@ -3503,7 +3524,7 @@ function updateWarrantSystem(dt, elapsed) {
     updateWarrantUI(); return;
   }
   const units = [];
-  for (const officer of citizens) if (officer.alive && officer.securityType === 'police') units.push({ type: 'OFFICER', x: officer.mesh.position.x, z: officer.mesh.position.z, actor: officer, y:1.7 });
+  for (const officer of citizens) if (officer.alive && !officer.inCruiser && officer.securityType === 'police') units.push({ type: 'OFFICER', x: officer.mesh.position.x, z: officer.mesh.position.z, actor: officer, y:1.7 });
   for (const cruiser of streetCars) if (cruiser.police && !cruiser.destroyed) units.push({ type: 'CRUISER', x: cruiser.group.position.x, z: cruiser.group.position.z, actor: cruiser, y:1.9 });
   for (const interceptor of policeAirPatrols) units.push({ type: 'AERIAL', x: interceptor.group.position.x, z: interceptor.group.position.z, actor: interceptor, y:interceptor.group.position.y });
   let nearest = Infinity;
@@ -3548,6 +3569,7 @@ function clearWarrantOnDeath() {
   warrantSystem.clearToastShown = true;
   for (const patrol of policeAirPatrols) patrol.isPursuing = false;
   groundAssignments=[];groundContact=null;groundDispatchAt=-Infinity;
+  for(const npc of citizens)if(npc.hasBaton){npc.isHostile=false;npc.aggroUntil=0;if(npc.meleeFighter)meleeWorld.cancel(npc.meleeFighter);}
   for(const car of streetCars)if(car.pursuit){car.pursuit.active=false;car.pursuit.lastSeen=null;car.pursuit.nextPlan=0;}
   updateWarrantUI();
 }
@@ -3571,7 +3593,7 @@ function triggerBattleAt(x, z, victim = null) {
   let securityResponders = 0;
   let kabukiResponders = 0;
   for (const citizen of citizens) {
-    if (!citizen.alive || citizen === victim) continue;
+    if (!citizen.alive || citizen.inCruiser || citizen === victim) continue;
     const d = Math.hypot(citizen.mesh.position.x - x, citizen.mesh.position.z - z);
     if (d > 34) continue;
     if (citizen.securityType && securityResponders < 5) {
@@ -3804,12 +3826,13 @@ const meleeActors=new Map();let meleeActorSerial=0,mouseGuardHeld=false,lastGuar
 const meleeAudio=createMeleeAudio();
 function meleeObstructed(a,b) {
   if(segmentBlocked(a,b,collisionBoxes,.025))return true;
+  if(vehicleMeleeBlocked(a,b))return true;
   const count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/.18));
   for(let i=0;i<=count;i++)if(highwayNetwork.surfaces.collides(THREE.MathUtils.lerp(a.x,b.x,i/count),THREE.MathUtils.lerp(a.z,b.z,i/count),THREE.MathUtils.lerp(a.y,b.y,i/count),.025,.03))return true;
   return false;
 }
-const meleeWorld=createMeleeWorld({seed:savedGame.worldSeed,blocked:meleeObstructed,damage:(fighter,amount)=>{
-  if(fighter.id==='player'){applyCombatPlayerDamage(amount,'KATANA DUEL');return playerHealth;}
+const meleeWorld=createMeleeWorld({seed:savedGame.worldSeed,blocked:meleeObstructed,damage:(fighter,amount,attacker)=>{
+  if(fighter.id==='player'){applyCombatPlayerDamage(amount,attacker?.weapon==='baton'?'POLICE BATON':'KATANA DUEL');return playerHealth;}
   const npc=meleeActors.get(fighter.id);if(!npc)return fighter.health;
   applyNpcDamage(npc,amount,'KATANA');return npc.health;
 }});
@@ -3834,6 +3857,7 @@ function setNpcCombatRig(npc,visible) {
   npc.meleeVisible=visible;
   if(!npc.isCrowdAgent) {
     const sword=npc.mesh.userData.npcKatana;if(sword)sword.rig.visible=!visible;
+    const baton=npc.mesh.userData.dutyBaton;if(baton)baton.visible=!visible;
     animateCharacter(npc.mesh,0,visible);
   } else if(npc.renderSlot>=0) {
     if(visible)for(const mesh of [crowdKatanaSheath,crowdKatanaGrip,crowdKatanaBlade]){writeCrowdPart(mesh,npc.renderSlot,npc,0,0,0,0,0,0,0);mesh.instanceMatrix.needsUpdate=true;}
@@ -3850,9 +3874,10 @@ function updateMeleeCombat(dt) {
   const available=!activeInterior&&!drivenVehicle&&!metroRiding&&!storyLift.active&&!playerDead;
   const selectedBlade=equippedBlade(underworld);
   Object.assign(meleePlayer,{damageScale:selectedBlade.damage,attackCostScale:selectedBlade.effort,bladeColor:selectedBlade.color,bladeGrip:selectedBlade.grip,x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z,yaw,pitch,health:playerHealth,enabled:available,armed:available&&activeEquipmentMode==='katana'&&katanaEquipped&&katanaTransitionTimer===0});
-  const candidates=available?[...citizens,...activeCrowdAgents].filter(npc=>npc.alive&&!(npc.ragdollUntil>gameElapsed)&&Math.hypot((npc.isCrowdAgent?npc.x:npc.mesh.position.x)-player.x,(npc.isCrowdAgent?npc.z:npc.mesh.position.z)-player.z)<7).sort((a,b)=>{
+  const candidates=available?[...citizens,...activeCrowdAgents].filter(npc=>npc.alive&&!npc.inCruiser&&(!npc.assignedCruiser||['ON_FOOT','RETURNING'].includes(npc.crew.phase))&&!(npc.ragdollUntil>gameElapsed)&&Math.hypot((npc.isCrowdAgent?npc.x:npc.mesh.position.x)-player.x,(npc.isCrowdAgent?npc.z:npc.mesh.position.z)-player.z)<7).sort((a,b)=>{
     const distance=n=>Math.hypot((n.isCrowdAgent?n.x:n.mesh.position.x)-player.x,(n.isCrowdAgent?n.z:n.mesh.position.z)-player.z);
-    return distance(a)-distance(b);
+    const threat=n=>!!((n.hasKatana||n.hasBaton)&&n.isHostile&&gameElapsed<n.aggroUntil);
+    return Number(threat(b))-Number(threat(a))||distance(a)-distance(b);
   }).slice(0,12):[];
   const selected=new Set(candidates);
   for(const [id,npc] of meleeActors)if(!selected.has(npc)) {
@@ -3862,7 +3887,7 @@ function updateMeleeCombat(dt) {
     const f=ensureMeleeFighter(npc),p=npc.isCrowdAgent?{x:npc.x,y:0,z:npc.z}:npc.mesh.position;
     f.appearance=npc.isCrowdAgent?npc.design:npc.mesh.userData.character?.design;
     f.visualScale=npc.isCrowdAgent?npc.scale*npc.design.height:npc.mesh.userData.character?.scale||1;
-    Object.assign(f,{x:p.x,y:0,z:p.z,yaw:npc.isCrowdAgent?npc.yaw:npc.mesh.rotation.y,health:npc.health,enabled:true,armed:!!npc.hasKatana,aggressive:npc.isHostile&&gameElapsed<npc.aggroUntil,ai:npc.meleeTestAi??true});
+    Object.assign(f,{x:p.x,y:0,z:p.z,yaw:npc.isCrowdAgent?npc.yaw:npc.mesh.rotation.y,health:npc.health,enabled:true,weapon:npc.hasBaton?'baton':'katana',damageScale:npc.hasBaton?1:.58,armed:!!(npc.hasKatana||npc.hasBaton),aggressive:npc.isHostile&&gameElapsed<npc.aggroUntil,ai:npc.meleeTestAi??true});
   }
   if(!meleePlayer.armed)meleeWorld.cancel(meleePlayer);
   const wantsGuard=meleePlayer.armed&&(mouseGuardHeld||!!keys.KeyQ);
@@ -3879,11 +3904,11 @@ function updateMeleeCombat(dt) {
       }
     }
     if(event.type==='windup')continue;
-    if(ambientAudioEnabled&&audioVolume>0&&ambientAudioContext&&ambientMasterGain)meleeAudio.play(event.type,{ctx:ambientAudioContext,destination:ambientMasterGain,listener:{...player,yaw},point:event.point});
+    if(ambientAudioEnabled&&audioVolume>0&&ambientAudioContext&&ambientMasterGain)meleeAudio.play((event.weapon==='baton'||event.defenderWeapon==='baton'?'baton-':'')+event.type,{ctx:ambientAudioContext,destination:ambientMasterGain,listener:{...player,yaw},point:event.point});
     meleePresentation.impact(event);
     if(['block','parry','clash','guard-break','hit','world'].includes(event.type)) {
       const defending=event.defender==='player';
-      const labels={block:defending?'BLOCK · GUARD DRAINED':'OPPONENT BLOCKED',parry:defending?'PARRY · COUNTER NOW':'PARRIED · RECOVER',clash:'BLADES CLASH', 'guard-break':defending?'GUARD BROKEN':'OPPONENT GUARD BROKEN',hit:defending?'STRUCK':'CUT LANDED',world:'BLADE STOPPED'};
+      const labels={block:defending?'BLOCK · GUARD DRAINED':'OPPONENT BLOCKED',parry:defending?'PARRY · COUNTER NOW':'PARRIED · RECOVER',clash:event.weapon==='baton'||event.defenderWeapon==='baton'?'WEAPONS CLASH':'BLADES CLASH', 'guard-break':defending?'GUARD BROKEN':'OPPONENT GUARD BROKEN',hit:defending?'STRUCK':'CUT LANDED',world:'BLADE STOPPED'};
       meleeFeedback.textContent=labels[event.type];meleeFeedback.dataset.kind=event.type;meleeFeedbackUntil=gameElapsed+.8;
       const npc=meleeActors.get(event.attacker==='player'?event.defender:event.attacker);
       if(npc){lastNpcTarget={npc,expires:gameElapsed+4.5};updateNpcHealthUI();}
@@ -4823,6 +4848,7 @@ function cycleWeather() {
 function updateCitizens(dt, elapsed) {
   for (const citizen of citizens) {
     const mesh = citizen.mesh;
+    if (citizen.assignedCruiser) continue; // Persistent crews are updated by the ground response controller.
     if (citizen.alive && !mesh.visible && !citizen.isHostile && !citizen.cityCrimeIncident) continue;
     if (!citizen.alive) {
       if (elapsed >= citizen.respawnAt) {
@@ -4852,17 +4878,19 @@ function updateCitizens(dt, elapsed) {
     const dzPlayer = player.z - mesh.position.z;
     const playerDistance = Math.hypot(dxPlayer, dzPlayer);
 
-    // Police units actively pursue an issued warrant while the player is inside radar coverage.
-    if (citizen.securityType === 'police' && warrantSystem.heat > 0 && warrantSystem.detected && !activeInterior && !playerDead && playerDistance < warrantSystem.radarRadius * 1.22) {
-      citizen.isHostile = true; citizen.aggroUntil = elapsed + 1.0; citizen.lastSeenPlayer = elapsed; citizen.aiState = 'PURSUIT';
-      mesh.position.y = 0; mesh.rotation.y = Math.atan2(-dxPlayer, -dzPlayer);
-      if (playerDistance > 2.4) {
-        const d = Math.max(0.001, playerDistance); const step = Math.min(playerDistance - 1.9, 6.2 * dt);
-        const nx = mesh.position.x + dxPlayer / d * step, nz = mesh.position.z + dzPlayer / d * step;
-        if (!collides(nx, nz, 0, 0.34)) { mesh.position.x = nx; mesh.position.z = nz; }
-      } else if (!drivenVehicle && elapsed >= citizen.nextAttackAt) {
-        citizen.nextAttackAt = elapsed + 1.05;
-        applyCombatPlayerDamage(7, 'CITY POLICE / WARRANT PURSUIT');
+    // Baton officers use the shared contact/parry simulation, never proximity
+    // damage. Foot navigation checks walls and vehicle hulls, including roofs.
+    if (citizen.hasBaton && !activeInterior && !playerDead &&
+        ((warrantSystem.heat > 0 && warrantSystem.detected && playerDistance < warrantSystem.radarRadius * 1.22) ||
+         citizen.isHostile && elapsed < citizen.aggroUntil && playerDistance < 36)) {
+      citizen.isHostile = !drivenVehicle && Math.abs(player.y - PLAYER_EYE_HEIGHT) < 1.6;
+      if(warrantSystem.heat>.01&&warrantSystem.detected)citizen.aggroUntil=elapsed+1;
+      citizen.lastSeenPlayer = elapsed; citizen.aiState = 'BATON PURSUIT';
+      const nav = citizen.footNavigation ||= {x:mesh.position.x,z:mesh.position.z,yaw:mesh.rotation.y};
+      nav.x=mesh.position.x; nav.z=mesh.position.z;
+      if (meleeCanMove(citizen)) {
+        if(!recoverOfficerOverlap(nav,citizen,dt))moveOfficer(nav,player,dt,{time:elapsed,blocked:(x,z)=>officerBlocked(x,z,citizen),stop:drivenVehicle?5:POLICE_RESPONSE.meleeDistance});
+        mesh.position.set(nav.x,0,nav.z); mesh.rotation.y=Math.atan2(mesh.position.x-player.x,mesh.position.z-player.z);
       }
       continue;
     }
@@ -4906,7 +4934,7 @@ function updateCitizens(dt, elapsed) {
         const nx = mesh.position.x + dxPlayer / d * step;
         const nz = mesh.position.z + dzPlayer / d * step;
         if (!collides(nx, nz, 0, 0.30)) { mesh.position.x = nx; mesh.position.z = nz; }
-      } else if (!citizen.hasKatana && elapsed >= citizen.nextAttackAt) {
+      } else if (!citizen.hasKatana && !citizen.hasBaton && elapsed >= citizen.nextAttackAt) {
         citizen.nextAttackAt = elapsed + (citizen.hasKatana ? 0.88 : 1.16);
         applyCombatPlayerDamage(citizen.attackDamage || (citizen.hasKatana ? 11 : citizen.securityType ? 8 : 5), citizen.hasKatana ? 'KABUKI KATANA' : citizen.securityType ? `${citizen.securityType.toUpperCase()} SECURITY` : 'HOSTILE NPC');
       }
@@ -4951,6 +4979,18 @@ function updateCitizens(dt, elapsed) {
       if (citizen.stunUntil > elapsed) { mesh.position.y = -0.2; citizen.aiState = 'STUNNED'; continue; }
       mesh.position.y = 0;
       const path = citizen.patrolPath;
+      if (citizen.hasBaton) {
+        // Resume patrol from the current position after a chase, never from
+        // an elapsed-time offset that could move the officer across the street.
+        citizen.patrolWaypoint ??= 0;
+        const goal = path[citizen.patrolWaypoint];
+        const nav = citizen.footNavigation ||= {x:mesh.position.x,z:mesh.position.z,yaw:mesh.rotation.y};
+        nav.x=mesh.position.x;nav.z=mesh.position.z;
+        if (meleeCanMove(citizen)&&!recoverOfficerOverlap(nav,citizen,dt)) moveOfficer(nav,goal,dt,{time:elapsed,blocked:(x,z)=>officerBlocked(x,z,citizen),stop:.25,speed:1.65});
+        mesh.position.set(nav.x,0,nav.z);mesh.rotation.y=nav.yaw;
+        if (Math.hypot(nav.x-goal.x,nav.z-goal.z)<.35) citizen.patrolWaypoint=(citizen.patrolWaypoint+1)%path.length;
+        continue;
+      }
       const total = path.length;
       const p = (elapsed * citizen.patrolSpeed + citizen.phase) % total;
       const segment = Math.floor(p), t = p - segment;
@@ -5200,6 +5240,7 @@ function destroyVehicle(car, reason = 'CRITICAL IMPACT') {
   const wasDriven = drivenVehicle === car;
   const wreckPosition = car.group.position.clone();
   car.destroyed = true; car.isDriven = false; car.driveSpeed = 0; car.respawnAt = gameElapsed + 42;
+  if(car.officer?.inCruiser){car.officer.health=0;car.officer.alive=false;car.officer.respawnAt=gameElapsed+42;}
   car.group.traverse(node => {
     if (!node.isMesh || !node.material) return;
     if (!node.userData.preWreckMaterial) node.userData.preWreckMaterial = node.material;
@@ -5287,7 +5328,7 @@ function resolveVehiclePedestrianImpacts(car, oldX, oldZ, newX, newZ) {
   const hitRadius = car.isMotorcycle ? 1.12 : 2.28;
   let hits = 0;
   for (const npc of citizens) {
-    if (!npc.alive || hits >= 3) continue;
+    if (!npc.alive || npc.inCruiser || hits >= 3) continue;
     const p=closestPointOnSegment(npc.mesh.position.x,npc.mesh.position.z,oldX,oldZ,newX,newZ);
     if (Math.hypot(npc.mesh.position.x-p.x,npc.mesh.position.z-p.z) < hitRadius) {
       if (knockBackPedestrian(npc,dirX,dirZ,speed)) hits++;
@@ -5332,12 +5373,13 @@ function updateVehicleWreckRespawns(elapsed) {
     if (!car.destroyed || !car.respawnAt || elapsed < car.respawnAt) continue;
     // Recovery may replace an abandoned wreck, never one beside the courier.
     const recoveryRadius=activityBudget.actorRadius+45;
-    if(Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z)<recoveryRadius || car.spawnPosition&&Math.hypot(car.spawnPosition.x-player.x,car.spawnPosition.z-player.z)<recoveryRadius)continue;
+    if(Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z)<recoveryRadius || car.spawnPosition&&Math.hypot(car.spawnPosition.x-player.x,car.spawnPosition.z-player.z)<recoveryRadius || car.officer&&!car.officer.inCruiser&&Math.hypot(car.officer.mesh.position.x-player.x,car.officer.mesh.position.z-player.z)<recoveryRadius)continue;
     car.destroyed = false; car.health = car.maxHealth || 100; car.fuel = car.fuelMax || 100; car.nitro = car.nitroMax || 100; car.fuelEmptyNotified = false;
     car.group.traverse(node => { if (node.isMesh && node.userData.preWreckMaterial) { node.material = node.userData.preWreckMaterial; node.userData.wreckMaterial?.dispose(); delete node.userData.wreckMaterial; delete node.userData.preWreckMaterial; } });
     if (car.spawnPosition) car.group.position.copy(car.spawnPosition);
     car.group.visible = true; car.driveSpeed = 0; car.respawnAt = 0;
     car.motionCoord = car.axis === 'x' ? car.group.position.x : car.group.position.z;
+    if(car.officer)resetCruiserCrew(car);
     if(car.pursuit)car.pursuit=createCruiser({id:streetCars.indexOf(car),x:car.group.position.x,z:car.group.position.z,heading:car.heading});
     setToast('SYNFUEL RECOVERY  ·  VEHICLE REPLACEMENT DELIVERED');
   }
@@ -5440,6 +5482,82 @@ const pursuitRoadBlocked=createPedestrianBlocker(collisionBoxes,3.5);
 const pursuitHullBlocked=createPedestrianBlocker(collisionBoxes,1.75);
 const pursuitNavigator=createPursuitNavigator(roadAxes,{blocked:(x,z)=>Math.abs(x)>cityRadius-5||Math.abs(z)>cityRadius-5||pursuitRoadBlocked(x,z)});
 let groundDispatchAt=-Infinity,groundAssignments=[],groundContact=null;
+const officerWallBlocked=createPedestrianBlocker(collisionBoxes,.42);
+const policeCrews=streetCars.filter(car=>car.police).map((car,index)=>{
+  const officer=addSecurityPatrol(`CRUISER OFFICER-${index+1}`,'CITY POLICE / RESPONSE',0,0,'police',0);
+  officer.assignedCruiser=car;officer.crew=createPoliceResponse();officer.inCruiser=true;officer.mesh.visible=false;
+  car.officer=officer;
+  return officer;
+});
+const batonOfficers=citizens.filter(npc=>npc.hasBaton);
+let officerVehicleGrid=null;
+function recoverOfficerOverlap(state,officer,dt) {
+  return separateOfficerFromVehicles(state,officerVehicleGrid?.near(state.x,state.z,7)||[],dt,
+    (x,z)=>officerWallBlocked(x,z)||batonOfficers.some(other=>other!==officer&&other.alive&&!other.inCruiser&&Math.hypot(x-other.mesh.position.x,z-other.mesh.position.z)<.74));
+}
+function vehicleMeleeBlocked(a,b) {
+  for(const car of officerVehicleGrid?.near((a.x+b.x)/2,(a.z+b.z)/2,7)||[]) {
+    if(car.motorcycle)continue;
+    const local=p=>({x:(p.x-car.x)*Math.cos(car.heading)-(p.z-car.z)*Math.sin(car.heading),
+      z:(p.x-car.x)*Math.sin(car.heading)+(p.z-car.z)*Math.cos(car.heading),y:p.y});
+    if(segmentBlocked(local(a),local(b),[{minX:-car.halfLength,maxX:car.halfLength,minZ:-car.halfWidth,maxZ:car.halfWidth,minY:.3,maxY:2.45}],.025))return true;
+  }
+  return false;
+}
+function officerBlocked(x,z,officer,ignoreCar=null) {
+  if(Math.abs(x)>cityRadius-3||Math.abs(z)>cityRadius-3||officerWallBlocked(x,z))return true;
+  const cars=officerVehicleGrid?.near(x,z,7)||streetCars.map(vehicleBody);
+  for(const car of cars) {
+    if(ignoreCar&&car.id===ignoreCar.pursuitId)continue;
+    const dx=x-car.x,dz=z-car.z;
+    if(Math.abs(dx*Math.cos(car.heading)-dz*Math.sin(car.heading))<(car.halfLength??3.6)+.42&&
+      Math.abs(dx*Math.sin(car.heading)+dz*Math.cos(car.heading))<(car.halfWidth??1.6)+.42)return true;
+  }
+  return batonOfficers.some(other=>other!==officer&&other.alive&&!other.inCruiser&&Math.hypot(x-other.mesh.position.x,z-other.mesh.position.z)<.74);
+}
+function resetCruiserCrew(car) {
+  const officer=car.officer;if(!officer)return;
+  officer.crew=createPoliceResponse();officer.inCruiser=true;officer.isHostile=false;officer.aggroUntil=0;
+  officer.health=officer.maxHealth;officer.alive=true;officer.ragdollUntil=0;officer.ragdollDeathPending=false;
+  officer.mesh.visible=false;officer.mesh.rotation.set(0,0,0);car.group.userData.crewDoors.update(-1,0);
+  if(officer.meleeFighter)meleeWorld.cancel(officer.meleeFighter,{recover:true});
+  setNpcCombatRig(officer,false);
+}
+function updateCruiserCrew(car,dt,elapsed,{wanted,observed,assigned}) {
+  const npc=car.officer,mesh=npc.mesh;
+  if(!npc.alive&&elapsed>=npc.respawnAt&&!wanted&&!car.destroyed&&
+    Math.hypot(mesh.position.x-player.x,mesh.position.z-player.z)>200&&
+    Math.hypot(car.group.position.x-player.x,car.group.position.z-player.z)>200)resetCruiserCrew(car);
+  const state=npc.crew;
+  if(npc.ragdollUntil>elapsed) {
+    npc.isHostile=false;state.holdVehicle=true;
+    npc.ragdollVy-=22*dt;
+    const nx=mesh.position.x+npc.ragdollVx*dt,nz=mesh.position.z+npc.ragdollVz*dt;
+    if(!officerWallBlocked(nx,nz)){mesh.position.x=nx;mesh.position.z=nz;}
+    mesh.position.y=Math.max(0,mesh.position.y+npc.ragdollVy*dt);
+    mesh.rotation.x=THREE.MathUtils.damp(mesh.rotation.x,.85,4.5,dt);
+    state.x=mesh.position.x;state.z=mesh.position.z;return;
+  }
+  if(npc.ragdollUntil>0) {
+    npc.ragdollUntil=0;mesh.rotation.x=0;mesh.position.y=0;
+    if(npc.ragdollDeathPending){npc.alive=false;npc.respawnAt=elapsed+25;npc.ragdollDeathPending=false;}
+  }
+  const deployed=policeCrews.filter(o=>!['SEATED','DOWN'].includes(o.crew.phase)).length;
+  const seen=observed&&canObserve({x:mesh.position.x,y:1.7,z:mesh.position.z},player,collisionBoxes,80);
+  const canMove=meleeCanMove(npc);
+  const separating=canMove&&['ON_FOOT','RETURNING'].includes(state.phase)&&recoverOfficerOverlap(state,npc,dt);
+  stepPoliceResponse(npc.crew,dt,{time:elapsed,car:{...vehicleBody(car),destroyed:car.destroyed},
+    target:observed&&(npc.inCruiser||seen)?groundContact:null,wanted,assigned,
+    canDeploy:deployed<PURSUIT.maxUnits,alive:npc.alive,canMove:canMove&&!separating,
+    blocked:(x,z)=>officerBlocked(x,z,npc),exitBlocked:(x,z)=>officerBlocked(x,z,npc,car)||!drivenVehicle&&Math.hypot(x-player.x,z-player.z)<.9});
+  const response=npc.crew;
+  mesh.position.set(response.x,response.y,response.z);mesh.rotation.y=response.yaw;
+  npc.inCruiser=!response.visible;npc.aiState=response.phase;
+  npc.isHostile=response.aggressive;npc.aggroUntil=response.aggressive?elapsed+1:0;
+  if(!response.aggressive&&npc.meleeFighter)meleeWorld.cancel(npc.meleeFighter);
+  mesh.visible=npc.alive&&response.visible&&!activeInterior&&Math.hypot(response.x-player.x,response.z-player.z)<activityBudget.actorRadius;
+  car.group.userData.crewDoors.update(response.side,response.door);
+}
 function groundHullBlocked(x,z,heading) {
   if(Math.abs(x)>cityRadius-5||Math.abs(z)>cityRadius-5)return true;
   const fx=Math.cos(heading),fz=-Math.sin(heading);
@@ -5477,26 +5595,29 @@ function resolveCruiserContact(car,elapsed) {
 function updateGroundPolice(dt,elapsed) {
   const wanted=warrantSystem.heat>.01&&!playerDead;
   const observed=wanted&&warrantSystem.detected&&!activeInterior&&!metroRiding;
-  if(observed)groundContact={x:player.x,z:player.z,heading:drivenVehicle?.heading??yaw+Math.PI/2,
+  if(observed)groundContact={x:player.x,y:player.y,z:player.z,heading:drivenVehicle?.heading??yaw+Math.PI/2,
     speed:drivenVehicle?.driveSpeed??Math.hypot(player.vx,player.vz),vehicle:!!drivenVehicle,motorcycle:!!drivenVehicle?.isMotorcycle,halfWidth:drivenVehicle?.isMotorcycle ? .65 : 1.6};
   if(!wanted){groundContact=null;groundAssignments=[];}
   if(wanted&&elapsed>=groundDispatchAt){
     const point=groundContact||{x:warrantSystem.lastKnownX,z:warrantSystem.lastKnownZ};
-    const available=streetCars.filter(car=>car.police&&!car.destroyed&&Math.hypot(car.group.position.x-point.x,car.group.position.z-point.z)<420);
+    const available=streetCars.filter(car=>car.police&&!car.destroyed&&car.officer.alive&&Math.hypot(car.group.position.x-point.x,car.group.position.z-point.z)<420);
     groundAssignments=groundAssignments.filter(car=>available.includes(car));
     const limit=Math.min(PURSUIT.maxUnits,Math.max(1,Math.ceil(warrantSystem.heat)));
     for(const car of available.sort((a,b)=>Math.hypot(a.group.position.x-point.x,a.group.position.z-point.z)-Math.hypot(b.group.position.x-point.x,b.group.position.z-point.z)))if(groundAssignments.length<limit&&!groundAssignments.includes(car))groundAssignments.push(car);
     groundAssignments=groundAssignments.slice(0,limit);groundDispatchAt=elapsed+.5;
     for(const car of groundAssignments)if(!car.pursuit){car.pursuit=createCruiser({...vehicleBody(car)});car.parked=false;car.patrolStandby=false;car.aiState='WARRANT_PURSUIT';}
   }
-  if(!streetCars.some(car=>car.pursuit&&!car.destroyed))return;
+  officerVehicleGrid=createSpatialGrid(streetCars.map(vehicleBody),16);
+  if(!streetCars.some(car=>car.pursuit))return;
   const bodies=streetCars.filter(car=>car!==drivenVehicle).map(vehicleBody);
   const grid=createSpatialGrid(bodies,32);
   for(const car of streetCars){
-    if(!car.police||!car.pursuit||car.destroyed)continue;
+    if(!car.police||!car.pursuit)continue;
     const unit=car.pursuit,near=grid.near(unit.x,unit.z,60).filter(other=>other.id!==unit.id);
     const role=groundAssignments.indexOf(car);
-    stepCruiser(unit,dt,{time:elapsed,wanted,assigned:role>=0,role:Math.max(0,role),target:observed?groundContact:null,
+    updateCruiserCrew(car,dt,elapsed,{wanted,observed,assigned:role>=0});
+    if(car.destroyed){unit.speed=0;continue;}
+    stepCruiser(unit,dt,{time:elapsed,wanted,assigned:role>=0,hold:car.officer.crew.holdVehicle,role:Math.max(0,role),target:observed?groundContact:null,
       lastKnown:groundContact||{x:warrantSystem.lastKnownX,z:warrantSystem.lastKnownZ},navigator:pursuitNavigator,obstacles:near,
       blocked:(x,z,heading)=>groundHullBlocked(x,z,heading)||near.some(other=>{
         const next=vehicleContact({x,z,heading},other);if(!next)return false;
@@ -5826,6 +5947,7 @@ function measureNearbyCrowd() {
   }
   // Named residents also contribute a little to the local street ambience.
   for (const citizen of citizens) {
+    if(!citizen.alive||citizen.inCruiser)continue;
     const pos = citizen.mesh?.position;
     if (!pos) continue;
     const dx = pos.x - player.x;
@@ -6108,7 +6230,7 @@ function updateVehicleAndPoliceAudio(dt) {
   };
   for (const unit of streetCars) if (unit.police && !unit.destroyed) considerPolice(unit.group.position.x, unit.group.position.z);
   for (const unit of policeAirPatrols) considerPolice(unit.group.position.x, unit.group.position.z, unit.isPursuing || warrantSystem.heat > 0.01);
-  for (const unit of citizens) if (unit.alive && unit.securityType === 'police') considerPolice(unit.mesh.position.x, unit.mesh.position.z, warrantSystem.heat > 0.01);
+  for (const unit of citizens) if (unit.alive && !unit.inCruiser && unit.securityType === 'police') considerPolice(unit.mesh.position.x, unit.mesh.position.z, warrantSystem.heat > 0.01);
   const sirenActive = warrantSystem.heat > 0.01 && nearestPolice < 235;
   const sirenLevel = sirenActive ? 0.19 * Math.pow(1 - nearestPolice / 235, 1.25) : 0;
   policeSirenGain?.gain.setTargetAtTime(sirenLevel, now, 0.18);
@@ -6787,7 +6909,7 @@ function updateMinimap() {
   }
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
-    if (!citizen.alive) continue;
+    if (!citizen.alive || citizen.inCruiser) continue;
     const nx = w / 2 + citizen.mesh.position.x * scale;
     const nz = h / 2 + citizen.mesh.position.z * scale;
     if (nx < 1 || nx > w - 1 || nz < 1 || nz > h - 1) continue;
@@ -6797,7 +6919,7 @@ function updateMinimap() {
   }
   // Security markers distinguish city police, corporate bodyguards and federal agents.
   for (const actor of citizens) {
-    if (!actor.alive || !actor.securityType) continue;
+    if (!actor.alive || actor.inCruiser || !actor.securityType) continue;
     const sx=w/2+actor.mesh.position.x*scale, sz=h/2+actor.mesh.position.z*scale;
     if(sx<1||sx>w-1||sz<1||sz>h-1) continue;
     ctx.fillStyle=actor.securityType==='federal'?'#e6d5a6':actor.securityType==='corporate'?'#ff6c55':'#6eabff';
@@ -7208,7 +7330,7 @@ function updateActorVisibility() {
   for (const item of traffic) item.group.visible = near(item.group, activityBudget.actorRadius * 1.8);
   for (const item of streetCars) item.group.visible = item === drivenVehicle || near(item.group, item.pursuit?.active ? Math.max(440,activityBudget.actorRadius) : activityBudget.actorRadius);
   for (const patrol of policeAirPatrols) patrol.group.visible = near(patrol.group, activityBudget.actorRadius * 1.8);
-  for (const item of citizens) item.mesh.visible = item.alive && near(item.mesh, activityBudget.actorRadius);
+  for (const item of citizens) item.mesh.visible = item.alive && !item.inCruiser && near(item.mesh, activityBudget.actorRadius);
 }
 
 const crowdGate = createRateGate(20);
@@ -7486,7 +7608,7 @@ if (runtimeOptions.has('diagnostics')) {
     navigation:{status:routeGuidance.status,source:routeGuidance.objective?.source,phase:routeGuidance.objective?.phase,objective:routeGuidance.objective?.name,instruction:routeGuidance.instruction,local:routeGuidance.local,route:routeGuidance.route},
     skyVehicles:{kits:skyVehicleInventory(),traffic:traffic.map(car=>({...car.model.diagnostics(),x:car.group.position.x,y:car.group.position.y,z:car.group.position.z,yaw:car.group.rotation.y,axis:car.axis,speed:car.speed})),police:policeAirPatrols.map(car=>car.model.diagnostics())},
     airPatrols:policeAirPatrols.map(p=>({x:p.flight.x,y:p.flight.y,z:p.flight.z,heading:p.flight.heading,speed:p.flight.speed,vy:p.flight.vy,bank:p.flight.bank,mode:p.flight.mode,beamEmitterError:new THREE.Vector3(0,.5*p.beam.scale.y,0).applyQuaternion(p.beam.quaternion).add(p.beam.position).distanceTo(new THREE.Vector3(...PATROL_LAMP_EMITTER)),beamTarget:{x:p.searchlightTarget.x,y:p.searchlightTarget.y,z:p.searchlightTarget.z}})),
-    groundPolice:{...pursuitNavigator.diagnostics(),assigned:groundAssignments.map(car=>streetCars.indexOf(car)),units:streetCars.filter(car=>car.police).map(car=>({...vehicleBody(car),mode:car.pursuit?.mode??'TRAFFIC_PATROL',role:car.pursuit?.role??-1,active:!!car.pursuit?.active,visible:car.group.visible&&world.visible,destroyed:car.destroyed,health:car.health,lastSeen:car.pursuit?.lastSeen,contacts:car.pursuit?.contacts??0,pits:car.pursuit?.pits??0,lastContact:car.pursuit?.lastContact,route:car.pursuit?.route,maxStep:car.pursuit?.maxStep??0,renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1)}))},
+    groundPolice:{...pursuitNavigator.diagnostics(),crews:policeCrews.map(n=>({car:streetCars.indexOf(n.assignedCruiser),name:n.name,phase:n.crew.phase,x:n.mesh.position.x,y:n.mesh.position.y,z:n.mesh.position.z,yaw:n.mesh.rotation.y,door:n.crew.door,inCruiser:n.inCruiser,visible:n.mesh.visible,health:n.health,alive:n.alive,deployments:n.crew.deployments,plans:n.crew.plans,side:n.crew.side,path:n.crew.path,blocked:!n.inCruiser&&officerBlocked(n.crew.x,n.crew.z,n),fighter:n.meleeFighter?.id,baton:!!n.mesh.userData.dutyBaton,meleeVisible:!!n.meleeVisible})),assigned:groundAssignments.map(car=>streetCars.indexOf(car)),units:streetCars.filter(car=>car.police).map(car=>({...vehicleBody(car),mode:car.pursuit?.mode??'TRAFFIC_PATROL',role:car.pursuit?.role??-1,active:!!car.pursuit?.active,visible:car.group.visible&&world.visible,destroyed:car.destroyed,health:car.health,lastSeen:car.pursuit?.lastSeen,contacts:car.pursuit?.contacts??0,pits:car.pursuit?.pits??0,lastContact:car.pursuit?.lastContact,route:car.pursuit?.route,maxStep:car.pursuit?.maxStep??0,renderAgeTicks:animationTicks-(car.group.userData.lastBodyRenderTick??-1)}))},
     underworld:{...underworld,world:underworldWorld.diagnostics(),hidden:undercityHidden},
     worldSeed: savedGame.worldSeed,
     courier: { status:courierStatus, completed:courierCompleted, index:courierIndex, title:currentCourierJob()?.title, kind:currentCourierJob()?.kind, integrity:parcelIntegrity, elapsed:courierStatus === 'delivery' ? gameElapsed-courierStartedAt : 0, route:[...parcelRoute] },
@@ -7549,6 +7671,7 @@ if (runtimeOptions.get('test') === '1') {
         if(groundHullBlocked(p.x,p.z,heading))throw new Error('Blocked pursuit fixture');
         car.group.position.set(p.x,.95,p.z);
         car.heading=heading;car.group.rotation.y=heading;car.parked=false;car.health=100;car.group.visible=true;
+        resetCruiserCrew(car);
         car.pursuit=createCruiser({...vehicleBody(car),speed:drivenVehicle?speed+3:0});car.aiState='WARRANT_PURSUIT';
         car.pursuit.side=side;
         car.group.children.find(node=>node.isMesh).onAfterRender=()=>{car.group.userData.lastBodyRenderTick=animationTicks;};
@@ -7651,10 +7774,11 @@ if (runtimeOptions.get('test') === '1') {
       car.health=40; car.fuel=25;
       return {x:car.group.position.x,z:car.group.position.z};
     },
-    stageKatanaDuel({distance=2,ai=false,crowd=false}={}) {
+    grantKatana() {katanaOwned=true;updateWeaponUI();},
+    stageKatanaDuel({distance=2,ai=false,crowd=false,weapon='katana'}={}) {
       resetMeleeCombat(true);clearWarrantOnDeath();
       for(const npc of [...citizens,...activeCrowdAgents]){npc.isHostile=false;npc.aggroUntil=0;}
-      const npc=(crowd?crowdAgents:citizens).find(n=>n.hasKatana&&!n.important);
+      const npc=(crowd?crowdAgents:citizens).find(n=>(weapon==='baton'?n.hasBaton&&!n.assignedCruiser:n.hasKatana)&&!n.important);
       if(!npc)throw new Error('No katana opponent available');
       window.veilrunTest.teleport({x:66,y:1.8,z:-42,yaw:0});
       Object.assign(npc,{alive:true,health:100,maxHealth:100,isHostile:true,aggroUntil:gameElapsed+120,meleeTestStationary:true,meleeTestAi:ai,ragdollUntil:0});

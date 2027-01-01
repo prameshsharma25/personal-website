@@ -45,6 +45,40 @@ export const CUTS = Object.freeze([
     cost: 14,
   },
 ]);
+export const BATON_STRIKES = Object.freeze([
+  {
+    name: 'FOREHAND STRIKE',
+    windup: 0.32,
+    active: 0.19,
+    recovery: 0.4,
+    damage: 15,
+    guardDamage: 18,
+    cost: 9,
+  },
+  {
+    name: 'BACKHAND STRIKE',
+    windup: 0.3,
+    active: 0.18,
+    recovery: 0.42,
+    damage: 14,
+    guardDamage: 17,
+    cost: 9,
+  },
+  {
+    name: 'OVERHEAD STRIKE',
+    windup: 0.4,
+    active: 0.21,
+    recovery: 0.5,
+    damage: 20,
+    guardDamage: 27,
+    cost: 14,
+  },
+]);
+export const MELEE_WEAPONS = Object.freeze({
+  katana: { reach: 1.27, attackDistance: 2.22, cuts: CUTS },
+  baton: { reach: 0.92, attackDistance: 1.85, cuts: BATON_STRIKES },
+});
+const weaponFor = (f) => MELEE_WEAPONS[f.weapon] || MELEE_WEAPONS.katana;
 export const MELEE_LIMITS = Object.freeze({
   parryWindow: 0.16,
   parryCooldown: 0.56,
@@ -63,6 +97,7 @@ export function createFighter(id, options = {}) {
     health: 100,
     posture: 100,
     armed: true,
+    weapon: 'katana',
     enabled: true,
     guard: false,
     guardAt: -Infinity,
@@ -205,7 +240,7 @@ export function bladePose(fighter, time) {
     ];
   }
   const norm = Math.hypot(...direction),
-    reach = 1.27;
+    reach = weaponFor(fighter).reach;
   const recoil = Math.max(0, (fighter.recoilUntil - time) / 0.24);
   grip[2] -= 0.17 * Math.sin(Math.min(1, recoil) * Math.PI * 0.8);
   const pitch = clamp(fighter.pitch || 0, -0.48, 0.48);
@@ -287,6 +322,8 @@ export function createMeleeWorld({
       defender: defender?.id,
       point,
       damage: amount,
+      weapon: attacker.weapon,
+      defenderWeapon: defender?.weapon,
     };
     events.push(event);
     if (events.length > 64) events.shift();
@@ -328,7 +365,7 @@ export function createMeleeWorld({
     }
     if (time > f.comboUntil) f.combo = 0;
     const index = cut ?? f.combo,
-      profile = CUTS[index],
+      profile = weaponFor(f).cuts[index],
       riposte = time < f.riposteUntil;
     if (!profile) return false;
     const cost = profile.cost * (f.attackCostScale ?? 1);
@@ -443,7 +480,7 @@ export function createMeleeWorld({
       !f.guard &&
       time >= f.nextAttackAt &&
       time >= f.staggerUntil &&
-      distance < 2.22 &&
+      distance < weaponFor(f).attackDistance &&
       slots.count < MELEE_LIMITS.maxAttackers
     ) {
       if (slash(f)) {
@@ -640,6 +677,9 @@ export function createMeleeWorld({
         ...stats,
         fighters: [...fighters.values()].map((f) => ({
           id: f.id,
+          weapon: f.weapon,
+          enabled: f.enabled,
+          aggressive: !!f.aggressive,
           health: f.health,
           posture: f.posture,
           guard: f.guard,

@@ -176,7 +176,7 @@ function changeMode(unit, mode) {
 /**
  * @param {ReturnType<typeof createCruiser>} unit
  * @param {number} delta
- * @param {{time?:number,wanted?:boolean,assigned?:boolean,role?:number,target?:any,lastKnown?:any,navigator:ReturnType<typeof createPursuitNavigator>,blocked?:(x:number,z:number,heading:number)=>boolean,obstacles?:any[]}} options
+ * @param {{time?:number,wanted?:boolean,assigned?:boolean,role?:number,target?:any,lastKnown?:any,navigator:ReturnType<typeof createPursuitNavigator>,blocked?:(x:number,z:number,heading:number)=>boolean,obstacles?:any[],hold?:boolean}} options
  */
 export function stepCruiser(
   unit,
@@ -191,6 +191,7 @@ export function stepCruiser(
     navigator,
     blocked = () => false,
     obstacles = [],
+    hold = false,
   }
 ) {
   if (!Number.isFinite(delta) || delta <= 0) return;
@@ -390,7 +391,7 @@ export function stepCruiser(
         )
       : 0;
     const steerLimit = clamp(3.5 / (1 + Math.abs(unit.speed) * 0.07), 0.65, 2);
-    const desiredTurn = clamp(error * 2.4, -steerLimit, steerLimit);
+    const desiredTurn = hold ? 0 : clamp(error * 2.4, -steerLimit, steerLimit);
     unit.steering += (desiredTurn - unit.steering) * (1 - Math.exp(-6 * dt));
     if (Math.abs(error) > 0.3)
       desiredSpeed = Math.min(
@@ -450,6 +451,7 @@ export function stepCruiser(
       desiredSpeed = -5;
       unit.steering = -unit.side * 0.8;
     }
+    if (hold) { desiredSpeed = 0; unit.steering = 0; }
     const accel =
       desiredSpeed < unit.speed ? PURSUIT.braking : PURSUIT.acceleration;
     unit.speed += clamp(desiredSpeed - unit.speed, -accel * dt, accel * dt);

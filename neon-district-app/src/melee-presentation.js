@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { bladePose, MELEE_LIMITS } from './melee.mjs';
+import { createPoliceBaton } from './police-equipment.js';
 
 export function createMeleePresentation({ scene, bladeGeometry }) {
   const root = new THREE.Group();
@@ -42,24 +43,27 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     direction = new THREE.Vector3();
   const slots = Array.from({ length: MELEE_LIMITS.maxFighters }, () => {
     const group = new THREE.Group(),
-      sword = new THREE.Group();
+      sword = new THREE.Group(),
+      katana = new THREE.Group(),
+      baton = createPoliceBaton();
     group.visible = false;
     root.add(group);
     group.add(sword);
+    sword.add(katana, baton);
     const blade = new THREE.Mesh(bladeGeometry, steel);
     blade.scale.set(0.68, 1.27 / 1.37, 0.58);
     blade.position.set(0, (-0.02 * 1.27) / 1.37, -0.014);
-    sword.add(blade);
+    katana.add(blade);
     const handle = new THREE.Mesh(handleGeometry, grip);
     handle.position.y = -0.16;
-    sword.add(handle);
+    katana.add(handle);
     const guard = new THREE.Mesh(guardGeometry, brass);
     guard.rotation.x = Math.PI / 2;
-    sword.add(guard);
+    katana.add(guard);
     const pommel = new THREE.Mesh(handGeometry, brass);
     pommel.scale.set(0.63, 0.3, 0.63);
     pommel.position.y = -0.31;
-    sword.add(pommel);
+    katana.add(pommel);
     const armCloth = cloth.clone(),
       handSurface = glove.clone();
     const arms = [];
@@ -73,6 +77,8 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     return {
       group,
       sword,
+      katana,
+      baton,
       blade,
       handle,
       arms,
@@ -180,6 +186,9 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
       const slot = slots[used++];
       if (!slot) break;
       slot.id = f.id;
+      const isBaton = f.weapon === 'baton';
+      slot.baton.visible = isBaton;
+      slot.katana.visible = !isBaton;
       slot.blade.material = f.id === 'player' ? playerSteel : steel;
       slot.handle.material = f.id === 'player' ? playerGrip : grip;
       if (f.id === 'player') {
@@ -248,6 +257,12 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
           y: base.y - axis.y * offset,
           z: base.z - axis.z * offset,
         };
+        if (isBaton && index === 1 && !f.guard) {
+          // One-handed baton cuts; the free hand stays in a protective stance.
+          hand.x = f.x - Math.cos(f.yaw) * 0.3 - Math.sin(f.yaw) * 0.25;
+          hand.y = f.y + 1.28;
+          hand.z = f.z + Math.sin(f.yaw) * 0.3 - Math.cos(f.yaw) * 0.25;
+        }
         if (f.id === 'player' && index === 1 && playerDraw < 1) {
           const t = Math.max(0, Math.min(1, (playerDraw - 0.35) / 0.65)),
             grasp = t * t * (3 - 2 * t);
@@ -313,6 +328,7 @@ export function createMeleePresentation({ scene, bladeGeometry }) {
     diagnostics: () => ({
       rigs: slots.length,
       visibleRigs: slots.filter((s) => s.group.visible).length,
+      batonRigs: slots.filter((s) => s.group.visible && s.baton.visible).length,
       sparkCapacity: particles.length,
       activeSparks: particles.filter((p) => p.life > 0).length,
     }),
