@@ -150,16 +150,6 @@ export default function Experience() {
                 shape.
               </p>
               <DrugDiscoveryStudy />
-              <div className={styles.engineeringNote}>
-                <span className={styles.cardNumber}>
-                  From learning to building
-                </span>
-                <p>
-                  A year in software engineering taught me how to turn a
-                  question into something I could{' '}
-                  <strong>build and test.</strong>
-                </p>
-              </div>
             </article>
           </div>
         </section>
