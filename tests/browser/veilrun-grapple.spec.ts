@@ -181,6 +181,8 @@ test('community access opens a staircase and return skybridge that are physicall
     { x: 341, z: -222 },
   ]) {
     const start = Date.now();
+    // Turning after W can walk off a narrow stair while a slow frame renders.
+    await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
     await page.keyboard.down('KeyW');
     try {
       while (Date.now() - start < 15000) {

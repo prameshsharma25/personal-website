@@ -55,6 +55,12 @@ hardware WebGPU availability.
 The GitHub workflow runs this acceptance suite on macOS and Windows and uploads
 the JSON and failure artifacts. Inspect the new PR’s checks for results. Local
 and CI compatibility tests are separate from consumer-hardware qualification.
+On hosted Windows, a real-browser probe records adapter identity and compares
+the default, SwiftShader and D3D11 WARP drivers at 1280×800 with Low detail.
+The acceptance run uses the fastest valid driver with native mouse capture and
+actual keyboard movement. The artifact retains every measurement; gameplay
+timing, collision limits and test assertions are unchanged. Software-rendered
+CI is a functional compatibility check, not a consumer-GPU performance result.
 Existing starter-contract, vehicle, interior, undercity, event, storage failure
 and loader recovery tests remain part of the local regression suite.
 

@@ -1,4 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
+// Hosted Windows machines may have only a software graphics adapter. Measure
+// the available drivers at the same resolution before choosing one for CI.
+// This changes the browser driver only; gameplay timing and assertions stay real.
+const ciAngle =
+  process.env.CI && process.platform === 'win32'
+    ? process.env.VEILRUN_CI_ANGLE
+    : undefined;
+const graphicsArgs =
+  ciAngle === 'swiftshader'
+    ? [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+      ]
+    : ciAngle === 'd3d11-warp'
+      ? ['--use-gl=angle', '--use-angle=d3d11-warp']
+      : [];
 export default defineConfig({
   testDir: 'tests/browser',
   testMatch: [
@@ -22,9 +39,12 @@ export default defineConfig({
     // shell failed initial pointer capture in the macOS compatibility run.
     channel: 'chromium',
     viewport: { width: 1280, height: 800 },
-    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
-      : {},
+    launchOptions: {
+      args: graphicsArgs,
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
+    },
   },
   webServer: {
     command: 'node scripts/serve-veilrun.mjs',

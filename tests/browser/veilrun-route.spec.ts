@@ -74,6 +74,11 @@ async function walk(
   const start = Date.now();
   let last = (await state(page)).position;
   let progressAt = Date.now();
+  // Face the next leg before starting movement, including on slow renderers.
+  await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
+    ...target,
+    y: last.y,
+  });
   await page.keyboard.down('KeyW');
   try {
     while (Date.now() - start < 60000) {

@@ -97,9 +97,10 @@ historical builds, not current acceptance results.
 [UPDATE-0.13.md](UPDATE-0.13.md) records this update’s acceptance scope.
 [REBUILD.md](REBUILD.md) preserves the 0.12 implementation ledger and district
 map, and outstanding parts of the full design brief. [PERFORMANCE.md](PERFORMANCE.md)
-contains the earlier CPU-budget comparison; current measurements are in the
-rebuild ledger. The game is a playable desktop alpha, not a claim of universal
-hardware support or a completed production open world.
+contains the earlier CPU-budget comparison; current measurements are in
+[UPDATE-0.13.md](UPDATE-0.13.md) and its linked benchmark data. The game is a
+playable desktop alpha, not a claim of universal hardware support or a completed
+production open world.
 
 ```sh
 sh scripts/local.sh exec -- node --import tsx --test tests/neon-performance.test.ts tests/veilrun-*.test.ts
@@ -108,7 +109,11 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/Ma
   sh scripts/local.sh run test:browser -- tests/browser/neon-district.spec.ts tests/browser/veilrun-world.spec.ts tests/browser/veilrun-route.spec.ts tests/browser/veilrun-activity.spec.ts --workers=1
 ```
 
-The executable override is optional when Playwright Chromium is installed.
+Keep the executable override for the generic browser-test command above on Mac;
+its default headless shell did not capture the mouse in the compatibility run.
+The dedicated VEILRUN configuration below uses full Chromium instead. Install
+that browser with `sh scripts/local.sh exec -- playwright install chromium --no-shell`;
+the dedicated configuration does not require an executable override.
 `?diagnostics=1` exposes read-only renderer/game state through
 `window.neonDistrictDiagnostics()`. `&renderer=webgl` exercises compatibility.
 An explicit `&test=1` adds fixture setup helpers used by acceptance tests; those
