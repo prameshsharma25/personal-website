@@ -212,7 +212,7 @@ export function createKabukiInterior(type) {
       8,
       4,
       1.3,
-      Math.PI
+      0
     );
     function pool(x, z, w, d, label) {
       pools.push({ x, z, w, d, label });

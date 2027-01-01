@@ -124,6 +124,8 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
         0.72,
         0.05
       );
+    // Signs mount ahead of the canopy and balcony slab, on two steel arms.
+    for(const u of [-s.d*.3,s.d*.3])facade(m.metal,u,4.85,.85,.1,.12,1.7);
     sign(
       detail,
       s.name,
@@ -134,7 +136,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
           : 'REPAIRS · STORIES · LOCAL TRADE',
       s.glyph,
       s.color,
-      front + s.face * 0.23,
+      front + s.face * 1.75,
       4.85,
       s.z,
       s.d - 0.45,
@@ -147,9 +149,9 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
       s.id === 'kage-irezumi' ? 'INK' : isBar ? 'BAR' : 'OPEN',
       s.glyph,
       s.color,
-      front + s.face * 1.05,
+      front + s.face * 2.35,
       6.9,
-      s.z + s.d * 0.38,
+      s.z - s.d * 0.38,
       1.25,
       3.1,
       0
@@ -250,6 +252,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
   roof(detail, -229, 4.6, -264.9, 8, 1.8, 3.5);
   for (let j = 0; j < 5; j++)
     box(detail, m.cloth, -230.7 + j * 0.85, 3.35, -264.25, 0.8, 1.2, 0.07);
+  for(const x of [-231.7,-226.3])box(detail,m.metal,x,6,-264,.12,.12,2.3);
   sign(
     detail,
     'AMEYU / RAIN BATHS',
@@ -258,7 +261,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
     '#c3e6de',
     -229,
     5.9,
-    -265.05,
+    -262.9,
     7.3,
     2.3
   );
@@ -310,7 +313,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
         0.025,
         Math.abs(endZ + 210)
       );
-    for (const z of [-214, -232, -248, -262]) {
+    for (const z of [-214, -232, -248, -258]) {
       const points = [
         new THREE.Vector3(x - 5, 6.3, z),
         new THREE.Vector3(x, 5.5, z + 0.3),
@@ -338,7 +341,7 @@ export function createKabukiNightlife({ world, collisionBoxes, getChunkRoot }) {
       '#e4c499',
       x,
       4.5,
-      -213,
+      -212.68,
       6.4,
       2
     );

@@ -53,8 +53,12 @@ test('website entry is discoverable, responsive, and loads the engine only on re
       runtimeRequests.push(request.url());
   });
   await page.goto('/games');
-  await expect(page).toHaveURL(/\/games\/veilrun$/);
+  await expect(page).toHaveURL(/\/veilrun$/);
   await expect(page.locator('h1')).toHaveText('VEILRUN');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    'https://prameshsharma.com/veilrun'
+  );
   await expect(
     page
       .getByRole('navigation', { name: 'Main Navigation' })
@@ -66,7 +70,7 @@ test('website entry is discoverable, responsive, and loads the engine only on re
   ).toHaveCount(0);
   expect(runtimeRequests).toEqual([]);
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
-    '/games/veilrun'
+    'https://prameshsharma.com/veilrun'
   );
   await page.getByRole('button', { name: 'Above the roofs' }).click();
   await expect(

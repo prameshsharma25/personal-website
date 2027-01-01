@@ -98,13 +98,14 @@ export function createUnderworld() {
     [86, 0, -Math.PI / 2, 'NEON MILE'],
     [0, -86, 0, 'FEDERAL DISTRICT'],
   ]) {
+    // Mount wayfinding beside the ladder, clear of the rungs and climbing lane.
     placard(
       district,
       'E / STREET ACCESS',
-      x,
+      x + Math.cos(yaw) * 4 + Math.sin(yaw) * 0.3,
       3.3,
-      z,
-      6,
+      z - Math.sin(yaw) * 4 + Math.cos(yaw) * 0.3,
+      5.5,
       1.8,
       yaw,
       '#b8a4e8',
@@ -237,13 +238,14 @@ export function createUnderworld() {
   b(m.red, 63, 0.012, 33, 49, 0.025, 35);
   for (const x of [34, 88])
     for (let z = 16; z < 54; z += 6) {
+      if (x === 34 && z === 34) continue; // Keep the signed entrance and walking aisle open.
       b(m.wood, x, 2.7, z, 0.5, 5.4, 0.5);
       b(m.paper, x, 4.4, z, 0.22, 0.5, 0.25);
     }
   placard(
     'LOW SIGNAL',
     'NO CAMERAS · NO UNPAID TABS',
-    35,
+    33.35,
     3.8,
     34,
     9,
@@ -252,6 +254,8 @@ export function createUnderworld() {
     '#e2a58e',
     '04'
   );
+  // Twin hangers sit above the panel, behind its printed face.
+  for (const z of [30.2, 37.8]) b(m.metal, 33.55, 5.31, z, 0.08, 1.02, 0.08);
   solid(m.wood, 48, 0.58, 46, 17, 1.16, 1.7, 'Bar counter');
   b(m.cream, 48, 1.22, 46, 17.3, 0.12, 1.9);
   shelf(48, 53, 17);
@@ -303,12 +307,13 @@ export function createUnderworld() {
   cups(75, 25);
   b(m.ink, 79, 1.2, 24.5, 1.5, 0.9, 0.12);
   b(m.cyan, 79, 1.2, 24.4, 1.3, 0.7, 0.04);
+  // Standoff-mounted panels sit ahead of conduits, vents and wall ribs.
   placard(
     'VESPER ROOK',
     'FAVORS ARE A FORM OF RENT',
     77,
     3.5,
-    13.3,
+    13.85,
     9,
     2,
     0,
@@ -373,7 +378,7 @@ export function createUnderworld() {
     'TREATMENT 35₡ · VESTS & REPAIRS',
     -73,
     3.8,
-    -53.6,
+    -53.1,
     13,
     1.7,
     0,
@@ -388,7 +393,7 @@ export function createUnderworld() {
     'EVERY BED HAS A NAME',
     -72,
     3.7,
-    -14.4,
+    -14.95,
     12,
     1.7,
     Math.PI,
@@ -398,7 +403,7 @@ export function createUnderworld() {
   placard(
     'RUNNER LOCKER',
     'SEALED PICKUPS · LEAVE THE NEIGHBORS BE',
-    -81.4,
+    -79.2,
     3.1,
     -35,
     7,
@@ -417,7 +422,7 @@ export function createUnderworld() {
     'FEED YOUR CREW BEFORE YOUR PRIDE',
     -48,
     3.8,
-    -14.4,
+    -14.95,
     12,
     1.7,
     Math.PI,
@@ -529,7 +534,7 @@ export function createUnderworld() {
     'ASK THE BOSS · LEAVE THE DOOR OPEN',
     51,
     3.2,
-    13.4,
+    13.85,
     17,
     1.6,
     0,
@@ -558,7 +563,7 @@ export function createUnderworld() {
     'NO EVICTIONS WHILE THE NIGHT CREW WORKS',
     -57,
     3.6,
-    -14.4,
+    -14.95,
     9,
     1.9,
     Math.PI,

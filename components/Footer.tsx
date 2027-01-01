@@ -10,7 +10,7 @@ export default function Footer() {
           <div className={styles.links}>
             <Link href="/road-to-10000" className={styles.link}>Road To $10,000</Link>
             <Link href="/research-opportunities" className={styles.link}>Lab Directory</Link>
-            <Link href="/games/veilrun" className={styles.link}>VEILRUN</Link>
+            <Link href="/veilrun" className={styles.link}>VEILRUN</Link>
             <Link href="/feed.xml" prefetch={false} className={styles.link}>RSS</Link>
             <Link href="/privacy" className={styles.link}>
               Privacy Policy

@@ -5,8 +5,9 @@ const nextConfig: NextConfig = {
   experimental: { scrollRestoration: true },
   async redirects() {
     return [
-      { source: '/games', destination: '/games/veilrun', permanent: false },
-      { source: '/games/neon-district', destination: '/games/veilrun', permanent: true },
+      { source: '/games/veilrun', destination: '/veilrun', permanent: true },
+      { source: '/games', destination: '/veilrun', permanent: false },
+      { source: '/games/neon-district', destination: '/veilrun', permanent: true },
       { source: '/cell-atlas/index.html', destination: '/tools/cell-atlas', permanent: true },
       { source: '/cell-atlas', destination: '/tools/cell-atlas', permanent: true },
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({

@@ -217,7 +217,7 @@ for (const backend of ['default', 'webgl']) {
     expect(before.residents).toBe(28);
     expect(before.visibleResidents).toBe(22);
     expect(before.lights).toBe(1);
-    expect(before.signAtlasBytes).toBeLessThanOrEqual(5 * 1024 * 1024);
+    expect(before.signAtlasBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     await page.waitForTimeout(1100);
     const after = (await state(page)).underworld.world;
     expect(

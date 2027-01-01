@@ -11,7 +11,7 @@ const links = [
   { href: '/resources', label: 'Resources' },
   { href: '/mentorship', label: 'Mentorship' },
   { href: '/tools', label: 'Tools' },
-  { href: '/games/veilrun', label: 'Games' },
+  { href: '/veilrun', label: 'Games' },
   { href: '/books', label: 'Books' },
   { href: '/contact', label: 'Contact' },
 ];

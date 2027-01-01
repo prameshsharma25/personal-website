@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { writeFile, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -12,7 +14,22 @@ test.beforeAll(async () => {
     format: 'esm',
     alias: { three: 'three-neon' },
   });
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
+    if (req.url?.startsWith('/assets/')) {
+      const file = resolve('neon-district-app', req.url.slice(1));
+      if (!file.startsWith(resolve('neon-district-app/assets') + '/')) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      try {
+        res.end(await readFile(file));
+      } catch {
+        res.writeHead(404);
+        res.end();
+      }
+      return;
+    }
     const js = req.url?.startsWith('/probe.js');
     res.setHeader('Content-Type', js ? 'text/javascript' : 'text/html');
     res.end(
@@ -39,10 +56,6 @@ for (const backend of ['default', 'webgl']) {
     const result = await page.evaluate(() =>
       (window as any).signsProbe.compare()
     );
-    expect(result.frontLetterPixels).toBeGreaterThan(1000);
-    expect(result.rearBrightPixels).toBe(0);
-    expect(result.rearOpaquePixels).toBe(880 * 144);
-    if (backend === 'webgl') expect(result.backend).toBe('WebGL');
     await page
       .locator('canvas')
       .screenshot({ path: info.outputPath('sign-front.png') });
@@ -54,6 +67,75 @@ for (const backend of ['default', 'webgl']) {
       body: JSON.stringify(result),
       contentType: 'application/json',
     });
+    const clearance = await page.evaluate(() =>
+      (window as any).signsProbe.clearance()
+    );
+    await info.attach('sign-clearance', {
+      body: JSON.stringify(clearance, null, 2),
+      contentType: 'application/json',
+    });
+    await writeFile(
+      info.outputPath('clearance.json'),
+      JSON.stringify(clearance, null, 2)
+    );
+    console.log(
+      JSON.stringify({
+        backend,
+        count: clearance.count,
+        atlasBytes: clearance.atlasBytes,
+        blocked: clearance.results
+          .filter((s: any) => s.blocked.length)
+          .map((s: any) => ({
+            title: s.title,
+            position: s.position,
+            blocked: s.blocked.length,
+            first: s.blocked[0],
+          })),
+      })
+    );
+    await page.evaluate(() => (window as any).signsProbe.entrance());
+    await page
+      .locator('canvas')
+      .screenshot({ path: info.outputPath('low-signal-entrance.png') });
+    const other = await page.evaluate(() =>
+      (window as any).signsProbe.otherSigns()
+    );
+    await writeFile(
+      info.outputPath('other-clearance.json'),
+      JSON.stringify(other, null, 2)
+    );
+    console.log(
+      JSON.stringify(
+        other.map((a: any) => ({
+          space: a.space,
+          count: a.count,
+          bytes: a.atlasBytes,
+          blocked: a.results
+            .filter((s: any) => s.blocked.length)
+            .map((s: any) => s.title),
+        }))
+      )
+    );
+    console.log(JSON.stringify(result));
+    expect(result.frontLetterPixels).toBeGreaterThan(1000);
+    expect(result.rearBrightPixels).toBe(0);
+    expect(result.rearOpaquePixels).toBe(880 * 144);
+    if (backend === 'webgl') expect(result.backend).toBe('WebGL');
+    expect(
+      clearance.results
+        .filter((s: any) => s.blocked.length)
+        .map((s: any) => s.title)
+    ).toEqual([]);
+    expect(
+      other.flatMap((a: any) =>
+        a.results
+          .filter((s: any) => s.blocked.length)
+          .map((s: any) => `${a.space}: ${s.title}`)
+      )
+    ).toEqual([]);
+    for (const space of other)
+      if (space.atlasBytes)
+        expect(space.atlasBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     expect(errors).toEqual([]);
   });
 }

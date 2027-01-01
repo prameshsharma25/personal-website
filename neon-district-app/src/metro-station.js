@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { addBlankSignBack } from './sign-backing.js';
+import { paintSign } from './sign-artwork.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { METRO, metroTime } from './metro-service.mjs';
+import { METRO, metroTime, metroFloorAt } from './metro-service.mjs';
 import { characterDesign } from './npc-design.mjs';
 import { createCharacterBatch } from './npc-characters.js';
 
@@ -210,28 +211,49 @@ export function createMetroStation({ seed = 0 } = {}) {
     canvas.width = 768;
     canvas.height = 192;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#101e2b';
-    ctx.fillRect(0, 0, 768, 192);
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, 0, 10, 192);
-    ctx.font = 'bold 46px sans-serif';
-    ctx.fillText(lines[0], 30, 73);
-    ctx.fillStyle = '#d7e8e1';
-    ctx.font = '24px monospace';
-    ctx.fillText(lines[1] || '', 30, 133);
+    paintSign(ctx, {
+      title: lines[0],
+      subtitle: lines[1] || '',
+      color: accent,
+      width: w,
+      height: h,
+    });
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({
+      new THREE.MeshStandardMaterial({
         map: texture,
-        toneMapped: false,
+        roughness: 0.65,
+        metalness: 0.2,
+        emissive: 0xffffff,
+        emissiveMap: texture,
+        emissiveIntensity: 0.35,
         side: THREE.FrontSide,
       })
     );
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotation;
     addBlankSignBack(mesh);
+    mesh.name = 'metro-wayfinding-sign';
+    const readingDistance = z < -30 ? 8.5 : 5;
+    mesh.userData.signPanels = [
+      {
+        title: lines[0],
+        x,
+        y,
+        z,
+        w,
+        h,
+        yaw: rotation,
+        readingDistance,
+        eyeY: metroFloorAt(x, z + Math.cos(rotation) * readingDistance) + 1.8,
+      },
+    ];
+    const casing = new THREE.Mesh(cube, steel);
+    casing.scale.set(w + 0.12, h + 0.12, 0.04);
+    casing.position.z = -0.025;
+    mesh.add(casing);
     parent.add(mesh);
     return mesh;
   }
@@ -240,7 +262,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     ['01  CITY LOOP  ↓', 'PLATFORM / 60 STEPS DOWN'],
     0,
     3.6,
-    8.2,
+    8.55,
     6.4,
     1.6
   );
@@ -280,7 +302,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     ['LET PEOPLE OFF FIRST', 'WAIT BESIDE THE DOORS'],
     18,
     -8.6,
-    -34.7,
+    -34.38,
     9,
     2.25
   );
@@ -289,7 +311,7 @@ export function createMetroStation({ seed = 0 } = {}) {
     ['NIGHT WORKERS / DAY RATES', 'WATER CO-OP / SHIFT EXCHANGE'],
     -18,
     -8.6,
-    -34.7,
+    -34.38,
     9,
     2.25,
     0,

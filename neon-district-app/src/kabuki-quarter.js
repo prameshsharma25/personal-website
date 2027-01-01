@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { addBlankSignBack } from './sign-backing.js';
+import { paintSign } from './sign-artwork.js';
 import {
   COURT_PASSAGES,
   COURT_WALL_SEGMENTS,
@@ -116,11 +117,13 @@ export function createKabukiQuarter({
   const pose = new THREE.Object3D();
   const staticBatches = new Map();
 
-  function box(parent, material, x, y, z, w, h, d) {
+  function box(parent, material, x, y, z, w, h, d, yaw = 0) {
     const key = `${parent.id}:${material.id}`;
     if (!staticBatches.has(key))
       staticBatches.set(key, { parent, material, transforms: [] });
-    staticBatches.get(key).transforms.push({ x, y, z, sx: w, sy: h, sz: d });
+    staticBatches
+      .get(key)
+      .transforms.push({ x, y, z, sx: w, sy: h, sz: d, yaw });
   }
   function instance(parent, geometry, material, transforms, name) {
     const mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
@@ -192,28 +195,41 @@ export function createKabukiQuarter({
     canvas.width = 512;
     canvas.height = 192;
     const context = canvas.getContext('2d');
-    context.fillStyle = '#15202a';
-    context.fillRect(0, 0, 512, 192);
-    context.strokeStyle = color;
-    context.lineWidth = 5;
-    context.strokeRect(8, 8, 496, 176);
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = color;
-    context.font = 'bold 78px sans-serif';
-    context.fillText(glyph, 256, 76);
-    context.font = 'bold 22px monospace';
-    context.fillText(text, 256, 148, 475);
+    const height = (width * 192) / 512;
+    paintSign(context, { title: text, glyph, color, width, height });
     const texture = own(new THREE.CanvasTexture(canvas));
     texture.colorSpace = THREE.SRGBColorSpace;
     const material = own(
-      new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide })
+      new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.68,
+        metalness: 0.18,
+        emissive: 0xffffff,
+        emissiveMap: texture,
+        emissiveIntensity: 0.12,
+        side: THREE.FrontSide,
+      })
     );
     const geometry = own(new THREE.PlaneGeometry(width, (width * 192) / 512));
     const mesh = new THREE.Mesh(geometry, material);
     addBlankSignBack(mesh);
     mesh.position.set(x, y, z);
     mesh.rotation.y = yaw;
+    mesh.name = 'kabuki-court-sign';
+    mesh.userData.signPanels = [
+      { title: text, x, y, z, w: width, h: height, yaw },
+    ];
+    box(
+      detail,
+      metal,
+      x - Math.sin(yaw) * 0.11,
+      y,
+      z - Math.cos(yaw) * 0.11,
+      width + 0.14,
+      height + 0.14,
+      0.18,
+      yaw
+    );
     detail.add(mesh);
   }
 

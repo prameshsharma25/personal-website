@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { addBlankSignBack } from './sign-backing.js';
+import { paintSign } from './sign-artwork.js';
 
 // A small static kit: repeated woodwork, shelves, lamps and roof tiles share draw
 // calls. Every sign in a space uses one atlas, generated once when the city loads.
@@ -65,6 +66,32 @@ export function createKabukiSceneKit(root) {
   }
   function sign(parent, title, subtitle, glyph, color, x, y, z, w, h, yaw = 0) {
     signs.push({ parent, title, subtitle, glyph, color, x, y, z, w, h, yaw });
+    const nx = Math.sin(yaw),
+      nz = Math.cos(yaw);
+    // The face stays ahead of its casing; brackets and fasteners never cross ink.
+    box(
+      parent,
+      materials.metal,
+      x - nx * 0.11,
+      y,
+      z - nz * 0.11,
+      w + 0.14,
+      h + 0.14,
+      0.18,
+      yaw
+    );
+    for (const u of [-0.38, 0.38])
+      box(
+        parent,
+        materials.metal,
+        x + Math.cos(yaw) * w * u - nx * 0.23,
+        y,
+        z - Math.sin(yaw) * w * u - nz * 0.23,
+        0.12,
+        h * 0.65,
+        0.12,
+        yaw
+      );
   }
   function finish() {
     const dummy = new THREE.Object3D();
@@ -82,10 +109,11 @@ export function createKabukiSceneKit(root) {
       mesh.computeBoundingSphere();
       parent.add(mesh);
     }
-    const cols = signs.length > 16 ? 8 : 4,
+    const cols = 4,
       rows = Math.max(1, Math.ceil(signs.length / cols)),
-      cw = 256,
-      ch = 128;
+      // Keep each static atlas within the existing 8 MiB texture budget.
+      cw = signs.length > 32 ? 384 : 512,
+      ch = signs.length > 32 ? 96 : 128;
     const canvas = document.createElement('canvas');
     canvas.width = cols * cw;
     canvas.height = rows * ch;
@@ -94,24 +122,11 @@ export function createKabukiSceneKit(root) {
     signs.forEach((s, i) => {
       const x = (i % cols) * cw,
         y = Math.floor(i / cols) * ch;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(cw / 512, ch / 256);
-      ctx.fillStyle = '#101f28';
-      ctx.fillRect(0, 0, 512, 256);
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(12, 12, 488, 232);
-      ctx.fillStyle = s.color;
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      ctx.font = '64px sans-serif';
-      ctx.fillText(s.glyph, 256, 66, 480);
-      ctx.font = 'bold 29px monospace';
-      ctx.fillText(s.title, 256, 142, 472);
-      ctx.font = '22px monospace';
-      ctx.fillText(s.subtitle, 256, 203, 472);
-      ctx.restore();
+      const tile = document.createElement('canvas');
+      tile.width = cw;
+      tile.height = ch;
+      paintSign(tile.getContext('2d'), { ...s, width: s.w, height: s.h });
+      ctx.drawImage(tile, x, y);
       if (!groups.has(s.parent))
         groups.set(s.parent, { positions: [], uvs: [] });
       const g = groups.get(s.parent),
@@ -135,8 +150,14 @@ export function createKabukiSceneKit(root) {
     });
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.MeshBasicMaterial({
+    texture.anisotropy = 8;
+    const material = new THREE.MeshStandardMaterial({
       map: texture,
+      roughness: 0.68,
+      metalness: 0.18,
+      emissive: 0xffffff,
+      emissiveMap: texture,
+      emissiveIntensity: 0.12,
       side: THREE.FrontSide,
     });
     for (const [parent, g] of groups) {
@@ -146,8 +167,12 @@ export function createKabukiSceneKit(root) {
         new THREE.Float32BufferAttribute(g.positions, 3)
       );
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uvs, 2));
+      geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, material);
       mesh.name = 'kabuki-sign-atlas';
+      mesh.userData.signPanels = signs
+        .filter((s) => s.parent === parent)
+        .map(({ parent, ...s }) => s);
       addBlankSignBack(mesh);
       parent.add(mesh);
     }
