@@ -12,6 +12,8 @@ const controls = [
   ['F', 'Fire / release grapple'],
   ['E', 'Interact / enter vehicle'],
   ['1 / 2 / 3', 'Choose equipment'],
+  ['LMB / X', 'Katana cut / follow-up'],
+  ['RMB / Q', 'Hold guard / timed parry'],
   ['C', 'Change vehicle camera'],
   ['R', 'Respawn / get unstuck'],
   ['ESC', 'Pause / release mouse'],

@@ -36,6 +36,39 @@ The game remains a desktop playable alpha. Its current public URL is
    save export/import with a preview before replacement. An imported save cannot
    be overwritten by the old session’s pagehide autosave.
 
+## Katana duel follow-up
+
+The player's blade and nearby city opponents now share wind-up, active contact,
+and recovery phases. Swept blade segments determine hits and weapon contacts;
+clicking no longer applies immediate damage. Crossing active blades can clash.
+Holding right mouse or Q raises a directional guard, including a high guard for
+descending cuts. Raising it within 160 ms of contact can parry, deflect the
+opponent and open a short, faster counterattack. A 560 ms rearm delay prevents
+guard spam from continuously renewing that window. Guard strength is separate
+from sprint stamina: blocking drains it, exhaustion breaks guard, and resting
+without guard restores it. A recovery input buffers at most one follow-up cut.
+
+Both sides render the contact pose using two articulated arms, a shared curved
+blade, draw/sheath motion, a brief impact hold and recoil. Small pooled sparks
+appear at steel contacts. Original procedural swing, cloth/impact, steel ring and
+scrape sounds vary between hits, pan and attenuate by position, and respect master
+volume, mute and pause. They are synthesized effects, not recorded Foley.
+Combat supports the existing NPCs; online multiplayer is outside this change.
+
+Detailed combat is limited to the player and twelve nearby actors, with at most
+three AI attackers winding up at once. The simulation uses substeps of at most
+1/120 second, shared geometry, thirteen preallocated rigs, thirty-six spark slots,
+and no new dynamic lights. Audio caps concurrent voices at ten and caches three
+variants per cue. Pausing, switching equipment, entering travel and recovering
+clear held inputs or pending attacks as appropriate. The new guard binding
+migrates existing control layouts, including layouts that already use Q.
+
+Dedicated unit checks cover contact timing, all three guards, rear attacks,
+parries/counters, crossing blades, wall/range rejection, guard breaks, input
+buffering, frame-rate consistency, AI limits, control migration and audio bounds.
+Browser cases exercise mouse/keyboard duels, crowd opponent AI, playback/mute,
+pause, equipment switching and recovery on default and forced-WebGL renderers.
+
 ## Live guidance and patrol follow-up
 
 Active courier pickups/drop-offs and research objectives have a live minimap

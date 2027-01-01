@@ -362,3 +362,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); out
 .metro-route-option[data-recommended=true] {border-color:#ffc36d;color:#ffdc9b;}
 
 #minimap-route-destination {display:block;font:600 8px var(--display);color:#e1ecee;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Katana feedback stays near the existing weapon HUD, with no full-screen flash. */
+#melee-panel { position:fixed;left:24px;bottom:180px;width:252px;padding:11px 13px;background:rgba(5,17,24,.9);border:1px solid rgba(130,192,198,.4);color:#e3efed;font:11px/1.45 Rajdhani,sans-serif;pointer-events:none; }
+#melee-panel>div:first-child { display:flex;justify-content:space-between;letter-spacing:.12em;font-size:11px; }
+#melee-posture { height:4px;margin:7px 0 9px;background:#27323c; }
+#melee-posture i { display:block;height:100%;background:#b8ddd6; }
+#melee-panel p { margin:0 0 4px;font-size:10px;color:#9cb6bd; }
+#melee-panel small { display:block;font-size:10px;color:#8e9fa7; }
+#melee-feedback { position:fixed;left:50%;top:56%;transform:translateX(-50%);color:#e5eeeb;text-shadow:0 2px 8px #000;font:700 13px Rajdhani,sans-serif;letter-spacing:.14em;pointer-events:none; }
+#melee-feedback[data-kind=parry] { color:#9bffe6; }
+#melee-feedback[data-kind=guard-break] { color:#ffb186; }

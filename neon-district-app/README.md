@@ -47,6 +47,14 @@ guide. Under **Controls & save files**, choose an action and press a new key;
 occupied keys swap and Esc remains reserved for pause. Download a JSON backup
 or preview and load an imported save. Exit city unloads the game completely.
 
+With the katana equipped (**3**), **left mouse / X** cuts and **right mouse / Q**
+holds guard. Face the attacking blade; raising guard just before contact parries
+and opens a brief counterattack. Repeated blocks exhaust guard strength. Release
+guard and step back to recover. Three cuts form a short combo; one follow-up can
+be queued during recovery. City opponents use the same blade contact rules and
+can defend or clash with your swing. These are single-player NPC duels.
+The guard key is remappable, and earlier saved bindings are retained.
+
 Active pickups, deliveries and research tasks now show routed distance and an
 estimated fastest walking/transit route beside the minimap. Amber segments follow
 clear streets, cyan follows a paid metro connection, and violet marks authored
@@ -82,13 +90,17 @@ the last reported position before continuing their patrol without snapping.
 - `src/save.mjs`: validated versioned saves, portable backups and legacy migration.
 - `src/controls.mjs`, `src/player-tools.js`: remapping and export/import UI.
 - `src/performance.mjs`: crowd selection and scheduled background updates.
+- `src/melee.mjs`: swept blade contacts, timed guard, posture, counters and NPC AI.
+- `src/melee-presentation.js`, `src/melee-audio.mjs`: shared two-handed weapon
+  poses, pooled contact sparks and original positional procedural sound effects.
 - `src/bootstrap.js`, `src/preferences.js`: error recovery, accessibility, settings.
 - `pages/games/veilrun.tsx`: deferred launch, field guide, fullscreen and exit.
 
 See [asset provenance and regeneration](assets/README.md). Only GLBs, the
 manifest, and provenance text are served; Blender sources are not downloaded
 by players. No third-party models, external music, or protected fictional
-characters/locations were added. The existing supplied procedural audio remains.
+characters/locations were added. Combat adds original procedural steel, scrape,
+swing and impact sounds; these are synthesized effects rather than recorded Foley.
 
 ## Saves and compatibility
 

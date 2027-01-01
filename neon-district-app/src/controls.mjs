@@ -15,6 +15,7 @@ export const ACTIONS = Object.freeze([
   ['Digit2', 'Grapple equipment'],
   ['Digit3', 'Katana'],
   ['KeyX', 'Attack'],
+  ['KeyQ', 'Guard / timed parry'],
   ['KeyT', 'Weather'],
 ]);
 export const DEFAULT_BINDINGS = Object.freeze(
@@ -36,6 +37,32 @@ export function allowedKey(code) {
 export function normalizeBindings(raw) {
   const result = { ...DEFAULT_BINDINGS };
   if (!raw || typeof raw !== 'object') return result;
+  // Adding guard must not erase controls saved by earlier builds, including
+  // players who already assigned Q to movement or another action.
+  if (raw.KeyQ === undefined) {
+    const legacy = ACTIONS.filter(([action]) => action !== 'KeyQ');
+    const values = legacy.map(([action]) => raw[action]);
+    if (
+      values.every((code) => typeof code === 'string' && allowedKey(code)) &&
+      new Set(values).size === values.length
+    ) {
+      const guardKey = [
+        'KeyQ',
+        'KeyV',
+        'KeyB',
+        'KeyZ',
+        'KeyG',
+        ...Array.from(
+          { length: 26 },
+          (_, i) => `Key${String.fromCharCode(65 + i)}`
+        ),
+      ].find((code) => !values.includes(code));
+      return {
+        ...Object.fromEntries(legacy.map(([action]) => [action, raw[action]])),
+        KeyQ: guardKey,
+      };
+    }
+  }
   const entries = ACTIONS.map(([action]) => [action, raw[action]]);
   if (
     entries.every(([, code]) => typeof code === 'string' && allowedKey(code)) &&

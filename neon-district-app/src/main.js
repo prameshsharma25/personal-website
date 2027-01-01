@@ -10,6 +10,9 @@ import { createDeliveryNetwork } from './delivery-network.mjs';
 import { createPatrolFlight, stepPatrolFlight } from './patrol-flight.mjs';
 import { createHighwayNetwork, highwayBuildingHeight, sampleHighway } from './highway-network.mjs';
 import { createHighwayWorld } from './highway-world.js';
+import { createMeleeWorld, createFighter, attackPhase } from './melee.mjs';
+import { createMeleePresentation } from './melee-presentation.js';
+import { createMeleeAudio } from './melee-audio.mjs';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
 import { buildCourierContracts, deliveryPayout, DISPATCH, FIRST_HANDOVER } from './missions.mjs';
 import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-shift.mjs';
@@ -1566,6 +1569,7 @@ function updateVehicleCameraLabel() { const node = $('vehicle-camera-mode'); if 
 
 function makeHuman(name, coatColor, accentColor, scale = 1) {
   const group = new THREE.Group();
+  group.userData.meleeArms=[];
   const coat = mat(coatColor, 0.62, 0.18);
   const skin = mat(0xb77f69, 0.88, 0.02);
   const pants = mat(0x111a25, 0.8, 0.12);
@@ -1583,7 +1587,7 @@ function makeHuman(name, coatColor, accentColor, scale = 1) {
     const arm = new THREE.Mesh(sharedCylinderGeometry(0.105, 0.12, 0.9, 7), coat);
     arm.position.set(side * 0.52, 1.58, 0);
     arm.rotation.z = side * -0.12;
-    group.add(arm);
+    group.add(arm); group.userData.meleeArms.push(arm);
     const leg = new THREE.Mesh(sharedCylinderGeometry(0.14, 0.13, 0.9, 7), pants);
     leg.position.set(side * 0.2, 0.48, 0);
     group.add(leg);
@@ -1622,7 +1626,7 @@ function attachNpcKatana(mesh) {
 function setNpcKatanaDrawn(citizen, drawn) {
   const sword = citizen?.mesh?.userData?.npcKatana;
   if (!sword) return;
-  sword.drawn = drawn;
+  sword.drawn = drawn; sword.rig.visible = !citizen.meleeVisible;
   sword.rig.position.set(drawn ? 0.43 : 0.36, drawn ? 1.10 : 0.92, drawn ? -0.02 : -0.19);
   sword.rig.rotation.set(drawn ? -0.25 : 0, drawn ? 0.10 : 0, drawn ? -0.15 : -0.82);
   sword.sheath.visible = !drawn;
@@ -2105,7 +2109,7 @@ function updateLowerGridCrowd(dt, elapsed) {
       writeCrowdPart(crowdArms, i * 2, a, -0.42, 1.37, 0, fallWalk, 1, 1, 1);
       writeCrowdPart(crowdArms, i * 2 + 1, a, 0.42, 1.37, 0, fallWalk, 1, 1, 1);
       writeCrowdPart(crowdBags, i, a, 0, a.hasBag ? 1.34 : 0, 0.27, 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0);
-      const swordVisible = a.hasKatana && a.alive;
+      const swordVisible = a.hasKatana && a.alive && !a.meleeVisible;
       const bladeDrawn = swordVisible && a.isHostile && elapsed < a.aggroUntil;
       writeCrowdPart(crowdKatanaSheath, i, a, 0.43, 1.02, 0.20, 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0);
       writeCrowdPart(crowdKatanaGrip, i, a, 0.43, 1.50, 0.20, 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0);
@@ -2142,14 +2146,14 @@ function updateLowerGridCrowd(dt, elapsed) {
     } else if (a.isHostile && elapsed < a.aggroUntil && !playerDead && !drivenVehicle && playerDistance < 34) {
       const d = Math.max(0.001, playerDistance);
       a.yaw = Math.atan2(-dxPlayer, -dzPlayer);
-      if (d > 1.85) {
-        const step = Math.min(d - 1.55, (a.hasKatana ? 2.8 : 2.15) * dt);
+      if (d > (a.hasKatana ? 2.05 : 1.85) && meleeCanMove(a)) {
+        const step = Math.min(d - (a.hasKatana ? 1.98 : 1.55), (a.hasKatana ? 2.8 : 2.15) * dt);
         const nx = a.x + dxPlayer / d * step, nz = a.z + dzPlayer / d * step;
         if (!collides(nx, nz, 0, 0.28)) { a.x = nx; a.z = nz; }
         a.bob = Math.abs(Math.sin(elapsed * 8.5 + a.phase)) * 0.06;
         walk = Math.sin(elapsed * 10.5 + a.phase) * 0.66;
       } else {
-        if (elapsed >= a.nextAttackAt) {
+        if (!a.hasKatana && elapsed >= a.nextAttackAt) {
           a.nextAttackAt = elapsed + (a.hasKatana ? 0.92 : 1.22);
           applyCombatPlayerDamage(a.hasKatana ? 10 : 5, a.hasKatana ? 'KABUKI WARD / KATANA' : 'HOSTILE CROWD');
         }
@@ -2174,10 +2178,10 @@ function updateLowerGridCrowd(dt, elapsed) {
     writeCrowdPart(crowdHeads, i, a, 0, 2.08, -0.015, 0, 1, 1, 1);
     writeCrowdPart(crowdLegs, i * 2, a, -0.17, 0.50, 0, walk, 1, 1, 1);
     writeCrowdPart(crowdLegs, i * 2 + 1, a, 0.17, 0.50, 0, -walk, 1, 1, 1);
-    writeCrowdPart(crowdArms, i * 2, a, -0.42, 1.37, 0, crimeArmLeft ?? (-walk * 0.72), 1, 1, 1);
-    writeCrowdPart(crowdArms, i * 2 + 1, a, 0.42, 1.37, 0, crimeArmRight ?? (walk * 0.72), 1, 1, 1);
+    writeCrowdPart(crowdArms, i * 2, a, -0.42, 1.37, 0, crimeArmLeft ?? (-walk * 0.72), a.meleeVisible ? 0 : 1, 1, 1);
+    writeCrowdPart(crowdArms, i * 2 + 1, a, 0.42, 1.37, 0, crimeArmRight ?? (walk * 0.72), a.meleeVisible ? 0 : 1, 1, 1);
     writeCrowdPart(crowdBags, i, a, 0, a.hasBag ? 1.34 : 0, 0.27, 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0, a.hasBag ? 1 : 0);
-    const swordVisible = a.hasKatana && a.alive;
+    const swordVisible = a.hasKatana && a.alive && !a.meleeVisible;
     const bladeDrawn = swordVisible && a.isHostile && elapsed < a.aggroUntil;
     writeCrowdPart(crowdKatanaSheath, i, a, 0.43, 1.02, 0.20, 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0, swordVisible && !bladeDrawn ? 1 : 0);
     writeCrowdPart(crowdKatanaGrip, i, a, 0.43, 1.50, 0.20, 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0, swordVisible ? 1 : 0);
@@ -4091,6 +4095,7 @@ function applyFallDamage(impactSpeed) {
   }
 }
 function respawnPlayer() {
+  resetMeleeCombat(true);
   storyLift.active=false;firstShiftWorld.setLiftHeight(0);landingFeedback=0;
   if (story.stage===2 || story.stage===3) story.integrity=Math.max(0,story.integrity-12);
   // A respawn is an atomic return to walking; transit may not overwrite it next frame.
@@ -4138,7 +4143,6 @@ function respawnPlayer() {
   grappleHookModel.visible = false;
   grappleImpactRing.visible = false;
   pendingGrappleFire = false;
-  katanaSwingTimer = 0;
   $('death-overlay')?.classList.add('hidden');
   $('pause-hint')?.classList.add('hidden');
   if (vehicleHud) vehicleHud.classList.add('hidden');
@@ -4180,28 +4184,11 @@ let credits = STARTER_WALLET;
 let reputation = 0;
 let katanaOwned = false;
 let katanaEquipped = false;
-let katanaCooldown = 0;
-let katanaSwingTimer = 0;
 let katanaTransitionTimer = 0;
 let katanaTransitionDirection = 0; // +1 draw, -1 sheathe
 const KATANA_TRANSITION_DURATION = 0.42;
-const KATANA_SWING_DURATION = 0.28;
 try { katanaOwned = localStorage.getItem('neon-katana-owned') === 'true'; } catch (_) {}
 let rooftopSignalFound = false;
-
-// First-person weapon viewmodel. These meshes are attached to the camera and
-// use depthTest=false so nearby walls cannot hide the weapon inside the player.
-const katanaView = new THREE.Group();
-katanaView.name = 'katana-first-person-view-model';
-katanaView.renderOrder = 900;
-const katanaSteel = new THREE.MeshStandardMaterial({color:0xdce8ed, metalness:0.94, roughness:0.17, emissive:0x18242b, emissiveIntensity:0.24, depthTest:false, depthWrite:false});
-const katanaEdgeMat = new THREE.MeshBasicMaterial({color:0xf1ffff, depthTest:false, depthWrite:false, toneMapped:false});
-const katanaHamonMat = new THREE.MeshBasicMaterial({color:0x8df9f2, depthTest:false, depthWrite:false, toneMapped:false});
-const katanaGrip = new THREE.MeshStandardMaterial({color:0x201d25, roughness:0.82, metalness:0.12, depthTest:false, depthWrite:false});
-const katanaGuard = new THREE.MeshStandardMaterial({color:0xb58c52, roughness:0.38, metalness:0.78, depthTest:false, depthWrite:false});
-const katanaGlove = new THREE.MeshStandardMaterial({color:0x171c25, roughness:0.88, metalness:0.08, depthTest:false, depthWrite:false});
-const katanaSleeve = new THREE.MeshStandardMaterial({color:0x202b38, roughness:0.82, metalness:0.16, depthTest:false, depthWrite:false});
-const katanaCuff = new THREE.MeshStandardMaterial({color:0x9b3d43, roughness:0.55, metalness:0.3, depthTest:false, depthWrite:false});
 
 // Slightly curved, tapered blade rather than a rectangular bar.
 const bladeShape = new THREE.Shape();
@@ -4214,78 +4201,117 @@ bladeShape.quadraticCurveTo(-0.018, 1.08, -0.018, 0.75);
 bladeShape.quadraticCurveTo(-0.012, 0.36, -0.046, 0.02);
 const bladeGeometry = new THREE.ExtrudeGeometry(bladeShape, {depth:0.046, bevelEnabled:true, bevelSegments:2, steps:1, bevelSize:0.009, bevelThickness:0.009, curveSegments:10});
 bladeGeometry.computeVertexNormals();
-const katanaBlade = new THREE.Mesh(bladeGeometry, katanaSteel);
-katanaBlade.position.z = -0.018;
-katanaBlade.renderOrder = 901;
-katanaView.add(katanaBlade);
 
-// Bright spine line and fine cutting edge catch light during the swing.
-const hamonCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0.012,0.16,0.052), new THREE.Vector3(0.016,0.52,0.053),
-  new THREE.Vector3(0.018,0.88,0.052), new THREE.Vector3(-0.002,1.19,0.052),
-  new THREE.Vector3(-0.027,1.34,0.049)
-]);
-const katanaHamon = new THREE.Mesh(new THREE.TubeGeometry(hamonCurve,28,0.006,5,false),katanaHamonMat);
-katanaHamon.renderOrder = 902; katanaView.add(katanaHamon);
-const bladeEdgeCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-0.043,0.12,0.045), new THREE.Vector3(-0.019,0.52,0.048),
-  new THREE.Vector3(-0.017,0.83,0.048), new THREE.Vector3(-0.027,1.16,0.047),
-  new THREE.Vector3(-0.052,1.34,0.04)
-]);
-const katanaEdge = new THREE.Mesh(new THREE.TubeGeometry(bladeEdgeCurve,24,0.004,4,false),katanaEdgeMat);
-katanaEdge.renderOrder = 903; katanaView.add(katanaEdge);
-
-// Oval tsuba, wrapped grip and pommel details.
-const katanaTsuba = new THREE.Mesh(new THREE.TorusGeometry(0.145,0.019,7,24),katanaGuard);
-katanaTsuba.position.set(0,0.075,0.012); katanaTsuba.rotation.x=Math.PI/2; katanaTsuba.scale.set(1,0.72,1); katanaTsuba.renderOrder=904; katanaView.add(katanaTsuba);
-const katanaHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.071,0.52,10),katanaGrip);
-katanaHandle.position.set(0,-0.215,0.008); katanaHandle.rotation.z=-0.10; katanaHandle.renderOrder=904; katanaView.add(katanaHandle);
-const katanaPommel = new THREE.Mesh(new THREE.SphereGeometry(0.074,10,8),katanaGuard);
-katanaPommel.position.set(0,-0.49,0.012); katanaPommel.scale.set(0.94,0.62,0.82); katanaPommel.renderOrder=905; katanaView.add(katanaPommel);
-for (let i=0;i<5;i++) {
-  const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.066,0.006,4,12),katanaGuard);
-  wrap.position.set(0,-0.07-i*0.075,0.012); wrap.rotation.x=Math.PI/2; wrap.renderOrder=905; katanaView.add(wrap);
+// Nearby katana encounters share the blade simulation with the first-person rig.
+const meleeActors=new Map();let meleeActorSerial=0,mouseGuardHeld=false,lastGuardInput=false,lastMeleeEvent=0,meleeFeedbackUntil=0;
+const meleeAudio=createMeleeAudio();
+function meleeObstructed(a,b) {
+  if(segmentBlocked(a,b,collisionBoxes,.025))return true;
+  const count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/.18));
+  for(let i=0;i<=count;i++)if(highwayNetwork.surfaces.collides(THREE.MathUtils.lerp(a.x,b.x,i/count),THREE.MathUtils.lerp(a.z,b.z,i/count),THREE.MathUtils.lerp(a.y,b.y,i/count),.025,.03))return true;
+  return false;
+}
+const meleeWorld=createMeleeWorld({seed:savedGame.worldSeed,blocked:meleeObstructed,damage:(fighter,amount)=>{
+  if(fighter.id==='player'){applyCombatPlayerDamage(amount,'KATANA DUEL');return playerHealth;}
+  const npc=meleeActors.get(fighter.id);if(!npc)return fighter.health;
+  applyNpcDamage(npc,amount,'KATANA');return npc.health;
+}});
+const meleePlayer=meleeWorld.add(createFighter('player',{armed:false}));
+const meleePresentation=createMeleePresentation({scene,bladeGeometry});
+const meleePanel=document.createElement('div');meleePanel.id='melee-panel';meleePanel.className='hidden';
+meleePanel.innerHTML='<div><b id="melee-stance">READY</b><span id="melee-posture-value">100%</span></div><div id="melee-posture" role="progressbar" aria-label="Blade guard strength" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="melee-opponent">LMB / <kbd>X</kbd> · CUT &nbsp; RMB / <kbd>Q</kbd> · GUARD</p><small>Raise guard just before contact to parry. Release and cut to counter.</small>';
+hud.append(meleePanel);
+const meleeFeedback=document.createElement('div');meleeFeedback.id='melee-feedback';meleeFeedback.setAttribute('role','status');meleeFeedback.setAttribute('aria-live','polite');hud.append(meleeFeedback);
+function ensureMeleeFighter(npc) {
+  if(!npc.meleeFighter)npc.meleeFighter=createFighter(`opponent-${++meleeActorSerial}`,{ai:true,damageScale:.58,nextAttackAt:meleeWorld.time+.6+(npc.phase||0)*.09});
+  const fighter=npc.meleeFighter;meleeActors.set(fighter.id,npc);meleeWorld.add(fighter);return fighter;
+}
+function meleeCanMove(npc) {
+  const f=npc.meleeFighter;
+  return !npc.meleeTestStationary&&(!f||!f.attack&&meleeWorld.time>=f.staggerUntil);
+}
+function releaseMeleeInput() {
+  mouseGuardHeld=false;lastGuardInput=false;keys.KeyQ=false;meleeWorld.guard(meleePlayer,false);meleePlayer.queued=false;meleeAudio.stop();
+}
+function setNpcCombatRig(npc,visible) {
+  npc.meleeVisible=visible;
+  if(!npc.isCrowdAgent) {
+    const sword=npc.mesh.userData.npcKatana;if(sword)sword.rig.visible=!visible;
+    for(const arm of npc.mesh.userData.meleeArms||[])arm.visible=!visible;
+  } else if(visible&&npc.renderSlot>=0) {
+    const i=npc.renderSlot;
+    for(const mesh of [crowdKatanaSheath,crowdKatanaGrip,crowdKatanaBlade]){writeCrowdPart(mesh,i,npc,0,0,0,0,0,0,0);mesh.instanceMatrix.needsUpdate=true;}
+    for(const index of [i*2,i*2+1])writeCrowdPart(crowdArms,index,npc,0,0,0,0,0,0,0);
+    crowdArms.instanceMatrix.needsUpdate=true;
+  }
+}
+function resetMeleeCombat(recover=false) {
+  releaseMeleeInput();
+  for(const f of meleeWorld.fighters.values())meleeWorld.cancel(f,{recover});
+  for(const npc of meleeActors.values())setNpcCombatRig(npc,false);
+  meleePresentation.clear();meleePanel.classList.add('hidden');meleeFeedback.textContent='';
+}
+function updateMeleeCombat(dt) {
+  const available=!activeInterior&&!drivenVehicle&&!metroRiding&&!storyLift.active&&!playerDead;
+  Object.assign(meleePlayer,{x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z,yaw,pitch,health:playerHealth,enabled:available,armed:available&&activeEquipmentMode==='katana'&&katanaEquipped&&katanaTransitionTimer===0});
+  const candidates=available?[...citizens,...activeCrowdAgents].filter(npc=>npc.alive&&!(npc.ragdollUntil>gameElapsed)&&Math.hypot((npc.isCrowdAgent?npc.x:npc.mesh.position.x)-player.x,(npc.isCrowdAgent?npc.z:npc.mesh.position.z)-player.z)<7).sort((a,b)=>{
+    const distance=n=>Math.hypot((n.isCrowdAgent?n.x:n.mesh.position.x)-player.x,(n.isCrowdAgent?n.z:n.mesh.position.z)-player.z);
+    return distance(a)-distance(b);
+  }).slice(0,12):[];
+  const selected=new Set(candidates);
+  for(const [id,npc] of meleeActors)if(!selected.has(npc)) {
+    setNpcCombatRig(npc,false);meleeWorld.cancel(npc.meleeFighter);npc.meleeFighter.enabled=false;meleeWorld.remove(id);meleeActors.delete(id);
+  }
+  for(const npc of candidates) {
+    const f=ensureMeleeFighter(npc),p=npc.isCrowdAgent?{x:npc.x,y:0,z:npc.z}:npc.mesh.position;
+    Object.assign(f,{x:p.x,y:0,z:p.z,yaw:npc.isCrowdAgent?npc.yaw:npc.mesh.rotation.y,health:npc.health,enabled:true,armed:!!npc.hasKatana,aggressive:npc.isHostile&&gameElapsed<npc.aggroUntil,ai:npc.meleeTestAi??true});
+  }
+  if(!meleePlayer.armed)meleeWorld.cancel(meleePlayer);
+  const wantsGuard=meleePlayer.armed&&(mouseGuardHeld||!!keys.KeyQ);
+  meleeWorld.guard(meleePlayer,wantsGuard,wantsGuard&&!lastGuardInput);lastGuardInput=wantsGuard;
+  meleeWorld.step(dt);
+  for(const event of meleeWorld.events) {
+    if(event.id<=lastMeleeEvent)continue;lastMeleeEvent=event.id;
+    if(event.type==='windup'&&event.attacker==='player') {
+      for(const npc of candidates) {
+        const f=npc.meleeFighter,dx=f.x-player.x,dz=f.z-player.z,d=Math.hypot(dx,dz);
+        if(f.armed&&d<2.65&&(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.01,d)>.5&&!meleeObstructed({x:player.x,y:player.y-.3,z:player.z},{x:f.x,y:1.4,z:f.z})) {
+          npc.isHostile=true;npc.aggroUntil=gameElapsed+18;f.aggressive=true;
+        }
+      }
+    }
+    if(event.type==='windup')continue;
+    if(ambientAudioEnabled&&audioVolume>0&&ambientAudioContext&&ambientMasterGain)meleeAudio.play(event.type,{ctx:ambientAudioContext,destination:ambientMasterGain,listener:{...player,yaw},point:event.point});
+    meleePresentation.impact(event);
+    if(['block','parry','clash','guard-break','hit','world'].includes(event.type)) {
+      const defending=event.defender==='player';
+      const labels={block:defending?'BLOCK · GUARD DRAINED':'OPPONENT BLOCKED',parry:defending?'PARRY · COUNTER NOW':'PARRIED · RECOVER',clash:'BLADES CLASH', 'guard-break':defending?'GUARD BROKEN':'OPPONENT GUARD BROKEN',hit:defending?'STRUCK':'CUT LANDED',world:'BLADE STOPPED'};
+      meleeFeedback.textContent=labels[event.type];meleeFeedback.dataset.kind=event.type;meleeFeedbackUntil=gameElapsed+.8;
+      const npc=meleeActors.get(event.attacker==='player'?event.defender:event.attacker);
+      if(npc){lastNpcTarget={npc,expires:gameElapsed+4.5};updateNpcHealthUI();}
+      if(event.attacker==='player'&&npc&&event.type!=='hit'&&event.type!=='guard-break') {
+        npc.isHostile=true;npc.aggroUntil=gameElapsed+18;reportCrime('BLADE ASSAULT',.6);triggerBattleAt(npc.isCrowdAgent?npc.x:npc.mesh.position.x,npc.isCrowdAgent?npc.z:npc.mesh.position.z,npc);
+      }
+    }
+  }
+  for(const npc of candidates) {
+    const f=npc.meleeFighter;
+    setNpcCombatRig(npc,f.armed&&f.health>0&&(f.aggressive||f.guard||!!f.attack));
+  }
+  const showPlayerBlade=available&&activeEquipmentMode==='katana'&&(katanaEquipped||katanaTransitionTimer>0);
+  const playerDraw=katanaTransitionTimer>0?(katanaTransitionDirection>0?1-katanaTransitionTimer/KATANA_TRANSITION_DURATION:katanaTransitionTimer/KATANA_TRANSITION_DURATION):1;
+  meleePresentation.update([...meleeWorld.fighters.values()],meleeWorld.time,dt,showPlayerBlade,playerDraw);
+  meleePanel.classList.toggle('hidden',!meleePlayer.armed);
+  if(meleePlayer.armed) {
+    const phase=attackPhase(meleePlayer,meleeWorld.time);
+    $('melee-stance').textContent=meleePlayer.riposteUntil>meleeWorld.time?'COUNTER WINDOW':phase==='guard'?(meleePlayer.parryArmed&&meleeWorld.time-meleePlayer.guardAt<.16?'PARRY WINDOW':'GUARD'):phase==='windup'?'WIND-UP':phase==='strike'?'CUT':phase==='stagger'?'OFF BALANCE':phase==='recovery'?'RECOVER':'READY';
+    $('melee-posture-value').textContent=`${Math.round(meleePlayer.posture)}%`;
+    $('melee-posture').setAttribute('aria-valuenow',String(Math.round(meleePlayer.posture)));$('melee-posture').firstElementChild.style.width=`${meleePlayer.posture}%`;
+  }
+  if(gameElapsed>meleeFeedbackUntil)meleeFeedback.textContent='';
+  if(!ambientAudioEnabled)meleeAudio.stop();
 }
 
-// Visible courier sleeve, cuff and gloved hand gripping the hilt.
-const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.155,0.66,9),katanaSleeve);
-forearm.position.set(0.19,-0.68,0.12); forearm.rotation.z=-0.34; forearm.renderOrder=906; katanaView.add(forearm);
-const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.125,0.132,0.105,10),katanaCuff);
-cuff.position.set(0.105,-0.405,0.13); cuff.rotation.z=-0.34; cuff.renderOrder=907; katanaView.add(cuff);
-const palm = new THREE.Mesh(new THREE.SphereGeometry(0.112,12,10),katanaGlove);
-palm.position.set(0.012,-0.205,0.125); palm.scale.set(0.92,1.05,0.68); palm.renderOrder=908; katanaView.add(palm);
-for (let i=0;i<4;i++) {
-  const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.027,0.105,3,6),katanaGlove);
-  finger.position.set(-0.058+i*0.039,-0.245,0.198); finger.rotation.z=-0.12; finger.renderOrder=909; katanaView.add(finger);
-}
-const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.032,0.105,3,6),katanaGlove);
-thumb.position.set(0.095,-0.13,0.18); thumb.rotation.z=0.78; thumb.renderOrder=909; katanaView.add(thumb);
-
-const katanaIdlePosition = new THREE.Vector3(0.57,-0.58,-1.17);
-const katanaSheathedPosition = new THREE.Vector3(0.91,-1.42,-0.66);
-const katanaIdleRotation = new THREE.Euler(0.045,-0.13,-0.62);
-const katanaSheathedRotation = new THREE.Euler(1.08,-0.48,-1.04);
-katanaView.position.copy(katanaSheathedPosition);
-katanaView.rotation.copy(katanaSheathedRotation);
-katanaView.visible=false;
-camera.add(katanaView);
-
-// Camera-space motion streaks make each attack readable even against bright ads.
-const katanaSlashFx = new THREE.Group();
-katanaSlashFx.name='katana-slash-afterimage';
-const slashCurveA = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0.91,-0.59,-1.09), new THREE.Vector3(0.76,-0.08,-1.075),
-  new THREE.Vector3(0.39,0.34,-1.06), new THREE.Vector3(-0.14,0.49,-1.055),
-  new THREE.Vector3(-0.68,0.25,-1.07), new THREE.Vector3(-0.89,-0.06,-1.09)
-]);
-const slashMatA = new THREE.MeshBasicMaterial({color:0x8dfcf4,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false});
-const slashTrailA = new THREE.Mesh(new THREE.TubeGeometry(slashCurveA,42,0.026,7,false),slashMatA);
-slashTrailA.renderOrder=990; katanaSlashFx.add(slashTrailA);
-const slashMatB = new THREE.MeshBasicMaterial({color:0xf3ffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false});
-const slashTrailB = new THREE.Mesh(new THREE.TubeGeometry(slashCurveA,42,0.008,5,false),slashMatB);
-slashTrailB.position.z=-0.012; slashTrailB.renderOrder=991; katanaSlashFx.add(slashTrailB);
-katanaSlashFx.visible=false;
-camera.add(katanaSlashFx);
 
 function updateHotbarUI() {
   const hotbar = $('equipment-hotbar');
@@ -4301,10 +4327,7 @@ function updateHotbarUI() {
 
 function applyEquipmentVisibility() {
   const inVehicle = !!drivenVehicle;
-  const showKatana = !inVehicle && activeEquipmentMode === 'katana' && katanaOwned && (katanaEquipped || katanaTransitionTimer > 0);
   const showGrapple = !inVehicle && activeEquipmentMode === 'grapple';
-  katanaView.visible = showKatana;
-  katanaSlashFx.visible = showKatana && katanaSwingTimer > 0;
   grappleRig.visible = showGrapple;
   if (!showGrapple) {
     grappleCable.visible = false;
@@ -4331,10 +4354,9 @@ function setKatanaDrawn(draw) {
   if (drivenVehicle) { setToast('WEAPONS STOWED  ·  EXIT VEHICLE FIRST'); return; }
   if (!katanaOwned) { setToast('UNARMED  ·  VISIT KATANA HOUSE IN KABUKI WARD'); return; }
   if (draw === katanaEquipped && katanaTransitionTimer <= 0) return;
+  meleeWorld.cancel(meleePlayer); mouseGuardHeld=false;
   katanaTransitionDirection = draw ? 1 : -1;
   katanaTransitionTimer = KATANA_TRANSITION_DURATION;
-  katanaSwingTimer = 0;
-  katanaSlashFx.visible = false;
   grappleRig.visible = false;
   if (draw) {
     pendingEquipmentMode = null;
@@ -4342,9 +4364,6 @@ function setKatanaDrawn(draw) {
     if (grappleState.active) releaseGrapple(false);
     activeEquipmentMode = 'katana';
     katanaEquipped = true;
-    katanaView.visible = true;
-    katanaView.position.copy(katanaSheathedPosition);
-    katanaView.rotation.copy(katanaSheathedRotation);
     setToast('MONOFILAMENT KATANA DRAWN');
   } else {
     activeEquipmentMode = 'katana';
@@ -5284,14 +5303,14 @@ function updateCitizens(dt, elapsed) {
       mesh.position.y = 0;
       mesh.rotation.y = Math.atan2(-dxPlayer, -dzPlayer);
       if (citizen.mesh.userData.npcKatana) setNpcKatanaDrawn(citizen, !!citizen.hasKatana);
-      if (playerDistance > 1.75) {
+      if (playerDistance > (citizen.hasKatana ? 2.05 : 1.75) && meleeCanMove(citizen)) {
         const speed = citizen.hasKatana ? 2.65 : citizen.securityType ? 2.25 : 1.8;
         const d = Math.max(0.001, playerDistance);
-        const step = Math.min(playerDistance - 1.52, speed * dt);
+        const step = Math.min(playerDistance - (citizen.hasKatana ? 1.98 : 1.52), speed * dt);
         const nx = mesh.position.x + dxPlayer / d * step;
         const nz = mesh.position.z + dzPlayer / d * step;
         if (!collides(nx, nz, 0, 0.30)) { mesh.position.x = nx; mesh.position.z = nz; }
-      } else if (elapsed >= citizen.nextAttackAt) {
+      } else if (!citizen.hasKatana && elapsed >= citizen.nextAttackAt) {
         citizen.nextAttackAt = elapsed + (citizen.hasKatana ? 0.88 : 1.16);
         applyCombatPlayerDamage(citizen.attackDamage || (citizen.hasKatana ? 11 : citizen.securityType ? 8 : 5), citizen.hasKatana ? 'KABUKI KATANA' : citizen.securityType ? `${citizen.securityType.toUpperCase()} SECURITY` : 'HOSTILE NPC');
       }
@@ -5484,6 +5503,7 @@ function enterVehicle(car) {
     reportCrime('VEHICLE THEFT', 1.15);
     setToast(car.isMotorcycle ? `MOTORCYCLE HOTWIRED  ·  ${car.districtName}` : `PARKING LOCK FORCED  ·  OWNER TRACE SENT  ·  ${car.districtName}`);
   }
+  resetMeleeCombat(false);
   drivenVehicle = car; car.isDriven = true; car.driveSpeed = 0; car.heading = car.group.rotation.y;
   if (!car.spawnPosition || car.spawnPosition.lengthSq() < 1) car.spawnPosition = car.group.position.clone();
   car.health = car.health ?? 100; car.maxHealth = car.maxHealth ?? 100;
@@ -5492,7 +5512,7 @@ function enterVehicle(car) {
   if (!car.driverAvatar) car.driverAvatar=createVehicleDriverAvatar(car);
   car.driverAvatar.visible=false;
   vehicleLookYawOffset = 0; vehicleLookPitchOffset = 0; vehicleCameraMode = 'COCKPIT'; updateVehicleCameraLabel(); yaw = car.heading - Math.PI / 2; pitch = -0.02;
-  katanaView.visible = false; katanaSlashFx.visible = false; grappleRig.visible = false;
+  grappleRig.visible = false;
   grappleCable.visible = false; grappleHookModel.visible = false; grappleImpactRing.visible = false;
   player.x = car.group.position.x; player.z = car.group.position.z; player.y = PLAYER_EYE_HEIGHT;
   player.vx = 0; player.vz = 0; verticalVelocity = 0; onGround = true;
@@ -6339,39 +6359,14 @@ function updateVehicleAndPoliceAudio(dt) {
 }
 
 function slashKatana() {
-  if (drivenVehicle) { setToast('WEAPONS STOWED  ·  EXIT VEHICLE FIRST'); return; }
+  if (drivenVehicle || activeInterior || metroRiding || storyLift.active) { setToast('WEAPONS STOWED DURING TRAVEL'); return; }
   if (!katanaOwned) { setToast('NO BLADE  ·  VISIT KATANA HOUSE IN KABUKI WARD'); return; }
-  if (!katanaEquipped) { setKatanaDrawn(true); return; }
-  if (katanaCooldown > 0 || katanaTransitionTimer > 0 || playerDead) return;
-  katanaCooldown = 0.43; katanaSwingTimer = KATANA_SWING_DURATION;
-  katanaSlashFx.visible = true;
-  slashMatA.opacity = 0.02; slashMatB.opacity = 0.02;
-  const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const targets = [];
-  for (const actor of citizens) {
-    if (!actor.alive) continue;
-    const dx = actor.mesh.position.x - player.x, dz = actor.mesh.position.z - player.z;
-    const dist = Math.hypot(dx, dz);
-    const dot = (dx * dir.x + dz * dir.z) / Math.max(0.001, dist);
-    if (dist < 3.9 && dot > 0.12) targets.push({ npc: actor, dist });
-  }
-  for (const agent of activeCrowdAgents) {
-    if (!agent.alive) continue;
-    const dx = agent.x - player.x, dz = agent.z - player.z;
-    const dist = Math.hypot(dx, dz);
-    const dot = (dx * dir.x + dz * dir.z) / Math.max(0.001, dist);
-    if (dist < 3.35 && dot > 0.22) targets.push({ npc: agent, dist });
-  }
-  targets.sort((a, b) => a.dist - b.dist);
-  const hits = targets.slice(0, 2);
-  if (hits.length) {
-    for (const hit of hits) applyNpcDamage(hit.npc, 42, 'KATANA');
-    setToast(hits.length > 1 ? 'KATANA  ·  DOUBLE STRIKE' : `KATANA  ·  ${hits[0].npc.name || 'CITIZEN'} HIT`);
-  } else setToast('KATANA SLASH');
+  if (!katanaEquipped) { selectEquipment('katana'); return; }
+  if (katanaTransitionTimer > 0 || playerDead || activeEquipmentMode !== 'katana') return;
+  if(!meleeWorld.slash(meleePlayer) && meleePlayer.posture<16)setToast('GUARD EXHAUSTED  ·  STEP BACK TO RECOVER');
 }
 
 function updateKatana(dt) {
-  if (katanaCooldown > 0) katanaCooldown = Math.max(0, katanaCooldown - dt);
   if (drivenVehicle) {
     applyEquipmentVisibility();
     return;
@@ -6382,24 +6377,10 @@ function updateKatana(dt) {
   }
   if (katanaTransitionTimer > 0) {
     katanaTransitionTimer = Math.max(0, katanaTransitionTimer - dt);
-    const p = 1 - katanaTransitionTimer / KATANA_TRANSITION_DURATION;
-    const eased = p * p * (3 - 2 * p);
-    const fromPosition = katanaTransitionDirection > 0 ? katanaSheathedPosition : katanaIdlePosition;
-    const toPosition = katanaTransitionDirection > 0 ? katanaIdlePosition : katanaSheathedPosition;
-    const fromRotation = katanaTransitionDirection > 0 ? katanaSheathedRotation : katanaIdleRotation;
-    const toRotation = katanaTransitionDirection > 0 ? katanaIdleRotation : katanaSheathedRotation;
-    katanaView.position.lerpVectors(fromPosition, toPosition, eased);
-    katanaView.rotation.set(
-      THREE.MathUtils.lerp(fromRotation.x, toRotation.x, eased),
-      THREE.MathUtils.lerp(fromRotation.y, toRotation.y, eased),
-      THREE.MathUtils.lerp(fromRotation.z, toRotation.z, eased)
-    );
     if (katanaTransitionTimer === 0) {
       const completedDirection = katanaTransitionDirection;
       katanaTransitionDirection = 0;
       if (completedDirection < 0) {
-        katanaView.visible = false;
-        katanaSlashFx.visible = false;
         activeEquipmentMode = pendingEquipmentMode || 'grapple';
         pendingEquipmentMode = null;
         const shouldFire = pendingGrappleFire && activeEquipmentMode === 'grapple';
@@ -6420,45 +6401,6 @@ function updateKatana(dt) {
     applyEquipmentVisibility();
     return;
   }
-  if (katanaSwingTimer > 0) {
-    katanaSwingTimer = Math.max(0, katanaSwingTimer - dt);
-    const p = 1 - katanaSwingTimer / KATANA_SWING_DURATION;
-    let rx, ry, rz;
-    if (p < 0.22) {
-      const t = p / 0.22, e = t * t * (3 - 2 * t);
-      rx = THREE.MathUtils.lerp(katanaIdleRotation.x, 0.39, e);
-      ry = THREE.MathUtils.lerp(katanaIdleRotation.y, -0.43, e);
-      rz = THREE.MathUtils.lerp(katanaIdleRotation.z, -1.26, e);
-    } else if (p < 0.76) {
-      const t = (p - 0.22) / 0.54, e = 1 - Math.pow(1 - t, 2.4);
-      rx = THREE.MathUtils.lerp(0.39, -0.17, e);
-      ry = THREE.MathUtils.lerp(-0.43, 0.28, e);
-      rz = THREE.MathUtils.lerp(-1.26, 0.94, e);
-    } else {
-      const t = (p - 0.76) / 0.24, e = t * t * (3 - 2 * t);
-      rx = THREE.MathUtils.lerp(-0.17, katanaIdleRotation.x, e);
-      ry = THREE.MathUtils.lerp(0.28, katanaIdleRotation.y, e);
-      rz = THREE.MathUtils.lerp(0.94, katanaIdleRotation.z, e);
-    }
-    katanaView.rotation.set(rx, ry, rz);
-    katanaView.position.set(katanaIdlePosition.x, katanaIdlePosition.y + Math.sin(p * Math.PI) * 0.045, katanaIdlePosition.z);
-    const slashPulse = THREE.MathUtils.clamp((p - 0.12) / 0.13, 0, 1) * THREE.MathUtils.clamp((0.83 - p) / 0.17, 0, 1);
-    const trailStrength = Math.pow(Math.sin(slashPulse * Math.PI * 0.5), 0.72);
-    slashMatA.opacity = 0.88 * trailStrength;
-    slashMatB.opacity = 0.72 * trailStrength;
-    katanaSlashFx.scale.setScalar(0.92 + 0.16 * Math.sin(Math.PI * p));
-    if (katanaSwingTimer === 0) {
-      katanaView.position.copy(katanaIdlePosition);
-      katanaView.rotation.copy(katanaIdleRotation);
-      katanaSlashFx.visible = false;
-      slashMatA.opacity = 0;
-      slashMatB.opacity = 0;
-    }
-  } else if (katanaEquipped) {
-    katanaView.position.set(katanaIdlePosition.x, katanaIdlePosition.y + Math.sin(gameElapsed * 2.1) * 0.009, katanaIdlePosition.z);
-    katanaView.rotation.set(katanaIdleRotation.x, katanaIdleRotation.y + Math.sin(gameElapsed * 1.6) * 0.025, katanaIdleRotation.z + Math.sin(gameElapsed * 1.9) * 0.012);
-  }
-  applyEquipmentVisibility();
 }
 
 function lockPointer() {
@@ -6487,6 +6429,7 @@ function setLocked(value) {
     help.classList.add('hidden');
     if (ambientAudioEnabled) startAmbientAudio();
   } else {
+    releaseMeleeInput();
     ambientAudioContext?.suspend().catch(() => {});
     cancelCitywireSpeech(false);
     citywireVoicePanel.style.display = 'none';
@@ -6651,7 +6594,13 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('keyup', (event) => {
   keys[event.code] = false;
 });
-document.addEventListener('mousedown', (event) => { if(event.button===0 && isLocked && !drivenVehicle && !playerDead && activeEquipmentMode === 'katana' && katanaEquipped && cityModal.classList.contains('hidden')) slashKatana(); });
+document.addEventListener('mousedown', event => {
+  if(!isLocked||drivenVehicle||playerDead||activeEquipmentMode!=='katana'||!katanaEquipped||!cityModal.classList.contains('hidden'))return;
+  if(event.button===0)slashKatana();
+  if(event.button===2){event.preventDefault();mouseGuardHeld=true;}
+});
+document.addEventListener('mouseup',event=>{if(event.button===2)mouseGuardHeld=false;});
+document.addEventListener('contextmenu',event=>{if(isLocked&&activeEquipmentMode==='katana')event.preventDefault();});
 function pauseGame() {
   for (const key of Object.keys(keys)) keys[key] = false;
   setLocked(false);
@@ -7129,7 +7078,8 @@ function updatePlayer(dt) {
   else playerStamina = Math.min(100, playerStamina + 17 * dt);
   staminaUiClock += dt;
   if (staminaUiClock >= 0.08) { staminaUiClock = 0; updateStaminaUI(); }
-  const speed = activeInterior ? (sprinting ? 14 : 9) : (sprinting ? 25 : 16);
+  const combatPace=meleePlayer.guard ? .56 : meleePlayer.attack ? .72 : meleeWorld.time<meleePlayer.staggerUntil ? .5 : 1;
+  const speed = (activeInterior ? (sprinting ? 14 : 9) : (sprinting ? 25 : 16))*combatPace;
   const targetVX = desired.x * speed;
   const targetVZ = desired.z * speed;
   if (grappleState.active) {
@@ -7538,6 +7488,7 @@ function animate(timestamp) {
   }
   const crowdDt = crowdGate.tick(dt, activityBudget.crowdHz);
   if (crowdDt && exterior) updateLowerGridCrowd(crowdDt, elapsed);
+  updateMeleeCombat(dt);
   const audioDt = audioGate.tick(dt);
   if (audioDt && ambientAudioEnabled) {
     updateAmbientAudio(audioDt);
@@ -7661,6 +7612,7 @@ if (runtimeOptions.has('diagnostics')) {
     effectiveQuality: qualityMode === 'AUTO' ? autoQualityTier : qualityMode,
     visibleScreens: visibleScreenJobs.length,
     activity: { ...activityCounters },
+    melee:{...meleeWorld.snapshot(),equipped:katanaEquipped&&katanaTransitionTimer===0,presentation:meleePresentation.diagnostics(),audio:{...meleeAudio.diagnostics(),enabled:ambientAudioEnabled,volume:audioVolume,state:ambientAudioContext?.state||'uninitialized'}},
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
     kabuki:kabukiQuarter.diagnostics(),
@@ -7718,6 +7670,22 @@ if (runtimeOptions.get('test') === '1') {
       car.health=40; car.fuel=25;
       return {x:car.group.position.x,z:car.group.position.z};
     },
+    stageKatanaDuel({distance=2,ai=false,crowd=false}={}) {
+      resetMeleeCombat(true);clearWarrantOnDeath();
+      for(const npc of [...citizens,...activeCrowdAgents]){npc.isHostile=false;npc.aggroUntil=0;}
+      const npc=(crowd?crowdAgents:citizens).find(n=>n.hasKatana&&!n.important);
+      if(!npc)throw new Error('No katana opponent available');
+      window.veilrunTest.teleport({x:66,y:1.8,z:-42,yaw:0});
+      Object.assign(npc,{alive:true,health:100,maxHealth:100,isHostile:true,aggroUntil:gameElapsed+120,meleeTestStationary:true,meleeTestAi:ai,ragdollUntil:0});
+      if(npc.isCrowdAgent){npc.x=66;npc.z=-42-distance;npc.yaw=Math.PI;refreshCrowdBudget(gameElapsed);}
+      else {npc.mesh.position.set(66,0,-42-distance);npc.mesh.rotation.set(0,Math.PI,0);npc.mesh.visible=true;}
+      katanaOwned=true;updateWeaponUI();
+      const fighter=ensureMeleeFighter(npc);fighter.nextAttackAt=meleeWorld.time+1.2;
+      return {id:fighter.id,x:66,z:-42-distance};
+    },
+    enemyKatanaAttack(id,cut=0) {const f=meleeWorld.fighters.get(id);if(!f)throw new Error('Opponent is not active');return meleeWorld.slash(f,cut);},
+    enemyKatanaGuard(id,enabled) {const f=meleeWorld.fighters.get(id);if(!f)throw new Error('Opponent is not active');return meleeWorld.guard(f,enabled);},
+    duelPosture(id,value) {const f=meleeWorld.fighters.get(id);if(f)f.posture=Math.max(0,Math.min(100,value));},
     highwayPoint(roadId,distance,lateral=0) {
       const road=highwayNetwork.roads.find(r=>r.id===roadId);
       if(!road)throw new Error('Unknown highway');
