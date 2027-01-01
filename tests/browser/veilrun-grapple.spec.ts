@@ -167,6 +167,14 @@ test('community access opens a staircase and return skybridge that are physicall
       page.evaluate(() => (window as any).neonDistrictDiagnostics().paused)
     )
     .toBe(false);
+  const cpuRate = Number(process.env.VEILRUN_TRAVERSAL_CPU_RATE || 1);
+  if (!Number.isFinite(cpuRate) || cpuRate < 1) {
+    throw new Error('VEILRUN_TRAVERSAL_CPU_RATE must be a number at least 1');
+  }
+  if (cpuRate > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+  }
   await page.evaluate(() =>
     (window as any).veilrunTest.teleport({ x: 330, y: 67.8, z: -204 })
   );
@@ -191,23 +199,54 @@ test('community access opens a staircase and return skybridge that are physicall
       health: d.health,
       paused: d.paused,
     });
+    const observe = async (phase: string) => {
+      const d = await page.evaluate(() =>
+        (window as any).neonDistrictDiagnostics()
+      );
+      recent.push({ ...snapshot(d), phase });
+      if (recent.length > 12) recent.shift();
+      return d;
+    };
+    const distance = (d: any) =>
+      Math.hypot(d.position.x - target.x, d.position.z - target.z);
+    const settle = async () => {
+      let d = await observe('braking');
+      while (
+        Math.hypot(d.motion.vx, d.motion.vz) > 0.12 &&
+        Date.now() - start < 15000
+      ) {
+        await page.waitForTimeout(50);
+        d = await observe('braking');
+      }
+      return d;
+    };
     // Turning after W can walk off a narrow stair while a slow frame renders.
     await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-    await page.keyboard.down('KeyW');
     try {
+      let d = await observe('approach');
+      if (distance(d) > 6) {
+        await page.keyboard.down('KeyW');
+        while (Date.now() - start < 15000) {
+          d = await observe('approach');
+          if (distance(d) <= 6) break;
+          await page.evaluate(
+            (p) => (window as any).veilrunTest.lookAt(p),
+            target
+          );
+          await page.waitForTimeout(50);
+        }
+        await page.keyboard.up('KeyW');
+      }
+      // Stop before measuring arrival. Native short presses approach the final
+      // point without carrying full-speed momentum across a narrow landing.
       while (Date.now() - start < 15000) {
-        const d = await page.evaluate(() =>
-          (window as any).neonDistrictDiagnostics()
-        );
-        recent.push(snapshot(d));
-        if (recent.length > 12) recent.shift();
-        if (Math.hypot(d.position.x - target.x, d.position.z - target.z) < 0.65)
-          break;
+        d = await settle();
+        if (distance(d) < 0.65 || Date.now() - start >= 15000) break;
         await page.evaluate(
           (p) => (window as any).veilrunTest.lookAt(p),
           target
         );
-        await page.waitForTimeout(50);
+        await page.keyboard.press('KeyW', { delay: 65 });
       }
     } finally {
       if (!page.isClosed()) {
@@ -221,7 +260,7 @@ test('community access opens a staircase and return skybridge that are physicall
     );
     await testInfo.attach(`skybridge-leg-${target.x}-${target.z}`, {
       body: JSON.stringify(
-        { target, recent, afterKeyRelease: snapshot(d) },
+        { target, cpuRate, recent, afterKeyRelease: snapshot(d) },
         null,
         2
       ),

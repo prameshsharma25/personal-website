@@ -69,7 +69,8 @@ dwell, wall/neighbor avoidance, saved choices, payment, one-time completion,
 key swaps and invalid saves. Asset tests inspect the real GLB bytes, distinct
 geometry, LOD ordering, checksums, bounds and download budget.
 
-Local acceptance passed all 29 browser cases and 31 unit/asset cases, including
+Local acceptance passed all 29 browser cases across the feature and targeted
+regression runs, plus 38 unit/asset cases, including
 both continuous delivery routes, Kabuki access from the public street, the
 unlocked skybridge and repeated vehicle entry. The skybridge test was corrected
 to await native mouse capture before sending movement. Two additional checks
@@ -83,6 +84,9 @@ Failure reports include browser errors, visibility, pause state and physics
 counters, with screenshots from the dedicated compatibility configuration.
 Automatic WebGL fallback is also exercised with WebGPU unavailable, requiring
 native keyboard movement and a renderer initialized without multisampling.
+The staircase controller brakes and settles with real key releases before
+checking its final position. It also passed a local 12× CPU-slowdown run without
+changing its position tolerances or collision rules.
 
 ## Measured rendering sample
 
@@ -120,6 +124,11 @@ counts and the scene geometry fingerprint to distinguish first-time GPU uploads
 from new allocations. WebGL compatibility initializes without multisampling to
 reduce software-rendering cost; WebGPU retains its existing anti-aliasing. This
 policy is selected before scene setup and does not mutate live framebuffers.
+Low, including Auto's Low tier, adapts backing resolution between 36% and 72%
+after sustained slow frames, then restores detail gradually. Auto only promotes
+back to Balanced after recovering Low's full resolution. The HUD remains at
+viewport resolution, and simulation uses its normal fixed steps. Diagnostics
+and CI samples record actual rendering dimensions alongside the backend.
 Geometry is still allocated at startup rather than streamed out of
 memory. Three variants increase visual variety but do not make every tower
 unique. Interiors use separate coordinate spaces, and shopfronts are service

@@ -178,6 +178,8 @@ async function runVariant(variant) {
             return {
               backend: d.backend,
               antialiasSamples: d.antialiasSamples,
+              renderScale: d.renderScale,
+              renderSize: d.renderSize,
               quality: d.quality,
               effectiveQuality: d.effectiveQuality,
               frameMs: d.frameMs,
@@ -382,6 +384,7 @@ async function main() {
           fps: result.sample?.framesPerSecond,
           movement: result.sample?.distance,
           renderer: result.capabilities?.webgl?.unmaskedRenderer,
+          renderSize: result.sample?.after?.renderSize,
           recommendedAngle: report.recommendedAngle,
         })
       );

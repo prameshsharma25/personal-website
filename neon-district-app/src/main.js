@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { loadArchitectureKit, getCollisionProfile, variantFor } from './architecture.js';
 import { districtAt, DISTRICTS } from './districts.mjs';
 import { readPreferences, savePreferences } from './preferences.js';
-import { budgetFor, createRateGate, selectNearbyCrowd } from './performance.mjs';
+import { budgetFor, createRateGate, createResolutionController, MIN_RENDER_SCALE, selectNearbyCrowd } from './performance.mjs';
 import { seededRandom, createSimulationClock } from './simulation.mjs';
 import { canObserve, segmentBlocked } from './navigation.mjs';
 import { readSave, writeSave, SAVE_VERSION } from './save.mjs';
@@ -7361,19 +7361,24 @@ let qualityMode = preferences.quality;
 let lastQualityChange = 0;
 let slowQualitySamples = 0;
 let fastQualitySamples = 0;
+const resolutionController = createResolutionController(qualityMode, autoQualityTier);
 const renderStatus = $('render-status');
 const frameStatus = $('frame-status');
 const qualitySelect = $('quality-select');
 
 function applyAdaptiveResolution(scale) {
-  adaptiveResolution = THREE.MathUtils.clamp(scale, 0.68, 1.0);
+  const boundedScale = Number.isFinite(scale) ? THREE.MathUtils.clamp(scale, MIN_RENDER_SCALE, activityBudget.scale) : activityBudget.scale;
+  if (boundedScale === adaptiveResolution) return;
+  adaptiveResolution = boundedScale;
   renderer.setPixelRatio(devicePixelRatio * adaptiveResolution);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
 function applyQualityPreset(mode) {
   qualityMode = mode;
   activityBudget = budgetFor(mode, autoQualityTier);
-  applyAdaptiveResolution(activityBudget.scale);
+  performanceSampleFrames = performanceSampleTime = 0;
+  slowQualitySamples = fastQualitySamples = 0;
+  applyAdaptiveResolution(resolutionController.reset(mode, autoQualityTier));
   const rainDrawCount = Math.ceil(rainCount * activityBudget.rainFraction);
   rainGeometry.setDrawRange(0, rainDrawCount * 2);
   updateChunkStreaming(true);
@@ -7396,9 +7401,12 @@ function updatePerformance(dt, elapsed) {
   if (performanceSampleTime < 1.25) return;
   const fps = performanceSampleFrames / performanceSampleTime;
   performanceAverageMs = performanceSampleTime * 1000 / performanceSampleFrames;
+  const measuredAtBaseResolution = adaptiveResolution >= activityBudget.scale - 1e-6;
+  applyAdaptiveResolution(resolutionController.sample(fps));
   if (qualityMode === 'AUTO') {
     slowQualitySamples = fps < 45 ? slowQualitySamples + 1 : 0;
-    fastQualitySamples = fps > 58 ? fastQualitySamples + 1 : 0;
+    // Prove sustained performance at Low's full resolution before promoting it.
+    fastQualitySamples = fps > 58 && measuredAtBaseResolution && adaptiveResolution >= activityBudget.scale - 1e-6 ? fastQualitySamples + 1 : 0;
     if (autoQualityTier === 'BALANCED' && slowQualitySamples >= 2) {
       autoQualityTier = 'PERFORMANCE';
       applyQualityPreset('AUTO');
@@ -7652,6 +7660,8 @@ if (runtimeOptions.has('diagnostics')) {
   window.neonDistrictDiagnostics = () => ({
     backend: rendererBackend,
     antialiasSamples: renderer.samples,
+    renderScale: adaptiveResolution,
+    renderSize: { width: renderer.domElement.width, height: renderer.domElement.height },
     resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
     architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},

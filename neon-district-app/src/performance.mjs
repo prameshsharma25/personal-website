@@ -42,6 +42,40 @@ export function budgetFor(mode, autoTier = 'BALANCED') {
   );
 }
 
+export const MIN_RENDER_SCALE = 0.36;
+
+// Each sample represents one completed performance window, not one frame.
+export function createResolutionController(mode = 'AUTO', autoTier = 'BALANCED') {
+  let baseScale, scale, low, slowSamples, fastSamples;
+  const controller = {
+    reset(nextMode, nextAutoTier = 'BALANCED') {
+      low = (nextMode === 'AUTO' ? nextAutoTier : nextMode) === 'PERFORMANCE';
+      baseScale = budgetFor(nextMode, nextAutoTier).scale;
+      scale = baseScale;
+      slowSamples = fastSamples = 0;
+      return scale;
+    },
+    sample(fps) {
+      if (!low || !Number.isFinite(fps) || fps < 0) {
+        slowSamples = fastSamples = 0;
+        return scale;
+      }
+      slowSamples = fps < 24 ? slowSamples + 1 : 0;
+      fastSamples = fps > 50 ? fastSamples + 1 : 0;
+      if (slowSamples >= 2) {
+        scale = Math.max(MIN_RENDER_SCALE, Math.min(baseScale, scale * Math.sqrt(fps / 30)));
+        slowSamples = fastSamples = 0;
+      } else if (fastSamples >= 4) {
+        scale = Math.min(baseScale, scale + 0.04);
+        fastSamples = 0;
+      }
+      return scale;
+    },
+  };
+  controller.reset(mode, autoTier);
+  return controller;
+}
+
 // Run at most once per frame, passing all accumulated simulation time through.
 // Different initial phases keep periodic jobs from all starting together.
 export function createRateGate(hz, phase = 0) {

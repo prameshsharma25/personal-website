@@ -145,6 +145,8 @@ for (const backend of ['default', 'webgl'])
         second: (Date.now() - start) / 1000,
         backend: d.backend,
         antialiasSamples: d.antialiasSamples,
+        renderScale: d.renderScale,
+        renderSize: d.renderSize,
         frameMs: d.frameMs,
         calls: d.calls,
         triangles: d.triangles,
@@ -173,6 +175,8 @@ for (const backend of ['default', 'webgl'])
     if (backend === 'webgl') expect(samples.at(-1).backend).toBe('WEBGL2');
     for (const sample of samples) {
       if (sample.backend === 'WEBGL2') expect(sample.antialiasSamples).toBe(0);
+      expect(sample.renderScale).toBeGreaterThanOrEqual(0.36);
+      expect(sample.renderScale).toBeLessThanOrEqual(0.72);
     }
     const warmed = samples.slice(6);
     if (warmed.length > 4) {
