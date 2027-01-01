@@ -309,8 +309,8 @@ export default function PaperStructurePreview() {
           >
             <defs>
               <linearGradient id={`${id}-scan`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#69d9ff" stopOpacity="0" />
-                <stop offset="1" stopColor="#69d9ff" stopOpacity="0.3" />
+                <stop offset="0" stopColor="#6c9fbe" stopOpacity="0" />
+                <stop offset="1" stopColor="#6c9fbe" stopOpacity="0.2" />
               </linearGradient>
               <clipPath id={`${id}-page`}>
                 <path d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z" />
@@ -318,25 +318,25 @@ export default function PaperStructurePreview() {
             </defs>
             <path
               d="M20 8h118l37 37v248a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V18A10 10 0 0 1 20 8Z"
-              fill="var(--navy-inset)"
-              stroke="#8bcfff"
+              fill="#fffbf5"
+              stroke="#8daabd"
               strokeWidth="2"
             />
             <path
               d="M138 8v37h37"
-              stroke="#8bcfff"
+              stroke="#8daabd"
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
               d="M30 43h73M30 56h53"
-              stroke="#c8e6ff"
+              stroke="#315d7d"
               strokeWidth="4"
               strokeLinecap="round"
             />
             <path
               d="M30 76h121M100 103h51M30 120h113M30 134h121M30 150h99M30 170h50M30 187h121M30 201h112M30 217h121M30 237h15M131 237h20M30 254h121M30 270h99M30 283h121"
-              stroke="#7198b8"
+              stroke="#8fa8bb"
               strokeWidth="3"
               strokeLinecap="round"
             />
@@ -378,9 +378,9 @@ export default function PaperStructurePreview() {
                   height="48"
                   fill={`url(#${id}-scan)`}
                 />
-                <path d="M11 0h163" stroke="#a9efff" strokeWidth="2" />
-                <circle cx="14" r="3" fill="#e8fbff" />
-                <circle cx="171" r="3" fill="#e8fbff" />
+                <path d="M11 0h163" stroke="#508db3" strokeWidth="2" />
+                <circle cx="14" r="3" fill="#508db3" />
+                <circle cx="171" r="3" fill="#508db3" />
               </g>
             </g>
           </svg>

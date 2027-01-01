@@ -116,8 +116,8 @@ test('all tool previews share the site body and display typefaces', async ({
     typography.pairedDetailCopy[1]
   );
   expect(typography.annotationAndPublicationBackgrounds).toEqual([
-    'rgb(143, 223, 208)',
-    'rgb(199, 182, 255)',
+    'rgb(231, 240, 239)',
+    'rgb(236, 237, 245)',
   ]);
   expect(new Set(typography.bodyCopyFonts).size).toBe(1);
   expect(new Set(typography.displayFonts).size).toBe(1);
