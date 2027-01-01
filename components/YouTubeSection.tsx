@@ -32,7 +32,7 @@ export default function YouTubeSection({
     feed.videos.find((item) => item.id === selected) ?? feed.videos[0];
   const videoId = video?.id;
   const [days, setDays] = useState('28');
-  const [analyticsVisible, setAnalyticsVisible] = useState(true);
+  const [analyticsVisible, setAnalyticsVisible] = useState(false);
   const [retry, setRetry] = useState(0);
   const [response, setResponse] = useState<{
     key: string;
