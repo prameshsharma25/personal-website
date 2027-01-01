@@ -63,11 +63,13 @@ attaches to the building relay instead. The tracked objective follows the most r
 interaction, so an existing story does not take over a newly collected parcel.
 Kira now stands on the market pavement rather than inside its exterior volume.
 
-The follow-up passes 48 unit/asset checks, typecheck and seven new browser cases;
+The follow-up passes 49 unit/asset checks, typecheck and nine new browser cases;
 the existing relay, skybridge and vehicle regressions also pass locally.
 A browser audit sampled 8527 positions along routes to all six courier
 destinations in seeds 731204 and 42, with no player-capsule collisions or browser
-errors. Routing uses the same 0.72m clearance radius as the player.
+errors. Routing uses the same 0.72m clearance radius as the player. Lift and metro
+distance include the unfinished ride; the remaining rail line follows the train’s
+actual eased progress. Indoor transfer directions explicitly show the next step.
 
 ## Acceptance and reproducibility
 

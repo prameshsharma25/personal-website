@@ -6985,8 +6985,15 @@ function updateRouteGuidance() {
   else if(storyLift.active) {start={x:FIRST_SHIFT.lift.x,y:storyLift.endY,z:FIRST_SHIFT.lift.z};prefix='PUBLIC LIFT / STAY ABOARD';}
   else if(grappleState.active&&grappleState.landing){start={...grappleState.landing};prefix=`GRAPPLE / LAND AT ${start.name}`;}
   else if(roofMode&&currentEntry){start={x:currentEntry.frontX,y:0,z:currentEntry.frontZ};prefix='E / RETURN TO STREET LIFT';}
-  const surface=routeGuidance.field.route(start);
-  routeGuidance.local=false;routeGuidance.route=surface;routeGuidance.metroDestination=null;
+  const surface=routeGuidance.field.route(start,storyLift.active || !!(grappleState.active&&grappleState.landing));
+  routeGuidance.local=false;routeGuidance.localFinal=false;routeGuidance.route=surface;routeGuidance.metroDestination=null;
+  const addTraversal=(mode,distance,seconds,extra={})=>{
+    if(!surface)return;
+    surface.segments.unshift({from:{x:player.x,y:player.y-PLAYER_EYE_HEIGHT,z:player.z},to:{...start},mode,distance,seconds,...extra});
+    surface.distance+=distance;surface.seconds+=seconds;surface.modes=[...new Set([mode,...surface.modes])];
+  };
+  if(storyLift.active)addTraversal('lift',Math.abs(storyLift.endY-firstShiftWorld.liftY),storyLift.duration*(1-storyLift.progress));
+  else if(grappleState.active&&grappleState.landing){const d=Math.hypot(start.x-player.x,start.y-(player.y-PLAYER_EYE_HEIGHT),start.z-player.z);addTraversal('grapple',d,d/26);}
   let instruction=prefix;
   if(activeInterior&&!metroRiding) {
     const targets=interiorTargets.get(activeInterior)||[];
@@ -7002,22 +7009,21 @@ function updateRouteGuidance() {
     if(target) {
       const floor=activeInterior==='undercity'?UNDERCITY_FLOOR_Y:activeInterior==='metro'?(interiorLevel?-12:0):(interiorLevel?6.2:0);
       const localKey=`${activeInterior}:${interiorLevel}:${kind}`;
-      if(routeGuidance.localKey!==localKey) {
+      if(routeGuidance.localKey!==localKey || !routeGuidance.localField) {
         routeGuidance.localKey=localKey;
         const boxes=(activeInterior==='undercity'?undercityCollisionBoxes:interiorCollisionBoxes.get(activeInterior)||[]).map(b=>({...b,minY:b.minY-floor,maxY:b.maxY-floor}));
         routeGuidance.localBounds=activeInterior==='undercity'?88:activeInterior==='metro'?40:23;
         routeGuidance.localPlanner=createRoutePlanner({boxes,bounds:routeGuidance.localBounds,cell:1,radius:PLAYER_RADIUS,speed:9});
         routeGuidance.localField=routeGuidance.localPlanner.begin({x:target.position.x,z:target.position.z,name:target.label});
       }
-      routeGuidance.local=true;
+      routeGuidance.local=true;routeGuidance.localFinal=['lab-terminal','courier-pickup'].includes(kind);
       const local=routeGuidance.localField.route({x:player.x,z:player.z,y:0});
       routeGuidance.route=local;
       instruction=kind==='metro-board'?`${metroTrainAtPlatform?'E / BOARD':'WAIT FOR TRAIN'} → ${metroStations.find(s=>s.id===ride.destination)?.name}`:target.label;
-      if(local&&['exit','stairs-down','undercity-exit'].includes(kind)&&surface){local.distance+=surface.distance;local.seconds+=surface.seconds;}
     }
   } else if(metroRiding&&surface) {
-    const fraction=Math.max(0,1-metroRideTimer/metroRideDuration);
-    surface.distance+=fraction*metroRideDeltaU*metroRailLength;surface.seconds+=Math.max(0,metroRideDuration-metroRideTimer);
+    const t=THREE.MathUtils.clamp(metroRideTimer/metroRideDuration,0,1),progress=t*t*(3-2*t);
+    addTraversal('metro',(1-progress)*metroRideDeltaU*metroRailLength,Math.max(0,metroRideDuration-metroRideTimer),{origin:metroCurrentStation.id,destination:metroRideDestination.id,startU:(metroRideStartU+metroRideDeltaU*progress)%1});
     instruction=`STAY ABOARD → ${metroRideDestination.name}`;
   }
   const route=routeGuidance.route;
@@ -7033,7 +7039,7 @@ function updateRouteGuidance() {
   }
   if(!route)instruction=ready?'RETURN TO A MAPPED STREET OR LANDING':'CALCULATING CLEAR ROUTE';
   routeGuidance.instruction=instruction;
-  $('minimap-route-phase').textContent=goal.phase;
+  $('minimap-route-phase').textContent=routeGuidance.local&&!routeGuidance.localFinal?`NEXT · ${goal.phase}`:goal.phase;
   $('minimap-route-distance').textContent=route?formatRouteDistance(route.distance):'—';
   $('minimap-route-eta').textContent=route?`~${Math.max(1,Math.ceil(route.seconds))}s · FASTEST FOOT / TRANSIT`:'MAPPING';
   $('minimap-route-next').textContent=instruction;
@@ -7051,7 +7057,7 @@ function drawGuidanceRoute(ctx,w,h,scale) {
     ctx.moveTo(w/2+segment.from.x*scale,h/2+segment.from.z*scale);
     if(segment.mode==='metro') {
       const a=metroStations.find(s=>s.id===segment.origin),b=metroStations.find(s=>s.id===segment.destination);
-      if(a&&b){const delta=(b.u-a.u+1)%1;for(let i=0;i<=40;i++){const p=metroLoopCurve.getPointAt((a.u+delta*i/40)%1);ctx.lineTo(w/2+p.x*scale,h/2+p.z*scale);}}
+      if(a&&b){const startU=segment.startU??a.u,delta=(b.u-startU+1)%1;for(let i=0;i<=40;i++){const p=metroLoopCurve.getPointAt((startU+delta*i/40)%1);ctx.lineTo(w/2+p.x*scale,h/2+p.z*scale);}}
     }
     ctx.lineTo(w/2+segment.to.x*scale,h/2+segment.to.z*scale);ctx.stroke();
     if(segment.mode==='lift'){ctx.fillStyle='#ffc36d';ctx.font='bold 9px sans-serif';ctx.fillText('↕',w/2+segment.to.x*scale+4,h/2+segment.to.z*scale);}

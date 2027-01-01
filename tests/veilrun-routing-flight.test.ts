@@ -218,3 +218,28 @@ test('guidance refuses a gap narrower than the player capsule', () => {
   assert.equal(planner.clear({ x: -10, z: 0 }, { x: 10, z: 0 }), false);
   assert.equal(solve(planner, { x: 10, z: 0 }, { x: -10, z: 0 }), null);
 });
+
+test('a moving lift can plan onward from its authored arrival without inventing walkable air', () => {
+  const planner = createRoutePlanner({
+    bounds: 40,
+    cell: 2,
+    boxes: [
+      { minX: 15, maxX: 30, minZ: -8, maxZ: 8, minY: 0, maxY: 20, roofY: 20 },
+    ],
+    nodes: [
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 20, z: 0 },
+      { x: 20, y: 20, z: 0 },
+    ],
+    links: [
+      { from: 0, to: 1, mode: 'lift', seconds: 9 },
+      { from: 1, to: 2, mode: 'walk', seconds: 10 / 16 },
+    ],
+  });
+  const field = planner.begin({ x: 24, y: 20, z: 0 });
+  while (!field.advance(3)) {}
+  assert.equal(field.route({ x: 10, y: 20, z: 0 }), null);
+  const onward = field.route({ x: 10, y: 20, z: 0 }, true);
+  assert.equal(onward.distance, 14);
+  assert.equal(field.route({ x: 7, y: 20, z: 0 }, true), null);
+});

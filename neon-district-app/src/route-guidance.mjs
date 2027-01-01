@@ -252,10 +252,19 @@ export function createRoutePlanner({
         field.reachable = field.expanded > 0;
         return true;
       },
-      route(start) {
+      route(start, arrivingViaTransfer = false) {
         if (!field.ready) return null;
         let best = null;
-        for (const a of attachments(start)) {
+        const starts = attachments(start);
+        // A moving lift supplies its own floor at arrival. Only an exact authored
+        // transfer node can seed a future arrival; ordinary walking still requires
+        // continuous support and collision clearance.
+        if (arrivingViaTransfer)
+          nodes.forEach((p, i) => {
+            if (distance(p, start) < 0.01)
+              starts.push({ id: count + i, distance: 0 });
+          });
+        for (const a of starts) {
           const seconds = a.distance / speed + costs[a.id];
           if (Number.isFinite(seconds) && (!best || seconds < best.seconds))
             best = { ...a, seconds };

@@ -182,3 +182,52 @@ test('research drop-off reaches Kira on the pavement and clears guidance when co
   await expect.poll(async () => (await state(page)).missionStage).toBe(3);
   await expect(page.locator('#minimap-route')).toBeHidden();
 });
+
+for (const mode of ['lift', 'metro'])
+  test(`remaining distance includes the active ${mode} journey`, async ({
+    page,
+  }, info) => {
+    await start(page, { story: { stage: 3, integrity: 100 } });
+    await expect
+      .poll(async () => (await state(page)).navigation.status, {
+        timeout: 20000,
+      })
+      .toBe('ready');
+    if (mode === 'lift') {
+      await page.evaluate(() =>
+        (window as any).veilrunTest.teleport({ x: 341, y: 1.8, z: -207 })
+      );
+      await page.keyboard.press('KeyE');
+      await expect.poll(async () => (await state(page)).lift.active).toBe(true);
+    } else
+      await page.evaluate(() => {
+        const h = (window as any).veilrunTest;
+        h.enterMetro(0);
+        h.boardMetro(1);
+      });
+    await expect
+      .poll(
+        async () => (await state(page)).navigation.route?.segments[0]?.mode,
+        { timeout: 15000 }
+      )
+      .toBe(mode);
+    const before = await state(page);
+    expect(before.navigation.route.distance).toBeGreaterThan(
+      mode === 'lift' ? 70 : 300
+    );
+    await expect
+      .poll(async () => (await state(page)).navigation.route?.distance, {
+        timeout: 8000,
+      })
+      .toBeLessThan(before.navigation.route.distance - 20);
+    const after = await state(page);
+    expect(after.health).toBe(100);
+    await info.attach('active-transfer-distance', {
+      body: JSON.stringify({
+        mode,
+        before: before.navigation,
+        after: after.navigation,
+      }),
+      contentType: 'application/json',
+    });
+  });
