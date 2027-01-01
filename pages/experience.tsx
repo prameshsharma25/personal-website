@@ -8,6 +8,7 @@ import ResearchProjects from '../components/ResearchProjects';
 import AboutBackdrop from '../components/AboutBackdrop';
 import MolecularScaleStudy from '../components/MolecularScaleStudy';
 import DrugDiscoveryStudy from '../components/DrugDiscoveryStudy';
+import ResearchInsightVisual from '../components/ResearchInsightVisual';
 
 const publications = [
   {
@@ -225,22 +226,34 @@ export default function Experience() {
                 Explore a protein with two shapes →
               </Link>
             </article>
-            <article data-reveal className={styles.storyCard}>
-              <span className={styles.cardNumber}>The prediction</span>
-              <h3>What does a model see?</h3>
+            <article
+              data-reveal
+              className={`${styles.storyCard} ${styles.researchDetailCard}`}
+              aria-labelledby="prediction-heading"
+            >
+              <span className={styles.cardNumber}>The Prediction</span>
+              <h3 id="prediction-heading">What Does A Model See?</h3>
               <p>
                 I’m interested in what models such as AlphaFold capture about
                 these proteins and what they miss.
               </p>
-              <ul className={styles.topics} aria-label="Research Interests">
-                <li>Protein Structure</li>
-                <li>Fold Switching</li>
-                <li>Interpretable Machine Learning</li>
+              <ul className={styles.topics} aria-label="Research interests">
+                <li>Protein structure</li>
+                <li>Fold switching</li>
+                <li>Interpretable machine learning</li>
               </ul>
+              <ResearchInsightVisual kind="prediction" />
             </article>
-            <article data-reveal className={styles.storyCard}>
-              <span className={styles.cardNumber}>The experiment in code</span>
-              <h3>Build tools to ask better questions.</h3>
+            <article
+              data-reveal
+              data-reveal-delay="100"
+              className={`${styles.storyCard} ${styles.researchDetailCard}`}
+              aria-labelledby="software-heading"
+            >
+              <span className={styles.cardNumber}>The Experiment In Code</span>
+              <h3 id="software-heading">
+                Build Tools To Ask Better Questions.
+              </h3>
               <p>
                 I develop analysis pipelines and research software that help
                 researchers inspect structures, compare predictions, and look
@@ -249,6 +262,7 @@ export default function Experience() {
               <Link href="/tools" className={styles.textLink}>
                 Open the research tools →
               </Link>
+              <ResearchInsightVisual kind="workflow" />
             </article>
           </div>
         </section>

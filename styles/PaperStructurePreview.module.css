@@ -214,18 +214,17 @@
   margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
-  border: 1px solid
-    color-mix(in srgb, var(--state-color, #98f5c8) 55%, transparent);
+  border: 1px solid var(--content-card-border);
   border-radius: 0.85rem;
-  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
-  color: var(--on-navy-muted);
+  background: var(--content-card-bg);
+  color: var(--content-card-muted);
 }
 .detailContent {
   animation: paperDetailAppear 180ms ease-out;
 }
 .detail h3 {
   margin: 0 0 0.55rem;
-  color: var(--state-color, #98f5c8);
+  color: var(--content-card-text);
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   font-weight: 500;
@@ -244,10 +243,10 @@
   list-style: none;
 }
 .detailTopics li {
-  border: 1px solid #43617c;
+  border: 1px solid var(--content-card-border);
   border-radius: 2rem;
-  background: var(--navy-inset);
-  color: var(--on-navy-muted);
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
   padding: 0.3rem 0.55rem;
   font-size: 0.58rem;
   line-height: 1.4;
@@ -255,7 +254,7 @@
 .detail a {
   display: inline-block;
   margin-top: 0.8rem;
-  color: inherit;
+  color: var(--content-card-accent);
   font-size: 0.65rem;
   text-underline-offset: 0.25em;
 }

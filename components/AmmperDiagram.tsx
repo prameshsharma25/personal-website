@@ -64,10 +64,10 @@ export default function AmmperDiagram({ step }: { step: number }) {
         <path
           d="M45 205 218 55 437 180 260 272Z"
           fill="#75bfc309"
-          stroke="#95c1bb33"
+          stroke="#336c8b44"
         />
         {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i} stroke="#95c1bb17" fill="none">
+          <g key={i} stroke="#336c8b22" fill="none">
             <path d={`M${75 + i * 34} ${179 - i * 29} l215 125`} />
             <path d={`M${82 + i * 43} ${226 + i * 7} l173 -150`} />
           </g>
@@ -156,7 +156,7 @@ export default function AmmperDiagram({ step }: { step: number }) {
               <g key={path}>
                 <path
                   d={path}
-                  stroke="#ffd899"
+                  stroke="#a66a24"
                   strokeWidth="7"
                   strokeOpacity=".08"
                   fill="none"
@@ -182,7 +182,7 @@ export default function AmmperDiagram({ step }: { step: number }) {
               cx={x}
               cy={y}
               r="4"
-              fill="#ffe6b5"
+              fill="#a66a24"
               className={styles.pulse}
             />
           ))}
@@ -191,7 +191,7 @@ export default function AmmperDiagram({ step }: { step: number }) {
           <g>
             {['Viable', 'Damaged', 'Nondividing'].map((label, i) => (
               <g key={label} transform={`translate(${85 + i * 135} 294)`}>
-                <circle r="4" fill={['#91dbc5', '#f1c78e', '#8ea0a5'][i]} />
+                <circle r="4" fill={['#287a68', '#a66a24', '#687981'][i]} />
                 <text x="11" y="4" className={styles.svgMuted}>
                   {label}
                 </text>
@@ -226,7 +226,7 @@ export default function AmmperDiagram({ step }: { step: number }) {
             <path
               d="M-23 0 H23 V57 Q23 72 0 72 Q-23 72 -23 57Z"
               fill={`url(#${id}-glass)`}
-              stroke="#bfd4d17c"
+              stroke="var(--content-card-muted)"
             />
             <path
               d="M-19 23 H19 V56 Q19 67 0 67 Q-19 67 -19 56Z"

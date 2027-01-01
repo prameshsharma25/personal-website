@@ -38,7 +38,8 @@ test('publication preview capability cards use concise labels and unique symbols
   const expectSelectedColor = async (index: number, color: string) => {
     await expect(cards.nth(index)).toHaveAttribute('aria-pressed', 'true');
     await expect(cards.nth(index)).toHaveCSS('background-color', color);
-    await expect(detail.locator('h3')).toHaveCSS('color', color);
+    await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
+    await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
   };
   await expect(detail).toContainText('matched structures');
   await expect(detail.locator('h3')).toHaveText('Find Structure References');

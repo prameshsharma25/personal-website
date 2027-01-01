@@ -115,17 +115,17 @@
   min-height: var(--tool-preview-detail-height, 12.25rem);
   margin-inline: auto;
   flex: 0 0 auto;
-  border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
+  border: 1px solid var(--content-card-border);
   overflow: auto;
   padding: 1rem 1.125rem;
   border-radius: 0.85rem;
-  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
-  color: #fffaf2;
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
 }
 
 .detail h3 {
   margin: 0 0 0.55rem;
-  color: var(--feature-color);
+  color: var(--content-card-text);
   font-family: var(--font-display), Arial, sans-serif;
   font-size: 1.05rem;
   font-weight: 500;
@@ -136,7 +136,7 @@
   max-width: 72ch;
   margin: 0;
   font-family: var(--font-body), Arial, sans-serif;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
   font-size: 0.75rem;
   line-height: 1.7;
 }
@@ -151,10 +151,10 @@
 }
 
 .detail li {
-  border: 1px solid #43617c;
+  border: 1px solid var(--content-card-border);
   border-radius: 2rem;
-  background: var(--navy-inset);
-  color: var(--on-navy-muted);
+  background: var(--content-card-bg);
+  color: var(--content-card-text);
   padding: 0.3rem 0.55rem;
   font-size: 0.58rem;
   line-height: 1.4;

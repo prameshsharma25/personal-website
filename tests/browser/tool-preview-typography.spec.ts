@@ -128,7 +128,10 @@ test('all tool previews share the site body and display typefaces', async ({
 test('all tool detail cards match the Amyloid card dimensions', async ({
   page,
 }) => {
+  // Measure the settled layout, without the page entrance transform.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tools');
+  await page.evaluate(() => document.fonts.ready);
   const detailSelectors = [
     'figure[aria-label="Amyloid Structure Preview"] [aria-live="polite"]',
     'figure[aria-label="Annotated Protein Preview"] [aria-live="polite"]',

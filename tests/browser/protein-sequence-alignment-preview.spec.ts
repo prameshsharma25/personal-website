@@ -18,7 +18,8 @@ test('alignment feature cards explain matches, gaps, and scoring', async ({
   const score = cards.getByRole('button', { name: 'Score', exact: true });
   const expectFocusColor = async (button: typeof matches, color: string) => {
     await expect(button).toHaveCSS('background-color', color);
-    await expect(detail.locator('h3')).toHaveCSS('color', color);
+    await expect(detail).toHaveCSS('background-color', 'rgb(255, 247, 237)');
+    await expect(detail.locator('h3')).toHaveCSS('color', 'rgb(23, 75, 131)');
   };
 
   await expect(frame.locator('figcaption')).toHaveText('Pairwise Alignment');

@@ -1808,7 +1808,7 @@
   border-radius: 2px;
 }
 
-/* Preview backgrounds share each tool's accent; inset controls retain their dark palette. */
+/* Preview backgrounds share each tool's accent; detail cards use the site palette. */
 .toolVisual {
   --tool-preview-detail-height: 12.25rem;
   --tool-preview-detail-width: 27.75rem;

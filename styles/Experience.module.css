@@ -346,6 +346,28 @@
   box-shadow: 0 12px 36px #174d7d07;
   padding: clamp(1.6rem, 3vw, 2.7rem);
 }
+.researchDetailCard {
+  display: flex;
+  flex-direction: column;
+  background: var(--content-card-bg);
+  transition: box-shadow 250ms ease;
+}
+.researchDetailCard:hover {
+  box-shadow: 0 14px 36px #174d7d12;
+}
+.researchDetailCard > .topics,
+.researchDetailCard > .textLink {
+  margin-top: 1.2rem;
+  margin-bottom: 1.5rem;
+}
+.researchDetailCard > figure {
+  margin-top: auto;
+}
+.researchDetailCard > .textLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
 .originCard {
   background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
 }

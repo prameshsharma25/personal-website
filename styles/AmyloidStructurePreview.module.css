@@ -109,9 +109,9 @@
   margin-inline: auto;
   margin-top: 0.75rem;
   padding: 1rem 1.125rem;
-  border: 1px solid color-mix(in srgb, var(--feature-color) 55%, transparent);
+  border: 1px solid var(--content-card-border);
   border-radius: 0.85rem;
-  background: linear-gradient(120deg, var(--navy), var(--navy-inset));
+  background: var(--content-card-bg);
 }
 .detailContent {
   animation: appear 180ms ease-out;
@@ -122,13 +122,13 @@
   font-size: 1.05rem;
   line-height: 1.4;
   font-weight: 500;
-  color: var(--feature-color);
+  color: var(--content-card-text);
 }
 .detail p {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.7;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
 }
 .detail ul {
   display: flex;
@@ -141,15 +141,15 @@
 .detail li {
   font-size: 0.58rem;
   line-height: 1.4;
-  color: var(--on-navy-muted);
-  border: 1px solid #43617c;
-  background: var(--navy-inset);
+  color: var(--content-card-text);
+  border: 1px solid var(--content-card-border);
+  background: var(--content-card-bg);
   border-radius: 2rem;
   padding: 0.3rem 0.55rem;
 }
 .detail .legend {
   font-size: 0.6rem;
-  color: var(--on-navy-muted);
+  color: var(--content-card-muted);
 }
 .legend span {
   display: inline-block;
@@ -157,7 +157,7 @@
   height: 6px;
   margin: 0 0.4rem 0.05rem 0;
   border-radius: 50%;
-  background: var(--feature-color);
+  background: var(--content-card-accent);
 }
 .preview :is(button, a):focus-visible {
   outline: 2px solid #e7f4ff;
