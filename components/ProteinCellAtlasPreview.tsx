@@ -16,7 +16,12 @@ export default function ProteinCellAtlasPreview() {
   const calloutLineRef = useRef<SVGLineElement>(null);
   const calloutPointRef = useRef<SVGCircleElement>(null);
   const calloutLabelRef = useRef<HTMLDivElement>(null);
-  const [activeStep, setActiveStep] = useState<CellAtlasPreviewStep>('anatomy');
+  const [selectedStep, setSelectedStep] =
+    useState<CellAtlasPreviewStep>('anatomy');
+  const [previewStep, setPreviewStep] = useState<CellAtlasPreviewStep | null>(
+    null
+  );
+  const activeStep = previewStep ?? selectedStep;
   const [unavailable, setUnavailable] = useState(false);
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
@@ -1043,7 +1048,9 @@ export default function ProteinCellAtlasPreview() {
       <div className={styles.guideOverlay}>
         <CellAtlasLearningCards
           activeStep={activeStep}
-          onStepChange={setActiveStep}
+          selectedStep={selectedStep}
+          onStepChange={setSelectedStep}
+          onStepPreview={setPreviewStep}
         />
       </div>
       <figcaption className={styles.caption}>

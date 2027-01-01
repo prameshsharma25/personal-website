@@ -1,9 +1,14 @@
 import featureStyles from '../styles/ToolFeatureCards.module.css';
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import styles from '../styles/ProteinSequenceAlignmentPreview.module.css';
 
+type AlignmentFeature = 'matches' | 'gaps' | 'score';
+
 export default function ProteinSequenceAlignmentPreview() {
-  const [focus, setFocus] = useState<'matches' | 'gaps' | 'score'>('matches');
+  const [selected, setSelected] = useState<AlignmentFeature>('matches');
+  const [preview, setPreview] = useState<AlignmentFeature | null>(null);
+  const focus = preview ?? selected;
+  const id = useId();
 
   const features = {
     matches: {
@@ -89,8 +94,22 @@ export default function ProteinSequenceAlignmentPreview() {
             type="button"
             className={featureStyles.card}
             style={{ '--tone': features[item].color } as CSSProperties}
-            aria-pressed={focus === item}
-            onClick={() => setFocus(item)}
+            aria-pressed={selected === item}
+            aria-controls={`${id}-detail`}
+            data-active={focus === item}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setPreview(item);
+            }}
+            onPointerLeave={() => setPreview(null)}
+            onFocus={() => setPreview(item)}
+            onBlur={() => setPreview(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setPreview(null);
+            }}
+            onClick={() => {
+              setSelected(item);
+              setPreview(null);
+            }}
           >
             <span aria-hidden="true">
               {index === 0 ? '│' : index === 1 ? '—' : 'Σ'}
@@ -105,7 +124,12 @@ export default function ProteinSequenceAlignmentPreview() {
           </button>
         ))}
       </div>
-      <div className={styles.detail} aria-live="polite" aria-atomic="true">
+      <div
+        id={`${id}-detail`}
+        className={styles.detail}
+        aria-live="polite"
+        aria-atomic="true"
+      >
         <div key={focus} className={styles.detailContent}>
           <h3>{focusDetails.label}</h3>
           <p>{focusDetails.text}</p>

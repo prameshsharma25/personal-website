@@ -64,10 +64,14 @@ export const cellAtlasSteps: Record<
 
 export default function CellAtlasLearningCards({
   activeStep,
+  selectedStep,
   onStepChange,
+  onStepPreview,
 }: {
   activeStep: CellAtlasPreviewStep;
+  selectedStep: CellAtlasPreviewStep;
   onStepChange: (step: CellAtlasPreviewStep) => void;
+  onStepPreview: (step: CellAtlasPreviewStep | null) => void;
 }) {
   const activeCard = cellAtlasSteps[activeStep];
 
@@ -84,11 +88,24 @@ export default function CellAtlasLearningCards({
               key={step}
               className={`${styles.card} ${featureStyles.card}`}
               type="button"
-              aria-pressed={activeStep === step}
+              aria-pressed={selectedStep === step}
               aria-controls="cell-atlas-guide-detail"
+              data-active={activeStep === step}
               style={{ '--tone': card.color } as CSSProperties}
               data-symbol={card.symbol}
-              onClick={() => onStepChange(step)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') onStepPreview(step);
+              }}
+              onPointerLeave={() => onStepPreview(null)}
+              onFocus={() => onStepPreview(step)}
+              onBlur={() => onStepPreview(null)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') onStepPreview(null);
+              }}
+              onClick={() => {
+                onStepChange(step);
+                onStepPreview(null);
+              }}
             >
               <span className={styles.symbol}>
                 <ToolPreviewFeatureSymbol name={card.symbol} />

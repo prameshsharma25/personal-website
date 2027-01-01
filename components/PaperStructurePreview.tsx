@@ -122,10 +122,35 @@ export default function PaperStructurePreview() {
   // Nothing is revealed until its full mention has passed under the scanner.
   const [phase, setPhase] = useState(0);
   const [selectedFeature, setSelectedFeature] = useState(0);
+  const [preview, setPreview] = useState<number | null>(null);
+  const activeFeature = preview ?? selectedFeature;
   const [interacting, setInteracting] = useState(false);
   const id = useId();
   const running = enabled && visible && tabVisible && !reduced && !interacting;
   const modelRunning = enabled && visible && tabVisible && !reduced;
+
+  function showFeature(index: number) {
+    if (index === 0) {
+      const y = reduced ? conformations[0].y + MENTION_HEIGHT / 2 : SCAN_TOP;
+      elapsed.current = ((y - SCAN_TOP) / (SCAN_BOTTOM - SCAN_TOP)) * SCAN_MS;
+      beam.current?.setAttribute('transform', `translate(0 ${y})`);
+      setPhase(reduced ? 1 : 0);
+      setInteracting(false);
+    } else {
+      setPhase(2);
+      beam.current?.setAttribute(
+        'transform',
+        `translate(0 ${conformations[1].y})`
+      );
+      setInteracting(true);
+    }
+  }
+
+  function previewFeature(index: number | null) {
+    setPreview(index);
+    const next = index ?? selectedFeature;
+    if (next !== activeFeature) showFeature(next);
+  }
 
   function pauseForMolecule(event: { target: EventTarget }) {
     if (
@@ -250,10 +275,10 @@ export default function PaperStructurePreview() {
       data-phase={phase}
       data-scanning={running}
       data-reduced-motion={reduced}
-      data-feature={toolFeatures[selectedFeature].key}
+      data-feature={toolFeatures[activeFeature].key}
       style={
         {
-          '--state-color': toolFeatures[selectedFeature].color,
+          '--state-color': toolFeatures[activeFeature].color,
         } as CSSProperties
       }
       onPointerDownCapture={pauseForMolecule}
@@ -433,20 +458,21 @@ export default function PaperStructurePreview() {
             style={{ '--tone': feature.color } as CSSProperties}
             data-symbol={feature.icon}
             aria-pressed={selectedFeature === index}
+            aria-controls={`${id}-detail`}
+            data-active={activeFeature === index}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') previewFeature(index);
+            }}
+            onPointerLeave={() => previewFeature(null)}
+            onFocus={() => previewFeature(index)}
+            onBlur={() => previewFeature(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') previewFeature(null);
+            }}
             onClick={() => {
               setSelectedFeature(index);
-              if (index === 0) {
-                elapsed.current = 0;
-                setPhase(0);
-                setInteracting(false);
-              } else {
-                setPhase(2);
-                beam.current?.setAttribute(
-                  'transform',
-                  `translate(0 ${conformations[1].y})`
-                );
-                setInteracting(true);
-              }
+              setPreview(null);
+              showFeature(index);
             }}
           >
             <span className={styles.featureSymbol}>
@@ -456,10 +482,15 @@ export default function PaperStructurePreview() {
           </button>
         ))}
       </div>
-      <div className={styles.detail} aria-live="polite" aria-atomic="true">
-        <div key={selectedFeature} className={styles.detailContent}>
-          <h3>{toolFeatures[selectedFeature].title}</h3>
-          <p>{toolFeatures[selectedFeature].description}</p>
+      <div
+        id={`${id}-detail`}
+        className={styles.detail}
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div key={activeFeature} className={styles.detailContent}>
+          <h3>{toolFeatures[activeFeature].title}</h3>
+          <p>{toolFeatures[activeFeature].description}</p>
         </div>
       </div>
     </figure>
