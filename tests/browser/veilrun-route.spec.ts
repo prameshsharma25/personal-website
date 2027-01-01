@@ -107,12 +107,14 @@ async function rideMetro(
 async function walk(
   page: Page,
   target: { x: number; z: number },
-  radius = 1.6
+  radius = 1.6,
+  brakeAtDestination = false
 ) {
   const start = Date.now();
   const initial = await state(page);
   let last = initial.position;
   let progressAt = initial.elapsed;
+  let braking = false;
   // Face the next leg before starting movement, including on slow renderers.
   await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
     ...target,
@@ -123,7 +125,18 @@ async function walk(
     while (Date.now() - start < 60000) {
       const d = await state(page),
         p = d.position;
-      if (Math.hypot(p.x - target.x, p.z - target.z) < radius) return;
+      const distance = Math.hypot(p.x - target.x, p.z - target.z);
+      const horizontalSpeed = Math.hypot(d.motion.vx, d.motion.vz);
+      if (brakeAtDestination && !braking && distance <= 6) {
+        await page.keyboard.up('KeyW');
+        braking = true;
+        continue;
+      }
+      if (
+        distance < radius &&
+        (!brakeAtDestination || (braking && horizontalSpeed <= 0.12))
+      )
+        return;
       if (Math.hypot(p.x - last.x, p.z - last.z) > 0.35) {
         progressAt = d.elapsed;
         last = p;
@@ -136,10 +149,17 @@ async function walk(
           `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}, motion=${JSON.stringify(d.motion)}, vehicle=${JSON.stringify(d.vehicle)}, lift=${JSON.stringify(d.lift)}, health=${d.health}, elapsed=${d.elapsed}, simulation=${JSON.stringify(d.simulation)}, document=${JSON.stringify(documentState)}`
         );
       }
+      // Precise stopping is opt-in: settle actual momentum before short native
+      // key presses, rather than treating a full-speed pass as a parked avatar.
+      if (braking && horizontalSpeed > 0.12) {
+        await page.waitForTimeout(60);
+        continue;
+      }
       await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
         ...target,
         y: p.y,
       });
+      if (braking) await page.keyboard.press('KeyW', { delay: 65 });
       await page.waitForTimeout(60);
     }
     const d = await state(page);
@@ -162,6 +182,14 @@ test('walking resumes after a four-second browser stall without a false collisio
   page,
 }, testInfo) => {
   await enter(page);
+  const cpuRate = Number(process.env.VEILRUN_TRAVERSAL_CPU_RATE || 1);
+  if (!Number.isFinite(cpuRate) || cpuRate < 1) {
+    throw new Error('VEILRUN_TRAVERSAL_CPU_RATE must be a number at least 1');
+  }
+  if (cpuRate > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+  }
   await page.evaluate(() => {
     (window as any).veilrunTest.teleport({ x: 66, y: 1.8, z: 20 });
     const probe = {
@@ -198,7 +226,7 @@ test('walking resumes after a four-second browser stall without a false collisio
       }, 200);
     }, 20);
   });
-  await walk(page, { x: 66, z: -20 });
+  await walk(page, { x: 66, z: -20 }, 1.6, true);
   const d = await state(page);
   const probe = await page.evaluate(() => (window as any).__veilrunLongFrame);
   expect(probe.triggered).toBe(true);
@@ -211,7 +239,13 @@ test('walking resumes after a four-second browser stall without a false collisio
   expect(d.paused).toBe(false);
   await testInfo.attach('long-frame-recovery', {
     body: JSON.stringify(
-      { probe, position: d.position, simulation: d.simulation },
+      {
+        probe,
+        cpuRate,
+        position: d.position,
+        motion: d.motion,
+        simulation: d.simulation,
+      },
       null,
       2
     ),
