@@ -20,6 +20,9 @@ import { FIRST_SHIFT, createFirstShift, shiftGoal, finishShift } from './first-s
 import { createFirstShiftWorld } from './first-shift-world.js';
 import { createKabukiQuarter } from './kabuki-quarter.js';
 import { createKabukiSkyline } from './kabuki-skyline.js';
+import { createKabukiNightlife } from './kabuki-nightlife.js';
+import { createKabukiInterior } from './kabuki-interiors.js';
+import { purchaseNightService, NIGHT_CROWD_LANES } from './kabuki-nightlife-plan.mjs';
 import { reservedTempleBlock, TEMPLE_PRECINCTS } from './kabuki-skyline-plan.mjs';
 import { installPlayerTools } from './player-tools.js';
 import { createCityActivity, createPedestrianBlocker } from './city-activity.mjs';
@@ -848,6 +851,9 @@ architecture.finalize(getChunkRoot);
 const kabukiQuarter = createKabukiQuarter({world,architecture,collisionBoxes,getChunkRoot});
 const kabukiSkyline = createKabukiSkyline({world,architecture,collisionBoxes,getChunkRoot});
 buildingFootprints.push(...kabukiSkyline.footprints);
+const kabukiNightlife = createKabukiNightlife({world,collisionBoxes,getChunkRoot});
+buildingEntries.push(...kabukiNightlife.entries);
+buildingFootprints.push(...kabukiNightlife.footprints);
 const firstShiftWorld = createFirstShiftWorld({world,collisionBoxes,addBillboard});
 firstShiftWorld.setUnlocks(story.unlocks);
 world.traverse(object => { if (object.userData.architecture) object.userData.hookableBuilding = true; });
@@ -1731,6 +1737,7 @@ let activeCrowdAgents = [];
 const cityActivity=createCityActivity({signals:trafficSignals,signalState:getTrafficSignalState,blocked:createPedestrianBlocker(collisionBoxes)});
 cityActivity.registerRoutes(kabukiQuarter.pedestrianRoutes);
 cityActivity.registerRoutes(kabukiSkyline.pedestrianRoutes);
+cityActivity.registerRoutes(kabukiNightlife.pedestrianRoutes);
 const battleIncident = { x: 0, z: 0, until: 0 };
 let lastNpcTarget = null;
 let combatToastClock = 0;
@@ -1771,9 +1778,10 @@ const crowdLanes = [
   { axis: 'x', fixed: -66, min: 44, max: 88, count: 40, spread: 1.0 },
   { axis: 'x', fixed: 66, min: 44, max: 88, count: 40, spread: 1.0 },
   // Kabuki Ward: dense pedestrian procession beneath the illuminated torii.
-  { axis: 'z', fixed: -350, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
-  { axis: 'z', fixed: -340, min: -466, max: -282, count: 40, spread: 1.0, armed: true },
-  // Redistribute the same 200 Kabuki pedestrians into the new tea-house courts.
+  { axis: 'z', fixed: -350, min: -466, max: -282, count: 28, spread: 1.0, armed: true },
+  { axis: 'z', fixed: -340, min: -466, max: -282, count: 28, spread: 1.0, armed: true },
+  ...NIGHT_CROWD_LANES,
+  // The remaining Kabuki pedestrians populate the tea-house courts.
   ...TEMPLE_PRECINCTS.map(p=>({axis:'x',fixed:p.forecourtZ??p.shopZ+5,min:p.x-26,max:p.x+26,count:40,spread:.45,armed:true}))
 ];
 let crowdIndex = 0;
@@ -2111,6 +2119,7 @@ function updateLowerGridCrowd(dt, elapsed) {
 // Enterable structures use bespoke interior sets; the city remains generated outside.
 const interiorRoots = new Map();
 const interiorTargets = new Map();
+const kabukiInteriors = new Map();
 const interiorCollisionBoxes = new Map();
 function makeInteriorConsole(parent, x, z, color = 0x54f8ee, w = 3.2) {
   const glow = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.65, metalness: 0.25, roughness: 0.32 });
@@ -2122,6 +2131,15 @@ function makeInteriorConsole(parent, x, z, color = 0x54f8ee, w = 3.2) {
 }
 function makeInterior(type) {
   if (interiorRoots.has(type)) return;
+  const kabukiRoom = createKabukiInterior(type);
+  if (kabukiRoom) {
+    scene.add(kabukiRoom.root);
+    interiorRoots.set(type, kabukiRoom.root);
+    interiorTargets.set(type, kabukiRoom.targets);
+    interiorCollisionBoxes.set(type, kabukiRoom.colliders);
+    kabukiInteriors.set(type, kabukiRoom);
+    return;
+  }
   const root = new THREE.Group();
   root.visible = false;
   scene.add(root);
@@ -4603,8 +4621,36 @@ function openFoodStall(stall) {
   });
 }
 
+function openNightService(service) {
+  const bath = service.type === 'bath';
+  const terms = service.price
+    ? `PRICE: ${service.price} CREDITS\nRESTORES UP TO ${service.heal} HP\nCURRENT HEALTH: ${Math.ceil(playerHealth)} / 100\nWALLET: ${credits} CREDITS${playerHealth >= 100 ? '\nYou are already rested. No payment needed.' : ''}`
+    : 'The shop is open for browsing. No credits will be charged.';
+  showModal({
+    type: 'KABUKI / AFTER HOURS',
+    kicker: service.name,
+    title: service.offer.toUpperCase(),
+    body: `${service.note}\n\n${terms}`,
+    action: service.price ? `${bath ? 'TAKE A BATH' : 'ORDER'} · ${service.price}₡` : 'BACK TO THE LANE',
+    onAction: () => {
+      const result = purchaseNightService(service, { health: playerHealth, credits });
+      if (result.status === 'full') { setToast('ALREADY RESTED · NO CREDITS CHARGED'); return; }
+      if (result.status === 'insufficient') { setToast('INSUFFICIENT CREDITS'); return; }
+      if (result.status === 'browse') return;
+      const recovered = result.health - playerHealth;
+      playerHealth = result.health;
+      credits = result.credits;
+      if (bath) { playerStamina = 100; updateStaminaUI(); }
+      updateStats();
+      updateHealthUI();
+      setToast(`${bath ? 'WARM WATER · CLEAN TOWEL' : service.name} · +${Math.round(recovered)} HP · -${service.price}₡`);
+    },
+  });
+}
+
 function useTarget(target) {
   if (!target) return;
+  if (target.kind === 'night-service') { openNightService(target.service); return; }
   if (target.kind.startsWith('story-')) { useStoryTarget(target); return; }
   if (target.kind === 'metro-enter') { enterMetroStation(target.station); return; }
   if (target.kind === 'undercity-enter') { enterUndercity(target.entrance); return; }
@@ -4751,7 +4797,7 @@ function findNearestTarget() {
       if (target.kind === 'exit' && interiorLevel !== 0) continue;
       if (target.kind === 'metro-board' && (interiorLevel !== 1 || metroRiding)) continue;
       if(activeInterior==='metro'&&['stairs','stairs-down'].includes(target.kind))continue;
-      consider(target, target.position.x, target.position.z, activeInterior==='metro'?(target.kind==='exit'?2.0:2.8):target.kind === 'exit' ? 5.5 : 5.0);
+      consider(target, target.position.x, target.position.z, target.radius ?? (activeInterior==='metro'?(target.kind==='exit'?2.0:2.8):target.kind === 'exit' ? 5.5 : 5.0));
     }
     return best;
   }
@@ -4787,8 +4833,10 @@ function findNearestTarget() {
     consider({ kind: 'food-stall', stall, label: `BUY FOOD  ·  ${stall.dish.toUpperCase()}  ·  ${stall.price}₡` }, stall.x, stall.z, 10);
   }
   for (const station of fuelStations) consider({ kind: 'fuel-station', station, label: `SYNFUEL SERVICE  ·  ${station.districtName}` }, station.x, station.z, 9);
+  if(player.y<3)for(const target of kabukiNightlife.targets)consider(target,target.position.x,target.position.z,target.radius);
   for (const entry of buildingEntries) {
-    consider({ kind: 'door', entry, label: `ENTER ${entry.name}` }, entry.frontX, entry.frontZ, 11);
+    if(entry.interactionRadius && player.y>3)continue;
+    consider({ kind: 'door', entry, label: `ENTER ${entry.name}` }, entry.frontX, entry.frontZ, entry.interactionRadius ?? 11);
   }
   for (const citizen of citizens) {
     if (citizen.important) consider({ kind: 'citizen', citizen, label: `TALK TO ${citizen.name.toUpperCase()}` }, citizen.mesh.position.x, citizen.mesh.position.z, 7.5);
@@ -6512,6 +6560,7 @@ function updateMinimap() {
   const w = canvas.width, h = canvas.height;
   ctx.clearRect(0, 0, w, h);
   if(activeInterior==='metro'&&!metroRiding){metroStation.drawMap(ctx,w,h,player,routeGuidance.local?routeGuidance.route:null);return;}
+  if(kabukiInteriors.has(activeInterior)){kabukiInteriors.get(activeInterior).drawMap(ctx,w,h,player,yaw,routeGuidance.local?routeGuidance.route:null);return;}
   ctx.fillStyle = 'rgba(4, 12, 22, .92)';
   ctx.fillRect(0, 0, w, h);
   const scale = w / (cityRadius * 2);
@@ -6605,6 +6654,12 @@ function updateMinimap() {
     ctx.fillStyle='#f1bc80';
     for(let tier=0;tier<3;tier++){const r=3.4-tier*.65,y=z-tier*2;ctx.beginPath();ctx.moveTo(x,y-2.3);ctx.lineTo(x-r,y);ctx.lineTo(x+r,y);ctx.closePath();ctx.fill();}
     ctx.fillRect(x-.65,z-5,1.3,7);
+  }
+  // Bathhouse and bar signs share their street colours on the map.
+  for(const venue of kabukiNightlife.entries){
+    const x=w/2+venue.x*scale,z=h/2+venue.z*scale;
+    ctx.fillStyle=venue.color;ctx.fillRect(x-2.4,z-2.4,4.8,4.8);
+    if(venue.type==='bathhouse'){ctx.font='bold 8px sans-serif';ctx.fillText('湯',x+3,z+3);}
   }
   // NPC pips: gold marks named contacts; cyan marks ambient residents.
   for (const citizen of citizens) {
@@ -7010,6 +7065,7 @@ function updatePerformance(dt, elapsed) {
 function updateChunkAndActorVisibility(dt) {
   kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
+  kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode);
   streamUpdateClock += dt;
   if (streamUpdateClock >= STREAM_UPDATE_INTERVAL) {
     updateChunkStreaming();
@@ -7183,6 +7239,7 @@ function animate(timestamp) {
     updateInteraction();
   }
   updateNearbyDisplays(elapsed);
+  kabukiInteriors.get(activeInterior)?.update(elapsed,qualityMode==='AUTO'?autoQualityTier:qualityMode,camera.quaternion);
   if (visibleScreenJobs.some(job => job.kind === 'bridge')) {
     const audioLinked = ambientAudioEnabled && citywireReporterState.supported && !playerDead &&
       Math.hypot(player.x - CITYWIRE_BROADCAST_CENTER.x, player.z - CITYWIRE_BROADCAST_CENTER.z) < CITYWIRE_AUDIBLE_RADIUS;
@@ -7300,7 +7357,7 @@ if (runtimeOptions.has('diagnostics')) {
     melee:{...meleeWorld.snapshot(),equipped:katanaEquipped&&katanaTransitionTimer===0,presentation:meleePresentation.diagnostics(),audio:{...meleeAudio.diagnostics(),enabled:ambientAudioEnabled,volume:audioVolume,state:ambientAudioContext?.state||'uninitialized'}},
     highways:highwayWorld.diagnostics(),
     cityActivity:cityActivity.diagnostics(),
-    kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics()},
+    kabuki:{...kabukiQuarter.diagnostics(),skyline:kabukiSkyline.diagnostics(),nightlife:kabukiNightlife.diagnostics(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.diagnostics()]))},
     characters:{street:characterCrowd.diagnostics(),geometry:characterGeometryInventory(),named:citizens.filter(c=>c.mesh.visible).map(c=>({name:c.name,role:c.role,position:{x:c.mesh.position.x,y:c.mesh.position.y,z:c.mesh.position.z},...c.mesh.userData.character.design})),active:activeCrowdAgents.map(c=>({id:c.design.id,outfit:c.design.outfit,portrait:c.design.portrait,hair:c.design.hair,skin:c.design.skin}))},
     metro:{station:metroCurrentStation?.id,level:interiorLevel,trainDocked:metroTrainAtPlatform,boarding:metroBoarding,arrived:metroJustArrived,service:{...metroService},cabinPosition:{x:metroCameraLocalPosition.x,z:metroCameraLocalPosition.z},...metroStation.diagnostics()},
   });
@@ -7349,7 +7406,7 @@ if (runtimeOptions.get('test') === '1') {
       pitch = Number.isFinite(position.pitch) ? position.pitch : 0;
       player.vx=0; player.vz=0; verticalVelocity=0; onGround=true; physicsClock.reset();
       camera.position.set(player.x,player.y,player.z); camera.rotation.set(pitch,yaw,0,'YXZ');
-      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
+      updateChunkStreaming(true); architecture.updateLOD(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiQuarter.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiSkyline.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); kabukiNightlife.update(player,qualityMode==='AUTO'?autoQualityTier:qualityMode); refreshCrowdBudget(gameElapsed); updateActorVisibility();
       updateInteraction(); pauseDrawNeeded=true;
     },
     setTimeOfDay(hour) {if(!Number.isFinite(hour))return;timeOffsetHours=((hour%24)+24)%24-(21+gameElapsed*24/dayLengthSeconds)%24;updateTimeAndWeather(gameElapsed);pauseDrawNeeded=true;},
@@ -7424,7 +7481,7 @@ if (runtimeOptions.get('test') === '1') {
     collisionAt(x,z,feetY=0) { return collides(x,z,feetY); },
     sight(from,to,range=90) { return canObserve(from,to,collisionBoxes,range); },
     respawn: respawnPlayer,
-    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures()}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
+    fixtures() { return { firstShift:firstShiftWorld.fixtures(),metroWaypoints:{concourse:[{x:0,z:24},{x:0,z:9},{x:0,z:-4},{x:0,z:-16.5}],platform:[{x:0,z:-26}],board:[{x:0,z:-29.6}],returnStairs:[{x:0,z:-26},{x:0,z:-16.5},{x:0,z:-4},{x:0,z:9}],exit:[{x:0,z:24.8}]},kabuki:{...kabukiQuarter.fixtures(),skyline:kabukiSkyline.fixtures(),nightlife:kabukiNightlife.fixtures(),interiors:Object.fromEntries([...kabukiInteriors].map(([type,room])=>[type,room.fixtures()]))}, vehicles:streetCars.map((car,index)=>({index,x:car.group.position.x,z:car.group.position.z,parked:!!car.parked,police:car.police,motorcycle:!!car.isMotorcycle})), undercity:undercityEntrances.map(entrance=>({...entrance})), dispatch:{...DISPATCH}, handover:{...FIRST_HANDOVER}, doors:buildingEntries.map(entry=>({...entry})), contracts:courierContracts.map(job=>({...job,destination:{...job.destination}})), collisionBoxes:collisionBoxes.map(box=>({...box})), stations:metroStations.map(station=>({id:station.id,name:station.name,frontX:station.frontX,frontZ:station.frontZ})), interiors:Object.fromEntries([...interiorCollisionBoxes].map(([name,boxes])=>[name,boxes.map(box=>({...box}))])) }; },
   });
 }
 revealTimer = setTimeout(() => {

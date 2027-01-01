@@ -1,4 +1,8 @@
 import * as THREE from 'three/webgpu';
+import {
+  COURT_PASSAGES,
+  COURT_WALL_SEGMENTS,
+} from './kabuki-nightlife-plan.mjs';
 
 // This block is reserved before the tower generator runs. Coordinates are world
 // space, so traversal, crowd routes, and rendered geometry share one contract.
@@ -319,17 +323,25 @@ export function createKabukiQuarter({
   // still visible above the low roof line. Side passages remain 3 m wide.
   for (const side of [-1, 1]) {
     const wallX = -264 + side * 18;
-    box(root, brick, wallX, 5.6, -241, 1.2, 11.2, 54);
-    collider(
-      wallX,
-      -241,
-      1.2,
-      54,
-      0,
-      11.2,
-      'Lantern Court boundary wall',
-      true
-    );
+    for (const [start, end] of COURT_WALL_SEGMENTS) {
+      const z = (start + end) / 2,
+        depth = end - start;
+      box(root, brick, wallX, 5.6, z, 1.2, 11.2, depth);
+      collider(
+        wallX,
+        z,
+        1.2,
+        depth,
+        0,
+        11.2,
+        'Lantern Court boundary wall',
+        true
+      );
+    }
+    for (const z of COURT_PASSAGES) {
+      box(root, brick, wallX, 7.3, z, 1.2, 7.8, 3.8);
+      collider(wallX, z, 1.2, 3.8, 3.4, 11.2, 'Market passage lintel', true);
+    }
     box(root, timber, wallX, 11.3, -241, 2, 0.3, 55);
     // A stair-free service lane behind each row connects both ends of the court.
     for (const z of [-221, -234, -248, -261]) {
@@ -357,7 +369,13 @@ export function createKabukiQuarter({
       lanternCaps.push({ x, y: y - 0.8, z });
       for (const offset of [-0.2, -0.1, 0, 0.1, 0.2]) {
         const radius = 0.2378 - offset * 0.0552 + 0.004;
-        lanternRibs.push({ x, y: y - 0.48 + offset, z, sx: radius, sz: radius });
+        lanternRibs.push({
+          x,
+          y: y - 0.48 + offset,
+          z,
+          sx: radius,
+          sz: radius,
+        });
       }
     }
   }

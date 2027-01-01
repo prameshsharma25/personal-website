@@ -51,7 +51,7 @@ jobs:
           if ($angle -notin @('default', 'swiftshader', 'd3d11-warp')) { $angle = 'default' }
           "VEILRUN_CI_ANGLE=$angle" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "Compatibility driver: $angle; see the renderer artifact for all measurements."
-      - run: node --import tsx --test tests/veilrun-player-tools.test.ts tests/veilrun-activity.test.ts tests/veilrun-story.test.ts tests/veilrun-assets.test.ts tests/veilrun-systems.test.ts tests/neon-performance.test.ts tests/veilrun-routing-flight.test.ts tests/veilrun-highways.test.ts tests/veilrun-melee.test.ts tests/veilrun-skyline.test.ts tests/veilrun-metro.test.ts tests/veilrun-characters.test.ts tests/veilrun-citywire.test.ts
+      - run: node --import tsx --test tests/veilrun-player-tools.test.ts tests/veilrun-activity.test.ts tests/veilrun-story.test.ts tests/veilrun-assets.test.ts tests/veilrun-systems.test.ts tests/neon-performance.test.ts tests/veilrun-routing-flight.test.ts tests/veilrun-highways.test.ts tests/veilrun-melee.test.ts tests/veilrun-skyline.test.ts tests/veilrun-metro.test.ts tests/veilrun-characters.test.ts tests/veilrun-citywire.test.ts tests/veilrun-nightlife.test.ts
       - run: npx playwright test --config=playwright.veilrun.config.ts
       - uses: actions/upload-artifact@v4
         if: always()

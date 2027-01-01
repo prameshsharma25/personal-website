@@ -74,6 +74,17 @@ walkable terraces, tea and craft houses, stone lanterns, pines and raked gardens
 Temple icons mark the minimap. The halls are closed; the exterior galleries and
 terraces are physical spaces.
 
+**Rain Alley and Cinder Lane** flank Lantern Court, connected by two walkable
+cross passages. Rain Alley leads north to **AMEYU / Rain Baths** at (-229,-280).
+Press E at its signed entrance, walk past reception and the lockers to the
+wash stations, hot bath and cool bath. The 30-credit bath restores health; a
+full-health visit or cancelled purchase costs nothing. Cinder Lane has two
+enterable bars, **Cinder izakaya** and **Blue Hour**, with food and counter seats.
+Eighteen additional market hatches sell food or offer neighborhood browsing,
+among stacked apartments, balconies, overhead lanterns and utility cables.
+The bathhouse has a 湯 minimap marker; each interior shows its own floor plan.
+See [the neighborhood layout and implementation notes](KABUKI-NIGHTLIFE.md).
+
 WASD moves, mouse looks, Shift sprints, Space jumps, F fires/releases the grapple,
 E interacts, 1/2/3 selects equipment, C changes vehicle camera, and R recovers to
 a street checkpoint. Esc pauses and exposes graphics/audio settings. H opens the
@@ -134,6 +145,10 @@ body kit. Shared geometry and distance LODs keep the fleet bounded. See
 - `src/kabuki-skyline-plan.mjs`, `src/kabuki-skyline.js`: shared temple dimensions,
   physical terraces, batched pagoda tiers and independent skyline LODs.
 - `src/kabuki-quarter.js`: Lantern Court placement, paths, steps, shops and lights.
+- `src/kabuki-nightlife-plan.mjs`, `src/kabuki-nightlife.js`: market layout,
+  passages, vendors, pedestrian destinations, service prices and venue entrances.
+- `src/kabuki-interiors.js`, `src/kabuki-scene-kit.js`: bathhouse and bar rooms,
+  collision, floor maps, bounded steam, shared fixtures and static sign atlases.
 - `src/city-activity.mjs`: destinations, crossings, spatial avoidance, traffic
   queues, junction reservations and bounded local simulation.
 - `src/npc-design.mjs`, `src/npc-characters.js`: deterministic character identities,

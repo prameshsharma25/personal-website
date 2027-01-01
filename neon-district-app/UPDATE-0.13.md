@@ -8,6 +8,24 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ## What changed
 
+Kabuki now also has an enterable AMEYU bathhouse, Cinder izakaya and Blue Hour
+counter bar, plus 18 market fronts along Rain Alley and Cinder Lane. The lanes
+connect through physical openings in Lantern Court's boundary walls. They add
+food, shopkeepers, pedestrian destinations, stacked housing and street clutter.
+The baths include reception, lockers, wash stations, two pools, steam, a ceramic
+mountain mural and a dry lounge. All three interiors have local floor maps and
+working exits. [Layout, controls and rendering notes](KABUKI-NIGHTLIFE.md).
+
+Nightlife validation: 23 related unit checks and five local browser cases pass
+across WebGPU and forced WebGL. They cover physical market connections, all
+three interiors, bath payments/cancellation, health restoration, quality budgets,
+real market visitors, stable geometry, exits and recovery, plus the existing
+Lantern Court activity and pagoda traversal. The city retains 1,760 crowd agents;
+24 are reassigned from Kabuki arterials into the market lanes. Shopkeeper detail
+is capped at 8/12/18. All four new static sign atlases use 9 MiB of base RGBA
+storage. The bath uses 20/48 steam billboards in one draw, with no offscreen
+updates. The images in the neighborhood notes are actual game captures.
+
 1. **A connected story route.** Night Dispatch → Mara’s Lower Grid water co-op
    → Jun’s Neon Mile exchange → Inez’s Federal roof registry. A marked street
    route reaches a nine-second exterior lift. Three neighborhood metro portals
