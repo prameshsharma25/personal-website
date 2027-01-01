@@ -6,6 +6,22 @@ The game remains a desktop playable alpha. Its current public URL is
 
 ![Kabuki’s temple skyline, captured in the actual WebGPU game](../public/images/games/veilrun-kabuki.jpg)
 
+## Digital city advertising
+
+Replace the repetitive glowing text-box ads with eight fictional campaigns,
+four original photographic assets and layouts for tall, wide, square and ribbon
+screens. Rebuild 22 street cabinets and the four-face Octant display; cover the
+48 blank Blender tower ad panels with instanced artwork. Clean up storefront
+and entrance typography. Share 32 immutable campaign maps, rotate at 19–28-second
+intervals and stop hidden/paused scheduling. Keep live CITYWIRE feeds working.
+See [ADVERTISING.md](ADVERTISING.md) for actual captures, asset provenance and
+the bounded texture budget.
+
+Four new advertising browser cases, five CITYWIRE regressions and sixteen
+related unit checks pass locally. Both WebGPU and forced WebGL are covered,
+including actual rendered pixels, stable texture reuse and pause/visibility
+gating. Production build and typecheck pass; lint retains its unrelated warning.
+
 ## Clear city projections
 
 Remove all eight decorative hologram advertisements, including the Kabuki koi

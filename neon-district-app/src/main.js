@@ -40,6 +40,7 @@ import { createMetroStation } from './metro-station.js';
 import { characterDesign, characterDistrict } from './npc-design.mjs';
 import { createBroadcastPerformance } from './citywire-performance.mjs';
 import { createCitywireScreen } from './citywire-screen.js';
+import { loadAdvertisingKit, campaignPlaylist, advertisingFormat } from './advertising.js';
 import { createCharacter, createCharacterBatch, animateCharacter, characterGeometryInventory } from './npc-characters.js';
 
 let saveStorage;
@@ -86,7 +87,8 @@ if (renderer.backend?.isWebGLBackend && renderer.samples > 0) {
   renderer = new THREE.WebGPURenderer(compatibilityRendererOptions);
   await renderer.init();
 }
-const architecture = await loadArchitectureKit();
+const advertising = await loadAdvertisingKit();
+const architecture = await loadArchitectureKit('./assets/', { advertising });
 const rendererBackend = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.4);
 let adaptiveResolution = 1;
@@ -424,41 +426,13 @@ function updateTrafficSignals(elapsed, force = false) {
 }
 updateTrafficSignals(0, true);
 
-function makeBillboardTexture(title, subtitle, accent = '#55f6ef') {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#07101b';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 12, canvas.height);
-  ctx.fillStyle = 'rgba(72, 246, 235, 0.10)';
-  ctx.fillRect(20, 18, canvas.width - 40, canvas.height - 36);
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(20, 18, canvas.width - 40, canvas.height - 36);
-  ctx.font = '700 68px Orbitron, sans-serif';
-  ctx.fillStyle = '#e9ffff';
-  ctx.shadowColor = accent;
-  ctx.shadowBlur = 22;
-  ctx.fillText(title.toUpperCase(), 48, 126, 660);
-  ctx.shadowBlur = 0;
-  ctx.font = '600 25px Rajdhani, sans-serif';
-  ctx.fillStyle = accent;
-  ctx.fillText(subtitle.toUpperCase(), 52, 180, 650);
-  ctx.fillStyle = 'rgba(230,255,255,.42)';
-  ctx.font = '14px Orbitron, sans-serif';
-  ctx.fillText('NIGHT CITY NETWORK  /  EST. 2091', 52, 220);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+function makeBillboardTexture(title, subtitle, accent, width, height) {
+  return advertising.sign(title, subtitle, accent, width, height);
 }
 
 function addBillboard(parent, width, height, x, y, z, rotationY, title, subtitle, accent) {
-  const texture = makeBillboardTexture(title, subtitle, accent);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+  const texture = makeBillboardTexture(title, subtitle, accent, width, height);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, color:0xe6e6e6, toneMapped:false }));
   sign.position.set(x, y, z);
   sign.rotation.y = rotationY;
   parent.add(sign);
@@ -574,150 +548,135 @@ function drawNewsBoard(display, index, elapsed) {
   texture.needsUpdate = true;
 }
 
-// District-specific public screens: staggered campaign playlists, scanlines and broadcast flicker.
-// Each screen keeps its district identity, but rotates through several fictional promotions.
-const districtAdPromotions = {
-  luxury: [
-    { brand: 'AURELIA SKY RESIDENCES', title: 'LIVE ABOVE THE NOISE.', subtitle: 'PRIVATE SKYWAY ACCESS  ·  VIEWINGS BY INVITATION', ticker: 'AURELIA / FEDERAL DISTRICT / YOUR OWN HORIZON', accent: '#f1dba7', background: '#211d18', deep: '#463826', theme: 'luxury' },
-    { brand: 'CIVIC RESERVE / PRIVATE BANKING', title: 'TIME IS THE REAL CURRENCY.', subtitle: 'PRIORITY CLEARANCE  ·  PRIVATE WEALTH SERVICES', ticker: 'CIVIC RESERVE / FAST TRACK YOUR FEDERAL ACCESS', accent: '#d9c38e', background: '#171b20', deep: '#302c25', theme: 'luxury' },
-    { brand: 'VELLUM / EXECUTIVE MOBILITY', title: 'ARRIVE ABOVE EXPECTATION.', subtitle: 'AUTONOMOUS SKY CARS  ·  MEMBER FLEET', ticker: 'VELLUM / FEDERAL DISTRICT PICKUP / MEMBERS ONLY', accent: '#f0c9a0', background: '#21191a', deep: '#402d2e', theme: 'luxury' }
-  ],
-  japan: [
-    { brand: 'KATANA HOUSE / KABUKI WARD', title: 'PRECISION IS A TRADITION.', subtitle: 'MONOFILAMENT EDGE  ·  LICENSED CARRIERS', ticker: 'KATANA HOUSE / KENDO FINALS / KABUKI WARD', accent: '#ff8064', background: '#2a1013', deep: '#4a1b21', theme: 'japan' },
-    { brand: 'KITSUNE NIGHT MARKET', title: 'TASTE THE AFTERHOURS.', subtitle: 'RAMEN ROW  ·  OPEN UNTIL FIRST LIGHT', ticker: 'KITSUNE / STREET FOOD FESTIVAL / TONIGHT ONLY', accent: '#ff5eaa', background: '#260c25', deep: '#4b1747', theme: 'japan' },
-    { brand: 'SHIRO AUTOMATA', title: 'HONOR IN EVERY CIRCUIT.', subtitle: 'PRECISION CYBERNETICS  ·  KABUKI SHOWROOM', ticker: 'SHIRO / AUGMENTED PERFORMANCE / DEMONSTRATIONS DAILY', accent: '#edbd82', background: '#21130f', deep: '#46251c', theme: 'japan' }
-  ],
-  food: [
-    { brand: 'BABA\'S NIGHT KITCHEN', title: 'HOT BROTH. NO QUESTIONS.', subtitle: 'PROTEIN NOODLES  ·  FROM 25 CREDITS', ticker: 'BABA\'S / LOWER GRID / SERVING ALL NIGHT', accent: '#ff9a70', background: '#21110f', deep: '#54251c', theme: 'food' },
-    { brand: 'KITSUNE RAMEN CLUB', title: 'FIND YOUR SECOND WIND.', subtitle: 'TONKOTSU  ·  MISO  ·  SYNTHETIC SEAFOOD', ticker: 'KITSUNE / NIGHT MARKET / HEALTH RESTORE MEALS', accent: '#ffbc68', background: '#25150b', deep: '#4a2916', theme: 'food' },
-    { brand: 'NEON MART / QUICK MEALS', title: 'DINNER IS STILL A THING.', subtitle: 'HOT BOXES  ·  COLD DRINKS  ·  ZERO WAIT', ticker: 'NEON MART / 24 HOUR PICKUP / LOWER GRID + CENTRAL', accent: '#76f4e8', background: '#092120', deep: '#16423d', theme: 'food' }
-  ],
-  data: [
-    { brand: 'NEXUS MEMORY SYSTEMS', title: 'KEEP EVERY VERSION.', subtitle: 'MEMORY STORAGE  ·  IDENTITY CLOUD  ·  NEURAL SYNC', ticker: 'NEXUS CLOUD / ENCRYPTED BACKUP / FIRST MONTH FREE', accent: '#56eeff', background: '#092033', deep: '#123d59', theme: 'data' },
-    { brand: 'VANTA MOBILE', title: 'YOUR CITY. YOUR SIGNAL.', subtitle: 'NEURAL DEVICES  ·  CITYWIDE NETWORK ACCESS', ticker: 'VANTA X9 / TRADE IN YOUR OLD MEMORY CHIP / NOW AVAILABLE', accent: '#8ceaff', background: '#071c31', deep: '#153e67', theme: 'data' },
-    { brand: 'GHOSTLINE / SECURE COMMS', title: 'SAY IT WITHOUT BEING SEEN.', subtitle: 'PRIVATE CHANNELS  ·  ENCRYPTED CALLS', ticker: 'GHOSTLINE / ZERO-TRACE MESSAGING / DOWNLOAD AT ANY TERMINAL', accent: '#bd9aff', background: '#170d2d', deep: '#342057', theme: 'data' }
-  ],
-  biotech: [
-    { brand: 'SYN//TH BIOLOGICS', title: 'UPGRADE YOUR TOMORROW.', subtitle: 'REGENERATIVE AUGMENTATION  ·  LICENSED CLINICS', ticker: 'SYN//TH / CLINICS OPEN ALL NIGHT / BOOK TODAY', accent: '#77f2bc', background: '#0b3029', deep: '#124c3b', theme: 'data' },
-    { brand: 'HELIOS RESEARCH', title: 'LIVE LONGER. WORK BETTER.', subtitle: 'CELLULAR REPAIR  ·  PERFORMANCE MEDICINE', ticker: 'HELIOS / PRIVATE TRIAL ENROLLMENT / EMPLOYER PLANS', accent: '#b2f58f', background: '#19331e', deep: '#27512d', theme: 'data' },
-    { brand: 'REVITA / CELLULAR HEALTH', title: 'A BETTER KIND OF RESET.', subtitle: 'RECOVERY THERAPY  ·  WALK-IN CONSULTATIONS', ticker: 'REVITA / GLASS QUARTER / ACCEPTING NEW PATIENTS', accent: '#81ffd8', background: '#082b28', deep: '#145047', theme: 'data' }
-  ],
-  news: [
-    { brand: 'CITYWIRE / PUBLIC INFORMATION', title: 'THE CITY IS WATCHING.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  CIVIC ALERTS', ticker: 'CITYWIRE LIVE / LOWER GRID INCIDENT UPDATE / FEDERAL GATE 4 CLOSED', accent: '#ffc66e', background: '#2c2112', deep: '#513719', theme: 'news' },
-    { brand: 'CITYWIRE / NIGHT SHIFT', title: 'KNOW BEFORE YOU GO.', subtitle: 'ROAD CLOSURES  ·  SEARCH ZONES  ·  PUBLIC NOTICES', ticker: 'CITYWIRE / LIVE STREET FEED / CHECK YOUR ROUTE BEFORE DEPARTURE', accent: '#ff936d', background: '#2b1511', deep: '#4c241a', theme: 'news' },
-    { brand: 'METRO ALERT / CIVIC NETWORK', title: 'EXPECT THE UNEXPECTED.', subtitle: 'TRANSIT STATUS  ·  WEATHER  ·  DISTRICT ADVISORIES', ticker: 'METRO ALERT / SERVICE CHANGES / LIVE EVERY 60 SECONDS', accent: '#ffe08b', background: '#29220e', deep: '#51421b', theme: 'news' }
-  ],
-  mobility: [
-    { brand: 'METRO-LOOP / CENTRAL TRANSIT', title: 'SKIP THE STREET.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / LOWER GRID DELAYS', accent: '#68fff0', background: '#082b30', deep: '#104b50', theme: 'default' },
-    { brand: 'VELLUM AUTONOMOUS', title: 'TRAFFIC IS OPTIONAL.', subtitle: 'SELF-DRIVING CITY CABS  ·  PICKUP IN 90 SECONDS', ticker: 'VELLUM / TAP FOR A RIDE / FEDERAL + CENTRAL SERVICE', accent: '#9de8ff', background: '#0b2430', deep: '#16445c', theme: 'default' },
-    { brand: 'THE SPINDLE / VERTICAL TRANSIT', title: 'YOUR NEXT STOP IS ABOVE.', subtitle: 'ROOFTOP EXPRESS  ·  CORPORATE + PUBLIC ROUTES', ticker: 'THE SPINDLE / SKYWALK CONNECTIONS / LIVE DEPARTURES', accent: '#8dffeb', background: '#082a2a', deep: '#14504b', theme: 'default' }
-  ],
-  nightlife: [
-    { brand: 'KITSUNE AFTERHOURS', title: 'THE NIGHT HAS NO OFF SWITCH.', subtitle: 'MUSIC  ·  FOOD  ·  PRIVATE ROOMS', ticker: 'KITSUNE / ROOFTOP FESTIVAL / DOORS OPEN NOW', accent: '#ff5aaf', background: '#260c25', deep: '#4b1747', theme: 'food' },
-    { brand: 'AFTERGLOW / LIVE ROOM', title: 'LOSE TRACK OF TOMORROW.', subtitle: 'SYNTH JAZZ  ·  LIVE SETS  ·  NO COVER BEFORE 22:00', ticker: 'AFTERGLOW / KITSUNE MARKET / TONIGHT UNTIL SUNRISE', accent: '#ffbc70', background: '#28150e', deep: '#4c271a', theme: 'food' },
-    { brand: 'MIRAGE IMMERSIVE', title: 'STEP OUT OF YOURSELF.', subtitle: 'DREAM ROOMS  ·  FULL-SENSE EXPERIENCES', ticker: 'MIRAGE / CENTRAL GRID / RESERVATIONS OPEN', accent: '#c49aff', background: '#1b1030', deep: '#3a2358', theme: 'food' }
-  ],
-  music: [
-    { brand: 'VOID RADIO / 99.7 FM', title: 'HEAR WHAT THEY HIDE.', subtitle: 'PIRATE SIGNAL  ·  LIVE FROM BELOW', ticker: 'VOID RADIO / UNLICENSED TRANSMISSION / NO ARCHIVE', accent: '#df83ff', background: '#271536', deep: '#48265d', theme: 'data' },
-    { brand: 'AFTERGLOW / SYNTHETIC JAZZ', title: 'SOUND HAS A NEW SHAPE.', subtitle: 'LIVE IMPROVISATION  ·  KITSUNE ROOFTOP', ticker: 'AFTERGLOW / LIVE TONIGHT / KABUKI TO CENTRAL GRID', accent: '#ff9cbd', background: '#2a1024', deep: '#51213d', theme: 'food' },
-    { brand: 'SIGNAL GARDEN', title: 'TUNE OUT THE CITY.', subtitle: 'AMBIENT NETWORK  ·  IMMERSIVE AUDIO', ticker: 'SIGNAL GARDEN / NIGHT CHANNEL / STREAM NOW', accent: '#91c8ff', background: '#101a34', deep: '#243b62', theme: 'data' }
-  ],
-  default: [
-    { brand: 'METRO-LOOP / CITY TRANSIT', title: 'THE CITY IS YOURS TO CROSS.', subtitle: 'EXPRESS ROUTES  ·  LIVE DEPARTURES', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE / SERVICE RUNNING', accent: '#75fff2', background: '#071c22', deep: '#102a35', theme: 'default' },
-    { brand: 'NEON MART / OPEN 24 HOURS', title: 'WHATEVER YOU NEED. RIGHT NOW.', subtitle: 'FOOD  ·  POWER  ·  COURIER SUPPLIES', ticker: 'NEON MART / ALL DISTRICTS / OPEN ALL NIGHT', accent: '#62f2ff', background: '#071d2a', deep: '#153b4c', theme: 'default' },
-    { brand: 'CITYWIRE PUBLIC NETWORK', title: 'STAY AHEAD OF THE GRID.', subtitle: 'LOCAL UPDATES  ·  LIVE CITY FEED', ticker: 'CITYWIRE / THE CITY NEVER SLEEPS / STAY INFORMED', accent: '#ffca73', background: '#261b0c', deep: '#493018', theme: 'default' }
-  ]
-};
-function buildDistrictAdPlaylist(seedAd) {
-  const variants = districtAdPromotions[seedAd.theme] || districtAdPromotions.default;
-  return [seedAd, ...variants].map(campaign => ({ ...seedAd, ...campaign, frame: seedAd.frame }));
-}
-
+// Shared, photographed campaigns rotate at advertising cadence, with no glitches.
 const animatedAdDisplays = [];
 function drawDistrictAd(display, elapsed) {
-  const { ctx, canvas, texture, ad } = display;
-  const w = canvas.width, h = canvas.height;
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, ad.background || '#07121b');
-  bg.addColorStop(1, ad.deep || '#111b2c');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = ad.accent; ctx.fillRect(0, 0, 16, h);
-  ctx.strokeStyle = `${ad.accent}88`; ctx.lineWidth = 3; ctx.strokeRect(22, 20, w - 44, h - 40);
-  ctx.fillStyle = 'rgba(255,255,255,.055)';
-  for (let y = 24; y < h; y += 9) ctx.fillRect(26, y, w - 52, 1);
-  // Graphic language varies by district: luxury geometry, market circles, Kabuki emblems, etc.
-  ctx.save(); ctx.translate(w - 180, h * 0.49); ctx.strokeStyle = ad.accent; ctx.fillStyle = `${ad.accent}24`; ctx.lineWidth = 7;
-  if (ad.theme === 'luxury') {
-    ctx.rotate(Math.PI / 4); ctx.fillRect(-63, -63, 126, 126); ctx.strokeRect(-63, -63, 126, 126);
-    ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(90, 0); ctx.moveTo(0, -90); ctx.lineTo(0, 90); ctx.stroke();
-  } else if (ad.theme === 'japan') {
-    ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 47, 0, Math.PI * 2); ctx.stroke();
-    ctx.font = '700 78px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ad.accent; ctx.fillText('狐', 0, 2);
-  } else if (ad.theme === 'food') {
-    ctx.beginPath(); ctx.arc(0, 8, 70, 0, Math.PI); ctx.lineTo(-78, 8); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 4, 81, 28, 0, 0, Math.PI * 2); ctx.stroke();
-    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 20, -36); ctx.quadraticCurveTo(i * 12 - 10, -68, i * 17, -87); ctx.stroke(); }
-  } else if (ad.theme === 'data') {
-    for (let r = 25; r <= 76; r += 25) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); }
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + elapsed * .1; ctx.beginPath(); ctx.arc(Math.cos(a) * 76, Math.sin(a) * 76, 7, 0, Math.PI * 2); ctx.fill(); }
-  } else {
-    ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-88, 0); ctx.lineTo(88, 0); ctx.moveTo(0, -88); ctx.lineTo(0, 88); ctx.stroke();
-    ctx.rotate(elapsed * .13); ctx.strokeRect(-48, -48, 96, 96);
-  }
-  ctx.restore();
-  ctx.fillStyle = ad.accent; ctx.font = '700 25px Orbitron, sans-serif'; ctx.fillText(ad.brand, 52, 58, 680);
-  ctx.fillStyle = '#f1f5f4'; ctx.font = '800 58px Rajdhani, sans-serif'; ctx.shadowColor = ad.accent; ctx.shadowBlur = 18; ctx.fillText(ad.title, 52, 145, 650); ctx.shadowBlur = 0;
-  ctx.fillStyle = ad.accent; ctx.font = '600 26px Rajdhani, sans-serif'; ctx.fillText(ad.subtitle, 54, 192, 650);
-  ctx.fillStyle = 'rgba(230,245,245,.6)'; ctx.font = '16px Orbitron, sans-serif';
-  const ticker = ad.ticker || 'CITYWIDE NETWORK  /  ADVERTISEMENT';
-  const offset = Math.floor(elapsed * 34) % 330;
-  ctx.save(); ctx.beginPath(); ctx.rect(30, 215, w - 60, 48); ctx.clip(); ctx.fillText(`${ticker}     ◆     ${ticker}     ◆     ${ticker}`, 52 - offset, 248); ctx.restore();
-  const sweepX = 32 + ((elapsed * 110 + display.phase) % (w - 64));
-  ctx.fillStyle = `${ad.accent}28`; ctx.fillRect(sweepX, 22, 5, h - 44);
-  // Intermittent horizontal signal tears and chromatic bars emulate a live LED broadcast.
-  const glitchPhase = Math.sin((elapsed + display.phase) * 4.7);
-  if (glitchPhase > 0.955) {
-    const gy = 34 + ((elapsed * 137 + display.phase * 19) % (h - 70));
-    ctx.fillStyle = `${ad.accent}66`; ctx.fillRect(24, gy, w - 48, 3 + (glitchPhase - 0.955) * 190);
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(24, gy + 5, w - 48, 1);
-    if (glitchPhase > 0.99) { ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(24, gy + 10, w - 48, 8); }
-  }
-  texture.needsUpdate = true;
+  const index =
+    Math.floor((elapsed + display.campaignPhase) / display.campaignDuration) %
+    display.campaigns.length;
+  if (display.campaignIndex === index) return false;
+  display.campaignIndex = index;
+  display.campaignId = display.campaigns[index];
+  display.screen.material = advertising.material(
+    display.campaignId,
+    display.format
+  );
+  display.switches++;
+  return true;
 }
-function addDistrictAdScreen(x, z, y, rotationY, ad, width = 24, height = 10, wallMounted = false) {
+function addDistrictAdScreen(
+  x,
+  z,
+  y,
+  rotationY,
+  ad,
+  width = 24,
+  height = 12,
+  wallMounted = false
+) {
   const root = getChunkRoot(x, z);
-  const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = rotationY; root.add(group);
-  const frameMat = mat(ad.frame || 0x18232c, 0.48, 0.72);
-  addBox(group, width + 1.5, height + 1.4, 0.9, frameMat, 0, y, 0, false);
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = rotationY;
+  root.add(group);
+  group.name = 'digital-advertising-cabinet';
+  const frameMat = mat(0x202b32, 0.67, 0.55);
+  addBox(group, width + 0.75, height + 0.75, 0.8, frameMat, 0, y, 0, false);
   if (wallMounted) {
-    // Compact mounting brackets keep giant media panels tight to the building skin.
-    addBox(group, 1.45, 0.52, 1.25, frameMat, -width * .34, y, -0.68, false, false);
-    addBox(group, 1.45, 0.52, 1.25, frameMat, width * .34, y, -0.68, false, false);
-    addBox(group, width * .78, 0.22, 1.05, frameMat, 0, y - height * .5 - 0.48, -0.62, false, false);
+    for (const side of [-1, 1])
+      addBox(
+        group,
+        0.65,
+        height * 0.8,
+        1.1,
+        frameMat,
+        side * width * 0.36,
+        y,
+        -0.7,
+        false,
+        false
+      );
   } else {
-    addBox(group, 0.32, y + height + 1.8, 0.32, frameMat, -width * .45, (y - height / 2) / 2, 0, false);
-    addBox(group, 0.32, y + height + 1.8, 0.32, frameMat, width * .45, (y - height / 2) / 2, 0, false);
+    for (const side of [-1, 1])
+      addBox(
+        group,
+        0.55,
+        Math.max(1, y - height / 2),
+        0.55,
+        frameMat,
+        side * width * 0.39,
+        (y - height / 2) / 2,
+        -0.12,
+        false
+      );
+    addBox(
+      group,
+      width * 0.86,
+      0.35,
+      0.7,
+      frameMat,
+      0,
+      y - height / 2 - 0.5,
+      -0.35,
+      false,
+      false
+    );
   }
-  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 280;
-  const ctx = canvas.getContext('2d');
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false }));
-  screen.position.set(0, y, 0.49); group.add(screen);
-  const scanline = new THREE.Mesh(new THREE.PlaneGeometry(width * .99, .14), new THREE.MeshBasicMaterial({ color: ad.accent, transparent: true, opacity: .4, side: THREE.DoubleSide, toneMapped: false }));
-  scanline.position.set(0, y - height * .43, .51); group.add(scanline);
-  const campaigns = buildDistrictAdPlaylist(ad);
-  const campaignDuration = rand(6.2, 9.4);
-  const campaignPhase = rand(0, campaigns.length * campaignDuration);
-  const campaignIndex = Math.floor(campaignPhase / campaignDuration) % campaigns.length;
+  // Weather cap, thin mounting lips and cabinet seams replace luminous frames.
+  addBox(
+    group,
+    width + 0.95,
+    0.18,
+    1.1,
+    frameMat,
+    0,
+    y + height / 2 + 0.42,
+    0.08,
+    false,
+    false
+  );
+  for (const side of [-1, 1])
+    addBox(
+      group,
+      0.075,
+      height,
+      0.08,
+      frameMat,
+      side * (width / 2 - 0.08),
+      y,
+      0.47,
+      false,
+      false
+    );
+  const format = advertisingFormat(width / height),
+    campaigns = campaignPlaylist(ad.theme);
+  // Retain the four original seeded draws so later gameplay placement is stable.
+  const campaignDuration = rand(6.2, 9.4) * 3,
+    campaignPhase = rand(0, campaigns.length * campaignDuration);
+  rand(0, 500);
+  rand(0, 40);
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    advertising.material(campaigns[0], format)
+  );
+  screen.name = 'digital-advertising-face';
+  screen.position.set(0, y, 0.415);
+  group.add(screen);
   const display = {
-    ctx, canvas, texture, screen, scanline, screenMaterial: screen.material,
-    campaigns, campaignDuration, campaignPhase, campaignIndex, ad: campaigns[campaignIndex],
-    phase: rand(0, 500), flickerPhase: rand(0, 40), baseY: y, height, lastUpdate: -10
+    screen,
+    format,
+    campaigns,
+    campaignDuration,
+    campaignPhase,
+    campaignIndex: -1,
+    campaignId: null,
+    switches: 0,
+    width,
+    height,
+    baseY: y,
   };
-  scanline.material.color.set(display.ad.accent);
-  animatedAdDisplays.push(display); drawDistrictAd(display, 0);
+  animatedAdDisplays.push(display);
+  drawDistrictAd(display, 0);
   return group;
 }
 
@@ -915,59 +874,145 @@ clippedRoadMarks.forEach((matrix,i)=>roadMarkings.setMatrixAt(i,matrix));
 roadMarkings.frustumCulled = true; world.add(roadMarkings);
 
 // Public media infrastructure is deliberately district-specific: every neighborhood gets
-// its own ad language, local brands, colors and a few oversized holographic projections.
+// its own campaign mix, with shared photographic artwork and physical LED cabinets.
 const districtAdSpecs = [
-  { x: -318, z: 276, y: 17, yaw: Math.PI / 2, width: 25, height: 9, ad: { brand: 'LOWER GRID / STREETCAST 04', title: 'HOT BROTH. NO QUESTIONS.', subtitle: "BABA'S NIGHT KITCHEN  ·  25₡", ticker: 'WATER TOKEN ALERT  /  COURIER SAFEHOUSE OPEN', accent: '#ff9a70', background: '#21110f', deep: '#351b18', theme: 'food', frame: 0x34241f } },
-  { x: -198, z: 135, y: 15, yaw: 0, width: 25, height: 9, ad: { brand: 'KITSUNE / AFTERHOURS MEDIA', title: 'EAT. DANCE. DISAPPEAR.', subtitle: 'LIVE SETS UNTIL SUNRISE', ticker: 'KITSUNE MARKET  /  OPEN 24 HOURS  /  CASH ACCEPTED', accent: '#ff5fa6', background: '#1a0c22', deep: '#27102f', theme: 'food', frame: 0x2b1830 } },
-  { x: -330, z: -390, y: 20, yaw: Math.PI / 2, width: 24, height: 9, ad: { brand: '歌舞伎区 / KABUKI WARD', title: 'THE CITY HAS TWO FACES.', subtitle: 'KATANA HOUSE  ·  CORPORATE LICENSES', ticker: 'NEURAL KENDO LEAGUE  /  KABUKI NIGHT PARADE', accent: '#ff785f', background: '#1e0b10', deep: '#35131b', theme: 'japan', frame: 0x351d21 } },
-  { x: 330, z: -318, y: 48, yaw: 0, width: 34, height: 12, ad: { brand: 'CIVIC RESERVE / FEDERAL BROADCAST', title: 'SECURITY IS A LUXURY.', subtitle: 'AURELIA PRIVATE BANK  ·  MEMBER ACCESS', ticker: 'EXECUTIVE SKYWAY  /  PRIVATE TRANSIT  /  VERIFIED CITIZENS', accent: '#e8d6a8', background: '#171b20', deep: '#28251d', theme: 'luxury', frame: 0x49483f } },
-  { x: 132, z: -182, y: 26, yaw: 0, width: 28, height: 10, ad: { brand: 'GLASS QUARTER / NEXUS NETWORK', title: 'REMEMBER EVERYTHING.', subtitle: 'NEXUS CLOUD  ·  MEMORY WITHOUT LIMIT', ticker: 'IDENTITY SERVICES  /  PRIVATE ENCRYPTION  /  CLOUD STORAGE', accent: '#61efff', background: '#061c29', deep: '#092c3d', theme: 'data', frame: 0x163646 } },
-  { x: 0, z: -66, y: 18, yaw: Math.PI / 2, width: 25, height: 9, ad: { brand: 'CENTRAL GRID / METRO-LOOP', title: 'THE CITY NEVER WAITS.', subtitle: 'MOVE ABOVE THE GRID  ·  EXPRESS SKYRAIL', ticker: 'TRANSIT UPDATE  /  CENTRAL INTERCHANGE  /  SERVICE RUNNING', accent: '#75fff2', background: '#071c22', deep: '#102a35', theme: 'default', frame: 0x203a42 } },
-  { x: 396, z: 132, y: 18, yaw: 0, width: 23, height: 8, ad: { brand: 'EASTERN STACKS / STACKLIFE', title: 'A BETTER VIEW. A BETTER YOU.', subtitle: 'MICRO-LOFTS FROM 4,200₡ / WEEK', ticker: 'RESIDENTIAL AVAILABILITY  /  APPLY THROUGH STACKLIFE', accent: '#b49bff', background: '#171027', deep: '#24183d', theme: 'luxury', frame: 0x342a48 } },
-  { x: -132, z: -132, y: 18, yaw: Math.PI, width: 23, height: 8, ad: { brand: 'OLD SIGNAL / VOID RADIO', title: 'HEAR WHAT THEY HIDE.', subtitle: '99.7 FM  ·  PIRATE BROADCAST', ticker: 'SIGNAL LEAKS  /  UNLICENSED MUSIC  /  NO ARCHIVE', accent: '#ff79b9', background: '#1b0d20', deep: '#2d1235', theme: 'default', frame: 0x3c233c } }
+  {
+    x: -318,
+    z: 276,
+    y: 17,
+    yaw: Math.PI / 2,
+    width: 25,
+    height: 9,
+    ad: { theme: 'food' },
+  },
+  {
+    x: -198,
+    z: 135,
+    y: 15,
+    yaw: 0,
+    width: 25,
+    height: 9,
+    ad: { theme: 'food' },
+  },
+  {
+    x: -330,
+    z: -390,
+    y: 20,
+    yaw: Math.PI / 2,
+    width: 24,
+    height: 9,
+    ad: { theme: 'japan' },
+  },
+  {
+    x: 330,
+    z: -318,
+    y: 48,
+    yaw: 0,
+    width: 34,
+    height: 12,
+    ad: { theme: 'luxury' },
+  },
+  {
+    x: 132,
+    z: -182,
+    y: 26,
+    yaw: 0,
+    width: 28,
+    height: 10,
+    ad: { theme: 'data' },
+  },
+  {
+    x: 0,
+    z: -66,
+    y: 18,
+    yaw: Math.PI / 2,
+    width: 25,
+    height: 9,
+    ad: { theme: 'default' },
+  },
+  {
+    x: 396,
+    z: 132,
+    y: 18,
+    yaw: 0,
+    width: 23,
+    height: 8,
+    ad: { theme: 'luxury' },
+  },
+  {
+    x: -132,
+    z: -132,
+    y: 18,
+    yaw: Math.PI,
+    width: 23,
+    height: 8,
+    ad: { theme: 'default' },
+  },
 ];
-for (const spec of districtAdSpecs) addDistrictAdScreen(spec.x, spec.z, spec.y, spec.yaw, spec.ad, spec.width, spec.height);
+for (const spec of districtAdSpecs)
+  addDistrictAdScreen(
+    spec.x,
+    spec.z,
+    spec.y,
+    spec.yaw,
+    spec.ad,
+    spec.width,
+    spec.height
+  );
 
-// NEON MILE / MEDIA ROW: a full Times-Square-inspired advertising canyon, not a lone tower screen.
-// It runs north/south along the x=66 arterial. Two continuous building faces are loaded with
-// oversized, animated, emissive digital campaigns; overhead media portals frame both entrances.
+// NEON MILE / MEDIA ROW: wide LED cabinets alternate with tall campaign posters
+// along the x=66 arterial. Ribbon displays frame both entrances.
 const neonMileCampaigns = [
-  { brand: 'VANTA MOBILE / THE FUTURE IN YOUR HAND', title: 'LIVE BEYOND THE SIGNAL.', subtitle: 'NEURAL DEVICES  ·  CITYWIDE 5G / 6G', ticker: 'VANTA X9 LAUNCH TONIGHT  /  TRADE IN YOUR OLD MEMORY CHIP', accent: '#61edff', background: '#061e32', deep: '#102c50', theme: 'data', frame: 0x17384c },
-  { brand: 'KITSUNE AFTERHOURS / BROADCAST 88', title: 'THE NIGHT HAS NO OFF SWITCH.', subtitle: 'MUSIC  ·  FOOD  ·  PRIVATE ROOMS', ticker: 'KITSUNE ROOFTOP FESTIVAL  /  LAST TRAIN AT 05:40  /  DOORS OPEN', accent: '#ff5aaf', background: '#260c25', deep: '#4b1747', theme: 'food', frame: 0x49203d },
-  { brand: 'AURELIA / PRIVATE WEALTH', title: 'YOUR VIEW. YOUR RULES.', subtitle: 'SKYLINE RESIDENCES FROM 8.2M₡', ticker: 'FEDERAL DISTRICT LIVING  /  PRIVATE ELEVATOR ACCESS  /  APPLY NOW', accent: '#f4d79a', background: '#211c18', deep: '#403222', theme: 'luxury', frame: 0x4a3d2b },
-  { brand: 'SYN//TH BIOLOGICS / HUMAN PERFORMANCE', title: 'OUTLIVE THE OLD YOU.', subtitle: 'REGENERATION  ·  AUGMENTATION  ·  LONGEVITY', ticker: 'SYN//TH CLINICS OPEN ALL NIGHT  /  INSURANCE PARTNERS ACCEPTED', accent: '#86ffbf', background: '#09251e', deep: '#124434', theme: 'biotech', frame: 0x1b4939 },
-  { brand: 'CITYWIRE LIVE / BREAKING CITY FEED', title: 'THE CITY NEVER LOOKS AWAY.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  PUBLIC SAFETY', ticker: 'CITYWIRE: PUBLIC SERVICE  /  VERIFIED LOCAL INCIDENTS', accent: '#ffc36d', background: '#261b0c', deep: '#493018', theme: 'news', frame: 0x4b351d },
-  { brand: 'KATANA HOUSE / KABUKI WARD', title: 'MAKE EVERY SECOND COUNT.', subtitle: 'CORPORATE COURIER EQUIPMENT  ·  LICENSED CARRIERS', ticker: 'KABUKI WARD NIGHT PARADE  /  KENDO FINALS THIS WEEKEND', accent: '#ff765f', background: '#2a1013', deep: '#4a1b21', theme: 'japan', frame: 0x4c2526 },
-  { brand: 'METRO-LOOP / CENTRAL TRANSIT AUTHORITY', title: 'THE CITY IS YOURS TO CROSS.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'CENTRAL INTERCHANGE NOW BOARDING  /  LOWER GRID SERVICE DELAYS', accent: '#69fff0', background: '#072428', deep: '#10424a', theme: 'default', frame: 0x1d4c50 },
-  { brand: 'NEXUS MEMORY / PERSONAL CLOUD', title: 'NEVER FORGET A THING.', subtitle: 'MEMORY STORAGE  ·  IDENTITY BACKUP', ticker: 'NEXUS CLOUD SUBSCRIPTIONS  /  YOUR PAST, SECURELY STORED', accent: '#a58aff', background: '#17102e', deep: '#30205a', theme: 'data', frame: 0x362b59 }
+  { theme: 'data' },
+  { theme: 'food' },
+  { theme: 'luxury' },
+  { theme: 'biotech' },
+  { theme: 'news' },
+  { theme: 'japan' },
+  { theme: 'default' },
+  { theme: 'data' },
 ];
 const neonMileFacadeRows = [
-  { z: -157, y: 18, width: 23.5, height: 11 },
-  { z: -107, y: 27, width: 23.5, height: 11 },
-  { z: -25, y: 17, width: 20.5, height: 10 },
-  { z: 25, y: 28, width: 20.5, height: 10 },
-  { z: 107, y: 19, width: 23.5, height: 11 },
-  { z: 157, y: 29, width: 23.5, height: 11 }
+  { z: -157, y: 20, width: 24, height: 12 },
+  { z: -107, y: 34, width: 14, height: 28 },
+  { z: -25, y: 19, width: 20, height: 10 },
+  { z: 25, y: 32, width: 14, height: 28 },
+  { z: 107, y: 25, width: 24, height: 12 },
+  { z: 157, y: 40, width: 14, height: 28 },
 ];
-const neonMileGlow = new THREE.MeshBasicMaterial({ color: 0xff55b7, toneMapped: false });
-const neonMileCyan = new THREE.MeshBasicMaterial({ color: 0x4ceeff, toneMapped: false });
 for (let i = 0; i < neonMileFacadeRows.length; i++) {
   const row = neonMileFacadeRows[i];
   const adA = neonMileCampaigns[(i * 2) % neonMileCampaigns.length];
   const adB = neonMileCampaigns[(i * 2 + 3) % neonMileCampaigns.length];
   const leftX = Math.abs(row.z) < 40 ? 36.6 : 42.2;
   const rightX = 91.0;
-  const leftPanel = addDistrictAdScreen(leftX, row.z, row.y, Math.PI / 2, adA, row.width, row.height, true);
-  const rightPanel = addDistrictAdScreen(rightX, row.z, row.y + (i % 2 ? 4 : 0), -Math.PI / 2, adB, row.width, row.height, true);
-  // Hot perimeter strips and compact side beacons make the facades feel like one continuous display wall.
-  addBox(leftPanel, row.width + 0.6, 0.18, 0.12, i % 2 ? neonMileCyan : neonMileGlow, 0, row.y + row.height * 0.53, 0.52, false, false);
-  addBox(rightPanel, row.width + 0.6, 0.18, 0.12, i % 2 ? neonMileGlow : neonMileCyan, 0, row.y + row.height * 0.53, 0.52, false, false);
+  addDistrictAdScreen(
+    leftX,
+    row.z,
+    row.y,
+    Math.PI / 2,
+    adA,
+    row.width,
+    row.height,
+    true
+  );
+  addDistrictAdScreen(
+    rightX,
+    row.z,
+    row.y + (i % 2 ? 4 : 0),
+    -Math.PI / 2,
+    adB,
+    row.width,
+    row.height,
+    true
+  );
 }
 // Digital portals span the street at both ends and announce the media district from a distance.
-const neonMileNorthPortal = { brand: 'NEON MILE / MEDIA ROW', title: 'WELCOME TO THE BRIGHT SIDE.', subtitle: 'CENTRAL GRID  ·  THE CITY ON DISPLAY', ticker: 'NEON MILE  /  LIVE ADVERTISING  /  OPEN ALL NIGHT', accent: '#ff59b8', background: '#210a27', deep: '#39134a', theme: 'data', frame: 0x4a2454 };
-const neonMileSouthPortal = { brand: 'NEON MILE / MEDIA ROW', title: 'LOOK UP. THE CITY IS SELLING.', subtitle: 'BROADCAST DISTRICT  ·  24 HOUR MEDIA', ticker: 'LIVE CAMPAIGNS  /  PUBLIC SCREENS  /  STREETCAST NETWORK', accent: '#62f4ff', background: '#071c2a', deep: '#123f53', theme: 'default', frame: 0x205064 };
+const neonMileNorthPortal = { theme: 'data' };
+const neonMileSouthPortal = { theme: 'default' };
 addDistrictAdScreen(66, -220, 24, 0, neonMileNorthPortal, 36, 9, false);
 addDistrictAdScreen(66, 220, 24, Math.PI, neonMileSouthPortal, 36, 9, false);
+
 // Preserve the eight legacy random draws so removing the decorative projections
 // does not reshuffle later city systems for existing world seeds.
 for (let i = 0; i < 8; i++) rand(0, 10);
@@ -2224,7 +2269,8 @@ addBox(octant, 16, 20, 16, mat(0x0b1625, 0.18, 0.82), 0, 177, 0, true);
 for (let floor = 0; floor < 24; floor++) {
   const yy = 29 + floor * 4.45;
   if (yy > 142) break;
-  addBox(octant, 43.5, 0.16, 43.5, floor % 3 === 0 ? cyanGlow : trimMat, 0, yy, 0, false, false);
+  // Floor trim follows the shell instead of projecting through the LED cabinets.
+  addBox(octant, 24.3, 0.16, 24.3, floor % 3 === 0 ? cyanGlow : trimMat, 0, yy, 0, false, false);
 }
 for (const sx of [-1, 1]) {
   addBox(octant, 0.32, 125, 0.32, pinkGlow, sx * 11.8, 83, -11.8, false, false);
@@ -2232,178 +2278,114 @@ for (const sx of [-1, 1]) {
 }
 addBillboard(octant, 25, 7, 0, 35, -12.2, Math.PI, 'OCTANT EXCHANGE', 'CENTRAL BUSINESS DISTRICT / PUBLIC ACCESS', '#64f7f0');
 
-// Landmark-scale, four-sided LED television wrapping the Octant Exchange.
-// It behaves like a continuous city media network: campaigns rotate all day,
-// while live tickers and scan sweeps keep the display moving between campaigns.
-const cityMegaScreenAds = [
-  { brand: 'AURELIA PRIVATE BANK  /  FEDERAL DISTRICT', title: 'WEALTH WITHOUT GRAVITY.', subtitle: 'PRIVATE SKYWAYS  ·  PRIVATE FUTURES', ticker: 'AURELIA / YOUR WORLD, ABOVE THE WORLD / MEMBERSHIP BY INVITATION', accent: '#e9d6a2', deep: '#28251d', theme: 'luxury' },
-  { brand: 'KITSUNE AFTERHOURS  /  KABUKI + NIGHT MARKET', title: 'THE NIGHT IS YOURS.', subtitle: 'LIVE MUSIC  ·  FOOD  ·  NO CURFEW', ticker: 'KITSUNE MARKET / OPEN UNTIL SUNRISE / CASH AND CREDIT ACCEPTED', accent: '#ff5b9f', deep: '#30102c', theme: 'nightlife' },
-  { brand: 'NEXUS MEMORY SYSTEMS  /  CENTRAL GRID', title: 'KEEP EVERY VERSION.', subtitle: 'MEMORY STORAGE  ·  IDENTITY CLOUD  ·  NEURAL SYNC', ticker: 'NEXUS CLOUD / ENCRYPTED MEMORY BACKUP / NEW SUBSCRIBER TRIALS', accent: '#56eeff', deep: '#092c42', theme: 'data' },
-  { brand: 'SYN//TH BIOLOGICS  /  GLASS QUARTER', title: 'UPGRADE YOUR TOMORROW.', subtitle: 'REGENERATIVE AUGMENTATION  ·  LICENSED CLINICS', ticker: 'SYN//TH / BODY SYSTEMS FOR A LONGER WORKING LIFE / BOOK TODAY', accent: '#77f2bc', deep: '#0b3029', theme: 'biotech' },
-  { brand: 'KATANA HOUSE  /  KABUKI WARD', title: 'PRECISION IS A TRADITION.', subtitle: 'MONOFILAMENT EDGE  ·  CORPORATE CARRY LICENSES', ticker: 'KATANA HOUSE / NEURAL KENDO LEAGUE FINALS / KABUKI WARD', accent: '#ff8064', deep: '#35151a', theme: 'japan' },
-  { brand: 'CITYWIRE  /  PUBLIC INFORMATION NETWORK', title: 'THE CITY IS WATCHING.', subtitle: 'LIVE INCIDENTS  ·  TRANSIT  ·  CIVIC ALERTS', ticker: 'CITYWIRE LIVE / LOWER GRID INCIDENT UPDATE / FEDERAL GATE 4 CLOSED', accent: '#ffc66e', deep: '#2c2112', theme: 'news' },
-  { brand: 'METRO-LOOP  /  CENTRAL TRANSIT AUTHORITY', title: 'SKIP THE STREET.', subtitle: 'CITY LOOP  ·  FREQUENT NIGHT SERVICE', ticker: 'METRO-LOOP / CENTRAL INTERCHANGE OPEN / EXPECT DELAYS IN LOWER GRID', accent: '#68fff0', deep: '#082b30', theme: 'mobility' },
-  { brand: 'HELIOS RESEARCH  /  BIOTECH CORRIDOR', title: 'LIVE LONGER. WORK BETTER.', subtitle: 'CELLULAR REPAIR  ·  PERFORMANCE MEDICINE', ticker: 'HELIOS / PRIVATE TRIAL ENROLLMENT / EMPLOYER SPONSORED PLANS AVAILABLE', accent: '#a9f28b', deep: '#19331e', theme: 'biotech' },
-  { brand: 'VOID RADIO  /  OLD SIGNAL', title: 'HEAR WHAT THEY HIDE.', subtitle: 'PIRATE SIGNAL 99.7  ·  LIVE FROM BELOW', ticker: 'VOID RADIO / UNLICENSED TRANSMISSION / NO ARCHIVE / NO SPONSORS', accent: '#df83ff', deep: '#271536', theme: 'music' }
-];
+// A facade-sized four-sided digital tower, with grounded commercial campaigns.
 let cityMegaScreen = null;
 function drawCityMegaScreen(display, elapsed) {
-  const { ctx, canvas, texture } = display;
-  const w = canvas.width, h = canvas.height;
-  const campaignSlot = Math.floor(elapsed / 7.5);
-  const adIndex = campaignSlot % cityMegaScreenAds.length;
-  const ad = cityMegaScreenAds[adIndex];
-  const phase = (elapsed % 7.5) / 7.5;
-  const campaignChanged = display.lastCampaignIndex !== adIndex;
-  display.lastCampaignIndex = adIndex;
-  const pulse = 0.72 + 0.28 * Math.sin(elapsed * 2.4);
-  const accent = ad.accent;
-
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#050911');
-  bg.addColorStop(0.56, ad.deep);
-  bg.addColorStop(1, '#080b14');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  // Broad diagonal light bands give the screen the visual mass of a giant TV wall.
-  ctx.save();
-  ctx.globalAlpha = 0.12;
-  ctx.fillStyle = accent;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(540, 0); ctx.lineTo(170, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(w - 500, h); ctx.closePath(); ctx.fill();
-  ctx.restore();
-
-  const glow = ctx.createRadialGradient(w * 0.77, h * 0.48, 12, w * 0.77, h * 0.48, 490);
-  glow.addColorStop(0, `${accent}38`); glow.addColorStop(1, `${accent}00`);
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-
-  // Fine raster rows and a thin perimeter frame evoke a high-brightness LED wall.
-  ctx.fillStyle = 'rgba(255,255,255,.035)';
-  for (let y = 8; y < h; y += 8) ctx.fillRect(0, y, w, 1);
-  ctx.strokeStyle = `${accent}bb`; ctx.lineWidth = 5; ctx.strokeRect(16, 16, w - 32, h - 32);
-  ctx.fillStyle = accent; ctx.fillRect(0, 0, 18, h);
-  ctx.fillRect(18, h - 86, w - 18, 86);
-
-  // Network masthead.
-  ctx.fillStyle = '#f4fbff'; ctx.font = '700 34px Orbitron, sans-serif';
-  ctx.fillText('NEON ONE', 62, 70);
-  ctx.fillStyle = accent; ctx.font = '600 22px Orbitron, sans-serif';
-  ctx.fillText('CITYWIDE DIGITAL  /  CENTRAL MEDIA EXCHANGE', 282, 68, 850);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#f4fbff'; ctx.font = '700 20px Orbitron, sans-serif';
-  ctx.fillText('● LIVE 24 / 7', w - 58, 68);
-  ctx.textAlign = 'left';
-
-  // Advertisement headline and descriptive copy.
-  ctx.fillStyle = accent; ctx.font = '700 25px Rajdhani, sans-serif';
-  ctx.fillText(ad.brand, 72, 180, 1050);
-  ctx.fillStyle = '#f7fbff'; ctx.shadowColor = accent; ctx.shadowBlur = 32;
-  ctx.font = '900 112px Rajdhani, sans-serif';
-  const titleSize = ad.title.length > 23 ? 88 : ad.title.length > 18 ? 100 : 112;
-  ctx.font = `900 ${titleSize}px Rajdhani, sans-serif`;
-  ctx.fillText(ad.title, 65, 330, 1030);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = accent; ctx.font = '700 34px Rajdhani, sans-serif';
-  ctx.fillText(ad.subtitle, 72, 392, 1000);
-
-  // District/product motif occupies the right-hand third of the screen.
-  ctx.save(); ctx.translate(w - 300, 390); ctx.strokeStyle = accent; ctx.fillStyle = `${accent}20`; ctx.lineWidth = 12;
-  if (ad.theme === 'luxury') {
-    ctx.rotate(Math.PI / 4); ctx.fillRect(-138, -138, 276, 276); ctx.strokeRect(-138, -138, 276, 276);
-    ctx.rotate(-Math.PI / 4); ctx.beginPath(); ctx.arc(0, 0, 184, 0, Math.PI * 2); ctx.stroke();
-  } else if (ad.theme === 'japan') {
-    ctx.beginPath(); ctx.arc(0, 0, 172, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 128, 0, Math.PI * 2); ctx.stroke();
-    ctx.font = '700 190px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = accent; ctx.fillText('刀', 0, 0);
-  } else if (ad.theme === 'news') {
-    ctx.beginPath(); ctx.arc(0, 0, 160, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(-135, -105 + i * 35); ctx.lineTo(135, -105 + i * 35); ctx.stroke(); }
-    ctx.font = '700 140px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = accent; ctx.fillText('LIVE', 0, 0);
-  } else if (ad.theme === 'data' || ad.theme === 'biotech') {
-    for (let r = 48; r <= 180; r += 44) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); }
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + elapsed * 0.13; ctx.beginPath(); ctx.arc(Math.cos(a) * 180, Math.sin(a) * 180, 10, 0, Math.PI * 2); ctx.fill(); }
-  } else if (ad.theme === 'mobility') {
-    ctx.beginPath(); ctx.moveTo(-190, 80); ctx.lineTo(-65, -95); ctx.lineTo(100, -95); ctx.lineTo(195, 80); ctx.closePath(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-170, 118); ctx.lineTo(170, 118); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -95, 44, Math.PI, 0); ctx.stroke();
-  } else if (ad.theme === 'food' || ad.theme === 'nightlife' || ad.theme === 'music') {
-    ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + elapsed * 0.16; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 108, Math.sin(a) * 108); ctx.lineTo(Math.cos(a) * 155, Math.sin(a) * 155); ctx.stroke(); }
-  }
-  ctx.restore();
-
-  // Animated ad marker and lower ticker.
-  const markerX = 72 + phase * 360;
-  ctx.fillStyle = `${accent}55`; ctx.fillRect(markerX, 438, 180, 4);
-  ctx.fillStyle = '#061018'; ctx.fillRect(18, h - 83, w - 18, 4);
-  ctx.fillStyle = '#f5fbff'; ctx.font = '700 23px Orbitron, sans-serif';
-  ctx.fillText('CITY FEED', 58, h - 36);
-  ctx.fillStyle = accent; ctx.font = '600 25px Rajdhani, sans-serif';
-  const tickerUnit = `${ad.ticker}     ◆     `;
-  const tickerWidth = Math.max(1, ctx.measureText(tickerUnit).width);
-  const tickerX = 260 - ((elapsed * 150) % tickerWidth);
-  const tickerRun = tickerUnit.repeat(5);
-  ctx.save(); ctx.beginPath(); ctx.rect(250, h - 75, w - 280, 65); ctx.clip(); ctx.fillText(tickerRun, tickerX, h - 36); ctx.restore();
-
-  // Horizontal scan beam, campaign-change static burst and intermittent signal tearing.
-  const beamY = 88 + ((elapsed * 96) % (h - 190));
-  ctx.fillStyle = `${accent}20`; ctx.fillRect(18, beamY, w - 36, 5);
-  const glitchSignal = Math.sin(elapsed * 8.5 + 0.7);
-  if (campaignChanged || glitchSignal > 0.965) {
-    const burstY = 100 + (Math.floor(elapsed * 31) % 420);
-    ctx.fillStyle = `${accent}66`; ctx.fillRect(18, burstY, w - 36, campaignChanged ? 17 : 8);
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(18, burstY + 3, w - 36, 2);
-    if (campaignChanged) { ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(18, burstY + 20, w - 36, 22); }
-  }
-  ctx.fillStyle = accent; ctx.globalAlpha = pulse; ctx.fillRect(w - 28, 18, 10, h - 36); ctx.globalAlpha = 1;
-  texture.needsUpdate = true;
+  const index =
+    Math.floor((elapsed + display.phase) / 24) % display.campaigns.length;
+  if (index === display.lastCampaignIndex) return false;
+  display.lastCampaignIndex = index;
+  display.campaignId = display.campaigns[index];
+  const material = advertising.material(display.campaignId, 'portrait');
+  for (const face of display.faces) face.material = material;
+  display.switches++;
+  return true;
 }
 function addCityMegaScreen(parent) {
   const root = new THREE.Group();
-  root.position.set(0, 0, 0);
+  root.name = 'octant-digital-tower';
   parent.add(root);
-  const width = 72, height = 38, centerY = 112;
-  const housingMat = mat(0x111b26, 0.38, 0.82);
-  const trussMat = mat(0x2b3c47, 0.5, 0.72);
-  const accentBar = new THREE.MeshBasicMaterial({ color: 0x63f7f0, toneMapped: false });
-  const lowerBar = new THREE.MeshBasicMaterial({ color: 0xff65a9, toneMapped: false });
-  const canvas = document.createElement('canvas'); canvas.width = 1536; canvas.height = 768;
-  const ctx = canvas.getContext('2d');
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-  const screenMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false });
-  const panels = [];
-  const faces = [
+  const width = 23,
+    height = 44,
+    centerY = 111,
+    panels = [],
+    screens = [];
+  const housing = mat(0x1a242b, 0.7, 0.5),
+    rail = mat(0x485157, 0.55, 0.65);
+  for (const face of [
     { pos: [0, centerY, -13.35], yaw: Math.PI },
     { pos: [0, centerY, 13.35], yaw: 0 },
     { pos: [13.35, centerY, 0], yaw: Math.PI / 2 },
-    { pos: [-13.35, centerY, 0], yaw: -Math.PI / 2 }
-  ];
-  for (let i = 0; i < faces.length; i++) {
-    const face = faces[i];
+    { pos: [-13.35, centerY, 0], yaw: -Math.PI / 2 },
+  ]) {
     const panel = new THREE.Group();
-    panel.position.set(...face.pos); panel.rotation.y = face.yaw; root.add(panel);
-    addBox(panel, width + 2.2, height + 2.2, 1.35, housingMat, 0, 0, 0, false, false);
-    // Four high-brightness rails make the perimeter read at a distance.
-    addBox(panel, width + 1.0, 0.42, 0.18, accentBar, 0, height / 2 + 0.58, 0.78, false, false);
-    addBox(panel, width + 1.0, 0.34, 0.18, lowerBar, 0, -height / 2 - 0.55, 0.78, false, false);
-    addBox(panel, 0.36, height - 0.2, 0.18, trussMat, -width / 2 - 0.52, 0, 0.78, false, false);
-    addBox(panel, 0.36, height - 0.2, 0.18, trussMat, width / 2 + 0.52, 0, 0.78, false, false);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), screenMat);
-    screen.position.set(0, 0, 0.69); panel.add(screen);
-    screen.renderOrder = 2;
-    // A compact back truss and brackets visually tie the oversized display to the tower.
-    addBox(panel, width * 0.72, 2.2, 2.0, trussMat, 0, -height / 2 - 1.7, -1.35, false, false);
-    addBox(panel, 2.0, 6.0, 2.0, trussMat, -width * 0.34, -height / 2 - 4.5, -1.35, false, false);
-    addBox(panel, 2.0, 6.0, 2.0, trussMat, width * 0.34, -height / 2 - 4.5, -1.35, false, false);
+    panel.position.set(...face.pos);
+    panel.rotation.y = face.yaw;
+    root.add(panel);
+    addBox(
+      panel,
+      width + 0.65,
+      height + 0.65,
+      0.9,
+      housing,
+      0,
+      0,
+      0,
+      false,
+      false
+    );
+    addBox(
+      panel,
+      width + 0.9,
+      0.18,
+      1.1,
+      rail,
+      0,
+      height / 2 + 0.36,
+      0.08,
+      false,
+      false
+    );
+    for (const side of [-1, 1])
+      addBox(
+        panel,
+        0.2,
+        height * 0.9,
+        0.7,
+        rail,
+        side * width * 0.43,
+        0,
+        -0.65,
+        false,
+        false
+      );
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      advertising.material('aster', 'portrait')
+    );
+    screen.position.z = 0.46;
+    screen.name = 'octant-advertising-face';
+    panel.add(screen);
+    screens.push(screen);
     panels.push(panel);
   }
-  // A slim luminous crown above the media ring makes it legible in the skyline.
-  addBox(root, 28, 1.1, 28, accentBar, 0, centerY + height / 2 + 2.1, 0, false, false);
-  cityMegaScreen = { ctx, canvas, texture, screenMaterial: screenMat, panels, lastUpdate: -10, lastCampaignIndex: -1, flickerPhase: rand(0, 40), width, height };
+  cityMegaScreen = {
+    root,
+    centerY,
+    boundsRadius: Math.hypot(width / 2, height / 2, 13.81),
+    panels,
+    faces: screens,
+    campaigns: [
+      'aster',
+      'sol',
+      'vanta',
+      'baba',
+      'void',
+      'reserve',
+      'loop',
+      'kitsune',
+    ],
+    phase: rand(0, 40),
+    lastCampaignIndex: -1,
+    campaignId: null,
+    switches: 0,
+    width,
+    height,
+  };
   drawCityMegaScreen(cityMegaScreen, 0);
   return root;
 }
+
 addCityMegaScreen(octant);
 
 // A monumental suspended CITYWIRE broadcast bridges the two towers at the
@@ -7085,8 +7067,8 @@ const screenJobs = [
   ...newsDisplays.map((display, index) => ({ kind: 'news', display, index, object: display.screen })),
   ...animatedAdDisplays.map(display => ({ kind: 'advert', display, object: display.screen })),
   ...(cityNewsBridge ? [{ kind: 'bridge', display: cityNewsBridge, object: cityNewsBridge.root, offsetY: cityNewsBridge.centerY }] : []),
-  ...(cityMegaScreen ? [{ kind: 'landmark', display: cityMegaScreen, object: cityMegaScreen.panels[0] }] : []),
-].map(job => ({ ...job, lastUpdate: -Infinity, sphere: new THREE.Sphere(new THREE.Vector3(), Math.max(job.display.width || 24, job.display.height || 12) * 0.6) }));
+  ...(cityMegaScreen ? [{ kind: 'landmark', display: cityMegaScreen, object: cityMegaScreen.root, offsetY: cityMegaScreen.centerY }] : []),
+].map(job => ({ ...job, lastUpdate: -Infinity, sphere: new THREE.Sphere(new THREE.Vector3(), job.display.boundsRadius || Math.hypot(job.display.width || 24, job.display.height || 12) * 0.5) }));
 let visibleScreenJobs = [];
 let screenCursor = 0;
 const displayFrustum = new THREE.Frustum();
@@ -7117,16 +7099,20 @@ function updateNearbyDisplays(elapsed) {
       if (display.lastStory === story.id) continue;
       drawNewsBoard(display, job.index, elapsed);
     } else if (job.kind === 'advert') {
-      display.campaignIndex = Math.floor((elapsed + display.campaignPhase) / display.campaignDuration) % display.campaigns.length;
-      display.ad = display.campaigns[display.campaignIndex];
-      display.scanline.material.color.set(display.ad.accent);
-      drawDistrictAd(display, elapsed);
+      job.lastUpdate = elapsed;
+      if (!drawDistrictAd(display, elapsed)) continue;
     } else if (job.kind === 'bridge') drawSuspendedCityNews(display, elapsed);
-    else drawCityMegaScreen(display, elapsed);
+    else {
+      job.lastUpdate = elapsed;
+      if (!drawCityMegaScreen(display, elapsed)) continue;
+    }
     job.lastUpdate = elapsed;
-    const uploads = 1;
+    const uploads = job.kind === 'advert' || job.kind === 'landmark' ? 0 : 1;
     activityCounters.adTextures += uploads;
-    activityCounters.maxAdUploadsPerFrame = Math.max(activityCounters.maxAdUploadsPerFrame, uploads);
+    activityCounters.maxAdUploadsPerFrame = Math.max(
+      activityCounters.maxAdUploadsPerFrame,
+      uploads
+    );
     break;
   }
 }
@@ -7291,6 +7277,7 @@ window.addEventListener('pagehide', () => {
   ambientAudioContext?.close().catch(() => {});
   clock.dispose();
   architecture.dispose();
+  advertising.dispose();
   flatlinePresentation.dispose();
   renderer.dispose();
 }, { once: true });
@@ -7327,6 +7314,7 @@ if (runtimeOptions.has('diagnostics')) {
     renderSize: { width: renderer.domElement.width, height: renderer.domElement.height },
     resourceInventory:sceneResourceInventory(),
     title: 'VEILRUN: Night Dispatch',
+    advertising:{...advertising.diagnostics(),screens:animatedAdDisplays.map(d=>({id:d.campaignId,format:d.format,switches:d.switches,period:d.campaignDuration})),tower:{id:cityMegaScreen.campaignId,switches:cityMegaScreen.switches,width:cityMegaScreen.width,height:cityMegaScreen.height}},
     architecture: {...architecture.diagnostics(), districts:Object.keys(DISTRICTS), loadedModels:architecture.diagnostics().models, fallback:false},
     saveVersion: SAVE_VERSION,
     story:{...story,unlocks:[...story.unlocks],goal:shiftGoal(story)},
@@ -7411,6 +7399,7 @@ if (runtimeOptions.get('test') === '1') {
     wreckDrivenVehicle() { if(!drivenVehicle)throw new Error('Enter a vehicle first'); applyVehicleDamage(drivenVehicle,1000,'TEST COLLISION'); },
     resourceInventory() {return sceneResourceInventory(true);},
     broadcastPreview() { return cityNewsBridge.screen.preview(); },
+    advertisingPreview(id,format='landscape'){return advertising.preview(id,format);},
     stageBroadcast(headline='CITY LOOP / NIGHT SERVICE RESTORED') {
       return recordLiveCitywireCrime({district:'NEON MILE',headline,category:'TRANSIT',state:'SERVICE UPDATE',script:`CityWire update. ${headline.replaceAll('/', '. ')}. The next train is now approaching Neon Mile. Please stand behind the platform line.`});
     },

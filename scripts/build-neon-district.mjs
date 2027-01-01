@@ -33,6 +33,11 @@ await cp(
   resolve(destination, 'assets/models'),
   { recursive: true }
 );
+await cp(
+  resolve(source, 'assets/advertising'),
+  resolve(destination, 'assets/advertising'),
+  { recursive: true }
+);
 await copyFile(
   resolve(source, 'assets/manifest.json'),
   resolve(destination, 'assets/manifest.json')

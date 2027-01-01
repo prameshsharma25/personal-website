@@ -82,6 +82,13 @@ prototype layout. Both sides read normally. Nearby system speech follows the
 same report; a cached expression atlas keeps the presenter moving even on Low.
 See [the presenter artwork and rendering notes](CITYWIRE.md).
 
+**Digital advertising:** original fashion, drink, ramen and electronics artwork
+fills the city's LED displays, including the former blank pink tower panels.
+Neon Mile mixes tall posters, wide campaigns and ribbon screens, with realistic
+cabinet mounts, restrained screen detail and cleaner storefront lettering.
+Shared campaign textures rotate without per-frame canvas uploads. See
+[the advertising design and rendering budget](ADVERTISING.md).
+
 **Kabuki’s Lantern Court** is centered at (-264,-264), northwest of Neon Mile.
 Walk through its lantern gate to six timber shops, tiled eaves, and a pavilion
 with shallow steps and an open porch. Residents visit the shops and courtyard. Above it, six pagodas cascade across

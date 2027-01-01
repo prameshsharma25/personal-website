@@ -33,6 +33,7 @@ export default defineConfig({
     'veilrun-metro.spec.ts',
     'veilrun-characters.spec.ts',
     'veilrun-citywire.spec.ts',
+    'veilrun-advertising.spec.ts',
     'veilrun-sky-vehicles.spec.ts',
     'veilrun-nightlife.spec.ts',
     'veilrun-flatline.spec.ts',

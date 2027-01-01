@@ -48,7 +48,10 @@ function raycastVisibleLandmark(raycaster, intersections) {
   THREE.Mesh.prototype.raycast.call(this, raycaster, intersections);
 }
 
-export async function loadArchitectureKit(baseURL = './assets/') {
+export async function loadArchitectureKit(
+  baseURL = './assets/',
+  { advertising } = {}
+) {
   const base = new URL(baseURL, document.baseURI);
   const response = await fetch(new URL('manifest.json', base));
   if (!response.ok)
@@ -71,6 +74,8 @@ export async function loadArchitectureKit(baseURL = './assets/') {
           .applyMatrix4(object.matrixWorld);
         geometry.computeBoundingSphere();
         const key = object.material.name;
+        if (key === 'VEILRUN light neon')
+          object.material.emissiveIntensity = 0.18;
         if (!materials.has(key)) materials.set(key, object.material);
         else if (object.material !== materials.get(key))
           object.material.dispose();
@@ -92,6 +97,10 @@ export async function loadArchitectureKit(baseURL = './assets/') {
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
+  const mediaPlane = advertising ? new THREE.PlaneGeometry(1, 1) : null;
+  const mediaRotation = new THREE.Quaternion();
+  const mediaUp = new THREE.Vector3(0, 1, 0);
+  let mediaPanels = 0;
   let buildingCount = 0;
   let currentLODCounts = [0, 0, 0];
   const stats = {
@@ -193,6 +202,48 @@ export async function loadArchitectureKit(baseURL = './assets/') {
             group.add(mesh);
           }
           group.matrixAutoUpdate = false;
+          if (batch.id === 'neon' && advertising) {
+            // Match the media panels authored in the Blender kit. These share
+            // the tower's chunk/LOD lifetime and never upload changing bitmaps.
+            for (const [tier, [y, w, h]] of [
+              [0.38, 0.6, 0.19],
+              [0.65, 0.5, 0.2],
+            ].entries()) {
+              const ratio =
+                batch.buildings.reduce(
+                  (n, b) => n + (b.width * w) / (b.height * h),
+                  0
+                ) / batch.buildings.length;
+              const screen = new THREE.InstancedMesh(
+                mediaPlane,
+                advertising.architectureMaterial(batch.variant, tier, ratio),
+                batch.buildings.length * 2
+              );
+              screen.name = 'facade-digital-campaign';
+              screen.userData.architecture = true;
+              screen.raycast = raycastVisibleArchitecture;
+              let index = 0;
+              for (const b of batch.buildings)
+                for (const side of [-1, 1]) {
+                  position.set(
+                    b.x,
+                    b.height * y,
+                    b.z + side * (b.depth * 0.467 + 0.06)
+                  );
+                  scale.set(b.width * w, b.height * h, 1);
+                  mediaRotation.setFromAxisAngle(
+                    mediaUp,
+                    side < 0 ? Math.PI : 0
+                  );
+                  matrix.compose(position, mediaRotation, scale);
+                  screen.setMatrixAt(index++, matrix);
+                }
+              screen.instanceMatrix.needsUpdate = true;
+              screen.computeBoundingSphere();
+              group.add(screen);
+              if (lod === 0) mediaPanels += batch.buildings.length * 2;
+            }
+          }
           group.updateMatrix();
           root.add(group);
           // Tower batches never move; only their LOD visibility changes. Cache
@@ -240,12 +291,14 @@ export async function loadArchitectureKit(baseURL = './assets/') {
         buildings: buildingCount,
         batches: batches.length,
         visibleBuildingsByLOD: [...currentLODCounts],
+        mediaPanels,
       };
     },
     dispose() {
       for (const parts of models.values())
         for (const part of parts) part.geometry.dispose();
       for (const material of materials.values()) material.dispose();
+      mediaPlane?.dispose();
       for (const batch of batches)
         for (const group of batch.groups) {
           group.traverse((object) => {
