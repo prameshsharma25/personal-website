@@ -350,8 +350,7 @@
   transform: translateY(-50%);
   width: 32%;
   height: auto;
-  color: var(--path-blue);
-  opacity: 0.9;
+  color: #648bb4;
   pointer-events: none;
 }
 .storyGrid {
