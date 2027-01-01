@@ -1,3 +1,5 @@
+import ProteinRibbonIllustration from './ProteinRibbonIllustration';
+
 type Topic = 'posts' | 'resources' | 'contact' | 'about';
 
 /** Decorative marks for each section; all navigation remains in regular links. */
@@ -20,48 +22,7 @@ export default function PageIllustration({
       aria-hidden="true"
       focusable="false"
     >
-      {topic === 'about' && (
-        <>
-          <ellipse
-            cx="211"
-            cy="141"
-            rx="151"
-            ry="109"
-            strokeDasharray="3 9"
-            opacity=".25"
-          />
-          <path
-            d="M66 219c-25-15-27-53-4-72s43 4 49-19M157 66c27-39 79-36 88-5M283 220c35 18 83-8 73-42s-37-24-41-48"
-            opacity=".65"
-            strokeWidth="2"
-          />
-          <g fill="#d7e7f1">
-            <path d="M214 66h18v119h12l-21 29-21-29h12z" />
-            <path d="M258 213h18V94h12l-21-29-21 29h12z" />
-            <path d="M302 66h18v119h12l-21 29-21-29h12z" />
-          </g>
-          <path
-            d="M223 214c0 22 44 22 44-1M267 65c0-24 44-24 44 1"
-            strokeWidth="2"
-            opacity=".65"
-          />
-          <g transform="rotate(-12 126 143)">
-            {[72, 108, 144, 180].map((y) => (
-              <g key={y}>
-                <path
-                  d={`M100 ${y + 20}c0 16 56 14 56 36v-16c0-20-56-20-56-36z`}
-                  fill="#c8dfee"
-                />
-                <path
-                  d={`M100 ${y + 20}c0-17 56-14 56-36v16c0 21-56 18-56 36z`}
-                  fill="var(--bg)"
-                />
-              </g>
-            ))}
-          </g>
-          <path d="M65 50h35m-17-6v12m241 183h33m-16-6v12" opacity=".35" />
-        </>
-      )}
+      {topic === 'about' && <ProteinRibbonIllustration />}
       {topic === 'posts' && (
         <>
           <g transform="rotate(-8 140 140)">

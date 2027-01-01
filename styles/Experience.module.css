@@ -351,7 +351,7 @@
   width: 32%;
   height: auto;
   color: var(--path-blue);
-  opacity: 0.7;
+  opacity: 0.9;
   pointer-events: none;
 }
 .storyGrid {
