@@ -73,7 +73,10 @@ export default function Experience() {
         <AboutBackdrop />
         <header className={styles.aboutIntro}>
           <p className={ui.eyebrow}>About / Computational Biologist</p>
-          <h1>The Questions Behind The Work</h1>
+          <h1 className={ui.title}>
+            <span>The Questions</span>{' '}
+            <span className={ui.accent}>Behind The Work</span>
+          </h1>
           <p className={styles.introDescription}>
             I develop computational tools to study protein structure and
             conformational change. I’m currently a postbaccalaureate fellow in{' '}

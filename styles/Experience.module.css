@@ -316,15 +316,6 @@
   position: relative;
   padding: 5rem 44% 3rem 0;
 }
-.aboutIntro h1 {
-  font:
-    500 clamp(2.6rem, 4.7vw, 4.5rem)/1.08 var(--font-display),
-    sans-serif;
-  color: var(--path-blue-deep);
-  letter-spacing: -0.05em;
-  text-wrap: balance;
-  margin-bottom: 1.7rem;
-}
 .introDescription {
   color: #425f7a;
   font-size: 1rem;
@@ -341,7 +332,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 40%;
+  width: 43%;
   height: auto;
   color: #648bb4;
   pointer-events: none;
@@ -433,7 +424,7 @@
     position: static;
     transform: none;
     display: block;
-    width: 300px;
+    width: 320px;
     max-width: 100%;
     margin: 1.5rem auto 0;
   }
