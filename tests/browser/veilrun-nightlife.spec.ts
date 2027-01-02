@@ -185,12 +185,13 @@ for (const backend of ['default', 'webgl'])
     const before = await state(page);
     await page.keyboard.press('KeyE');
     await expect(page.locator('#modal-action')).toContainText('TAKE A BATH');
-    const pausedUpdates = (await state(page)).kabuki.interiors.bathhouse
-      .updates;
+    const paused = await state(page);
+    expect(paused.paused).toBe(true);
+    const pausedUpdates = paused.kabuki.interiors.bathhouse.updates;
     await page.waitForTimeout(350);
-    expect((await state(page)).kabuki.interiors.bathhouse.updates).toBe(
-      pausedUpdates
-    );
+    const stillPaused = await state(page);
+    expect(stillPaused.elapsed).toBe(paused.elapsed);
+    expect(stillPaused.kabuki.interiors.bathhouse.updates).toBe(pausedUpdates);
     await page.locator('#modal-close').click();
     expect((await state(page)).credits).toBe(before.credits);
     // Cancellation returns to the existing pause sheet; resume before purchasing.

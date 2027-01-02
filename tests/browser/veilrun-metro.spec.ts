@@ -54,6 +54,10 @@ test('metro holds occupied doors, rejects an unaffordable fare, and lets the pas
   } finally {
     await page.keyboard.up('KeyW');
   }
+  const ticketPause = await state(page);
+  expect(ticketPause.paused).toBe(true);
+  await page.waitForTimeout(250);
+  expect((await state(page)).elapsed).toBe(ticketPause.elapsed);
   await page.locator('#metro-route-options button').first().click();
   await expect(page.locator('#metro-route-origin')).toContainText(
     'INSUFFICIENT CREDIT'
