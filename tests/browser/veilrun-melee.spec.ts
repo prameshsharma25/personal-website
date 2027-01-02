@@ -88,13 +88,10 @@ for (const renderer of ['default', 'webgl']) {
     await start(page, renderer);
     let id = await stage(page);
     const parries = (await state(page)).melee.parries;
-    await reactToAttack(page, id, 'guard', 0.18);
+    await reactToAttack(page, id, 'parry-and-counter', 0.18);
     await expect
       .poll(async () => (await state(page)).melee.parries, { intervals: [10] })
       .toBe(parries + 1);
-    await page.keyboard.up('KeyQ');
-    await page.mouse.down();
-    await page.mouse.up();
     await expect.poll(async () => (await fighter(page, id)).health).toBe(62);
     await expect.poll(async () => (await fighter(page)).phase).toBe('ready');
     id = await stage(page);

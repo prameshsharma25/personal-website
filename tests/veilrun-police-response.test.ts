@@ -155,6 +155,51 @@ test('foot routes go around a cruiser and wall without clipping or frame-rate sp
   const p = cruiserExit({ x: 10, z: 10, heading: Math.PI / 2 }, -1);
   assert.ok(p.x < 7 && p.z < 10);
 });
+test('returning officers clear a grazing rotated cruiser corner and reboard', () => {
+  for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
+    const car = {
+      x: 459.15339983262095,
+      z: -275.03456759113385,
+      heading: -1.3588535065864142,
+      speed: 0,
+      halfLength: 3.6,
+      halfWidth: 1.6,
+    };
+    const state = Object.assign(createPoliceResponse(), {
+      phase: 'RETURNING',
+      side: 1,
+      x: 462.0513236481492,
+      z: -271.6892409983606,
+    });
+    const blocked = (x: number, z: number) => {
+      const dx = x - car.x,
+        dz = z - car.z;
+      return (
+        Math.abs(dx * Math.cos(car.heading) - dz * Math.sin(car.heading)) <
+          car.halfLength + 0.42 &&
+        Math.abs(dx * Math.sin(car.heading) + dz * Math.cos(car.heading)) <
+          car.halfWidth + 0.42
+      );
+    };
+    for (let time = 0; time < 8 && state.phase !== 'SEATED'; time += dt) {
+      const before = { x: state.x, z: state.z };
+      stepPoliceResponse(state, dt, {
+        time,
+        car,
+        blocked,
+        exitBlocked: () => false,
+      });
+      if (state.phase === 'RETURNING') {
+        assert.ok(!blocked(state.x, state.z), 'never walk through the hull');
+        assert.ok(
+          Math.hypot(state.x - before.x, state.z - before.z) <= 4.2 * dt + 1e-6
+        );
+      }
+    }
+    assert.equal(state.phase, 'SEATED', `reboard at ${1 / dt} fps`);
+    assert.ok(state.plans < 15, 'keep route planning bounded');
+  }
+});
 test('moving-car overlaps separate at walking speed without entering a neighboring wall or hull', () => {
   for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
     const state: any = { x: 1.5, z: 0, yaw: 0 };

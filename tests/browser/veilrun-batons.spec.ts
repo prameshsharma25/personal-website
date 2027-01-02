@@ -204,16 +204,12 @@ for (const backend of ['default', 'webgl']) {
     await start(page, backend);
     let id = await stageDuel(page);
     const parries = (await state(page)).melee.parries;
-    await reactToAttack(page, id, 'guard', 0.26);
+    await reactToAttack(page, id, 'parry-and-counter', 0.26);
     await expect
       .poll(async () => (await state(page)).melee.parries, { intervals: [10] })
       .toBe(parries + 1);
     expect((await state(page)).health).toBe(100);
-    await page.keyboard.up('KeyQ');
-    await page.mouse.click(640, 400);
-    await expect
-      .poll(async () => (await fighter(page, id)).health)
-      .toBeLessThan(100);
+    await expect.poll(async () => (await fighter(page, id)).health).toBe(62);
     await expect.poll(async () => (await fighter(page)).phase).toBe('ready');
     id = await stageDuel(page);
     await page.evaluate(
