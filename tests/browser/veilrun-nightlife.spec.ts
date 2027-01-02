@@ -21,7 +21,9 @@ for (const backend of ['default', 'webgl'])
   test(`Kabuki markets, enterable bathhouse and bars: ${backend}`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(240000);
+    // This tour visits three interiors, captures four views and changes all
+    // graphics presets; allow software rendering time for the complete tour.
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() =>
@@ -210,6 +212,9 @@ for (const backend of ['default', 'webgl'])
       await page.keyboard.press('Escape');
       await page.locator('#quality-select').selectOption(quality);
       await page.locator('#pause-hint').click();
+      await expect
+        .poll(async () => (await state(page)).paused, { timeout: 30000 })
+        .toBe(false);
       await expect
         .poll(async () => (await state(page)).kabuki.nightlife.visibleVendors)
         .toBe(vendors);

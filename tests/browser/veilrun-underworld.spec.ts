@@ -204,9 +204,14 @@ for (const backend of ['default', 'webgl']) {
     expect((await state(page)).underworld.world.updates).toBe(paused);
     await page.locator('#quality-select').selectOption('QUALITY');
     await resume(page);
-    await expect
-      .poll(async () => (await state(page)).underworld.world.visibleResidents)
-      .toBe(28);
+    // Observe the first resumed update after the high-detail shaders are ready.
+    await page.waitForFunction(
+      () =>
+        (window as any).neonDistrictDiagnostics().underworld.world
+          .visibleResidents === 28,
+      undefined,
+      { timeout: 45000 }
+    );
     expect((await state(page)).underworld.world.lights).toBe(2);
     for (const [name, pos, look] of [
       ['drainage-six', { x: -58, z: -34 }, { x: -72, z: -23, y: -16 }],

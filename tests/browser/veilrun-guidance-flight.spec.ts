@@ -193,25 +193,43 @@ for (const mode of ['lift', 'metro'])
         timeout: 20000,
       })
       .toBe('ready');
-    if (mode === 'lift') {
-      await page.evaluate(() =>
-        (window as any).veilrunTest.teleport({ x: 341, y: 1.8, z: -207 })
-      );
-      await page.keyboard.press('KeyE');
-      await expect.poll(async () => (await state(page)).lift.active).toBe(true);
-    } else
-      await page.evaluate(() => {
-        const h = (window as any).veilrunTest;
-        h.enterMetro(0);
-        h.boardMetro(1);
-      });
-    await expect
-      .poll(
-        async () => (await state(page)).navigation.route?.segments[0]?.mode,
-        { timeout: 15000 }
-      )
-      .toBe(mode);
-    const before = await state(page);
+    // Capture the first active-transfer frame before browser protocol latency
+    // can consume most of the lift ride. Inputs, navigation and time stay real.
+    const before = await page.evaluate(
+      (mode) =>
+        new Promise<any>((resolve, reject) => {
+          const game = window as any;
+          const started = performance.now();
+          if (mode === 'lift') {
+            game.veilrunTest.teleport({ x: 341, y: 1.8, z: -207 });
+            for (const type of ['keydown', 'keyup'])
+              (document.activeElement || document).dispatchEvent(
+                new KeyboardEvent(type, {
+                  key: 'e',
+                  code: 'KeyE',
+                  bubbles: true,
+                })
+              );
+          } else {
+            game.veilrunTest.enterMetro(0);
+            game.veilrunTest.boardMetro(1);
+          }
+          function capture() {
+            const d = game.neonDistrictDiagnostics();
+            if (
+              (mode === 'lift' ? d.lift.active : d.metroRiding) &&
+              d.navigation.route?.segments[0]?.mode === mode
+            ) {
+              resolve({ navigation: d.navigation, health: d.health });
+            } else if (performance.now() - started > 15000) {
+              reject(new Error(`No initial ${mode} navigation frame`));
+            } else requestAnimationFrame(capture);
+          }
+          capture();
+        }),
+      mode
+    );
+    expect(before.navigation.route.segments[0].mode).toBe(mode);
     expect(before.navigation.route.distance).toBeGreaterThan(
       mode === 'lift' ? 70 : 300
     );

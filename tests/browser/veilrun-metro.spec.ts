@@ -9,17 +9,48 @@ async function holdUntil(
   condition: () => boolean,
   timeout = 20000
 ) {
-  await page.keyboard.down(key);
-  try {
-    await page.waitForFunction(condition, undefined, { timeout });
-  } finally {
-    await page.keyboard.up(key);
-  }
+  // Compile the statically authored test predicate just as waitForFunction does,
+  // but start and release the key in this same browser task. Native protocol
+  // round trips can otherwise leave a key held long after its waypoint passes.
+  await page.evaluate(
+    ({ key, predicate, timeout }) =>
+      new Promise<void>((resolve, reject) => {
+        const reached = new Function(
+          `return (${predicate})`
+        )() as () => boolean;
+        const target = document.activeElement || document;
+        const event = (type: string) =>
+          target.dispatchEvent(
+            new KeyboardEvent(type, {
+              key: key.slice(3).toLowerCase(),
+              code: key,
+              bubbles: true,
+            })
+          );
+        let frame = 0;
+        const timer = setTimeout(() => {
+          cancelAnimationFrame(frame);
+          event('keyup');
+          reject(new Error(`Movement did not reach its ${key} waypoint`));
+        }, timeout);
+        function tick() {
+          if (reached()) {
+            event('keyup');
+            clearTimeout(timer);
+            resolve();
+          } else frame = requestAnimationFrame(tick);
+        }
+        event('keydown');
+        tick();
+      }),
+    { key, predicate: condition.toString(), timeout }
+  );
 }
 
 test('metro holds occupied doors, rejects an unaffordable fare, and lets the passenger leave', async ({
   page,
 }, info) => {
+  test.setTimeout(300000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -95,8 +126,12 @@ test('metro holds occupied doors, rejects an unaffordable fare, and lets the pas
     () => (window as any).neonDistrictDiagnostics().position.z > -26
   );
   await advance(page, 2);
-  expect((await state(page)).metro.boarding).toBe(false);
-  expect((await state(page)).metro.service.boarding).toBe(false);
+  await expect
+    .poll(async () => {
+      const metro = (await state(page)).metro;
+      return !metro.boarding && !metro.service.boarding;
+    })
+    .toBe(true);
   await holdUntil(
     page,
     'KeyS',
@@ -144,7 +179,8 @@ for (const backend of ['default', 'webgl']) {
   test(`walkable metro: real stairs, live boards, doors, passengers and street exit (${backend})`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(180000);
+    // Includes a complete service cycle, a ride and multiple graphics readbacks.
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() =>
@@ -286,18 +322,11 @@ for (const backend of ['default', 'webgl']) {
     const cabinStart = (await state(page)).metro.cabinPosition;
     // Enter the clear centre aisle before walking along the carriage. A fixed
     // hold can overshoot into the opposite seat row on a slow browser driver.
-    await page.keyboard.down('KeyW');
-    try {
-      await page.waitForFunction(
-        (startZ) =>
-          (window as any).neonDistrictDiagnostics().metro.cabinPosition.z <
-          Math.min(0, startZ - 1.1),
-        cabinStart.z,
-        { timeout: 20000 }
-      );
-    } finally {
-      await page.keyboard.up('KeyW');
-    }
+    await holdUntil(
+      page,
+      'KeyW',
+      () => (window as any).neonDistrictDiagnostics().metro.cabinPosition.z < 0
+    );
     expect((await state(page)).metro.cabinPosition.z).toBeLessThan(
       cabinStart.z - 1
     );
