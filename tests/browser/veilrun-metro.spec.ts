@@ -319,6 +319,15 @@ for (const backend of ['default', 'webgl']) {
     await page.waitForFunction(() => !!document.pointerLockElement);
     await expect.poll(async () => (await state(page)).metroRiding).toBe(true);
     expect((await state(page)).credits).toBe(beforeFare - 25);
+    // Boarding preserves the player's actual doorway position. Start this
+    // distance check from the near door using real movement; the entry frame
+    // may place us less than a metre from the centre aisle on a slow renderer.
+    await holdUntil(
+      page,
+      'KeyS',
+      () =>
+        (window as any).neonDistrictDiagnostics().metro.cabinPosition.z > 1.25
+    );
     const cabinStart = (await state(page)).metro.cabinPosition;
     // Enter the clear centre aisle before walking along the carriage. A fixed
     // hold can overshoot into the opposite seat row on a slow browser driver.
