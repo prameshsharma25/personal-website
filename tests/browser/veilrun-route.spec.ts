@@ -310,6 +310,9 @@ test('authored street corridors have continuous capsule clearance', async ({
 test('the complete first shift is walkable from dispatch through Lower Grid and Neon Mile to the Federal roof lift', async ({
   page,
 }, testInfo) => {
+  // The full street journey can take nearly four minutes on software graphics.
+  // Leave time for its final reload without changing any individual deadline.
+  test.setTimeout(360000);
   const errors = pageErrors.get(page)!;
   await enter(page);
   const route = (await fixtures(page)).firstShift;
