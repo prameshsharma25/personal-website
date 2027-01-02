@@ -63,7 +63,14 @@ async function resume(page: Page) {
       { timeout: 1200 }
     )
     .catch(() => {});
-  if ((await state(page)).paused) await page.locator('#pause-hint').click();
+  if ((await state(page)).paused) {
+    await page
+      .locator('#pause-hint')
+      .click({ timeout: 3000 })
+      .catch(async (error) => {
+        if ((await state(page)).paused) throw error;
+      });
+  }
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 }
 async function rideMetro(
