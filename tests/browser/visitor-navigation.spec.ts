@@ -166,7 +166,7 @@ test('homepage points to biology and mentorship shows the agreed offer', async (
 }) => {
   await page.goto('/');
   await expect(
-    page.getByRole('link', { name: 'Explore Biology Lessons' })
+    page.getByRole('link', { name: 'Biology Resources', exact: true })
   ).toHaveAttribute('href', '/resources');
   await expect(
     page.getByRole('link', { name: 'Explore The Biology Lessons' })

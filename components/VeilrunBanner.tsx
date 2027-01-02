@@ -65,15 +65,6 @@ export default function VeilrunBanner() {
           </p>
         </div>
       </div>
-
-      <div className={styles.bottomline}>
-        <ul className={styles.features} aria-label="Game features">
-          <li>Courier runs</li>
-          <li>Rooftop grappling</li>
-          <li>Police pursuits</li>
-        </ul>
-        <span className={styles.location}>Neon Mile / In-game view</span>
-      </div>
     </section>
   );
 }

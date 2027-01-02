@@ -32,7 +32,7 @@ export const YOUTUBE_FALLBACK: YouTubeFeed = {
   videos: [
     {
       id: 'oDGqUMBvrpY',
-      title: 'Day in the life of a Computational Biologist',
+      title: 'Day in the Life of a Computational Biologist',
       publishedAt: '2026-04-13T05:33:47Z',
       views: null,
     },

@@ -60,66 +60,101 @@
 .secondaryDrawing {
   width: min(100%, 700px);
   margin: auto;
+  display: grid;
+  gap: 1rem;
+}
+.secondaryPanel {
+  padding: clamp(0.85rem, 2vw, 1.4rem);
+  border: 1px solid #30797029;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #edf6f1b3, #fffaf333);
+}
+.sheetPanel {
+  border-color: #b8873633;
+  background: linear-gradient(135deg, #fff2d6a6, #fffaf333);
+}
+.secondaryHeading h4 {
+  margin: 0;
+  color: #256a64;
+  font:
+    650 clamp(1rem, 2vw, 1.2rem)/1.3 var(--font-body),
+    sans-serif;
+}
+.sheetPanel .secondaryHeading h4 {
+  color: #8c602a;
+}
+.secondaryHeading p {
+  margin: 0.35rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 .secondaryDrawing svg {
   display: block;
   width: 100%;
   height: auto;
+  margin-top: 0.5rem;
   overflow: visible;
 }
-.diagramLabel {
-  fill: var(--path-blue-deep);
+.diagramSmall,
+.terminus {
+  fill: #456778;
   font:
-    700 20px/1.2 var(--font-body),
-    sans-serif;
-  letter-spacing: 0.08em;
-}
-.diagramSmall {
-  fill: var(--text-dim);
-  font:
-    500 14px/1.4 var(--font-body),
+    500 19px/1.4 var(--font-body),
     sans-serif;
 }
-.helixOutline {
-  fill: none;
-  stroke: #205b67;
-  stroke-width: 25;
-  stroke-linecap: round;
+.terminus {
+  fill: #8c602a;
+  font-weight: 650;
 }
-.helixRibbon {
+.backboneLoop,
+.sheetLoop {
   fill: none;
-  stroke: #69b1b4;
-  stroke-width: 17;
-  stroke-linecap: round;
-}
-.loop {
-  fill: none;
-  stroke: #487d94;
+  stroke: #5b9392;
   stroke-width: 5;
   stroke-linecap: round;
-  stroke-dasharray: 2 9;
 }
-.sheetRibbon {
-  fill: #e7b963;
-  stroke: #9f702f;
-  stroke-width: 2;
-}
-.sheetRibbonAlt {
-  fill: #e7b963;
-  stroke: #9f702f;
-  stroke-width: 2;
+.sheetLoop {
+  stroke: #bc965c;
+  stroke-width: 3.5;
 }
 .bondLine {
   fill: none;
-  stroke: #396e8d;
-  stroke-width: 2.5;
-  stroke-dasharray: 2 5;
+  stroke: #437e97;
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
   stroke-linecap: round;
 }
 .callout {
   fill: none;
-  stroke: #396e8d;
-  stroke-width: 1.5;
+  stroke: #799b9c;
+  stroke-width: 1.2;
+}
+.diagramNote {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+.secondaryLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  padding: 0 0.25rem;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+.secondaryLegend > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.secondaryLegend i {
+  width: 25px;
+  border-top: 2px dashed #437e97;
 }
 .model {
   position: relative;
