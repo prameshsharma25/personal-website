@@ -184,7 +184,10 @@ test('vehicle services, underground recovery, and incident broadcasts stay consi
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).inVehicle).toBe(true);
   await page.keyboard.press('KeyC');
-  expect((await state(page)).vehicle.avatarVisible).toBe(true);
+  expect((await state(page)).vehicle.camera).toBe('CHASE');
+  await expect
+    .poll(async () => (await state(page)).vehicle.avatarVisible)
+    .toBe(true);
   const credits = (await state(page)).credits;
   await page.keyboard.press('KeyE');
   expect((await state(page)).vehicle.health).toBe(100);

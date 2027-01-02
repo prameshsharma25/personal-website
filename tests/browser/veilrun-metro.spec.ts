@@ -273,12 +273,18 @@ for (const backend of ['default', 'webgl']) {
     const cabinStart = (await state(page)).metro.cabinPosition;
     // Enter the clear centre aisle before walking along the carriage. A fixed
     // hold can overshoot into the opposite seat row on a slow browser driver.
-    await holdUntil(
-      page,
-      'KeyW',
-      () =>
-        (window as any).neonDistrictDiagnostics().metro.cabinPosition.z < 0.3
-    );
+    await page.keyboard.down('KeyW');
+    try {
+      await page.waitForFunction(
+        (startZ) =>
+          (window as any).neonDistrictDiagnostics().metro.cabinPosition.z <
+          Math.min(0, startZ - 1.1),
+        cabinStart.z,
+        { timeout: 20000 }
+      );
+    } finally {
+      await page.keyboard.up('KeyW');
+    }
     expect((await state(page)).metro.cabinPosition.z).toBeLessThan(
       cabinStart.z - 1
     );

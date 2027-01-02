@@ -1,53 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 const place = (page: Page, p: any) =>
   page.evaluate((p) => (window as any).veilrunTest.teleport(p), p);
 async function walk(page: Page, target: { x: number; z: number }) {
-  const start = Date.now();
-  try {
-    while (Date.now() - start < 30000) {
-      const d = await state(page),
-        distance = Math.hypot(d.position.x - target.x, d.position.z - target.z);
-      if (distance < 0.65) {
-        await page.keyboard.up('KeyW');
-        break;
-      }
-      await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-      if (distance > 3) {
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(60);
-      } else {
-        await page.keyboard.up('KeyW');
-        await expect
-          .poll(async () =>
-            Math.hypot(
-              (await state(page)).motion.vx,
-              (await state(page)).motion.vz
-            )
-          )
-          .toBeLessThan(0.12);
-        const stopped = await state(page);
-        if (
-          Math.hypot(
-            stopped.position.x - target.x,
-            stopped.position.z - target.z
-          ) < 0.8
-        )
-          break;
-        await page.evaluate(
-          (p) => (window as any).veilrunTest.lookAt(p),
-          target
-        );
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(70);
-        await page.keyboard.up('KeyW');
-        await page.waitForTimeout(220);
-      }
-    }
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  await walkWithKeys(page, target);
   await expect
     .poll(async () =>
       Math.hypot((await state(page)).motion.vx, (await state(page)).motion.vz)
