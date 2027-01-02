@@ -2662,8 +2662,7 @@ for (const def of metroStopDefinitions) {
     addBox(platformGroup, 0.35, 4.5, 0.35, trimMat, x, 1.65, 3.1, false);
     addBox(platformGroup, 0.35, 4.5, 0.35, trimMat, x, 1.65, 9.8, false);
   }
-  const platformSign = addBox(platformGroup, 22, 1.1, 0.16, new THREE.MeshBasicMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 0.9 }), 0, 3.35, 6.5, false, false);
-  platformSign.material = new THREE.MeshBasicMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 0.9, toneMapped: false });
+  addBox(platformGroup, 22, 1.1, 0.16, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), 0, 3.35, 6.5, false, false);
 
   // Ground-level station entrance, offset inward from the elevated guideway.
   const radial = new THREE.Vector2(trackPoint.x, trackPoint.z).normalize();
