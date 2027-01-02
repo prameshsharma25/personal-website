@@ -90,9 +90,24 @@ export function separateOfficerFromVehicles(
   }
   return true;
 }
-export function planOfficerRoute(from, to, blocked, stop = 0.2) {
+export function planOfficerRoute(from, to, blocked, stop = 0.2, firstStep = 0) {
+  // A coarse route segment can graze a rotated hull between its samples.
+  // Validate the actual first walking step too, so replanning can choose a
+  // different edge when the movement collision check rejects that corner.
+  const clear = (a, b) => {
+    if (a === from && firstStep > 0) {
+      const d = distance(a, b),
+        step = Math.min(firstStep, d, Math.max(0, distance(a, to) - stop));
+      const next = {
+        x: mix(a.x, b.x, step / (d || 1)),
+        z: mix(a.z, b.z, step / (d || 1)),
+      };
+      if (!footLineClear(a, next, blocked)) return false;
+    }
+    return footLineClear(a, b, blocked);
+  };
   const goal = approachPoint(from, to, stop);
-  if (footLineClear(from, goal, blocked)) return [goal];
+  if (clear(from, goal)) return [goal];
   const cell = 1.2,
     key = (x, z) => x + ',' + z;
   const start = { x: from.x, z: from.z, ix: 0, iz: 0, g: 0, parent: null };
@@ -104,7 +119,7 @@ export function planOfficerRoute(from, to, blocked, stop = 0.2) {
     const p = open.shift();
     if (distance(p, to) < distance(best, to)) best = p;
     const end = approachPoint(p, to, stop);
-    if (footLineClear(p, end, blocked)) {
+    if (clear(p === start ? from : p, end)) {
       best = { ...end, parent: p };
       break;
     }
@@ -131,7 +146,7 @@ export function planOfficerRoute(from, to, blocked, stop = 0.2) {
       };
       if (
         (costs.get(key(ix, iz)) ?? Infinity) <= q.g ||
-        !footLineClear(p, q, blocked)
+        !clear(p === start ? from : p, q)
       )
         continue;
       costs.set(key(ix, iz), q.g);
@@ -154,7 +169,13 @@ export function moveOfficer(
     !state.goal ||
     distance(state.goal, goal) > 3
   ) {
-    state.path = planOfficerRoute(state, goal, blocked, stop);
+    state.path = planOfficerRoute(
+      state,
+      goal,
+      blocked,
+      stop,
+      speed * Math.min(dt, 0.15)
+    );
     state.goal = { ...goal };
     state.nextPlan = time + POLICE_RESPONSE.routeInterval;
     state.plans = (state.plans || 0) + 1;
@@ -179,6 +200,8 @@ export function moveOfficer(
     state.x = next.x;
     state.z = next.z;
     state.yaw = Math.atan2(-dx, -dz);
+  } else {
+    state.nextPlan = 0;
   }
 }
 export function createPoliceResponse() {
@@ -221,7 +244,7 @@ export function stepPoliceResponse(
     canDeploy = true,
     alive = true,
     canMove = true,
-    blocked = () => false,
+    blocked = /** @type {(x: number, z: number) => boolean} */ (() => false),
     exitBlocked = blocked,
   }
 ) {

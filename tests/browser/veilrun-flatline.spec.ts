@@ -20,6 +20,79 @@ async function start(page: Page, backend = 'default', reduced = false) {
   await page.locator('#enter-button').click();
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 }
+// Observe and pause the presentation on its actual animation frame. A native
+// browser round trip can otherwise arrive after the cinematic has finished.
+async function pausePresentation(
+  page: Page,
+  trigger: 'fall' | 'damage',
+  pause: 'escape' | 'blur',
+  at: number,
+  probeControls = false
+) {
+  return page.evaluate(
+    ({ trigger, pause, at, probeControls }) =>
+      new Promise<{ impact: any; mid: any }>((resolve, reject) => {
+        const game = window as any;
+        const target = document.activeElement || document;
+        const key = (code: string, type: string) =>
+          target.dispatchEvent(
+            new KeyboardEvent(type, {
+              code,
+              key:
+                code === 'Escape'
+                  ? 'Escape'
+                  : code.replace(/^(Key|Digit)/, '').toLowerCase(),
+              bubbles: true,
+            })
+          );
+        const snapshot = (d: any) =>
+          JSON.parse(
+            JSON.stringify({
+              health: d.health,
+              position: d.position,
+              equipment: d.equipment,
+              elapsed: d.elapsed,
+              flatline: d.flatline,
+            })
+          );
+        let impact: any;
+        let frame = 0;
+        const timer = setTimeout(() => {
+          cancelAnimationFrame(frame);
+          key('KeyW', 'keyup');
+          reject(new Error('Flatline never reached its pause frame'));
+        }, 40000);
+        if (trigger === 'fall')
+          game.veilrunTest.teleport({ x: 66, y: 100, z: 66 });
+        else game.veilrunTest.damagePlayer(100);
+        function tick() {
+          const d = game.neonDistrictDiagnostics();
+          if (d.flatline.active && !impact) {
+            impact = snapshot(d);
+            if (probeControls) {
+              key('KeyW', 'keydown');
+              for (const code of ['KeyE', 'Digit3']) {
+                key(code, 'keydown');
+                key(code, 'keyup');
+              }
+            }
+          }
+          if (impact && d.flatline.elapsed > at) {
+            key('KeyW', 'keyup');
+            if (pause === 'blur') window.dispatchEvent(new Event('blur'));
+            else {
+              key('Escape', 'keydown');
+              key('Escape', 'keyup');
+            }
+            clearTimeout(timer);
+            resolve({ impact, mid: snapshot(game.neonDistrictDiagnostics()) });
+          } else frame = requestAnimationFrame(tick);
+        }
+        tick();
+      }),
+    { trigger, pause, at, probeControls }
+  );
+}
 async function recovered(page: Page) {
   await expect
     .poll(async () => (await state(page)).flatline.active)
@@ -49,16 +122,13 @@ for (const backend of ['default', 'webgl'])
       (window as any).veilrunTest.resourceInventory()
     );
     const resources = (await state(page)).flatline.resources;
-    await page.evaluate(() =>
-      (window as any).veilrunTest.teleport({ x: 66, y: 100, z: 66 })
+    const { impact, mid } = await pausePresentation(
+      page,
+      'fall',
+      'escape',
+      1.6,
+      true
     );
-    await expect
-      .poll(async () => (await state(page)).flatline.active, {
-        timeout: 20000,
-        intervals: [40],
-      })
-      .toBe(true);
-    const impact = await state(page);
     expect(impact.health).toBe(0);
     expect(impact.flatline.cause).toBe('FATAL IMPACT');
     expect(impact.flatline.visible).toBe(true);
@@ -67,18 +137,8 @@ for (const backend of ['default', 'webgl'])
     expect(
       await page.evaluate(() => document.pointerLockElement === null)
     ).toBe(true);
-    await page.keyboard.down('KeyW');
-    await page.keyboard.press('KeyE');
-    await page.keyboard.press('Digit3');
-    await expect
-      .poll(async () => (await state(page)).flatline.elapsed, {
-        intervals: [50],
-      })
-      .toBeGreaterThan(1.6);
-    await page.keyboard.up('KeyW');
-    await page.keyboard.press('Escape');
-    const mid = await state(page);
     expect(mid.flatline.paused).toBe(true);
+    expect(mid.flatline.done).toBe(false);
     expect(mid.flatline.body.roll).not.toBe(impact.flatline.body.roll);
     expect(mid.flatline.camera).not.toEqual(impact.flatline.camera);
     expect(mid.position).toEqual(impact.position);
@@ -95,7 +155,7 @@ for (const backend of ['default', 'webgl'])
     expect((await state(page)).flatline.elapsed).toBe(mid.flatline.elapsed);
     await page.locator('#flatline-resume').click();
     await expect
-      .poll(async () => (await state(page)).flatline.done, { timeout: 15000 })
+      .poll(async () => (await state(page)).flatline.done, { timeout: 30000 })
       .toBe(true);
     const settled = await state(page);
     expect(Math.abs(settled.flatline.body.roll)).toBeGreaterThan(1.4);
@@ -126,18 +186,13 @@ test('interior and underground deaths retain floor height; blur pauses and reduc
   await page.evaluate(() =>
     (window as any).veilrunTest.enterInterior('bathhouse')
   );
-  await hurt(page);
-  await expect
-    .poll(async () => (await state(page)).flatline.elapsed)
-    .toBeGreaterThan(0.4);
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  const before = await state(page);
+  const { mid: before } = await pausePresentation(page, 'damage', 'blur', 0.4);
   expect(before.flatline.paused).toBe(true);
   await page.waitForTimeout(200);
   expect((await state(page)).flatline.elapsed).toBe(before.flatline.elapsed);
   await page.locator('#flatline-resume').click();
   await expect
-    .poll(async () => (await state(page)).flatline.done, { timeout: 15000 })
+    .poll(async () => (await state(page)).flatline.done, { timeout: 30000 })
     .toBe(true);
   await page.screenshot({ path: info.outputPath('flatline-bathhouse.png') });
   await page.keyboard.press('KeyR');

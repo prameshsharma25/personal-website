@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 
 const runtime = '/games/neon-district/index.html?diagnostics=1&test=1';
 const state = (page: Page) =>
@@ -15,8 +16,14 @@ async function resume(page: Page) {
       { timeout: 1200 }
     )
     .catch(() => {});
-  if ((await state(page)).paused)
-    await page.locator('#pause-hint').click({ timeout: 3000 });
+  if ((await state(page)).paused) {
+    await page
+      .locator('#pause-hint')
+      .click({ timeout: 3000 })
+      .catch(async (error) => {
+        if ((await state(page)).paused) throw error;
+      });
+  }
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 }
 async function enter(page: Page) {
@@ -43,14 +50,11 @@ test('first courier contract can be accepted, walked, delivered and saved with n
   await expect
     .poll(async () => (await state(page)).courier.status)
     .toBe('delivery');
-  await page.keyboard.down('KeyW');
-  try {
-    await expect
-      .poll(async () => (await state(page)).position.z, { timeout: 30000 })
-      .toBeLessThan(-36);
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  // Stop at the actual handover instead of releasing W after passing a line;
+  // a delayed protocol response can otherwise carry the courier out of range.
+  const handover = (await fixtures(page)).handover;
+  await walkWithKeys(page, handover, { timeout: 45000 });
+  expect((await state(page)).position.z).toBeLessThan(-36);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('PACKAGE RECEIVED');
   const delivered = await state(page);
@@ -68,6 +72,8 @@ test('first courier contract can be accepted, walked, delivered and saved with n
 test('Blender architecture loads on WebGPU and a fresh session retains the same city', async ({
   page,
 }) => {
+  // This scenario includes repeated loads or a full set of native interactions.
+  test.setTimeout(240000);
   await enter(page);
   const first = await state(page);
   expect(first.architecture.buildings).toBeGreaterThan(150);
@@ -138,6 +144,8 @@ test('missing architecture models produce a recoverable loader error', async ({
 test('all six contracts accept, collect and pay through real interaction handlers', async ({
   page,
 }) => {
+  // This scenario includes repeated loads or a full set of native interactions.
+  test.setTimeout(240000);
   await enter(page);
   const world = await fixtures(page);
   const start = await state(page);
@@ -184,7 +192,10 @@ test('vehicle services, underground recovery, and incident broadcasts stay consi
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).inVehicle).toBe(true);
   await page.keyboard.press('KeyC');
-  expect((await state(page)).vehicle.avatarVisible).toBe(true);
+  expect((await state(page)).vehicle.camera).toBe('CHASE');
+  await expect
+    .poll(async () => (await state(page)).vehicle.avatarVisible)
+    .toBe(true);
   const credits = (await state(page)).credits;
   await page.keyboard.press('KeyE');
   expect((await state(page)).vehicle.health).toBe(100);

@@ -2662,8 +2662,7 @@ for (const def of metroStopDefinitions) {
     addBox(platformGroup, 0.35, 4.5, 0.35, trimMat, x, 1.65, 3.1, false);
     addBox(platformGroup, 0.35, 4.5, 0.35, trimMat, x, 1.65, 9.8, false);
   }
-  const platformSign = addBox(platformGroup, 22, 1.1, 0.16, new THREE.MeshBasicMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 0.9 }), 0, 3.35, 6.5, false, false);
-  platformSign.material = new THREE.MeshBasicMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 0.9, toneMapped: false });
+  addBox(platformGroup, 22, 1.1, 0.16, new THREE.MeshBasicMaterial({ color: def.accent, toneMapped: false }), 0, 3.35, 6.5, false, false);
 
   // Ground-level station entrance, offset inward from the elevated guideway.
   const radial = new THREE.Vector2(trackPoint.x, trackPoint.z).normalize();
@@ -4165,7 +4164,9 @@ function hideModal() {
   if (!isLocked && intro.classList.contains('hidden')) pauseHint.classList.remove('hidden');
 }
 function showModal({ type = 'NEURAL LINK', kicker = 'VEIL NETWORK', title, body, action = 'CONTINUE', onAction = null, extra = '' }) {
-  document.exitPointerLock?.();
+  // Browser pointer release is asynchronous. Stop simulation and held inputs
+  // now, so a visible dialogue never advances the world for another frame.
+  pauseGame();
   $('modal-type').textContent = type;
   $('modal-kicker').textContent = kicker;
   $('modal-title').textContent = title;
@@ -4418,7 +4419,7 @@ $('metro-route-close')?.addEventListener('click',closeMetroRoutePanel);
 function openMetroRoutePanel() {
   const panel=$('metro-route-panel'),options=$('metro-route-options');
   if(!panel||!options||!metroCurrentStation)return;
-  document.exitPointerLock?.();
+  pauseGame();
   $('metro-route-origin').textContent=`ABOARD AT ${metroCurrentStation.name} / ${story.unlocks.includes('priority-transit')?10:25}₡`;
   options.replaceChildren();
   for(const station of metroStations) {

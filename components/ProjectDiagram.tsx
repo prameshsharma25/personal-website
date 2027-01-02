@@ -250,9 +250,9 @@ function CaatDiagram({ step, running, visible }: DiagramMotion) {
           );
         })}
         <rect
-          x="185"
+          x="183"
           y="41"
-          width="22"
+          width="23"
           height="221"
           rx="4"
           fill="none"
@@ -403,20 +403,34 @@ function Assembly({
   y,
   scale = 1,
   variant = 0,
+  floating = true,
 }: {
   x: number;
   y: number;
   scale?: number;
   variant?: number;
+  floating?: boolean;
 }) {
   const model = structures[`amyloid${variant}` as ProjectStructure];
+  // Center the visible structure, accounting for each poster's transparent margins.
+  const [centerX, centerY] = [
+    [499, 655],
+    [600, 576.5],
+    [568, 604.5],
+  ][variant];
   return (
-    <g transform={`translate(${x} ${y - 25 * scale}) scale(${scale})`}>
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <g
-        className={styles.assemblyFloat}
+        className={floating ? styles.assemblyFloat : undefined}
         style={{ animationDelay: `${variant * -1.3}s` }}
       >
-        <image href={model.poster} x="-76" y="-76" width="152" height="152" />
+        <image
+          href={model.poster}
+          x={(-centerX / 1200) * 152}
+          y={(-centerY / 1200) * 152}
+          width="152"
+          height="152"
+        />
       </g>
     </g>
   );
@@ -437,7 +451,7 @@ function AmyloidDiagram({ step, running, visible }: DiagramMotion) {
             >
               <Assembly
                 x={94 + (i % 3) * 143}
-                y={112 + Math.floor(i / 3) * 144}
+                y={92 + Math.floor(i / 3) * 144}
                 scale={0.8}
                 variant={i % 3}
               />
@@ -505,33 +519,28 @@ function AmyloidDiagram({ step, running, visible }: DiagramMotion) {
             <g className={styles.modelPoint} opacity={step === 3 ? 0.1 : 0.6}>
               <Assembly
                 x={66 + group * 154}
-                y={125}
+                y={113}
                 scale={0.48}
                 variant={group}
               />
               <Assembly
                 x={111 + group * 154}
-                y={191}
+                y={179}
                 scale={0.48}
                 variant={group}
               />
             </g>
-            <g
-              className={styles.selectedAssembly}
-              style={{
-                transform:
-                  step === 3 ? `translate(0px, -13px)` : 'translate(0px, 0px)',
-              }}
-            >
+            <g>
               <Assembly
-                x={81 + group * 154}
-                y={170}
+                x={88 + group * 154}
+                y={148.5}
                 scale={0.7}
                 variant={group}
+                floating={false}
               />
               <circle
-                cx={89 + group * 154}
-                cy="145"
+                cx={88 + group * 154}
+                cy="148.5"
                 r="53"
                 className={styles.medoid}
                 fill="none"

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { reactToAttack } from './veilrun-combat-input';
 const state = (page: any) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 const fighter = async (page: any, id = 'player') =>
@@ -44,9 +45,21 @@ for (const renderer of ['default', 'webgl']) {
     page.on('pageerror', (e) => errors.push(e.message));
     await start(page, renderer);
     let id = await stage(page);
-    await page.mouse.down();
-    await page.mouse.up();
-    expect((await fighter(page, id)).health).toBe(100);
+    // Inspect the wind-up in the same browser turn as the real input handler;
+    // a protocol round trip can outlast the whole strike on a slow renderer.
+    const windup = await page.evaluate((id) => {
+      const target = document.activeElement || document;
+      for (const type of ['mousedown', 'mouseup'])
+        target.dispatchEvent(
+          new MouseEvent(type, { button: 0, bubbles: true })
+        );
+      const fighters = (window as any).neonDistrictDiagnostics().melee.fighters;
+      return {
+        health: fighters.find((f: any) => f.id === id).health,
+        phase: fighters.find((f: any) => f.id === 'player').phase,
+      };
+    }, id);
+    expect(windup).toEqual({ health: 100, phase: 'windup' });
     await expect
       .poll(async () => (await fighter(page, id)).health)
       .toBeLessThan(100);
@@ -67,9 +80,7 @@ for (const renderer of ['default', 'webgl']) {
     await page.mouse.up({ button: 'right' });
     id = await stage(page);
     const clashBefore = (await state(page)).melee.clashes;
-    await attack(page, id, 1);
-    await page.mouse.down();
-    await page.mouse.up();
+    await reactToAttack(page, id, 'strike', 0, 1);
     await expect
       .poll(async () => (await state(page)).melee.clashes)
       .toBe(clashBefore + 1);
@@ -89,19 +100,10 @@ for (const renderer of ['default', 'webgl']) {
     await start(page, renderer);
     let id = await stage(page);
     const parries = (await state(page)).melee.parries;
-    await attack(page, id);
-    await expect
-      .poll(async () => (await fighter(page, id)).attackAge, {
-        intervals: [10],
-      })
-      .toBeGreaterThan(0.18);
-    await page.keyboard.down('KeyQ');
+    await reactToAttack(page, id, 'parry-and-counter', 0.18);
     await expect
       .poll(async () => (await state(page)).melee.parries, { intervals: [10] })
       .toBe(parries + 1);
-    await page.keyboard.up('KeyQ');
-    await page.mouse.down();
-    await page.mouse.up();
     await expect.poll(async () => (await fighter(page, id)).health).toBe(62);
     await expect.poll(async () => (await fighter(page)).phase).toBe('ready');
     id = await stage(page);

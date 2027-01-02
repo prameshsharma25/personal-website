@@ -80,34 +80,66 @@ for (const renderer of ['default', 'webgl']) {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await start(page, {}, renderer);
-    const setup = await page.evaluate(() => {
-      const h = (window as any).veilrunTest;
-      h.teleport({ x: 330, y: 1.8, z: -134 });
-      h.lookAt({ x: 330, y: 22.6, z: -162 });
-      return h.stagePatrolSearchlight();
-    });
+    // Keep setup, grapple attachment and the first flight sample on browser
+    // frames so a late protocol response cannot replace flight with a hover.
+    const { setup, before, attached, after } = await page.evaluate(
+      () =>
+        new Promise<any>((resolve, reject) => {
+          const game = window as any;
+          game.veilrunTest.teleport({ x: 330, y: 1.8, z: -134 });
+          game.veilrunTest.lookAt({ x: 330, y: 22.6, z: -162 });
+          const setup = game.veilrunTest.stagePatrolSearchlight();
+          const sample = () => {
+            const d = game.neonDistrictDiagnostics();
+            return JSON.parse(
+              JSON.stringify({ airPatrols: d.airPatrols, grapple: d.grapple })
+            );
+          };
+          const before = sample();
+          const target = document.activeElement || document;
+          for (const type of ['keydown', 'keyup'])
+            target.dispatchEvent(
+              new KeyboardEvent(type, {
+                key: 'f',
+                code: 'KeyF',
+                bubbles: true,
+              })
+            );
+          let attached: any;
+          const started = performance.now();
+          function tick() {
+            const after = sample();
+            if (after.grapple.active && !attached) attached = after;
+            if (
+              attached &&
+              Math.hypot(
+                after.airPatrols[0].x - before.airPatrols[0].x,
+                after.airPatrols[0].z - before.airPatrols[0].z
+              ) > 8
+            ) {
+              resolve({ setup, before, attached, after });
+            } else if (performance.now() - started > 20000) {
+              reject(
+                new Error(
+                  'No independent interceptor flight after grapple attachment'
+                )
+              );
+            } else requestAnimationFrame(tick);
+          }
+          tick();
+        })
+    );
     expect(setup.oldBeamIntersections).toBeGreaterThan(0);
     expect(setup.selected).toBe('RELAY 01');
     expect(setup.vehicle).toBe(false);
-    const before = await state(page);
-    await page.keyboard.press('KeyF');
-    await expect
-      .poll(async () => (await state(page)).grapple.active)
-      .toBe(true);
-    const attached = await state(page);
     expect(attached.grapple.target).toBe('RELAY 01');
     expect(attached.grapple.moving).toBe(false);
-    await expect
-      .poll(
-        async () =>
-          Math.hypot(
-            (await state(page)).airPatrols[0].x - before.airPatrols[0].x,
-            (await state(page)).airPatrols[0].z - before.airPatrols[0].z
-          ),
-        { timeout: 15000 }
+    expect(
+      Math.hypot(
+        after.airPatrols[0].x - before.airPatrols[0].x,
+        after.airPatrols[0].z - before.airPatrols[0].z
       )
-      .toBeGreaterThan(8);
-    const after = await state(page);
+    ).toBeGreaterThan(8);
     expect(after.airPatrols[0].speed).toBeGreaterThan(0);
     expect(Math.abs(after.airPatrols[0].bank)).toBeGreaterThan(0.01);
     expect(after.grapple.moving).toBe(false);
@@ -193,25 +225,43 @@ for (const mode of ['lift', 'metro'])
         timeout: 20000,
       })
       .toBe('ready');
-    if (mode === 'lift') {
-      await page.evaluate(() =>
-        (window as any).veilrunTest.teleport({ x: 341, y: 1.8, z: -207 })
-      );
-      await page.keyboard.press('KeyE');
-      await expect.poll(async () => (await state(page)).lift.active).toBe(true);
-    } else
-      await page.evaluate(() => {
-        const h = (window as any).veilrunTest;
-        h.enterMetro(0);
-        h.boardMetro(1);
-      });
-    await expect
-      .poll(
-        async () => (await state(page)).navigation.route?.segments[0]?.mode,
-        { timeout: 15000 }
-      )
-      .toBe(mode);
-    const before = await state(page);
+    // Capture the first active-transfer frame before browser protocol latency
+    // can consume most of the lift ride. Inputs, navigation and time stay real.
+    const before = await page.evaluate(
+      (mode) =>
+        new Promise<any>((resolve, reject) => {
+          const game = window as any;
+          const started = performance.now();
+          if (mode === 'lift') {
+            game.veilrunTest.teleport({ x: 341, y: 1.8, z: -207 });
+            for (const type of ['keydown', 'keyup'])
+              (document.activeElement || document).dispatchEvent(
+                new KeyboardEvent(type, {
+                  key: 'e',
+                  code: 'KeyE',
+                  bubbles: true,
+                })
+              );
+          } else {
+            game.veilrunTest.enterMetro(0);
+            game.veilrunTest.boardMetro(1);
+          }
+          function capture() {
+            const d = game.neonDistrictDiagnostics();
+            if (
+              (mode === 'lift' ? d.lift.active : d.metroRiding) &&
+              d.navigation.route?.segments[0]?.mode === mode
+            ) {
+              resolve({ navigation: d.navigation, health: d.health });
+            } else if (performance.now() - started > 15000) {
+              reject(new Error(`No initial ${mode} navigation frame`));
+            } else requestAnimationFrame(capture);
+          }
+          capture();
+        }),
+      mode
+    );
+    expect(before.navigation.route.segments[0].mode).toBe(mode);
     expect(before.navigation.route.distance).toBeGreaterThan(
       mode === 'lift' ? 70 : 300
     );

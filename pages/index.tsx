@@ -1,8 +1,6 @@
-import Link from 'next/link';
 import Seo from '../components/Seo';
 import ProteinStudy from '../components/ProteinStudy';
 import LifeJourney from '../components/LifeJourney';
-import ActionLink from '../components/ActionLink';
 import HomeExplore from '../components/HomeExplore';
 import styles from '../styles/Home.module.css';
 import resource from '../styles/Resources.module.css';
@@ -43,19 +41,6 @@ export default function Home() {
               helped me find a lab, reach out to mentors, and move from software
               engineering into research.
             </p>
-            <div className={resource.actions}>
-              <ActionLink
-                href="/resources"
-                event="biology_lessons_open"
-                source="home"
-                className={resource.primaryButton}
-              >
-                Explore Biology Lessons →
-              </ActionLink>
-              <Link href="/experience" className={resource.secondaryButton}>
-                About My Work
-              </Link>
-            </div>
           </div>
           <ProteinStudy />
         </section>

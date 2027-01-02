@@ -1,74 +1,232 @@
 import { useId } from 'react';
 import styles from '../styles/ProteinStructureHierarchy.module.css';
 
+const round = (value: number) => Number(value.toFixed(3));
+const turns = 4.5;
+const segmentCount = 216;
+
+// Project one continuous coiled backbone, then draw its far surfaces first.
+// Rounding both coordinates and depth keeps server and browser output identical.
+function helixPoint(t: number) {
+  const angle = t * Math.PI * 2 - Math.PI / 2;
+  const dx = 94 / (Math.PI * 2) - 32 * Math.sin(angle);
+  const dy = 46 * Math.cos(angle);
+  const length = Math.hypot(dx, dy);
+  const depth = Math.cos(angle);
+  const width = 9 + (depth + 1) * 2;
+  const x = 90 + t * 94 + 32 * Math.cos(angle);
+  const y = 110 + 46 * Math.sin(angle);
+  return {
+    x: round(x),
+    y: round(y),
+    depth: round(depth),
+    left: `${round(x - (dy / length) * width)},${round(y + (dx / length) * width)}`,
+    right: `${round(x + (dy / length) * width)},${round(y - (dx / length) * width)}`,
+  };
+}
+const helix = Array.from({ length: segmentCount }, (_, i) => {
+  const a = helixPoint((i / segmentCount) * turns);
+  const b = helixPoint(((i + 1) / segmentCount) * turns);
+  const depth = helixPoint(((i + 0.5) / segmentCount) * turns).depth;
+  const light = (depth + 1) / 2;
+  return {
+    i,
+    depth,
+    points: `${a.left} ${b.left} ${b.right} ${a.right}`,
+    edges: `M${a.left} L${b.left} M${a.right} L${b.right}`,
+    color: `rgb(${Math.round(39 + light * 73)}, ${Math.round(105 + light * 81)}, ${Math.round(111 + light * 77)})`,
+  };
+}).sort((a, b) => a.depth - b.depth || a.i - b.i);
+const helixStart = helixPoint(0);
+const helixEnd = helixPoint(turns);
+const pleats = Array.from({ length: 9 }, (_, i) => ({
+  x: 95 + i * 50,
+  y: round(6 * Math.sin((i * Math.PI) / 2)),
+}));
+const strandOutline = [
+  `M${pleats.map((p) => `${p.x},${p.y - 11}`).join(' L')}`,
+  'L495,-23 L545,0 L495,23 L495,11',
+  ...pleats
+    .slice(0, -1)
+    .reverse()
+    .map((p) => `L${p.x},${p.y + 11}`),
+  'Z',
+].join(' ');
+const pleatY = (x: number) => 6 * Math.sin(((x - 95) / 50) * (Math.PI / 2));
+
 export default function SecondaryStructureDrawing() {
   const id = useId();
   return (
     <figure className={styles.secondaryDrawing}>
-      <svg
-        viewBox="0 0 760 520"
-        role="img"
-        aria-labelledby={`${id}-title ${id}-description`}
+      <section
+        className={styles.secondaryPanel}
+        aria-labelledby={`${id}-helix-heading`}
       >
-        <title id={`${id}-title`}>Two common secondary protein shapes</title>
-        <desc id={`${id}-description`}>
-          A teal alpha helix and a gold beta sheet made from three folded
-          arrow-shaped strands. Dotted blue lines between the strands show
-          hydrogen bonds. A curved blue line shows a connecting loop in the
-          protein chain.
-        </desc>
-        <text className={styles.diagramLabel} x="75" y="48">
-          ALPHA HELIX
-        </text>
-        <text className={styles.diagramSmall} x="75" y="72">
-          one chain coils into a spiral
-        </text>
-        <path
-          className={styles.helixOutline}
-          d="M94 132 C94 88 154 88 154 132 S214 176 214 132 S274 88 274 132 S334 176 334 132 S394 88 394 132 S454 176 454 132 S514 88 514 132 S574 176 574 132 S634 88 634 132"
-        />
-        <path
-          className={styles.helixRibbon}
-          d="M94 132 C94 88 154 88 154 132 S214 176 214 132 S274 88 274 132 S334 176 334 132 S394 88 394 132 S454 176 454 132 S514 88 514 132 S574 176 574 132 S634 88 634 132"
-        />
-        <path
-          className={styles.loop}
-          d="M634 132 C692 170 693 236 638 262 C598 282 565 254 530 263"
-        />
-        <text className={styles.diagramSmall} x="76" y="274">
-          loop / coil
-        </text>
+        <header className={styles.secondaryHeading}>
+          <h4 id={`${id}-helix-heading`}>Alpha helix</h4>
+          <p>One stretch of backbone coils into a spiral.</p>
+        </header>
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-labelledby={`${id}-helix-title ${id}-helix-description`}
+        >
+          <title id={`${id}-helix-title`}>A coiled alpha helix</title>
+          <desc id={`${id}-helix-description`}>
+            One continuous teal ribbon winds around a central axis. Darker
+            surfaces pass behind the brighter front turns. A solid curved
+            backbone extends from the helix into a connecting loop.
+          </desc>
+          <defs>
+            <radialGradient id={`${id}-shadow`}>
+              <stop stopColor="#317875" stopOpacity="0.13" />
+              <stop offset="1" stopColor="#317875" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse
+            cx="308"
+            cy="176"
+            rx="245"
+            ry="19"
+            fill={`url(#${id}-shadow)`}
+          />
+          <path
+            className={styles.backboneLoop}
+            d={`M45 78 C62 78 68 64 ${helixStart.x} ${helixStart.y}`}
+          />
+          <path
+            className={styles.backboneLoop}
+            d={`M${helixEnd.x} ${helixEnd.y} C548 160 592 176 598 143 C602 123 583 116 575 124`}
+          />
+          {helix.map((part) => (
+            <g key={part.i}>
+              <polygon
+                points={part.points}
+                fill={part.color}
+                stroke={part.color}
+                strokeWidth="0.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d={part.edges}
+                fill="none"
+                stroke="#215d64"
+                strokeOpacity="0.45"
+                strokeWidth="0.8"
+              />
+            </g>
+          ))}
+          <path className={styles.callout} d="M583 171 V194 H546" />
+          <text
+            className={styles.diagramSmall}
+            x="540"
+            y="200"
+            textAnchor="end"
+          >
+            connecting loop
+          </text>
+        </svg>
+      </section>
 
-        <text className={styles.diagramLabel} x="75" y="320">
-          BETA SHEET
-        </text>
-        <text className={styles.diagramSmall} x="75" y="344">
-          several strands line up side by side
-        </text>
-        <path
-          className={styles.sheetRibbon}
-          d="M120 360 H565 L610 378 L565 396 H120 Z"
-        />
-        <path
-          className={styles.sheetRibbonAlt}
-          d="M610 404 H165 L120 422 L165 440 H610 Z"
-        />
-        <path
-          className={styles.sheetRibbon}
-          d="M120 448 H565 L610 466 L565 484 H120 Z"
-        />
-        <path
-          className={styles.bondLine}
-          d="M210 397 V403 M286 397 V403 M362 397 V403 M438 397 V403 M514 397 V403 M210 441 V447 M286 441 V447 M362 441 V447 M438 441 V447 M514 441 V447"
-        />
-        <text className={styles.diagramSmall} x="634" y="410">
-          hydrogen
-        </text>
-        <text className={styles.diagramSmall} x="634" y="431">
-          bonds
-        </text>
-        <path className={styles.callout} d="M616 416 H630" />
-      </svg>
+      <section
+        className={`${styles.secondaryPanel} ${styles.sheetPanel}`}
+        aria-labelledby={`${id}-sheet-heading`}
+      >
+        <header className={styles.secondaryHeading}>
+          <h4 id={`${id}-sheet-heading`}>Beta sheet</h4>
+          <p>Extended strands form a pleated sheet.</p>
+        </header>
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-labelledby={`${id}-sheet-title ${id}-sheet-description`}
+        >
+          <title id={`${id}-sheet-title`}>An antiparallel beta sheet</title>
+          <desc id={`${id}-sheet-description`}>
+            Three gold pleated ribbons run side by side, with arrowheads
+            alternating right, left, and right. Solid loops join the strands.
+            Dashed blue lines between adjacent strands show hydrogen bonds.
+            Arrows follow the backbone from the N terminus toward the C
+            terminus.
+          </desc>
+          <defs>
+            <linearGradient
+              id={`${id}-sheet-light`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop stopColor="#ffe1a0" />
+              <stop offset="0.48" stopColor="#efc16d" />
+              <stop offset="1" stopColor="#d89e47" />
+            </linearGradient>
+          </defs>
+          <path
+            className={styles.sheetLoop}
+            d="M545 42 C609 42 609 107 545 107 M95 107 C31 107 31 172 95 172"
+          />
+          {[145, 245, 345, 445].map((x) => (
+            <path
+              key={x}
+              className={styles.bondLine}
+              d={`M${x} ${round(42 + pleatY(x) + 12)} V${round(107 + pleatY(640 - x) - 12)} M${x} ${round(107 + pleatY(640 - x) + 12)} V${round(172 + pleatY(x) - 12)}`}
+            />
+          ))}
+          {[42, 107, 172].map((y, row) => (
+            <g
+              key={y}
+              transform={
+                row === 1
+                  ? `translate(640 ${y}) scale(-1 1)`
+                  : `translate(0 ${y})`
+              }
+            >
+              <path
+                d={strandOutline}
+                fill={`url(#${id}-sheet-light)`}
+                stroke="#a67432"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              {pleats.slice(0, -1).map((a, i) => {
+                const b = pleats[i + 1];
+                return (
+                  <polygon
+                    key={i}
+                    points={`${a.x},${a.y - 10.5} ${b.x},${b.y - 10.5} ${b.x},${b.y + 10.5} ${a.x},${a.y + 10.5}`}
+                    fill={i % 4 < 2 ? '#fff5d6' : '#99601c'}
+                    opacity={i % 4 < 2 ? '0.32' : '0.14'}
+                  />
+                );
+              })}
+              <path
+                d="M495 -23 L545 0 L495 23"
+                fill="none"
+                stroke="#a67432"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+            </g>
+          ))}
+          <text className={styles.terminus} x="76" y="48" textAnchor="end">
+            N
+          </text>
+          <text className={styles.terminus} x="563" y="178">
+            C
+          </text>
+        </svg>
+        <p className={styles.diagramNote}>
+          Arrows show chain direction (N → C). Antiparallel arrangement shown.
+        </p>
+      </section>
+      <figcaption className={styles.secondaryLegend}>
+        <span>
+          <i aria-hidden="true" />
+          Hydrogen bonds
+        </span>
+        <span>Schematic · not to scale</span>
+      </figcaption>
     </figure>
   );
 }

@@ -77,6 +77,8 @@ for (const backend of ['default', 'webgl']) {
   test(`city entrances remain clear and shared frontage textures stay fixed / ${backend}`, async ({
     page,
   }, info) => {
+    // Four full-city readbacks are substantially slower on software GPUs.
+    test.setTimeout(240000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() =>

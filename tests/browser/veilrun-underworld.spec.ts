@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 import { createRoutePlanner } from '../../neon-district-app/src/route-guidance.mjs';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
@@ -51,37 +52,7 @@ function routeTo(p: any, from: any, to: any) {
   return route;
 }
 async function walk(page: Page, target: any) {
-  const until = Date.now() + 25000;
-  try {
-    while (Date.now() < until) {
-      const d = await state(page),
-        distance = Math.hypot(d.position.x - target.x, d.position.z - target.z);
-      if (distance < 0.65) break;
-      await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), {
-        x: target.x,
-        z: target.z,
-      });
-      if (distance > 3) {
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(65);
-      } else {
-        await page.keyboard.up('KeyW');
-        await page.waitForTimeout(220);
-        const p = (await state(page)).position;
-        if (Math.hypot(p.x - target.x, p.z - target.z) < 0.8) break;
-        await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), {
-          x: target.x,
-          z: target.z,
-        });
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(65);
-        await page.keyboard.up('KeyW');
-        await page.waitForTimeout(180);
-      }
-    }
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  await walkWithKeys(page, target, { timeout: 25000 });
   await expect
     .poll(async () =>
       Math.hypot((await state(page)).motion.vx, (await state(page)).motion.vz)
@@ -199,7 +170,8 @@ for (const backend of ['default', 'webgl']) {
   test(`underground houses have reachable contacts, animated residents and bounded resources: ${backend}`, async ({
     page,
   }, info) => {
-    test.setTimeout(180000);
+    // Multiple full-world readbacks and quality changes are slower on software GPUs.
+    test.setTimeout(300000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const f = await start(page, backend);
@@ -232,9 +204,14 @@ for (const backend of ['default', 'webgl']) {
     expect((await state(page)).underworld.world.updates).toBe(paused);
     await page.locator('#quality-select').selectOption('QUALITY');
     await resume(page);
-    await expect
-      .poll(async () => (await state(page)).underworld.world.visibleResidents)
-      .toBe(28);
+    // Observe the first resumed update after the high-detail shaders are ready.
+    await page.waitForFunction(
+      () =>
+        (window as any).neonDistrictDiagnostics().underworld.world
+          .visibleResidents === 28,
+      undefined,
+      { timeout: 45000 }
+    );
     expect((await state(page)).underworld.world.lights).toBe(2);
     for (const [name, pos, look] of [
       ['drainage-six', { x: -58, z: -34 }, { x: -72, z: -23, y: -16 }],
@@ -296,7 +273,7 @@ for (const backend of ['default', 'webgl']) {
   test(`underworld ledger choice, armory, clinic, shelter and save persistence: ${backend}`, async ({
     page,
   }, info) => {
-    test.setTimeout(300000);
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const f = await start(page, backend);

@@ -131,7 +131,6 @@ export default function VeilrunPage() {
       <main className={styles.page}>
         <div className={styles.editionLine}>
           <Link href="/">← Back to the website</Link>
-          <span>In development, v0.13</span>
         </div>
         <header className={styles.masthead}>
           <div>
@@ -190,7 +189,6 @@ export default function VeilrunPage() {
           >
             <div className={styles.slipTop}>
               <span>NIGHT DISPATCH</span>
-              <span>013</span>
             </div>
             <p className={styles.shiftNote}>
               The clinic is <br />
@@ -365,14 +363,6 @@ export default function VeilrunPage() {
             </details>
           </div>
         </section>
-        <footer className={styles.colophon}>
-          <span>Made by Pramesh.</span>
-          <p>
-            A playable work in progress. The streets are open; the city is still
-            being built.
-          </p>
-          <a href="#dispatch-title">Back to dispatch ↑</a>
-        </footer>
       </main>
 
       {playing && (
@@ -388,12 +378,14 @@ export default function VeilrunPage() {
             data-captured={captured}
           >
             <div className={styles.stageBar}>
-              <button type="button" onClick={stop}>
-                ← Exit city
-              </button>
-              <span className={styles.stageBrand}>
-                VEILRUN <small>/ NIGHT DISPATCH</small>
-              </span>
+              <div className={styles.stageControls}>
+                <button type="button" onClick={stop}>
+                  ← Exit city
+                </button>
+                <span className={styles.stageBrand}>
+                  VEILRUN <small>/ NIGHT DISPATCH</small>
+                </span>
+              </div>
               <span role="status" className={styles.stageStatus}>
                 {notice ||
                   (status === 'ready'

@@ -107,7 +107,6 @@ export default function Experience() {
               GitHub ↗
             </a>
             <Link href="/contact">Contact</Link>
-            <a href="#research">Explore My Research ↗</a>
           </div>
           <PageIllustration topic="about" className={styles.researchDrawing} />
         </header>

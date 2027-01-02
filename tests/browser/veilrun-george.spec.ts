@@ -1,27 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 const place = (page: Page, p: any) =>
   page.evaluate((p) => (window as any).veilrunTest.teleport(p), p);
 async function walk(page: Page, goal: { x: number; z: number }) {
-  const start = Date.now();
-  try {
-    while (Date.now() - start < 20000) {
-      const d = await state(page),
-        distance = Math.hypot(d.position.x - goal.x, d.position.z - goal.z);
-      if (distance < 1) break;
-      await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), goal);
-      await page.keyboard.down('KeyW');
-      await page.waitForTimeout(distance < 3 ? 65 : 120);
-      if (distance < 3) {
-        await page.keyboard.up('KeyW');
-        await page.waitForTimeout(200);
-      }
-    }
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
-  await page.waitForTimeout(300);
+  await walkWithKeys(page, goal, { radius: 0.8, timeout: 20000 });
   const d = await state(page);
   expect(Math.hypot(d.position.x - goal.x, d.position.z - goal.z)).toBeLessThan(
     1.5
@@ -69,7 +53,9 @@ for (const backend of ['default', 'webgl'])
     await page.addInitScript(() => {
       localStorage.setItem(
         'neon-district-settings-v1',
-        JSON.stringify({ quality: 'BALANCED', audio: false })
+        // Match the functional traversal tests; software adapters cannot sustain
+        // the balanced preset's full-city postprocessing during input checks.
+        JSON.stringify({ quality: 'PERFORMANCE', audio: false })
       );
     });
     await page.goto(

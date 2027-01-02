@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 
 const pageErrors = new WeakMap<Page, string[]>();
 const recentStates = new WeakMap<Page, unknown[]>();
@@ -26,22 +27,41 @@ function throwPageError(page: Page) {
 }
 const state = async (page: Page) => {
   throwPageError(page);
-  const diagnostics = await page.evaluate(() =>
-    (window as any).neonDistrictDiagnostics()
-  );
+  const diagnostics = await page.evaluate(() => {
+    const d = (window as any).neonDistrictDiagnostics();
+    // Keep polling focused on the route instead of serializing the complete
+    // city and its residents on every input round trip.
+    return {
+      position: d.position,
+      motion: d.motion,
+      simulation: d.simulation,
+      elapsed: d.elapsed,
+      health: d.health,
+      paused: d.paused,
+      interior: d.interior,
+      credits: d.credits,
+      story: d.story,
+      lift: d.lift,
+      metro: d.metro,
+      metroRiding: d.metroRiding,
+      grapple: d.grapple,
+    };
+  });
   const samples = recentStates.get(page);
   samples?.push({ wallTimeMs: Date.now(), diagnostics });
   if (samples && samples.length > 12) samples.shift();
   throwPageError(page);
   return diagnostics;
 };
-const failurePageState = (page: Page) =>
-  page.evaluate(() => ({
-    visibilityState: document.visibilityState,
-    helpClass: document.getElementById('help')?.className ?? null,
-  }));
 const fixtures = (page: Page) =>
-  page.evaluate(() => (window as any).veilrunTest.fixtures());
+  page.evaluate(() => {
+    const f = (window as any).veilrunTest.fixtures();
+    return {
+      firstShift: f.firstShift,
+      metroWaypoints: f.metroWaypoints,
+      kabuki: f.kabuki,
+    };
+  });
 async function enter(page: Page) {
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -62,7 +82,14 @@ async function resume(page: Page) {
       { timeout: 1200 }
     )
     .catch(() => {});
-  if ((await state(page)).paused) await page.locator('#pause-hint').click();
+  if ((await state(page)).paused) {
+    await page
+      .locator('#pause-hint')
+      .click({ timeout: 3000 })
+      .catch(async (error) => {
+        if ((await state(page)).paused) throw error;
+      });
+  }
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 }
 async function rideMetro(
@@ -78,7 +105,16 @@ async function rideMetro(
   for (const point of waypoints.platform) await walk(page, point, 0.6);
   await expect.poll(async () => (await state(page)).metro.level).toBe(1);
   await expect
-    .poll(async () => (await state(page)).metro.trainDocked, { timeout: 60000 })
+    .poll(
+      async () => {
+        const metro = (await state(page)).metro;
+        return (
+          metro.trainDocked &&
+          (metro.boarding || metro.service.departureSeconds > 5)
+        );
+      },
+      { timeout: 60000 }
+    )
     .toBe(true);
   await page.evaluate(() =>
     (window as any).veilrunTest.lookAt({ x: 0, z: -32, y: -10.2 })
@@ -104,7 +140,8 @@ async function rideMetro(
     .toBe(false);
   for (const point of waypoints.returnStairs) await walk(page, point);
   await expect.poll(async () => (await state(page)).metro.level).toBe(0);
-  for (const point of waypoints.exit) await walk(page, point, 0.35);
+  for (const point of waypoints.exit)
+    await walkWithKeys(page, point, { radius: 0.35 });
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).interior).toBe(null);
   const p = (await state(page)).position;
@@ -115,72 +152,15 @@ async function rideMetro(
 async function walk(
   page: Page,
   target: { x: number; z: number },
-  radius = 1.6,
-  brakeAtDestination = false
+  radius = 1.6
 ) {
-  const start = Date.now();
-  const initial = await state(page);
-  let last = initial.position;
-  let progressAt = initial.elapsed;
-  let braking = false;
-  // Face the next leg before starting movement, including on slow renderers.
-  await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
-    ...target,
-    y: last.y,
-  });
-  await page.keyboard.down('KeyW');
+  // Settle momentum at every waypoint before turning or interacting. A native
+  // protocol round trip can outlast a whole short leg on software graphics.
   try {
-    while (Date.now() - start < 60000) {
-      const d = await state(page),
-        p = d.position;
-      const distance = Math.hypot(p.x - target.x, p.z - target.z);
-      const horizontalSpeed = Math.hypot(d.motion.vx, d.motion.vz);
-      if (brakeAtDestination && !braking && distance <= 6) {
-        await page.keyboard.up('KeyW');
-        braking = true;
-        continue;
-      }
-      if (
-        distance < radius &&
-        (!brakeAtDestination || (braking && horizontalSpeed <= 0.12))
-      )
-        return;
-      if (Math.hypot(p.x - last.x, p.z - last.z) > 0.35) {
-        progressAt = d.elapsed;
-        last = p;
-      }
-      // A stalled browser cannot demonstrate a collision until physics advances.
-      // The separate 60-second wall deadline still catches permanent freezes.
-      if (d.elapsed - progressAt > 3.5) {
-        const documentState = await failurePageState(page);
-        throw new Error(
-          `Walk stuck at ${JSON.stringify(p)} toward ${JSON.stringify(target)}; interior=${d.interior}, paused=${d.paused}, motion=${JSON.stringify(d.motion)}, vehicle=${JSON.stringify(d.vehicle)}, lift=${JSON.stringify(d.lift)}, health=${d.health}, elapsed=${d.elapsed}, simulation=${JSON.stringify(d.simulation)}, document=${JSON.stringify(documentState)}`
-        );
-      }
-      // Precise stopping is opt-in: settle actual momentum before short native
-      // key presses, rather than treating a full-speed pass as a parked avatar.
-      if (braking && horizontalSpeed > 0.12) {
-        await page.waitForTimeout(60);
-        continue;
-      }
-      await page.evaluate((t) => (window as any).veilrunTest.lookAt(t), {
-        ...target,
-        y: p.y,
-      });
-      if (braking) await page.keyboard.press('KeyW', { delay: 65 });
-      await page.waitForTimeout(60);
-    }
-    const d = await state(page);
-    const documentState = await failurePageState(page);
-    throw new Error(
-      `Walk timed out toward ${JSON.stringify(target)} at ${JSON.stringify(d.position)}; elapsed=${d.elapsed}, simulation=${JSON.stringify(d.simulation)}, document=${JSON.stringify(documentState)}`
-    );
+    await walkWithKeys(page, target, { radius, timeout: 60000 });
   } finally {
-    await page.keyboard.up('KeyW').catch((error) => {
-      if (!page.isClosed()) throw error;
-    });
+    await state(page);
   }
-  await page.waitForTimeout(80);
 }
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
@@ -234,7 +214,7 @@ test('walking resumes after a four-second browser stall without a false collisio
       }, 200);
     }, 20);
   });
-  await walk(page, { x: 66, z: -20 }, 1.6, true);
+  await walk(page, { x: 66, z: -20 });
   const d = await state(page);
   const probe = await page.evaluate(() => (window as any).__veilrunLongFrame);
   expect(probe.triggered).toBe(true);
@@ -292,6 +272,9 @@ test('authored street corridors have continuous capsule clearance', async ({
 test('the complete first shift is walkable from dispatch through Lower Grid and Neon Mile to the Federal roof lift', async ({
   page,
 }, testInfo) => {
+  // The full street journey can take nearly four minutes on software graphics.
+  // Leave time for its final reload without changing any individual deadline.
+  test.setTimeout(360000);
   const errors = pageErrors.get(page)!;
   await enter(page);
   const route = (await fixtures(page)).firstShift;
@@ -327,7 +310,7 @@ test('the complete first shift is walkable from dispatch through Lower Grid and 
     .toBe(false);
   expect((await state(page)).position.y).toBeCloseTo(route.lift.top + 1.8, 1);
   for (const point of route.streetPaths.landing.slice(1))
-    await walk(page, point);
+    await walkWithKeys(page, point);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('VALVES OPEN');
   const completed = await state(page);
@@ -358,7 +341,7 @@ test('Kabuki alley, pavilion steps and both service lanes can be traversed on fo
   });
   await walk(page, court.spawn);
   await walk(page, court.approach);
-  await walk(page, court.porch, 0.7);
+  await walkWithKeys(page, court.porch, { radius: 0.35 });
   expect((await state(page)).position.y).toBeCloseTo(court.porchFloor + 1.8, 1);
   await testInfo.attach('kabuki-porch', {
     body: await page.screenshot(),
@@ -380,7 +363,8 @@ test('Kabuki alley, pavilion steps and both service lanes can be traversed on fo
 test('the alternate first shift uses paid metro platforms and every grapple relay to reach the Federal roof', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(300000);
+  // Two journeys may each wait a full real train headway before boarding.
+  test.setTimeout(420000);
   const errors = pageErrors.get(page)!;
   await enter(page);
   const world = await fixtures(page),
@@ -447,7 +431,7 @@ test('the alternate first shift uses paid metro platforms and every grapple rela
     landings.push(d.position);
   }
   for (const point of route.streetPaths.grappleExit.slice(1))
-    await walk(page, point);
+    await walkWithKeys(page, point);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('AUDIT IS FILED');
   const finished = await state(page);

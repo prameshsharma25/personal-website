@@ -148,8 +148,14 @@ for (const renderer of ['default', 'webgl'])
       (window as any).veilrunTest.lookAt({ x: 66, y: 49, z: 25 });
       (window as any).veilrunTest.stageBroadcast();
     });
-    await expect.poll(async () => (await sound()).ducked).toBe(true);
-    expect((await sound()).gain).toBeCloseTo(0.65 * 0.34);
+    // A broadcast can change between protocol calls. Check the ducking flag
+    // and its gain together from the same audio update.
+    await expect
+      .poll(async () => {
+        const { ducked, gain } = await sound();
+        return { ducked, gain };
+      })
+      .toEqual({ ducked: true, gain: expect.closeTo(0.65 * 0.34, 2) });
     await page.evaluate(() => (window as any).veilrunTest.enterMetro(3));
     await expect.poll(async () => (await sound()).room).toBe('metro');
     expect((await sound()).passing).toEqual([]);
@@ -172,7 +178,8 @@ for (const renderer of ['default', 'webgl'])
     await page.keyboard.press('KeyR');
     await expect.poll(async () => (await sound()).room).toBe('street');
     await expect.poll(async () => (await sound()).gain).toBe(0);
-    expect((await sound()).rainGain).toBeGreaterThan(0);
+    // Rain has its own throttled update and Web Audio gain ramp after respawn.
+    await expect.poll(async () => (await sound()).rainGain).toBeGreaterThan(0);
     await pause();
     await setVolume('#ambience-volume', '35');
     await page.locator('#audio-toggle').click();

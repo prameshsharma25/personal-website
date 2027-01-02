@@ -18,38 +18,14 @@ const graphicsArgs =
       : [];
 export default defineConfig({
   testDir: 'tests/browser',
-  testMatch: [
-    'veilrun-public.spec.ts',
-    'veilrun-streaming.spec.ts',
-    'veilrun-route.spec.ts',
-    'veilrun-activity.spec.ts',
-    'veilrun-recovery.spec.ts',
-    'veilrun-grapple.spec.ts',
-    'veilrun-building-landings.spec.ts',
-    'veilrun-district-assets.spec.ts',
-    'veilrun-guidance-flight.spec.ts',
-    'veilrun-highway.spec.ts',
-    'veilrun-melee.spec.ts',
-    'veilrun-skyline.spec.ts',
-    'veilrun-vehicle.spec.ts',
-    'veilrun-street-cars.spec.ts',
-    'veilrun-metro.spec.ts',
-    'veilrun-characters.spec.ts',
-    'veilrun-citywire.spec.ts',
-    'veilrun-signs.spec.ts',
-    'veilrun-storefronts.spec.ts',
-    'veilrun-soundscape.spec.ts',
-    'veilrun-advertising.spec.ts',
-    'veilrun-sky-vehicles.spec.ts',
-    'veilrun-nightlife.spec.ts',
-    'veilrun-george.spec.ts',
-    'veilrun-directory.spec.ts',
-    'veilrun-flatline.spec.ts',
-    'veilrun-police.spec.ts',
-    'veilrun-batons.spec.ts',
-    'veilrun-underworld.spec.ts',
-  ],
+  testMatch: 'veilrun-*.spec.ts',
+  // Distribute individual scenarios evenly between CI shards. Each machine
+  // still renders only one browser at a time to avoid software-GPU contention.
+  fullyParallel: true,
   timeout: 180000,
+  // UI state waits are functional checks, not GPU-speed benchmarks. Full-city
+  // software rendering can take several seconds to acknowledge native input.
+  expect: { timeout: 15000 },
   workers: 1,
   reporter: [
     ['list'],

@@ -30,7 +30,7 @@ test('RfaH viewer switches experimental states and offers keyboard controls', as
   await page.getByText('Structures & Sources', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'Download The Displayed Coordinates' })).toHaveAttribute('href', '/structures/rfah/2LCL-CTD.pdb');
   expect(externalFonts).toEqual([]);
-  await page.getByRole('link', { name: 'About My Work', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name: 'About', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pramesh Sharma');
   await expect(page.locator('.routeProgress')).toHaveAttribute('data-loading', 'false');
 });

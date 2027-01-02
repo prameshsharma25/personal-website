@@ -14,15 +14,6 @@ const destinations = [
     action: 'Explore the lessons',
   },
   {
-    scene: 'tools',
-    label: 'Investigate',
-    title: 'Research Tools',
-    description:
-      'Look inside a cell, inspect protein structures, or read a paper alongside its models.',
-    href: '/tools',
-    action: 'Try the tools',
-  },
-  {
     scene: 'mentorship',
     label: 'Connect',
     title: 'Mentorship',
@@ -30,6 +21,15 @@ const destinations = [
       'Read what helped me find my way into research, or talk through your own next step.',
     href: '/mentorship',
     action: 'Find your starting point',
+  },
+  {
+    scene: 'tools',
+    label: 'Investigate',
+    title: 'Research Tools',
+    description:
+      'Look inside a cell, inspect protein structures, or read a paper alongside its models.',
+    href: '/tools',
+    action: 'Try the tools',
   },
 ] as const;
 

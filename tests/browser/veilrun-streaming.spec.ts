@@ -7,7 +7,7 @@ for (const backend of ['default', 'webgl']) {
   test(`district travel reuses prepared shaders and lights / ${backend}`, async ({
     page,
   }, info) => {
-    test.setTimeout(240000);
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() => {
@@ -113,7 +113,11 @@ for (const backend of ['default', 'webgl']) {
       await page.keyboard.press('Escape');
       await page.locator('#quality-select').selectOption(quality);
       await page.locator('#pause-hint').click();
-      await expect.poll(async () => (await state(page)).paused).toBe(false);
+      // Applying another graphics preset can delay capture while the software
+      // adapter prepares its next frame; shader/lighting assertions follow it.
+      await expect
+        .poll(async () => (await state(page)).paused, { timeout: 30000 })
+        .toBe(false);
       await page.waitForTimeout(400);
       expect(
         (await state(page)).exteriorLighting.slots.map((s: any) => s.id)
@@ -126,25 +130,28 @@ for (const backend of ['default', 'webgl']) {
     await expect
       .poll(async () => (await state(page)).interior)
       .toBe('bathhouse');
-    await expect
-      .poll(async () =>
-        (await state(page)).exteriorLighting.slots.every(
-          (s: any) => s.intensity < 0.01
-        )
-      )
-      .toBe(true);
+    // First-use interior shaders can delay the frames that fade the pool.
+    await page.waitForFunction(
+      () =>
+        (window as any)
+          .neonDistrictDiagnostics()
+          .exteriorLighting.slots.every((s: any) => s.intensity < 0.01),
+      undefined,
+      { timeout: 45000 }
+    );
     await page.evaluate(() =>
       (window as any).veilrunTest.teleport({ x: 0, y: 1.8, z: 16.3 })
     );
     await page.keyboard.press('KeyE');
     await expect.poll(async () => (await state(page)).interior).toBe(null);
-    await expect
-      .poll(async () =>
-        (await state(page)).exteriorLighting.slots.some(
-          (s: any) => s.intensity > 1
-        )
-      )
-      .toBe(true);
+    await page.waitForFunction(
+      () =>
+        (window as any)
+          .neonDistrictDiagnostics()
+          .exteriorLighting.slots.some((s: any) => s.intensity > 1),
+      undefined,
+      { timeout: 45000 }
+    );
     expect(
       (await state(page)).exteriorLighting.slots.map((s: any) => s.id)
     ).toEqual(lightIds);

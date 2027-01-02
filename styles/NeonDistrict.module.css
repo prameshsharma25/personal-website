@@ -19,12 +19,8 @@
     11px/1.6 ui-monospace,
     monospace;
 }
-.editionLine > span {
-  color: #6f6b60;
-}
 .editionLine a:hover,
-.guideLink:hover,
-.colophon a:hover {
+.guideLink:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -156,9 +152,6 @@
   letter-spacing: 0.05em;
   padding-bottom: 16px;
   border-bottom: 1px dashed #9b9587;
-}
-.slipTop > span:last-child {
-  color: var(--red);
 }
 .shiftNote {
   font:
@@ -471,27 +464,6 @@
   color: #686558;
   margin: 0 0 18px;
 }
-.colophon {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 24px;
-  padding-top: 22px;
-  border-top: 1px solid var(--ink);
-  font:
-    10px/1.7 ui-monospace,
-    monospace;
-}
-.colophon > span {
-  flex-shrink: 0;
-}
-.colophon p {
-  margin: 0;
-  color: #777264;
-}
-.colophon a {
-  white-space: nowrap;
-}
 .stage {
   position: fixed;
   inset: 0;
@@ -523,7 +495,8 @@
   left: 0;
   right: 0;
   min-height: 44px;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 20px;
   padding: 0 18px;
@@ -552,7 +525,14 @@
 .stageBar button:hover {
   color: #eeaa81;
 }
+.stageControls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
 .stageBrand {
+  white-space: nowrap;
   font:
     800 12px var(--font-body),
     sans-serif;
@@ -567,14 +547,16 @@
   padding-left: 6px;
 }
 .stageStatus {
-  margin-left: auto;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: #b2b7aa;
   font:
     10px/1.5 ui-monospace,
     monospace;
 }
-.stageBar button:last-child {
-  margin-left: auto;
+.stageBar > button:last-child {
+  justify-self: end;
 }
 .gameFrame {
   display: block;
@@ -634,13 +616,6 @@
 @media (max-width: 760px) {
   .editionLine {
     font-size: 9px;
-  }
-  .editionLine > span {
-    text-align: right;
-    max-width: 175px;
-  }
-  .editionLine > span span {
-    padding: 0 4px;
   }
   .masthead {
     gap: 18px;
@@ -735,25 +710,17 @@
   .manualHeading p {
     max-width: none;
   }
-  .colophon {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .colophon p {
-    flex-basis: 100%;
-    order: 3;
-  }
   .stageStatus,
   .stageBrand small {
     display: none;
   }
   .stageBar {
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
     padding: 0 12px;
   }
-  .stageBar button:last-child {
-    margin-left: 0;
+  .stageControls {
+    gap: 12px;
   }
 }
 @media (max-width: 420px) {

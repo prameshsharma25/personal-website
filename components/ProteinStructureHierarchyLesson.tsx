@@ -115,7 +115,11 @@ export default function ProteinStructureHierarchyLesson() {
             <div className={shared.visualHeader}>
               <span>{current.name} structure</span>
               <span>
-                {level === 0 ? 'Amino-acid sequence' : 'Experimental structure'}
+                {level === 0
+                  ? 'Amino-acid sequence'
+                  : level === 1
+                    ? 'Secondary-structure schematic'
+                    : 'Experimental structure'}
               </span>
             </div>
             {level === 0 ? (

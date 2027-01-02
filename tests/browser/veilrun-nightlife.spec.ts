@@ -1,53 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 const place = (page: Page, p: any) =>
   page.evaluate((p) => (window as any).veilrunTest.teleport(p), p);
 async function walk(page: Page, target: { x: number; z: number }) {
-  const start = Date.now();
-  try {
-    while (Date.now() - start < 30000) {
-      const d = await state(page),
-        distance = Math.hypot(d.position.x - target.x, d.position.z - target.z);
-      if (distance < 0.65) {
-        await page.keyboard.up('KeyW');
-        break;
-      }
-      await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-      if (distance > 3) {
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(60);
-      } else {
-        await page.keyboard.up('KeyW');
-        await expect
-          .poll(async () =>
-            Math.hypot(
-              (await state(page)).motion.vx,
-              (await state(page)).motion.vz
-            )
-          )
-          .toBeLessThan(0.12);
-        const stopped = await state(page);
-        if (
-          Math.hypot(
-            stopped.position.x - target.x,
-            stopped.position.z - target.z
-          ) < 0.8
-        )
-          break;
-        await page.evaluate(
-          (p) => (window as any).veilrunTest.lookAt(p),
-          target
-        );
-        await page.keyboard.down('KeyW');
-        await page.waitForTimeout(70);
-        await page.keyboard.up('KeyW');
-        await page.waitForTimeout(220);
-      }
-    }
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  await walkWithKeys(page, target);
   await expect
     .poll(async () =>
       Math.hypot((await state(page)).motion.vx, (await state(page)).motion.vz)
@@ -63,7 +21,9 @@ for (const backend of ['default', 'webgl'])
   test(`Kabuki markets, enterable bathhouse and bars: ${backend}`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(240000);
+    // This tour visits three interiors, captures four views and changes all
+    // graphics presets; allow software rendering time for the complete tour.
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() =>
@@ -185,12 +145,13 @@ for (const backend of ['default', 'webgl'])
     const before = await state(page);
     await page.keyboard.press('KeyE');
     await expect(page.locator('#modal-action')).toContainText('TAKE A BATH');
-    const pausedUpdates = (await state(page)).kabuki.interiors.bathhouse
-      .updates;
+    const paused = await state(page);
+    expect(paused.paused).toBe(true);
+    const pausedUpdates = paused.kabuki.interiors.bathhouse.updates;
     await page.waitForTimeout(350);
-    expect((await state(page)).kabuki.interiors.bathhouse.updates).toBe(
-      pausedUpdates
-    );
+    const stillPaused = await state(page);
+    expect(stillPaused.elapsed).toBe(paused.elapsed);
+    expect(stillPaused.kabuki.interiors.bathhouse.updates).toBe(pausedUpdates);
     await page.locator('#modal-close').click();
     expect((await state(page)).credits).toBe(before.credits);
     // Cancellation returns to the existing pause sheet; resume before purchasing.
@@ -251,6 +212,9 @@ for (const backend of ['default', 'webgl'])
       await page.keyboard.press('Escape');
       await page.locator('#quality-select').selectOption(quality);
       await page.locator('#pause-hint').click();
+      await expect
+        .poll(async () => (await state(page)).paused, { timeout: 30000 })
+        .toBe(false);
       await expect
         .poll(async () => (await state(page)).kabuki.nightlife.visibleVendors)
         .toBe(vendors);

@@ -14,8 +14,26 @@ export type VideoCompanion = {
 };
 
 // Editorial content is assigned to a specific video, never inferred for new uploads.
-// These chapter titles and timestamps were approved on November 26, 2026.
 const companions: Record<string, VideoCompanion> = {
+  // Scene boundaries from the final 52-second VEILRUN trailer timeline.
+  '54DwFhRiLsg': {
+    durationSeconds: 52,
+    chapters: [
+      { start: 0, title: 'Enter The Neon City' },
+      { start: 2, title: 'Federal District' },
+      { start: 6, title: 'Explore Kabuki' },
+      { start: 8, title: 'Courier Jobs' },
+      { start: 13, title: 'Grapple Between Buildings' },
+      { start: 23, title: 'Katana Combat' },
+      { start: 27, title: 'Police Chase & Air Patrol' },
+      { start: 33, title: 'Flying Cars' },
+      { start: 36, title: 'Elevated City Rail' },
+      { start: 38, title: 'Ride The Metro' },
+      { start: 43, title: 'Underground Passages' },
+      { start: 47, title: 'VEILRUN: Coming Soon' },
+    ],
+    resources: [],
+  },
   oDGqUMBvrpY: {
     durationSeconds: 76,
     // The YouTube thumbnail includes a clipped white mark along its left edge.

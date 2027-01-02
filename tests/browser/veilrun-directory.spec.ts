@@ -14,7 +14,14 @@ async function resume(page: Page) {
       .poll(async () => (await state(page)).paused, { timeout: 1500 })
       .toBe(false);
   } catch {
-    await page.locator('#pause-hint').click({ timeout: 5000 });
+    await page
+      .locator('#pause-hint')
+      .click({ timeout: 5000 })
+      .catch(async (error) => {
+        // Automatic pointer capture may finish while the fallback click waits
+        // for visibility. Only accept that race when the game really resumed.
+        if ((await state(page)).paused) throw error;
+      });
     await expect.poll(async () => (await state(page)).paused).toBe(false);
   }
 }
@@ -39,7 +46,7 @@ for (const backend of ['default', 'webgl'])
     await page.addInitScript(() =>
       localStorage.setItem(
         'neon-district-settings-v1',
-        JSON.stringify({ quality: 'BALANCED', audio: false })
+        JSON.stringify({ quality: 'PERFORMANCE', audio: false })
       )
     );
     const url =

@@ -92,7 +92,10 @@ for (const backend of ['default', 'webgl']) {
     await page.waitForFunction(() => !!document.pointerLockElement);
     const state = () =>
       page.evaluate(() => (window as any).neonDistrictDiagnostics());
-    await page.waitForTimeout(300);
+    // Orientation is assigned by the first traffic update, not pointer capture.
+    await expect
+      .poll(async () => (await state()).activity.traffic, { timeout: 15000 })
+      .toBeGreaterThan(0);
     const before = await state();
     expect(before.skyVehicles.traffic).toHaveLength(9);
     expect(before.skyVehicles.police).toHaveLength(4);

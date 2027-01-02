@@ -540,9 +540,6 @@
 .modelPoint {
   transition: opacity 0.65s;
 }
-.selectedAssembly {
-  transition: transform 0.65s ease;
-}
 @keyframes turn {
   0%,
   100% {
@@ -658,8 +655,7 @@
 @media (prefers-reduced-motion: reduce) {
   .scene,
   .modelPoint,
-  .medoid,
-  .selectedAssembly {
+  .medoid {
     transition: none;
   }
   .rotatingTrace,
