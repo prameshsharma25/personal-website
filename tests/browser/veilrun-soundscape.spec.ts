@@ -178,7 +178,8 @@ for (const renderer of ['default', 'webgl'])
     await page.keyboard.press('KeyR');
     await expect.poll(async () => (await sound()).room).toBe('street');
     await expect.poll(async () => (await sound()).gain).toBe(0);
-    expect((await sound()).rainGain).toBeGreaterThan(0);
+    // Rain has its own throttled update and Web Audio gain ramp after respawn.
+    await expect.poll(async () => (await sound()).rainGain).toBeGreaterThan(0);
     await pause();
     await setVolume('#ambience-volume', '35');
     await page.locator('#audio-toggle').click();

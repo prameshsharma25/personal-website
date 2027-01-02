@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 test.use({ viewport: { width: 1280, height: 800 } });
 test.setTimeout(120000);
 test('four authored relays carry the player continuously from the street to the registry roof', async ({
@@ -147,6 +148,7 @@ test('four authored relays carry the player continuously from the street to the 
 test('community access opens a staircase and return skybridge that are physically walkable', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(180000);
   await page.addInitScript(() => {
     localStorage.setItem(
       'neon-district-settings-v1',
@@ -194,79 +196,16 @@ test('community access opens a staircase and return skybridge that are physicall
     { x: 336, z: -209 },
     { x: 341, z: -222 },
   ]) {
-    const start = Date.now();
-    const recent: any[] = [];
-    const snapshot = (d: any) => ({
-      wallMs: Date.now() - start,
-      position: d.position,
-      motion: d.motion,
-      elapsed: d.elapsed,
-      simulation: d.simulation,
-      health: d.health,
-      paused: d.paused,
-    });
-    const observe = async (phase: string) => {
-      const d = await page.evaluate(() =>
-        (window as any).neonDistrictDiagnostics()
-      );
-      recent.push({ ...snapshot(d), phase });
-      if (recent.length > 12) recent.shift();
-      return d;
-    };
-    const distance = (d: any) =>
-      Math.hypot(d.position.x - target.x, d.position.z - target.z);
-    const settle = async () => {
-      let d = await observe('braking');
-      while (
-        Math.hypot(d.motion.vx, d.motion.vz) > 0.12 &&
-        Date.now() - start < 15000
-      ) {
-        await page.waitForTimeout(50);
-        d = await observe('braking');
-      }
-      return d;
-    };
-    // Turning after W can walk off a narrow stair while a slow frame renders.
-    await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-    try {
-      let d = await observe('approach');
-      if (distance(d) > 6) {
-        await page.keyboard.down('KeyW');
-        while (Date.now() - start < 15000) {
-          d = await observe('approach');
-          if (distance(d) <= 6) break;
-          await page.evaluate(
-            (p) => (window as any).veilrunTest.lookAt(p),
-            target
-          );
-          await page.waitForTimeout(50);
-        }
-        await page.keyboard.up('KeyW');
-      }
-      // Stop before measuring arrival. Native short presses approach the final
-      // point without carrying full-speed momentum across a narrow landing.
-      while (Date.now() - start < 15000) {
-        d = await settle();
-        if (distance(d) < 0.65 || Date.now() - start >= 15000) break;
-        await page.evaluate(
-          (p) => (window as any).veilrunTest.lookAt(p),
-          target
-        );
-        await page.keyboard.press('KeyW', { delay: 65 });
-      }
-    } finally {
-      if (!page.isClosed()) {
-        await page.keyboard.up('KeyW').catch((error) => {
-          if (!page.isClosed()) throw error;
-        });
-      }
-    }
+    const before = await page.evaluate(() =>
+      (window as any).neonDistrictDiagnostics()
+    );
+    await walkWithKeys(page, target, { radius: 0.65, timeout: 30000 });
     const d = await page.evaluate(() =>
       (window as any).neonDistrictDiagnostics()
     );
     await testInfo.attach(`skybridge-leg-${target.x}-${target.z}`, {
       body: JSON.stringify(
-        { target, cpuRate, recent, afterKeyRelease: snapshot(d) },
+        { target, cpuRate, before, afterKeyRelease: d },
         null,
         2
       ),

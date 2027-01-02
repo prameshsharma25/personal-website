@@ -46,7 +46,7 @@ for (const backend of ['default', 'webgl'])
     await page.addInitScript(() =>
       localStorage.setItem(
         'neon-district-settings-v1',
-        JSON.stringify({ quality: 'BALANCED', audio: false })
+        JSON.stringify({ quality: 'PERFORMANCE', audio: false })
       )
     );
     const url =

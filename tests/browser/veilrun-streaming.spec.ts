@@ -113,7 +113,11 @@ for (const backend of ['default', 'webgl']) {
       await page.keyboard.press('Escape');
       await page.locator('#quality-select').selectOption(quality);
       await page.locator('#pause-hint').click();
-      await expect.poll(async () => (await state(page)).paused).toBe(false);
+      // Applying another graphics preset can delay capture while the software
+      // adapter prepares its next frame; shader/lighting assertions follow it.
+      await expect
+        .poll(async () => (await state(page)).paused, { timeout: 30000 })
+        .toBe(false);
       await page.waitForTimeout(400);
       expect(
         (await state(page)).exteriorLighting.slots.map((s: any) => s.id)

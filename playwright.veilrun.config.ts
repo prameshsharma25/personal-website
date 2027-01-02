@@ -23,6 +23,9 @@ export default defineConfig({
   // still renders only one browser at a time to avoid software-GPU contention.
   fullyParallel: true,
   timeout: 180000,
+  // UI state waits are functional checks, not GPU-speed benchmarks. Full-city
+  // software rendering can take several seconds to acknowledge native input.
+  expect: { timeout: 15000 },
   workers: 1,
   reporter: [
     ['list'],
