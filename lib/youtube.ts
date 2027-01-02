@@ -25,11 +25,17 @@ export type YouTubeAnalytics = {
   } | null;
   searchTerms: { term: string; views: number }[] | null;
 };
-// Verified public video. No copied view count: unavailable counts stay unknown.
+// Verified public uploads. No copied view counts: unavailable counts stay unknown.
 export const YOUTUBE_FALLBACK: YouTubeFeed = {
   status: 'unavailable',
   checkedAt: null,
   videos: [
+    {
+      id: '54DwFhRiLsg',
+      title: 'VEILRUN: Night Dispatch',
+      publishedAt: '2027-01-02T05:11:18Z',
+      views: null,
+    },
     {
       id: 'oDGqUMBvrpY',
       title: 'Day in the Life of a Computational Biologist',

@@ -40,8 +40,17 @@ export function createYouTubeService(
           { signal: AbortSignal.timeout(8000) }
         );
         if (!response.ok) throw new Error('Feed unavailable');
+        const liveVideos = parseYouTubeFeed(await response.text());
+        // Keep verified uploads visible while YouTube's feed catches up.
+        // Live metadata wins once an upload appears, including its real count.
+        const videos = new Map(
+          YOUTUBE_FALLBACK.videos.map((video) => [video.id, video])
+        );
+        for (const video of liveVideos) videos.set(video.id, video);
         feedCache = {
-          videos: parseYouTubeFeed(await response.text()),
+          videos: [...videos.values()]
+            .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+            .slice(0, 15),
           checkedAt: new Date(now()).toISOString(),
           status: 'fresh',
         };

@@ -96,6 +96,28 @@ test('feed requests coalesce, refresh, label stale data, and expire old counts',
   assert.deepEqual(missing, YOUTUBE_FALLBACK);
   assert.equal(missing.videos[0].views, null);
 });
+test('verified uploads survive a delayed feed and live metadata replaces them without duplicates', async () => {
+  let now = 0;
+  let xml = feed;
+  const service = createYouTubeService(
+    async () => new Response(xml),
+    {},
+    () => now
+  );
+  const delayed = await service.feed();
+  assert.equal(delayed.videos[0].id, '54DwFhRiLsg');
+  assert.equal(delayed.videos[0].views, null);
+  assert.ok(delayed.videos.some((video) => video.id === 'oDGqUMBvrpY'));
+
+  xml = feed.replaceAll('oDGqUMBvrpY', '54DwFhRiLsg');
+  now = 901000;
+  const refreshed = await service.feed();
+  const uploaded = refreshed.videos.filter((video) => video.id === '54DwFhRiLsg');
+  assert.equal(uploaded.length, 1);
+  assert.equal(uploaded[0].views, 216);
+  assert.equal(uploaded[0].title, parseYouTubeFeed(xml)[0].title);
+});
+
 test('disconnected analytics do not request credentials or create fake data', async () => {
   const service = createYouTubeService(async () => {
     throw new Error('Must not fetch');
