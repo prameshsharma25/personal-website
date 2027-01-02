@@ -271,21 +271,24 @@ for (const backend of ['default', 'webgl']) {
     await expect.poll(async () => (await state(page)).metroRiding).toBe(true);
     expect((await state(page)).credits).toBe(beforeFare - 25);
     const cabinStart = (await state(page)).metro.cabinPosition;
-    await page.keyboard.down('KeyW');
-    try {
-      await advance(page, 0.7);
-    } finally {
-      await page.keyboard.up('KeyW');
-    }
+    // Enter the clear centre aisle before walking along the carriage. A fixed
+    // hold can overshoot into the opposite seat row on a slow browser driver.
+    await holdUntil(
+      page,
+      'KeyW',
+      () =>
+        (window as any).neonDistrictDiagnostics().metro.cabinPosition.z < 0.3
+    );
     expect((await state(page)).metro.cabinPosition.z).toBeLessThan(
       cabinStart.z - 1
     );
-    await page.keyboard.down('KeyD');
-    try {
-      await advance(page, 1);
-    } finally {
-      await page.keyboard.up('KeyD');
-    }
+    expect(Math.abs((await state(page)).metro.cabinPosition.z)).toBeLessThan(1);
+    await holdUntil(
+      page,
+      'KeyD',
+      () =>
+        (window as any).neonDistrictDiagnostics().metro.cabinPosition.x > 1.8
+    );
     const cabinEnd = (await state(page)).metro.cabinPosition;
     expect(cabinEnd.x).toBeGreaterThan(1.5);
     // Return to the door aisle while the train is moving.

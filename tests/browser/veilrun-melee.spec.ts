@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { reactToAttack } from './veilrun-combat-input';
 const state = (page: any) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 const fighter = async (page: any, id = 'player') =>
@@ -67,9 +68,7 @@ for (const renderer of ['default', 'webgl']) {
     await page.mouse.up({ button: 'right' });
     id = await stage(page);
     const clashBefore = (await state(page)).melee.clashes;
-    await attack(page, id, 1);
-    await page.mouse.down();
-    await page.mouse.up();
+    await reactToAttack(page, id, 'strike', 0, 1);
     await expect
       .poll(async () => (await state(page)).melee.clashes)
       .toBe(clashBefore + 1);
@@ -89,13 +88,7 @@ for (const renderer of ['default', 'webgl']) {
     await start(page, renderer);
     let id = await stage(page);
     const parries = (await state(page)).melee.parries;
-    await attack(page, id);
-    await expect
-      .poll(async () => (await fighter(page, id)).attackAge, {
-        intervals: [10],
-      })
-      .toBeGreaterThan(0.18);
-    await page.keyboard.down('KeyQ');
+    await reactToAttack(page, id, 'guard', 0.18);
     await expect
       .poll(async () => (await state(page)).melee.parries, { intervals: [10] })
       .toBe(parries + 1);

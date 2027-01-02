@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { reactToAttack } from './veilrun-combat-input';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 async function start(page: Page, backend: string) {
@@ -27,6 +28,7 @@ async function stageDuel(page: Page) {
   );
   await page.keyboard.press('Digit3');
   await expect.poll(async () => (await state(page)).melee.equipped).toBe(true);
+  await expect(page.locator('#melee-panel')).toBeVisible();
   return enemy.id;
 }
 const attack = (page: Page, id: string, cut = 0) =>
@@ -202,13 +204,7 @@ for (const backend of ['default', 'webgl']) {
     await start(page, backend);
     let id = await stageDuel(page);
     const parries = (await state(page)).melee.parries;
-    await attack(page, id);
-    await expect
-      .poll(async () => (await fighter(page, id)).attackAge, {
-        intervals: [10],
-      })
-      .toBeGreaterThan(0.26);
-    await page.keyboard.down('KeyQ');
+    await reactToAttack(page, id, 'guard', 0.26);
     await expect
       .poll(async () => (await state(page)).melee.parries, { intervals: [10] })
       .toBe(parries + 1);
@@ -233,13 +229,7 @@ for (const backend of ['default', 'webgl']) {
     expect((await fighter(page, id)).health).toBe(100);
     id = await stageDuel(page);
     const clashes = (await state(page)).melee.clashes;
-    await attack(page, id, 1);
-    await expect
-      .poll(async () => (await fighter(page, id)).attackAge, {
-        intervals: [10],
-      })
-      .toBeGreaterThan(0.04);
-    await page.mouse.click(640, 400);
+    await reactToAttack(page, id, 'strike', 0.04, 1);
     await expect
       .poll(async () => (await state(page)).melee.clashes)
       .toBe(clashes + 1);
