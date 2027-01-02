@@ -112,11 +112,19 @@ for (const backend of ['default', 'webgl']) {
     } finally {
       await page.keyboard.up('KeyW');
     }
-    const d = await state(page),
-      mph = Number(await page.locator('#vehicle-speed').textContent());
-    expect(
-      Math.abs(mph - Math.abs(d.vehicle.speed) * 2.236936292)
-    ).toBeLessThan(4);
+    // Braking continues between protocol calls; compare the displayed value
+    // and physical speed from one browser snapshot.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const speed = (window as any).neonDistrictDiagnostics().vehicle.speed;
+          const mph = Number(
+            document.getElementById('vehicle-speed')!.textContent
+          );
+          return Math.abs(mph - Math.abs(speed) * 2.236936292);
+        })
+      )
+      .toBeLessThan(4);
     expect((await state(page)).vehicleInstruments.gear).toBe('D');
     expect((await state(page)).vehicleInstruments.miles).toBeGreaterThan(0);
     await page.keyboard.down('Space');

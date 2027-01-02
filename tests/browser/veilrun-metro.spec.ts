@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
@@ -121,15 +122,14 @@ test.afterEach(async ({ page }, info) => {
 });
 async function centreAisle(page: Page) {
   await advance(page, 0.45);
-  for (let i = 0; i < 12; i++) {
-    const x = (await state(page)).position.x;
-    if (Math.abs(x) < 0.25) return;
-    await page.keyboard.press(x > 0 ? 'KeyA' : 'KeyD', {
-      delay: Math.min(100, Math.max(25, Math.abs(x) * 90)),
-    });
-    await advance(page, 0.4);
-  }
+  const { z } = (await state(page)).position;
+  await walkWithKeys(page, { x: 0, z }, { radius: 0.2 });
   expect(Math.abs((await state(page)).position.x)).toBeLessThan(0.25);
+  await page.evaluate(() => {
+    const game = window as any,
+      p = game.neonDistrictDiagnostics().position;
+    game.veilrunTest.lookAt({ x: p.x, z: p.z - 10 });
+  });
 }
 async function advance(page: Page, seconds: number) {
   const start = (await state(page)).elapsed;

@@ -24,9 +24,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The macos-latest ARM pool has cancelled jobs before allocating a
-        # runner. Use the supported Intel image for reproducible desktop checks.
-        os: [macos-15-intel, windows-latest]
+        # Pin Apple Silicon: Intel hosted VMs lack usable graphics throughput
+        # for the full city, and the moving latest image has had queue failures.
+        os: [macos-15, windows-latest]
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

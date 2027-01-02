@@ -5,10 +5,11 @@ import type { Page } from '@playwright/test';
 // entirely on software renderers and repeatedly reverse at full speed.
 export async function walkWithKeys(
   page: Page,
-  target: { x: number; z: number }
+  target: { x: number; z: number },
+  { radius = 0.8, timeout = 30000 } = {}
 ) {
   await page.evaluate(
-    (target) =>
+    ({ target, radius, timeout }) =>
       new Promise<void>((resolve, reject) => {
         const game = window as any;
         let held = false;
@@ -35,7 +36,7 @@ export async function walkWithKeys(
               `Walk timed out: ${JSON.stringify(game.neonDistrictDiagnostics().position)} toward ${JSON.stringify(target)}`
             )
           );
-        }, 30000);
+        }, timeout);
         function tick() {
           const d = game.neonDistrictDiagnostics();
           const distance = Math.hypot(
@@ -52,7 +53,7 @@ export async function walkWithKeys(
             braking = true;
           } else if (braking && speed >= 0.12) {
             forward(false);
-          } else if (distance < 0.8 && speed < 0.12) {
+          } else if (distance < radius && speed < 0.12) {
             forward(false);
             clearTimeout(timer);
             resolve();
@@ -61,7 +62,7 @@ export async function walkWithKeys(
             forward(false);
             braking = true;
           } else {
-            game.veilrunTest.lookAt(target);
+            game.veilrunTest.lookAt({ x: target.x, z: target.z });
             braking = false;
             forward(true);
             pulse = distance < 3;
@@ -70,6 +71,6 @@ export async function walkWithKeys(
         }
         tick();
       }),
-    target
+    { target, radius, timeout }
   );
 }

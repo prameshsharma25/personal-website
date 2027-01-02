@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 
 const pageErrors = new WeakMap<Page, string[]>();
 const recentStates = new WeakMap<Page, unknown[]>();
@@ -327,7 +328,7 @@ test('the complete first shift is walkable from dispatch through Lower Grid and 
     .toBe(false);
   expect((await state(page)).position.y).toBeCloseTo(route.lift.top + 1.8, 1);
   for (const point of route.streetPaths.landing.slice(1))
-    await walk(page, point);
+    await walkWithKeys(page, point);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('VALVES OPEN');
   const completed = await state(page);
@@ -447,7 +448,7 @@ test('the alternate first shift uses paid metro platforms and every grapple rela
     landings.push(d.position);
   }
   for (const point of route.streetPaths.grappleExit.slice(1))
-    await walk(page, point);
+    await walkWithKeys(page, point);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('AUDIT IS FILED');
   const finished = await state(page);
