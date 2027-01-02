@@ -80,34 +80,66 @@ for (const renderer of ['default', 'webgl']) {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await start(page, {}, renderer);
-    const setup = await page.evaluate(() => {
-      const h = (window as any).veilrunTest;
-      h.teleport({ x: 330, y: 1.8, z: -134 });
-      h.lookAt({ x: 330, y: 22.6, z: -162 });
-      return h.stagePatrolSearchlight();
-    });
+    // Keep setup, grapple attachment and the first flight sample on browser
+    // frames so a late protocol response cannot replace flight with a hover.
+    const { setup, before, attached, after } = await page.evaluate(
+      () =>
+        new Promise<any>((resolve, reject) => {
+          const game = window as any;
+          game.veilrunTest.teleport({ x: 330, y: 1.8, z: -134 });
+          game.veilrunTest.lookAt({ x: 330, y: 22.6, z: -162 });
+          const setup = game.veilrunTest.stagePatrolSearchlight();
+          const sample = () => {
+            const d = game.neonDistrictDiagnostics();
+            return JSON.parse(
+              JSON.stringify({ airPatrols: d.airPatrols, grapple: d.grapple })
+            );
+          };
+          const before = sample();
+          const target = document.activeElement || document;
+          for (const type of ['keydown', 'keyup'])
+            target.dispatchEvent(
+              new KeyboardEvent(type, {
+                key: 'f',
+                code: 'KeyF',
+                bubbles: true,
+              })
+            );
+          let attached: any;
+          const started = performance.now();
+          function tick() {
+            const after = sample();
+            if (after.grapple.active && !attached) attached = after;
+            if (
+              attached &&
+              Math.hypot(
+                after.airPatrols[0].x - before.airPatrols[0].x,
+                after.airPatrols[0].z - before.airPatrols[0].z
+              ) > 8
+            ) {
+              resolve({ setup, before, attached, after });
+            } else if (performance.now() - started > 20000) {
+              reject(
+                new Error(
+                  'No independent interceptor flight after grapple attachment'
+                )
+              );
+            } else requestAnimationFrame(tick);
+          }
+          tick();
+        })
+    );
     expect(setup.oldBeamIntersections).toBeGreaterThan(0);
     expect(setup.selected).toBe('RELAY 01');
     expect(setup.vehicle).toBe(false);
-    const before = await state(page);
-    await page.keyboard.press('KeyF');
-    await expect
-      .poll(async () => (await state(page)).grapple.active)
-      .toBe(true);
-    const attached = await state(page);
     expect(attached.grapple.target).toBe('RELAY 01');
     expect(attached.grapple.moving).toBe(false);
-    await expect
-      .poll(
-        async () =>
-          Math.hypot(
-            (await state(page)).airPatrols[0].x - before.airPatrols[0].x,
-            (await state(page)).airPatrols[0].z - before.airPatrols[0].z
-          ),
-        { timeout: 15000 }
+    expect(
+      Math.hypot(
+        after.airPatrols[0].x - before.airPatrols[0].x,
+        after.airPatrols[0].z - before.airPatrols[0].z
       )
-      .toBeGreaterThan(8);
-    const after = await state(page);
+    ).toBeGreaterThan(8);
     expect(after.airPatrols[0].speed).toBeGreaterThan(0);
     expect(Math.abs(after.airPatrols[0].bank)).toBeGreaterThan(0.01);
     expect(after.grapple.moving).toBe(false);
