@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 
 const runtime = '/games/neon-district/index.html?diagnostics=1&test=1';
 const state = (page: Page) =>
@@ -49,14 +50,11 @@ test('first courier contract can be accepted, walked, delivered and saved with n
   await expect
     .poll(async () => (await state(page)).courier.status)
     .toBe('delivery');
-  await page.keyboard.down('KeyW');
-  try {
-    await expect
-      .poll(async () => (await state(page)).position.z, { timeout: 30000 })
-      .toBeLessThan(-36);
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  // Stop at the actual handover instead of releasing W after passing a line;
+  // a delayed protocol response can otherwise carry the courier out of range.
+  const handover = (await fixtures(page)).handover;
+  await walkWithKeys(page, handover, { timeout: 45000 });
+  expect((await state(page)).position.z).toBeLessThan(-36);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#modal-title')).toContainText('PACKAGE RECEIVED');
   const delivered = await state(page);

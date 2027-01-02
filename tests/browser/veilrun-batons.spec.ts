@@ -173,15 +173,56 @@ for (const backend of ['default', 'webgl']) {
     }
     expect((await state(page)).health).toBe(100);
     expect((await crew()).visible).toBe(true);
-    await page.keyboard.down('KeyW');
-    try {
-      await expect
-        .poll(async () => (await state(page)).vehicle.speed)
-        .toBeGreaterThan(8);
-      await expect.poll(async () => (await crew()).phase).toBe('RETURNING');
-    } finally {
-      await page.keyboard.up('KeyW');
-    }
+    // Back out along the approach rather than driving into the stopped cruiser.
+    // An officer already beside the door can move from RETURNING to ENTERING
+    // in one update. Observe actual boarding before a protocol round trip can
+    // miss the animation, then still require the final SEATED state.
+    const escape = await page.evaluate(
+      (id) =>
+        new Promise<any>((resolve, reject) => {
+          const game = window as any;
+          const target = document.activeElement || document;
+          let boarding: any = null;
+          let frame = 0;
+          const key = (type: string) =>
+            target.dispatchEvent(
+              new KeyboardEvent(type, {
+                key: 's',
+                code: 'KeyS',
+                bubbles: true,
+                cancelable: true,
+              })
+            );
+          const timer = setTimeout(() => {
+            cancelAnimationFrame(frame);
+            key('keyup');
+            reject(
+              new Error(
+                'Driver did not reverse away and trigger officer return'
+              )
+            );
+          }, 15000);
+          const observe = () => {
+            const d = game.neonDistrictDiagnostics();
+            const officer = d.groundPolice.crews.find((c: any) => c.car === id);
+            if (officer.phase === 'ENTERING')
+              boarding = { phase: officer.phase, speed: d.vehicle.speed };
+            if (d.vehicle.speed < -8 && boarding) {
+              key('keyup');
+              clearTimeout(timer);
+              resolve({ speed: d.vehicle.speed, boarding });
+              return;
+            }
+            frame = requestAnimationFrame(observe);
+          };
+          key('keydown');
+          observe();
+        }),
+      id
+    );
+    expect(escape.speed).toBeLessThan(-8);
+    expect(escape.boarding.phase).toBe('ENTERING');
+    expect(escape.boarding.speed).toBeLessThan(-6);
     await page.keyboard.press('KeyR');
     await expect.poll(async () => (await state(page)).warrant.heat).toBe(0);
     try {
