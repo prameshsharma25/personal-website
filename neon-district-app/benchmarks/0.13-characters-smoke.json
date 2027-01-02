@@ -1,0 +1,36 @@
+{
+  "purpose": "Local character-update traversal smoke test, not hardware qualification",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "quality": "PERFORMANCE",
+  "audio": false,
+  "method": "Six-district loops with native movement and pause/resume. Frame values are medians of sampled rolling frame-time estimates; they are not per-frame percentile measurements.",
+  "runs": [
+    {
+      "backend": "WEBGPU",
+      "platform": "darwin",
+      "browser": "159.0.8154.6",
+      "seconds": 180,
+      "samples": 37,
+      "rollingFrameMsMedian": 16.67,
+      "sceneGeometries": [
+        2407
+      ],
+      "errors": []
+    },
+    {
+      "backend": "WEBGL2",
+      "platform": "darwin",
+      "browser": "159.0.8154.6",
+      "seconds": 180,
+      "samples": 37,
+      "rollingFrameMsMedian": 16.67,
+      "sceneGeometries": [
+        2407
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -8,5 +8,11 @@
     "source": "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2",
     "sha256": "a0d054c4af557de20afd6ca59f47ab353bcaec49c63ff04b6c9d39d0f8910557",
     "bytes": 22320
+  },
+  "Orbitron": {
+    "source": "https://github.com/google/fonts/tree/main/ofl/orbitron",
+    "sha256": "f42db2dd16e642258e35782916eceb1dcdbea06fb958d77ad71dc5963587e8fd",
+    "bytes": 38576,
+    "license": "Orbitron-OFL.txt"
   }
 }

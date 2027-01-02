@@ -1,0 +1,58 @@
+{
+  "date": "2027-01-01",
+  "feature": "City directory and courier board",
+  "defaultHotkey": "M",
+  "places": 37,
+  "guildJobs": 6,
+  "storyJobs": 1,
+  "unitTests": {
+    "passed": 36,
+    "failed": 0
+  },
+  "directoryBrowser": [
+    {
+      "title": "city directory, selectable jobs and remapped navigation / default",
+      "status": "passed",
+      "milliseconds": 21320
+    },
+    {
+      "title": "city directory, selectable jobs and remapped navigation / webgl",
+      "status": "passed",
+      "milliseconds": 20786
+    }
+  ],
+  "regressionBrowser": [
+    {
+      "title": "George rescue, Ren studio and persistent reward / default",
+      "status": "passed",
+      "milliseconds": 30058
+    },
+    {
+      "title": "George rescue, Ren studio and persistent reward / webgl",
+      "status": "passed",
+      "milliseconds": 33050
+    },
+    {
+      "title": "minimap switches from pickup to drop-off and distance decreases along a clear route: default",
+      "status": "passed",
+      "milliseconds": 7640
+    },
+    {
+      "title": "minimap switches from pickup to drop-off and distance decreases along a clear route: webgl",
+      "status": "passed",
+      "milliseconds": 7201
+    },
+    {
+      "title": "underground shopping preserves the selected city delivery route",
+      "status": "passed",
+      "milliseconds": 13070
+    }
+  ],
+  "typecheck": "passed",
+  "productionBuild": "passed",
+  "limits": [
+    "Local Chromium on macOS, WebGPU and forced WebGL; hosted compatibility checks are reported separately.",
+    "ETAs estimate mapped foot/transit routes; driving speed and traffic are not predicted.",
+    "Navigation pins are session-only; courier contract selection and progress persist."
+  ]
+}

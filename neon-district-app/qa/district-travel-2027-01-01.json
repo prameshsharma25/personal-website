@@ -1,0 +1,374 @@
+{
+  "date": "2027-01-01",
+  "platform": "local macOS Chromium",
+  "viewport": [
+    1280,
+    800
+  ],
+  "quality": "BALANCED",
+  "worldSeed": 42,
+  "secondsPerPass": 25,
+  "cpuThrottle": 1,
+  "runtimeBuild": "NEON_PROFILE=1 (unminified), same build setting before and after",
+  "route": "Native W walking from (-264, 90) north through Kitsune Market, Old Signal and Kabuki Ward. Teleport only sets the starting point. First and repeat pass per browser page.",
+  "measurement": "requestAnimationFrame intervals and PerformanceObserver long tasks, with a 1 ms Chrome CPU profile; diagnostics read after each pass. Baseline contains one initial nonpositive interval excluded from interpretation; the final profiler starts timing on its first callback.",
+  "limits": "Short vsync-limited local samples, no hardware-wide FPS guarantee. Baseline hitches reduce distance reached within the same time window.",
+  "samples": {
+    "before": [
+      {
+        "backend": "WEBGPU",
+        "pass": "first",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 200,
+          "max": 3283.1,
+          "over33": 16,
+          "over50": 14
+        },
+        "longTaskCount": 7,
+        "districts": [
+          {
+            "at": -5.199999991059485,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 8927.800000008941,
+            "name": "OLD SIGNAL"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 1.8,
+          "z": -167.99279086058831
+        },
+        "graphicsPreparation": null,
+        "gpuBytes": 146628696,
+        "errors": []
+      },
+      {
+        "backend": "WEBGPU",
+        "pass": "repeat",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 2399.8,
+          "over33": 14,
+          "over50": 10
+        },
+        "longTaskCount": 7,
+        "districts": [
+          {
+            "at": -2.1999999940380803,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 6130.9000000059605,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 19880.40000000596,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 1.8,
+          "z": -251.32856590607892
+        },
+        "graphicsPreparation": null,
+        "gpuBytes": 147165265,
+        "errors": []
+      },
+      {
+        "backend": "WEBGL2",
+        "pass": "first",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 50,
+          "max": 3983.2,
+          "over33": 12,
+          "over50": 9
+        },
+        "longTaskCount": 9,
+        "districts": [
+          {
+            "at": -4.099999991059121,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 8712.200000008941,
+            "name": "OLD SIGNAL"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 1.8,
+          "z": -166.3703178153479
+        },
+        "graphicsPreparation": null,
+        "gpuBytes": 146501871,
+        "errors": []
+      },
+      {
+        "backend": "WEBGL2",
+        "pass": "repeat",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.2,
+          "max": 3349.9,
+          "over33": 12,
+          "over50": 9
+        },
+        "longTaskCount": 9,
+        "districts": [
+          {
+            "at": 12.099999997022678,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 6278.499999997017,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 18261.39999999702,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 1.8,
+          "z": -270.7952325727445
+        },
+        "graphicsPreparation": null,
+        "gpuBytes": 147297653,
+        "errors": []
+      }
+    ],
+    "prepared": [
+      {
+        "backend": "WEBGPU",
+        "pass": "first",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0
+        },
+        "longTaskCount": 0,
+        "districts": [
+          {
+            "at": 0,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 5683.1,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 16299.300000000001,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 3.58,
+          "z": -287.5302147034774
+        },
+        "graphicsPreparation": {
+          "builds": 268,
+          "ready": true,
+          "loaded": 6490,
+          "total": 6490,
+          "milliseconds": 3255.7999999970198,
+          "recentBuilds": [
+            {
+              "build": 268,
+              "object": 9793,
+              "ancestors": [
+                "Output Color Transform"
+              ],
+              "material": "NodeMaterial"
+            }
+          ]
+        },
+        "gpuBytes": 185507621,
+        "renderSize": {
+          "width": 1126,
+          "height": 704
+        },
+        "errors": []
+      },
+      {
+        "backend": "WEBGPU",
+        "pass": "repeat",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0
+        },
+        "longTaskCount": 0,
+        "districts": [
+          {
+            "at": 0,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 5683.200000000004,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 16299.400000000001,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 3.58,
+          "z": -287.5302147034774
+        },
+        "graphicsPreparation": {
+          "builds": 268,
+          "ready": true,
+          "loaded": 6490,
+          "total": 6490,
+          "milliseconds": 3255.7999999970198,
+          "recentBuilds": [
+            {
+              "build": 268,
+              "object": 9793,
+              "ancestors": [
+                "Output Color Transform"
+              ],
+              "material": "NodeMaterial"
+            }
+          ]
+        },
+        "gpuBytes": 185508597,
+        "renderSize": {
+          "width": 1126,
+          "height": 704
+        },
+        "errors": []
+      },
+      {
+        "backend": "WEBGL2",
+        "pass": "first",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0
+        },
+        "longTaskCount": 0,
+        "districts": [
+          {
+            "at": 0,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 5683.1,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 16299.4,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 3.58,
+          "z": -287.5302147034774
+        },
+        "graphicsPreparation": {
+          "builds": 268,
+          "ready": true,
+          "loaded": 6490,
+          "total": 6490,
+          "milliseconds": 2480.3999999910593,
+          "recentBuilds": [
+            {
+              "build": 268,
+              "object": 9793,
+              "ancestors": [
+                "Output Color Transform"
+              ],
+              "material": "NodeMaterial"
+            }
+          ]
+        },
+        "gpuBytes": 185558189,
+        "renderSize": {
+          "width": 1126,
+          "height": 704
+        },
+        "errors": []
+      },
+      {
+        "backend": "WEBGL2",
+        "pass": "repeat",
+        "frameMilliseconds": {
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0
+        },
+        "longTaskCount": 0,
+        "districts": [
+          {
+            "at": 0,
+            "name": "KITSUNE MARKET"
+          },
+          {
+            "at": 5683.0999999999985,
+            "name": "OLD SIGNAL"
+          },
+          {
+            "at": 16299.299999999996,
+            "name": "KABUKI WARD"
+          }
+        ],
+        "finalPosition": {
+          "x": -264,
+          "y": 3.58,
+          "z": -287.5302147034774
+        },
+        "graphicsPreparation": {
+          "builds": 268,
+          "ready": true,
+          "loaded": 6490,
+          "total": 6490,
+          "milliseconds": 2480.3999999910593,
+          "recentBuilds": [
+            {
+              "build": 268,
+              "object": 9793,
+              "ancestors": [
+                "Output Color Transform"
+              ],
+              "material": "NodeMaterial"
+            }
+          ]
+        },
+        "gpuBytes": 185559165,
+        "renderSize": {
+          "width": 1126,
+          "height": 704
+        },
+        "errors": []
+      }
+    ]
+  }
+}

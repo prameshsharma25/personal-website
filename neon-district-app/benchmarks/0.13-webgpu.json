@@ -1,0 +1,98 @@
+{
+  "gameBuild": "0.13",
+  "measuredUTCDate": "2027-01-01",
+  "hardware": {
+    "cpu": "Apple M2",
+    "memoryGiB": 16,
+    "os": "macOS 27.3"
+  },
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "worldSeed": 42,
+  "location": "Neon Mile spawn (66,1.8,66)",
+  "method": {
+    "warmupSeconds": 2.4,
+    "sampleSeconds": 10,
+    "samplesPerConfiguration": 1,
+    "quality": "AUTO",
+    "audio": false,
+    "runtime": "unminified",
+    "concurrentGameBrowsers": 0
+  },
+  "final": [
+    {
+      "cpuSlowdown": 1,
+      "frameIntervalsMs": {
+        "count": 602,
+        "p50": 16.69999999999891,
+        "p95": 16.700000000000728,
+        "mean": 16.637209302330525
+      },
+      "backend": "WEBGPU",
+      "effectiveQuality": "BALANCED",
+      "drawCalls": 908,
+      "triangles": 250811,
+      "gpuGeometries": 455,
+      "gpuBytes": 81884927,
+      "errors": []
+    },
+    {
+      "cpuSlowdown": 4,
+      "frameIntervalsMs": {
+        "count": 510,
+        "p50": 16.699999999999818,
+        "p95": 33.399999999999636,
+        "mean": 19.632549019619532
+      },
+      "backend": "WEBGPU",
+      "effectiveQuality": "PERFORMANCE",
+      "drawCalls": 697,
+      "triangles": 209525,
+      "gpuGeometries": 466,
+      "gpuBytes": 74508654,
+      "errors": []
+    }
+  ],
+  "staticWorldMatrixComparison": {
+    "before": {
+      "cpuSlowdown": 4,
+      "frameIntervalsMs": {
+        "count": 406,
+        "p50": 16.700000000000728,
+        "p95": 33.400000000000546,
+        "mean": 24.654433497529613
+      },
+      "backend": "WEBGPU",
+      "effectiveQuality": "PERFORMANCE",
+      "drawCalls": 697,
+      "triangles": 209525,
+      "gpuGeometries": 466,
+      "gpuBytes": 74508014,
+      "errors": []
+    },
+    "after": {
+      "cpuSlowdown": 4,
+      "frameIntervalsMs": {
+        "count": 510,
+        "p50": 16.699999999999818,
+        "p95": 33.399999999999636,
+        "mean": 19.632549019619532
+      },
+      "backend": "WEBGPU",
+      "effectiveQuality": "PERFORMANCE",
+      "drawCalls": 697,
+      "triangles": 209525,
+      "gpuGeometries": 466,
+      "gpuBytes": 74508654,
+      "errors": []
+    }
+  },
+  "limitations": [
+    "Animation-frame intervals, not GPU timestamps.",
+    "Synthetic CPU slowdown is not a different physical device.",
+    "Short stationary samples do not establish thermal stability or universal frame rate."
+  ]
+}

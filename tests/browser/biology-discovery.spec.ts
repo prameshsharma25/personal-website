@@ -50,19 +50,23 @@ test.describe('Biology lesson discovery', () => {
     });
   }
 
-  test('the mobile Resources lesson index stacks its links', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/resources');
-
-    const lessonIndex = page.getByRole('navigation', {
-      name: 'Choose A Biology Lesson',
-    });
-    const columns = await lessonIndex.evaluate(
-      (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length
-    );
-
-    expect(columns).toBe(1);
-    await expect(lessonIndex.getByRole('link')).toHaveCount(4);
+  test('Resources exposes all four lessons without the topic navigation row', async ({
+    page,
+  }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/resources');
+      await expect(
+        page.getByRole('navigation', {
+          name: 'Choose A Biology Lesson',
+        })
+      ).toHaveCount(0);
+      for (const slug of [...lessons, 'protein-structure']) {
+        await expect(
+          page.locator(`main a[href="/resources/biology/${slug}"]`)
+        ).toBeVisible();
+      }
+    }
   });
 
   test('the sitemap and Resources hub expose only the canonical lesson URLs', async ({

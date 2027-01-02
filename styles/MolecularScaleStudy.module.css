@@ -1,12 +1,12 @@
 .study {
-  margin: 1.4rem -0.6rem 1.6rem;
-  padding: 0.75rem 0 0;
+  margin: 1rem -0.6rem 0.9rem;
+  padding: 0.4rem 0 0;
   border-bottom: 1px solid #245b8b24;
   color: #2f5a7c;
 }
 .scenes {
   position: relative;
-  height: clamp(180px, 20vw, 230px);
+  height: clamp(150px, 16vw, 180px);
   background: radial-gradient(ellipse at 48% 50%, #d7e7f333, transparent 70%);
 }
 .protein,
@@ -104,8 +104,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
-  margin-top: 1.2rem;
-  padding: 0.7rem 0.2rem;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.2rem;
   font-size: 0.56rem;
   color: #617e94;
 }
@@ -116,7 +116,7 @@
 }
 @media (max-width: 760px) {
   .scenes {
-    height: 195px;
+    height: 165px;
   }
   .labels span {
     font-size: 0.52rem;

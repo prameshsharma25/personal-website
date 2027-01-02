@@ -67,6 +67,9 @@ test('Posts shows public videos, future uploads, and measured analytics without 
   await mock(page);
   await page.goto('/posts');
   await page.getByRole('tab', { name: 'Videos', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   await expect(
     page.getByRole('button', { name: 'Hide Analytics' })
   ).toHaveAttribute('aria-expanded', 'true');
@@ -142,6 +145,9 @@ test('missing counts and failed reports are not displayed as zero or synthetic t
         })
   );
   await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   const section = page.getByRole('region', {
     name: 'YouTube Videos',
     exact: true,
@@ -166,6 +172,9 @@ test('mobile video analytics remain readable with reduced motion', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mock(page);
   await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   const section = page.getByRole('region', {
     name: 'YouTube Videos',
     exact: true,
@@ -186,6 +195,9 @@ test('views chart supports hover, pinning, keyboard dates, cumulative views, pea
 }, info) => {
   await mock(page);
   await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   const details = page.getByLabel('Selected Day Details');
   const firstBar = page.locator('svg rect[data-date="2026-11-20"]');
   const peakBar = page.locator('svg rect[data-date="2026-11-22"]');
@@ -271,6 +283,9 @@ test('chart resets when the video or date range changes without requesting data 
     });
   });
   await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   await expect(page.getByLabel('Selected Day Details')).toContainText(
     'Nov 22, 2026'
   );
@@ -321,6 +336,9 @@ test('touch selects and pins days while the mobile chart and controls stay withi
     await page.goto(
       (process.env.TEST_BASE_URL || 'http://127.0.0.1:3817') + '/posts#videos'
     );
+    await page
+      .getByRole('button', { name: 'Show Analytics', exact: true })
+      .tap();
     await page.locator('svg rect[data-date="2026-11-20"]').tap();
     const details = page.getByLabel('Selected Day Details');
     await expect(details).toContainText('Nov 20, 2026');
@@ -499,26 +517,43 @@ test('chapter controls work on touch screens with reduced motion', async ({
   }
 });
 
-test('analytics can be hidden without hiding videos, and reopening uses the selected video', async ({
+test('analytics start hidden without requests, and reopening uses the selected video', async ({
   page,
 }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/youtube' && url.searchParams.has('video'))
+      requests.push(request.url());
+  });
   await mock(page);
   await page.goto('/posts#videos');
-  await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
-  const toggle = page.getByRole('button', {
-    name: 'Hide Analytics',
-    exact: true,
-  });
-  await toggle.click();
   const show = page.getByRole('button', {
     name: 'Show Analytics',
     exact: true,
   });
   await expect(show).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#youtube-analytics')).toBeHidden();
+  await expect(page.getByLabel('Video Analytics Date Range')).toHaveCount(0);
+  await expect(page.getByLabel('Video Analytics Results')).toHaveCount(0);
+  await expect(page.getByLabel('Recent Videos').locator('option')).toHaveCount(
+    2
+  );
+  expect(requests).toEqual([]);
+  await show.click();
+  await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
+  const toggle = page.getByRole('button', {
+    name: 'Hide Analytics',
+    exact: true,
+  });
+  await toggle.click();
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#youtube-analytics')).toBeHidden();
   await expect(page.getByLabel('Video Analytics Results')).toHaveCount(0);
   await expect(page.getByLabel('Recent Videos')).toBeVisible();
+  const requestsBefore = requests.length;
   await page.getByLabel('Recent Videos').selectOption(second);
+  expect(requests).toHaveLength(requestsBefore);
   const nextRequest = page.waitForRequest((request) =>
     request.url().includes(`video=${second}&days=28`)
   );
@@ -533,6 +568,9 @@ test('analytics can be hidden without hiding videos, and reopening uses the sele
   await expect(page.getByLabel('Video Analytics Results')).toHaveCount(0);
   await page.getByLabel('Recent Videos').selectOption(first);
   await expect(page.getByLabel('Video Analytics Results')).toBeVisible();
+  await page.reload();
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#youtube-analytics')).toBeHidden();
 });
 
 test('analytics retry recovers from a failed request without reloading the page', async ({
@@ -548,6 +586,9 @@ test('analytics retry recovers from a failed request without reloading the page'
       : route.fulfill({ json: report });
   });
   await page.goto('/posts#videos');
+  await page
+    .getByRole('button', { name: 'Show Analytics', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'Retry Analytics', exact: true })
     .click();

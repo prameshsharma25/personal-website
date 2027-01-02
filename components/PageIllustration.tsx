@@ -13,7 +13,7 @@ export default function PageIllustration({
   return (
     <svg
       className={className}
-      viewBox="0 0 420 280"
+      viewBox={topic === 'about' ? '38 7 352 260' : '0 0 420 280'}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"

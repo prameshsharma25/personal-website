@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   experimental: { scrollRestoration: true },
   async redirects() {
     return [
+      { source: '/games/veilrun', destination: '/veilrun', permanent: true },
+      { source: '/games', destination: '/veilrun', permanent: false },
+      { source: '/games/neon-district', destination: '/veilrun', permanent: true },
       { source: '/cell-atlas/index.html', destination: '/tools/cell-atlas', permanent: true },
       { source: '/cell-atlas', destination: '/tools/cell-atlas', permanent: true },
       ...['amino-acids', 'protein-folding', 'fold-switching'].map(slug => ({
@@ -57,5 +60,5 @@ const nextConfig: NextConfig = {
 // Keep a production build from overwriting a running preview's webpack modules.
 export default (phase: string): NextConfig => ({
   ...nextConfig,
-  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? (process.env.NEXT_DEV_DIR || '.next-dev') : '.next',
 });

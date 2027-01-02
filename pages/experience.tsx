@@ -150,16 +150,6 @@ export default function Experience() {
                 shape.
               </p>
               <DrugDiscoveryStudy />
-              <div className={styles.engineeringNote}>
-                <span className={styles.cardNumber}>
-                  From learning to building
-                </span>
-                <p>
-                  A year in software engineering taught me how to turn a
-                  question into something I could{' '}
-                  <strong>build and test.</strong>
-                </p>
-              </div>
             </article>
           </div>
         </section>
@@ -182,7 +172,7 @@ export default function Experience() {
               </span>
               <figure className={styles.researchVisual}>
                 <div className={styles.structurePair}>
-                  <div>
+                  <div className={styles.alphaStructure}>
                     <Image
                       unoptimized
                       src="/images/projects/about-rfah-alpha.webp"
@@ -193,7 +183,7 @@ export default function Experience() {
                     />
                     <span>α-helical state</span>
                   </div>
-                  <div>
+                  <div className={styles.betaStructure}>
                     <Image
                       unoptimized
                       src="/images/projects/about-rfah-beta.webp"
@@ -237,11 +227,6 @@ export default function Experience() {
                 I’m interested in what models such as AlphaFold capture about
                 these proteins and what they miss.
               </p>
-              <ul className={styles.topics} aria-label="Research interests">
-                <li>Protein structure</li>
-                <li>Fold switching</li>
-                <li>Interpretable machine learning</li>
-              </ul>
               <ResearchInsightVisual kind="prediction" />
             </article>
             <article
@@ -255,13 +240,10 @@ export default function Experience() {
                 Build Tools To Ask Better Questions.
               </h3>
               <p>
-                I develop analysis pipelines and research software that help
+                I develop pipelines and software that help
                 researchers inspect structures, compare predictions, and look
                 more closely at unexpected results.
               </p>
-              <Link href="/tools" className={styles.textLink}>
-                Open the research tools →
-              </Link>
               <ResearchInsightVisual kind="workflow" />
             </article>
           </div>
@@ -274,7 +256,7 @@ export default function Experience() {
         >
           <header className={styles.gridHeading}>
             <p className={styles.eyebrow}>04</p>
-            <h2 id="papers-heading">Papers &amp; Preprints</h2>
+            <h2 id="papers-heading">Publications</h2>
           </header>
           <ol className={styles.publicationList}>
             {publications.map((paper) => (

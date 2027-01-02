@@ -5,34 +5,6 @@
   margin: 0;
   isolation: isolate;
 }
-.caption {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid #6b95b54d;
-  font-size: 0.82rem;
-}
-.caption a {
-  text-decoration: none;
-}
-.caption a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.caption a:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 4px;
-}
-.caption a span,
-.residueCount {
-  color: #53748f;
-  font-size: 0.63rem;
-}
-.caption a span {
-  margin-left: 0.5rem;
-}
 .molecule {
   position: absolute;
   width: 61%;
@@ -104,13 +76,6 @@
   margin: 0.15rem 0 0;
 }
 @media (max-width: 400px) {
-  .caption {
-    font-size: 0.75rem;
-  }
-  .caption a span,
-  .residueCount {
-    font-size: 0.58rem;
-  }
   .mapHeading {
     gap: 0.3rem;
     font-size: 0.6rem;

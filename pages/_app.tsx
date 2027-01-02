@@ -14,7 +14,7 @@ const displayFont = localFont({ src: '../public/fonts/SpaceGrotesk-Latin.woff2',
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   const { pathname } = useRouter();
-  const showPortfolioShortcut = pathname !== '/tools' && !pathname.startsWith('/tools/');
+  const showPortfolioShortcut = pathname !== '/tools' && !pathname.startsWith('/tools/') && !pathname.startsWith('/games/');
   return <div className={`${bodyFont.variable} ${displayFont.variable} siteShell ${showPortfolioShortcut ? shortcutStyles.withShortcut : ''}`}>
     <div className="ambientField" aria-hidden="true"><span /><span /></div>
     <a href="#main-content" className="skipLink">Skip To Content</a>

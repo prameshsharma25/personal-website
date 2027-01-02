@@ -88,20 +88,6 @@
   line-height: 1.5;
   margin-bottom: 0.3rem;
 }
-.topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.5rem;
-}
-.topics li {
-  border: 1px solid #5398dc34;
-  border-radius: 6px;
-  padding: 0.4rem 0.7rem;
-  background: var(--surface-panel);
-  font-size: 0.75rem;
-  color: #17334f;
-}
 .publicationList {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -311,10 +297,10 @@
   }
 }
 
-/* A compact section illustration keeps the opening aligned with other pages. */
+/* Let the ribbon fill the right column without crowding the introduction. */
 .aboutIntro {
   position: relative;
-  padding: 5rem 44% 3rem 0;
+  padding: 4rem 48% 2rem 0;
 }
 .introDescription {
   color: #425f7a;
@@ -332,7 +318,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 43%;
+  width: 46%;
   height: auto;
   color: #648bb4;
   pointer-events: none;
@@ -346,6 +332,17 @@
   box-shadow: 0 12px 36px #174d7d07;
   padding: clamp(1.6rem, 3vw, 2.7rem);
 }
+.storyGrid > .storyCard {
+  padding: clamp(1.1rem, 2vw, 1.65rem);
+  line-height: 1.65;
+}
+.storyGrid > .storyCard h3 {
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  margin-block: 0.9rem 0.65rem;
+}
+.storyGrid > .storyCard p {
+  margin-block: 0.65rem;
+}
 .researchDetailCard {
   display: flex;
   flex-direction: column;
@@ -355,18 +352,8 @@
 .researchDetailCard:hover {
   box-shadow: 0 14px 36px #174d7d12;
 }
-.researchDetailCard > .topics,
-.researchDetailCard > .textLink {
-  margin-top: 1.2rem;
-  margin-bottom: 1.5rem;
-}
 .researchDetailCard > figure {
   margin-top: auto;
-}
-.researchDetailCard > .textLink {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
 }
 .originCard {
   background: linear-gradient(155deg, #d9e8f152, #fff7ed 70%);
@@ -377,28 +364,7 @@
   background: linear-gradient(155deg, #fff7ed 40%, #e8eff36e);
 }
 .computationCard h3 {
-  max-width: 15ch;
-  margin-block: 0.9rem 0.45rem;
-}
-.computationCard > p {
-  margin-block: 0.5rem 0;
-}
-.engineeringNote {
-  margin-top: auto;
-  padding: 0.6rem 0 0.2rem 1rem;
-  border-left: 2px solid #7097b5;
-  background: linear-gradient(90deg, #dbe8f033, transparent);
-}
-.engineeringNote .cardNumber {
-  font-size: 0.6rem;
-}
-.engineeringNote p {
-  font-size: 0.88rem;
-  margin-block: 0.6rem 0;
-}
-.engineeringNote strong {
-  color: #174d7d;
-  font-weight: 500;
+  max-width: none;
 }
 .questionCard {
   overflow: hidden;
@@ -424,11 +390,23 @@
   height: 190px;
   object-fit: contain;
 }
+.alphaStructure {
+  color: #0f6f68;
+}
+.alphaStructure img {
+  filter: hue-rotate(-35deg) saturate(1.25) brightness(1.15);
+}
+.betaStructure {
+  color: #a64b1d;
+}
+.betaStructure img {
+  filter: hue-rotate(170deg) saturate(1.65) brightness(1.35);
+}
 .structurePair span {
   display: block;
   text-align: center;
   font-size: 0.58rem;
-  color: var(--content-card-text);
+  color: inherit;
 }
 .researchVisual figcaption {
   padding: 1rem 1.3rem 1.4rem;
@@ -440,15 +418,15 @@
 }
 @media (max-width: 760px) {
   .aboutIntro {
-    padding: 3rem 0 2.5rem;
+    padding: 2.5rem 0 1.5rem;
   }
   .researchDrawing {
     position: static;
     transform: none;
     display: block;
-    width: 320px;
-    max-width: 100%;
-    margin: 1.5rem auto 0;
+    width: 100%;
+    max-width: 420px;
+    margin: 1.25rem auto 0;
   }
   .storyGrid {
     grid-template-columns: 1fr;
