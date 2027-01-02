@@ -1,6 +1,7 @@
 // Server only. Browser components import types and constants from youtube.ts.
 import {
   YOUTUBE_CHANNEL_ID,
+  YOUTUBE_DEFAULT_VIDEO_ID,
   YOUTUBE_FALLBACK,
   parseYouTubeFeed,
   analyticsWindow,
@@ -49,7 +50,12 @@ export function createYouTubeService(
         for (const video of liveVideos) videos.set(video.id, video);
         feedCache = {
           videos: [...videos.values()]
-            .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+            .sort(
+              (a, b) =>
+                Number(b.id === YOUTUBE_DEFAULT_VIDEO_ID) -
+                  Number(a.id === YOUTUBE_DEFAULT_VIDEO_ID) ||
+                b.publishedAt.localeCompare(a.publishedAt)
+            )
             .slice(0, 15),
           checkedAt: new Date(now()).toISOString(),
           status: 'fresh',

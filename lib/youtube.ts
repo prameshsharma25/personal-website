@@ -1,5 +1,6 @@
 export const YOUTUBE_CHANNEL_ID = 'UC8ULgisbWvZlqcn6ZnI0bPA';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@prameshsharma2343';
+export const YOUTUBE_DEFAULT_VIDEO_ID = 'oDGqUMBvrpY';
 export type YouTubeVideo = {
   id: string;
   title: string;
@@ -31,15 +32,15 @@ export const YOUTUBE_FALLBACK: YouTubeFeed = {
   checkedAt: null,
   videos: [
     {
-      id: '54DwFhRiLsg',
-      title: 'VEILRUN: Night Dispatch',
-      publishedAt: '2027-01-02T05:11:18Z',
+      id: YOUTUBE_DEFAULT_VIDEO_ID,
+      title: 'Day in the Life of a Computational Biologist',
+      publishedAt: '2026-04-13T05:33:47Z',
       views: null,
     },
     {
-      id: 'oDGqUMBvrpY',
-      title: 'Day in the Life of a Computational Biologist',
-      publishedAt: '2026-04-13T05:33:47Z',
+      id: '54DwFhRiLsg',
+      title: 'VEILRUN: Night Dispatch',
+      publishedAt: '2027-01-02T05:11:18Z',
       views: null,
     },
   ],

@@ -105,13 +105,15 @@ test('verified uploads survive a delayed feed and live metadata replaces them wi
     () => now
   );
   const delayed = await service.feed();
-  assert.equal(delayed.videos[0].id, '54DwFhRiLsg');
-  assert.equal(delayed.videos[0].views, null);
-  assert.ok(delayed.videos.some((video) => video.id === 'oDGqUMBvrpY'));
+  assert.equal(delayed.videos[0].id, 'oDGqUMBvrpY');
+  assert.equal(delayed.videos[1].id, '54DwFhRiLsg');
+  assert.equal(delayed.videos[1].views, null);
+  assert.equal(YOUTUBE_FALLBACK.videos[0].id, 'oDGqUMBvrpY');
 
   xml = feed.replaceAll('oDGqUMBvrpY', '54DwFhRiLsg');
   now = 901000;
   const refreshed = await service.feed();
+  assert.equal(refreshed.videos[0].id, 'oDGqUMBvrpY');
   const uploaded = refreshed.videos.filter((video) => video.id === '54DwFhRiLsg');
   assert.equal(uploaded.length, 1);
   assert.equal(uploaded[0].views, 216);
