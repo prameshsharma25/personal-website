@@ -34,6 +34,31 @@ async function enter(page: Page) {
     document.getElementById('dismiss-onboarding')?.click()
   );
 }
+async function expectCarryingGeorge(page: Page) {
+  await expect
+    .poll(async () => {
+      const d = await state(page);
+      return {
+        status: d.george.status,
+        carriedVisible: d.george.carriedVisible,
+        equipment: d.equipment,
+        grappleActive: d.grapple.active,
+        grapplePreview: d.grapple.preview,
+      };
+    })
+    .toEqual({
+      status: 'carrying',
+      carriedVisible: true,
+      equipment: 'hands',
+      grappleActive: false,
+      grapplePreview: null,
+    });
+  await expect(page.locator('#weapon-status')).toContainText('CARRYING GEORGE');
+  await expect(page.locator('[data-equipment="hands"]')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+}
 for (const backend of ['default', 'webgl'])
   test(`George rescue, Ren studio and persistent reward / ${backend}`, async ({
     page,
@@ -126,11 +151,11 @@ for (const backend of ['default', 'webgl'])
     await expect
       .poll(async () => (await state(page)).george.carriedVisible)
       .toBe(true);
-    await page.keyboard.press('Digit2');
-    await page.keyboard.press('KeyF');
-    await expect(page.locator('#weapon-status')).toContainText(
-      'CARRYING GEORGE'
-    );
+    await expectCarryingGeorge(page);
+    for (const key of ['Digit2', 'KeyF', 'KeyF']) {
+      await page.keyboard.press(key);
+      await expectCarryingGeorge(page);
+    }
     await expect(page.locator('#mission-objective')).toContainText(
       'Kage Irezumi'
     );
@@ -143,6 +168,8 @@ for (const backend of ['default', 'webgl'])
     await expect
       .poll(async () => (await state(page)).george.carriedVisible)
       .toBe(true);
+    await page.keyboard.press('KeyF');
+    await expectCarryingGeorge(page);
     // Safe recovery makes the cat findable again, including after a flatline.
     await page.evaluate(() => (window as any).veilrunTest.damagePlayer(200));
     await expect

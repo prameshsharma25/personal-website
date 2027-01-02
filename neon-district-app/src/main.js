@@ -3086,6 +3086,7 @@ function findHookableBuilding(object) {
   return null;
 }
 function fireGrapple() {
+  if (george.status === 'carrying') { setToast('GEORGE NEEDS BOTH HANDS · WALK HIM HOME'); return; }
   if (drivenVehicle) { setToast('GRAPPLE STOWED  ·  EXIT VEHICLE TO USE'); return; }
   if (activeEquipmentMode === 'hands') {
     activeEquipmentMode = 'grapple';
@@ -3160,7 +3161,7 @@ function visibleGrappleHit() {
   return null;
 }
 function updateGrapplePreview() {
-  if(!isLocked || activeInterior || drivenVehicle || storyLift.active || activeEquipmentMode!=='grapple' || grappleState.active) {
+  if(!isLocked || activeInterior || drivenVehicle || storyLift.active || george.status === 'carrying' || activeEquipmentMode!=='grapple' || grappleState.active) {
     grapplePreview=null;$('crosshair')?.removeAttribute('data-anchor');return;
   }
   const hit=visibleGrappleHit();

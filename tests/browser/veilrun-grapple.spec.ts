@@ -20,6 +20,12 @@ test('four authored relays carry the player continuously from the street to the 
       page.evaluate(() => (window as any).neonDistrictDiagnostics().paused)
     )
     .toBe(false);
+  await page.keyboard.press('Digit1');
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).neonDistrictDiagnostics().equipment)
+    )
+    .toBe('hands');
   await page.evaluate(() =>
     (window as any).veilrunTest.teleport({ x: 330, y: 1.8, z: -134 })
   );
