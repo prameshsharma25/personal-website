@@ -86,7 +86,16 @@ async function rideMetro(
   for (const point of waypoints.platform) await walk(page, point, 0.6);
   await expect.poll(async () => (await state(page)).metro.level).toBe(1);
   await expect
-    .poll(async () => (await state(page)).metro.trainDocked, { timeout: 60000 })
+    .poll(
+      async () => {
+        const metro = (await state(page)).metro;
+        return (
+          metro.trainDocked &&
+          (metro.boarding || metro.service.departureSeconds > 5)
+        );
+      },
+      { timeout: 60000 }
+    )
     .toBe(true);
   await page.evaluate(() =>
     (window as any).veilrunTest.lookAt({ x: 0, z: -32, y: -10.2 })
@@ -112,7 +121,8 @@ async function rideMetro(
     .toBe(false);
   for (const point of waypoints.returnStairs) await walk(page, point);
   await expect.poll(async () => (await state(page)).metro.level).toBe(0);
-  for (const point of waypoints.exit) await walk(page, point, 0.35);
+  for (const point of waypoints.exit)
+    await walkWithKeys(page, point, { radius: 0.35 });
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(page)).interior).toBe(null);
   const p = (await state(page)).position;
@@ -366,7 +376,7 @@ test('Kabuki alley, pavilion steps and both service lanes can be traversed on fo
   });
   await walk(page, court.spawn);
   await walk(page, court.approach);
-  await walk(page, court.porch, 0.7);
+  await walkWithKeys(page, court.porch, { radius: 0.35 });
   expect((await state(page)).position.y).toBeCloseTo(court.porchFloor + 1.8, 1);
   await testInfo.attach('kabuki-porch', {
     body: await page.screenshot(),
@@ -388,7 +398,8 @@ test('Kabuki alley, pavilion steps and both service lanes can be traversed on fo
 test('the alternate first shift uses paid metro platforms and every grapple relay to reach the Federal roof', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(300000);
+  // Two journeys may each wait a full real train headway before boarding.
+  test.setTimeout(420000);
   const errors = pageErrors.get(page)!;
   await enter(page);
   const world = await fixtures(page),

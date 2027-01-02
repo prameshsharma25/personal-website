@@ -247,6 +247,19 @@ for (const backend of ['default', 'webgl']) {
     expect(platform.metro.trainPassengers).toBeGreaterThanOrEqual(30);
     expect(platform.metro.service.doors).toBe(1);
     await page.screenshot({ path: testInfo.outputPath('platform.png') });
+    // Capturing the platform can outlast the current dwell. Board only while
+    // there is time to walk to the door, waiting for the next real train if needed.
+    await page.waitForFunction(
+      () => {
+        const metro = (window as any).neonDistrictDiagnostics().metro;
+        return (
+          metro.trainDocked &&
+          (metro.boarding || metro.service.departureSeconds > 5)
+        );
+      },
+      undefined,
+      { timeout: 60000 }
+    );
     await page.keyboard.down('KeyW');
     try {
       await expect(page.locator('#metro-route-panel')).toBeVisible({

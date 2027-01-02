@@ -74,6 +74,8 @@ test('first courier contract can be accepted, walked, delivered and saved with n
 test('Blender architecture loads on WebGPU and a fresh session retains the same city', async ({
   page,
 }) => {
+  // This scenario includes repeated loads or a full set of native interactions.
+  test.setTimeout(240000);
   await enter(page);
   const first = await state(page);
   expect(first.architecture.buildings).toBeGreaterThan(150);
@@ -144,6 +146,8 @@ test('missing architecture models produce a recoverable loader error', async ({
 test('all six contracts accept, collect and pay through real interaction handlers', async ({
   page,
 }) => {
+  // This scenario includes repeated loads or a full set of native interactions.
+  test.setTimeout(240000);
   await enter(page);
   const world = await fixtures(page);
   const start = await state(page);

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { writeFile, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, relative, isAbsolute } from 'node:path';
 import { build } from 'esbuild';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -17,7 +17,8 @@ test.beforeAll(async () => {
   server = createServer(async (req, res) => {
     if (req.url?.startsWith('/assets/')) {
       const file = resolve('neon-district-app', req.url.slice(1));
-      if (!file.startsWith(resolve('neon-district-app/assets') + '/')) {
+      const assetPath = relative(resolve('neon-district-app/assets'), file);
+      if (assetPath.startsWith('..') || isAbsolute(assetPath)) {
         res.writeHead(403);
         res.end();
         return;

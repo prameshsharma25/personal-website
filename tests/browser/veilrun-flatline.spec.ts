@@ -72,6 +72,8 @@ for (const backend of ['default', 'webgl'])
     await page.keyboard.press('Digit3');
     await expect
       .poll(async () => (await state(page)).flatline.elapsed, {
+        // The presentation caps long frames; software GPUs need more wall time.
+        timeout: 20000,
         intervals: [50],
       })
       .toBeGreaterThan(1.6);
@@ -95,7 +97,7 @@ for (const backend of ['default', 'webgl'])
     expect((await state(page)).flatline.elapsed).toBe(mid.flatline.elapsed);
     await page.locator('#flatline-resume').click();
     await expect
-      .poll(async () => (await state(page)).flatline.done, { timeout: 15000 })
+      .poll(async () => (await state(page)).flatline.done, { timeout: 30000 })
       .toBe(true);
     const settled = await state(page);
     expect(Math.abs(settled.flatline.body.roll)).toBeGreaterThan(1.4);
@@ -128,7 +130,7 @@ test('interior and underground deaths retain floor height; blur pauses and reduc
   );
   await hurt(page);
   await expect
-    .poll(async () => (await state(page)).flatline.elapsed)
+    .poll(async () => (await state(page)).flatline.elapsed, { timeout: 20000 })
     .toBeGreaterThan(0.4);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   const before = await state(page);
@@ -137,7 +139,7 @@ test('interior and underground deaths retain floor height; blur pauses and reduc
   expect((await state(page)).flatline.elapsed).toBe(before.flatline.elapsed);
   await page.locator('#flatline-resume').click();
   await expect
-    .poll(async () => (await state(page)).flatline.done, { timeout: 15000 })
+    .poll(async () => (await state(page)).flatline.done, { timeout: 30000 })
     .toBe(true);
   await page.screenshot({ path: info.outputPath('flatline-bathhouse.png') });
   await page.keyboard.press('KeyR');

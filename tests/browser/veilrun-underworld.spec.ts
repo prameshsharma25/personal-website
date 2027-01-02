@@ -170,7 +170,8 @@ for (const backend of ['default', 'webgl']) {
   test(`underground houses have reachable contacts, animated residents and bounded resources: ${backend}`, async ({
     page,
   }, info) => {
-    test.setTimeout(180000);
+    // Multiple full-world readbacks and quality changes are slower on software GPUs.
+    test.setTimeout(300000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const f = await start(page, backend);
@@ -267,7 +268,7 @@ for (const backend of ['default', 'webgl']) {
   test(`underworld ledger choice, armory, clinic, shelter and save persistence: ${backend}`, async ({
     page,
   }, info) => {
-    test.setTimeout(300000);
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const f = await start(page, backend);

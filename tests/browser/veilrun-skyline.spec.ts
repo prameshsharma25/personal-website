@@ -1,21 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import { walkWithKeys } from './veilrun-walking';
 const state = (page: Page) =>
   page.evaluate(() => (window as any).neonDistrictDiagnostics());
 async function walk(page: Page, target: { x: number; z: number }) {
-  const start = Date.now();
-  await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-  await page.keyboard.down('KeyW');
-  try {
-    while (Date.now() - start < 25000) {
-      const d = await state(page);
-      if (Math.hypot(d.position.x - target.x, d.position.z - target.z) < 1)
-        break;
-      await page.evaluate((p) => (window as any).veilrunTest.lookAt(p), target);
-      await page.waitForTimeout(60);
-    }
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  await walkWithKeys(page, target, { radius: 0.8, timeout: 30000 });
   const d = await state(page);
   expect(
     Math.hypot(d.position.x - target.x, d.position.z - target.z),

@@ -45,9 +45,21 @@ for (const renderer of ['default', 'webgl']) {
     page.on('pageerror', (e) => errors.push(e.message));
     await start(page, renderer);
     let id = await stage(page);
-    await page.mouse.down();
-    await page.mouse.up();
-    expect((await fighter(page, id)).health).toBe(100);
+    // Inspect the wind-up in the same browser turn as the real input handler;
+    // a protocol round trip can outlast the whole strike on a slow renderer.
+    const windup = await page.evaluate((id) => {
+      const target = document.activeElement || document;
+      for (const type of ['mousedown', 'mouseup'])
+        target.dispatchEvent(
+          new MouseEvent(type, { button: 0, bubbles: true })
+        );
+      const fighters = (window as any).neonDistrictDiagnostics().melee.fighters;
+      return {
+        health: fighters.find((f: any) => f.id === id).health,
+        phase: fighters.find((f: any) => f.id === 'player').phase,
+      };
+    }, id);
+    expect(windup).toEqual({ health: 100, phase: 'windup' });
     await expect
       .poll(async () => (await fighter(page, id)).health)
       .toBeLessThan(100);
